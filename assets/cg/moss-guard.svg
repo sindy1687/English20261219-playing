@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180">
+<defs>
+ <linearGradient id="rock" x2=".35" y2="1"><stop stop-color="#fcdd98"/><stop offset=".38" stop-color="#ac9468"/><stop offset="1" stop-color="#57474c"/></linearGradient>
+ <linearGradient id="moss" x2=".2" y2="1"><stop stop-color="#efff76"/><stop offset=".45" stop-color="#8ec942"/><stop offset="1" stop-color="#155133"/></linearGradient>
+ <g id="arm" stroke="#30283b" stroke-width="4" stroke-linejoin="round">
+  <path fill="url(#rock)" d="M38 61 13 79 9 101 32 120 65 110 70 74Z"/>
+  <path fill="url(#moss)" d="M13 84Q9 64 28 64Q33 48 48 56Q65 43 70 71L53 69 49 85 38 73 26 76 22 91Z"/>
+  <path fill="url(#rock)" d="M14 103 43 97 60 115 53 146 19 151 4 133Z"/>
+  <path d="m14 103 14 16 32-4M28 119l-5 30m20-32-5 27" fill="none" stroke="#5b4a48" stroke-width="3"/>
+  <path fill="#fae4a0" stroke="none" d="m13 104 30-7-14 17Z"/>
+  <path fill="url(#rock)" d="M62 130 86 137 92 165 44 164 49 147Z"/>
+ </g>
+</defs>
+<ellipse cx="100" cy="163" rx="83" ry="10" fill="#28173d" opacity=".5"/>
+<use href="#arm"/><use href="#arm" transform="translate(200) scale(-1 1)"/>
+<g stroke="#362839" stroke-width="4" stroke-linejoin="round">
+ <path fill="url(#rock)" d="m47 80 53-19 53 19-10 45-27 22H84l-27-22Z"/>
+ <path fill="#574642" d="M53 85l47 16 47-16-10 24-37 24-37-24Z"/>
+ <path fill="url(#rock)" d="M57 41 84 24h37l25 22-3 34-25 18H82L57 80Z"/>
+ <path fill="#282136" d="m65 55 35 8 35-8-8 26-27 9-27-9Z"/>
+ <path fill="#94ffbe" stroke="none" d="m70 61 23 8-6 8-11-3Zm60 0-23 8 6 8 11-3Z"/>
+ <path fill="url(#moss)" d="M50 51Q44 31 64 32Q69 12 89 20Q99 9 113 21Q133 11 138 33Q156 34 151 57L135 48 127 52 117 43 107 58 98 46 83 51 74 43 65 59Z"/>
+ <path fill="#b5e860" stroke="#34532e" d="M99 21Q84 22 79 4Q95 4 99 21Q101 5 123 3Q116 20 99 21Z"/>
+ <path fill="#27c77c" stroke="#ffe188" d="m100 94 16 19-16 21-16-21Z"/>
+ <path fill="#c8ffe8" stroke="none" d="m100 98 1 16-12-1Z"/>
+</g>
+</svg>

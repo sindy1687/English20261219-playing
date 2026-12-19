@@ -1,0 +1,10 @@
+﻿<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="cardgame.css"><link rel="stylesheet" href="profile.css"><style>*{animation:none!important}body{background:#29134b}</style><body>
+<script>
+const id='demo'+Date.now();
+window.ASTRA={user:()=>id,toast:()=>{},coin:{get:()=>0},wallet:{get:()=>({wishTicket:0,starShard:0,starCoin:0,starGem:0}),set:()=>{},add:()=>{}}};
+localStorage.setItem('zodiac_cg_cards_'+id,JSON.stringify([{uid:'demo',cid:44,stage:3,star:5,lv:1,xp:0,asc:0}]));
+localStorage.setItem('zodiac_items_'+id,JSON.stringify({exp_s:10,exp_m:8,exp_l:5,enh:3,lim:1}));
+window.onerror=m=>{document.title=m;document.body.prepend(m)};
+</script><script src="cardgame.js"></script><script>
+CG.open('cards');CG.cardInfo(44,'demo');
+const tiers=document.querySelectorAll('.cv-tiers button');if(tiers.length!==4)throw Error('tiers');tiers.forEach((b,i)=>{b.click();if(!document.querySelector('.cv-art>img').src.endsWith('dark-moon-mage-'+['stage1','stage2','stage3','stage4'][i]+'.png'))throw Error('stage')});tiers[Number(location.hash.slice(1))].click();for(const k of Object.keys(localStorage))if(k.endsWith(id))localStorage.removeItem(k);</script>
