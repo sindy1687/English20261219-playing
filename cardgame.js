@@ -3772,7 +3772,7 @@ function showMoss() {
       '<div class="moss-hp"><i style="width:' + 100*u.hp/u.max + '%"></i><b>' + fmt(u.hp) + ' / ' + fmt(u.max) + '</b></div></div>';
   }).join('');
   stage.querySelector('.enemy .pt').innerHTML = mossFace(focus);
-  stage.querySelector('.enemy .row1 > div:last-child').innerHTML = '<b>' + f.name + '</b><span>' + ELEMENTS[f.el].name + '屬性 · 攻擊 ' + focus.atk + '</span><span>' + (f.boss?'先清小怪 · 火傷 ×1.5':'集中攻擊最前方敵人') + '</span>';
+  stage.querySelector('.enemy .row1 > div:last-child').innerHTML = '<b>' + f.name + '</b><span>' + ELEMENTS[f.el].name + '屬性 · 攻擊 ' + focus.atk + '</span><span>' + (f.boss?'先清小怪 · 火傷 ×1.5':'消 5 顆以上打全體') + '</span>';
   var desc = {slime:'黏液 · 3 顆轉水',spider:'纏絲 · 封木珠 1 回合',bat:'吸血 · 回復 10%'};
   var rows = f.boss ? [['苔石震地 · 576 傷害',focus.cd],['召喚荊棘 · 上限 2 隻',4-f.age%4],['石化護盾 · 土珠破盾',5-f.age%5]] :
     f.units.map(function(u){return [desc[u.key],u.cd];});
@@ -3796,19 +3796,22 @@ function mossIntro() {
   setTimeout(function(){ alert.remove(); stage.classList.remove('moss-flash'); },ms);
   return ms;
 }
-function mossAttack(power, matches, direct) {
-  var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), left = 1, total = 0;
+function mossAttack(power, matches, direct, aoeEls) {
+  var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), total = 0;
   if (matches.earth >= 3) f.stone = false;
   f.units.forEach(function(u,i) {
-    if (!left) return;
-    var potential = Object.keys(power).reduce(function(n,el) { return n + power[el]*elMult(el,u.el); },0);
+    if (direct && i) return;
+    var potential = Object.keys(power).reduce(function(n,el) {
+      return i && !(aoeEls && aoeEls[el]) ? n : n + power[el]*elMult(el,u.el); // 消 5 顆以上的屬性才打全體
+    },0);
     if (u.key === 'guard' && f.stone) potential *= .5;
-    var dealt = direct || Math.min(u.hp,Math.round(potential*left));
+    var dealt = direct || Math.min(u.hp,Math.round(potential));
+    if (!dealt) return;
     total += dealt; u.hp -= dealt;
-    if (u.hp) { left = 0; return; }
-    left = 0; // 傷害只打一個敵人，不溢出到下一隻
-    targets[i].classList.add('vanish');
-    if (u.key !== 'guard' && BT.books<3) { BT.books++; targets[i].classList.add('book-drop'); }
+    if (!u.hp) {
+      targets[i].classList.add('vanish');
+      if (u.key !== 'guard' && BT.books<3) { BT.books++; targets[i].classList.add('book-drop'); }
+    }
   });
   f.units = f.units.filter(function(u){return u.hp>0;});
   var guard = f.units.find(function(u){return u.key==='guard';});
@@ -3925,11 +3928,11 @@ function showWave() {
   stage.querySelector('.wave-shield').textContent = wavePowers();
   stage.querySelector('.cond').innerHTML = '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
 }
-function damageWave(amount) {
+function damageWave(amount, aoe) {
   var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), killed = false;
   f.units.forEach(function (u,i) {
-    if (i || !amount) return; // 傷害只打最前面的敵人，溢出部分不傳給下一隻
-    var dealt = Math.min(u.hp,amount); amount -= dealt; u.hp -= dealt;
+    if (!aoe && i) return; // 單體只打最前面的敵人；消 5 顆以上的屬性才全體攻擊
+    var dealt = Math.min(u.hp,amount); u.hp -= dealt;
     if (u.hp) return;
     if (u.skills.includes('第二形態') && !f.phase) {
       f.phase = 2; u.hp = u.max; u.atk = Math.round(u.atk*1.25); u.base = u.name;
@@ -3938,7 +3941,7 @@ function damageWave(amount) {
         f.skills = f.skills.concat(['冰凍', '魔法封印'].filter(function (k) { return f.skills.indexOf(k) < 0; }));
         f.seal = Math.max(f.seal, 1);
       }
-      Sfx.play('magic-circle'); amount = 0; return;
+      Sfx.play('magic-circle'); return;
     }
     if (u.skills.includes('第三形態') && f.phase === 2) {
       f.phase = 3; u.hp = u.max; u.atk = Math.round(u.atk * 1.4); u.base = u.name;
@@ -3946,12 +3949,12 @@ function damageWave(amount) {
       if (!f.skills.includes('死限')) f.skills = f.skills.concat('死限');
       if (!f.skills.includes('狂暴')) f.skills = f.skills.concat('狂暴');
       f.dead = 10;
-      Sfx.play('magic-circle'); amount = 0; return;
+      Sfx.play('magic-circle'); return;
     }
     if (u.skills.includes('復活') && !u.revived) {
       u.revived = true; u.hp = Math.ceil(u.max * .3);
       $('cgMsg').textContent = u.name + ' 復活了！'; Sfx.play('magic-circle');
-      amount = 0; return;
+      return;
     }
     rollLoot(u); killed = true;
     targets[i].classList.add('vanish');
@@ -4224,6 +4227,7 @@ document.addEventListener('visibilitychange', function () {
    轉珠戰鬥 CD 規則（回合制）：每移動一次珠子算一回合
    - 攻擊 CD：角色攻擊後要等幾回合才能再攻擊；CD 0 = 就緒。與技能 CD 分開計算。
    - 就緒角色只有在自己屬性的珠子被消除時才攻擊；沒消到就保持就緒，不消耗 CD。
+   - 攻擊目標：只打最前面的敵人；同一組消到 5 顆以上的屬性，該屬性角色改打全體（每隻都受完整傷害）
    - 回合結算：消珠→就緒角色攻擊並重設 CD→移除被擊倒的敵人→所有 CD −1→CD 0 的敵人由左到右攻擊→判定勝負
    ====================================================================== */
 // 可調參數：之後調整數值只要改這張表
@@ -6349,13 +6353,13 @@ async function resolve() {
   }
   var rates = dropRates(mergeDrop()), assist = skyAssistP(), guard = 0;
   showCombo(0);
-  var combo = 0, dmgBy = {}, gpow = {}, heal = 0;
+  var combo = 0, dmgBy = {}, gpow = {}, heal = 0, aoeEls = {};
   while (true) {
     var hit = findMatches(), keys = Object.keys(hit);
     if (!keys.length || ++guard > BCFG.skyCap) break; // 天降連鎖安全上限，防止極端盤面死循環
     combo += countGroups(hit); showCombo(combo); Sfx.play('match', 0, false, combo);
     keys.forEach(function (k) { var o = hit[k]; if (o === 'heal') heal += 300; else dmgBy[o] = (dmgBy[o] || 0) + 1; });
-    matchGroups(hit).forEach(function (g) { gpow[g.el] = (gpow[g.el] || 0) + .25 + .25 * g.n; }); // 每組 3 顆 = 100%，每多 1 顆 +25%
+    matchGroups(hit).forEach(function (g) { gpow[g.el] = (gpow[g.el] || 0) + .25 + .25 * g.n; if (g.n >= 5) aoeEls[g.el] = true; }); // 每組 3 顆 = 100%，每多 1 顆 +25%；一組 5 顆以上 → 該屬性全體攻擊
     keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; });
     if (!await waitForBattle(bMs(320))) return;
     for (var c = 0; c < 6; c++) {
@@ -6410,10 +6414,14 @@ async function resolve() {
   if (!BT.foe.hp) total=0;
   else if (BT.opt.moss) {
     var countBefore = BT.foe.units.length;
-    total = mossAttack(power,dmgBy);
+    total = mossAttack(power,dmgBy,null,aoeEls);
     killed = countBefore !== BT.foe.units.length;
   } else if (total > 0) {
-    if (BT.opt.waves) killed = damageWave(total);
+    if (BT.opt.waves) { // 依攻擊者逐一結算：消到 5 顆一組的屬性打全體，其餘只打最前方敵人
+      var atkScale = atkSeq.reduce(function (n,h) { return n + h.dmg; },0);
+      atkScale = atkScale ? total / atkScale : 0;
+      atkSeq.forEach(function (h) { if (damageWave(Math.round(h.dmg * atkScale), aoeEls[h.el])) killed = true; });
+    }
     else BT.foe.hp -= total;
   }
   if (total > 0) {
