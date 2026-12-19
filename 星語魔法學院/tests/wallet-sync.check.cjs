@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+for(const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+const section=html.slice(html.indexOf('  function pushWallet()'),html.indexOf('  async function inspectWallet('));
+let calls=[],at=10,logs=[{d:10}],restored=[],timers=new Map(),id=0;
+const ctx={Promise,Error,cloudSession:()=>({username:'test',token:'test'}),takeWlog:()=>{const x=logs;logs=[];return x;},readWallet:()=>({starCoin:at}),walletAt:()=>at,expired:()=>false,setWalletFromCloud:(...v)=>restored.push(v),giveBackWlog:(_,l)=>logs.push(...l),callApi:p=>new Promise((resolve,reject)=>calls.push({p,resolve,reject})),setTimeout:f=>{timers.set(++id,f);return id;},clearTimeout:i=>timers.delete(i)};
+ctx.readWlog=()=>logs;ctx.toast=()=>{throw Error('Unexpected sync failure');};
+vm.createContext(ctx);vm.runInContext('let wPushT=0,wPushP=null;'+section,ctx);
+(async()=>{
+ const first=ctx.pushWallet();at=20;ctx.schedulePush('test');const second=ctx.pushWallet();assert.equal(calls.length,1,'serialize uploads');
+ calls[0].resolve({success:true,stale:true,wallet:{starCoin:0},at:100});await first;await Promise.resolve();
+ assert.equal(restored.length,0,'old response must not overwrite newer local reward');
+ assert.equal(calls.length,2);calls[1].resolve({success:true});await second;
+ logs=[{d:5}];const failed=ctx.pushWallet();calls[2].resolve({success:false});await failed;
+ assert.equal(logs.length,1,'preserve failed upload log');assert(timers.size,'retry unsuccessful response');
+ logs=[];vm.runInContext('wPushT=0',ctx);at=99999;
+ const pull=ctx.pullWallet();calls[3].resolve({success:true,wallet:{starCoin:500},at:100});await pull;
+ assert.equal(restored[0][1].starCoin,500,'server balance replaces clean local cache despite clock skew');
+ assert.equal(calls.length,4,'must not upload cached zero');
+ console.log('PASS: syntax, upload serialization, stale guard, retries, cloud balance with newer local cache timestamp');
+})().catch(e=>{console.error(e);process.exitCode=1;});
