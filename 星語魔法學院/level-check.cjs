@@ -1,0 +1,18 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const data=new Map();let user='one';
+const context={window:{ASTRA:{user:()=>user}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},document:{getElementById:()=>null}};
+data.set('zodiac_stats_one',JSON.stringify({lv:3,xp:1700,coin:99}));
+data.set('zodiac_cg_prog_one',JSON.stringify({plv:2,pexp:50}));
+vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/player-level.js','utf8'),context);
+const api=context.window.PlayerLevel;
+assert.equal(api.get().lv,4);assert.equal(api.get().xp,50);assert.equal(api.get().coin,99);
+assert.equal(api.get().xp,50,'migration repeated');
+assert.equal(api.add(3550).lv,6);assert.equal(api.get().xp,0);
+user='two';assert.equal(api.get().lv,1);assert.equal(api.get().xp,0);
+const src=fs.readFileSync(__dirname+'/cardgame.js','utf8');
+const stats={cardDef:()=>({rar:'N',hpM:1000,atkM:500,recM:200}),RARITY:{N:{init:0}},STAR_CAP:[2,3,4,5,6],RAR_STAR_MAX:[2,3,4,5,6]};
+vm.createContext(stats);vm.runInContext(src.match(/var LV_BY_STAR = .*?;/)[0]+'\n'+src.match(/function instStats\(inst\) \{[\s\S]*?\n\}/)[0]+'\nthis.calc=instStats;',stats);
+for(let star=1;star<=5;star++)assert.equal(stats.calc({cid:1,star,stage:0,lv:1}).cap,star*20);
+const a=stats.calc({cid:1,star:2,stage:0,lv:1}),b=stats.calc({cid:1,star:2,stage:0,lv:20});assert(b.hp>a.hp&&b.atk>a.atk);assert.equal(a.rec,b.rec);
+const c=stats.calc({cid:1,star:3,stage:0,lv:20});assert(c.hp>=b.hp,'starring up reduced HP');
+console.log('PASS: shared EXP, one-time migration, multiple level-ups, account isolation, five star caps, HP/ATK scaling, fixed recovery');
