@@ -1,0 +1,35 @@
+/* Per-art framing: keep the frame fixed while removing excess source-image headroom.
+   Reviewed in card lists and character profiles. Values apply to individual tiers only. */
+.mc2 .pic img.full[src*="/zside-"],
+.cv-ov .cv-art > img.full[src*="/zside-"] {
+  transform: scale(var(--card-art-zoom, 1));
+  transform-origin: var(--card-art-origin, 50% 100%);
+}
+img[src$="zside-02-sr.png"] { --card-art-zoom: 1.15; }
+img[src$="zside-03-n.png"] { --card-art-zoom: 1.07; }
+img[src$="zside-03-r.png"] { --card-art-zoom: 1.44; }
+img[src$="zside-03-sr.png"] { --card-art-zoom: 1.59; }
+img[src$="zside-04-sr.png"] { --card-art-zoom: 1.26; }
+img[src$="zside-05-sr.png"] { --card-art-zoom: 1.12; }
+img[src$="zside-06-sr.png"] { --card-art-zoom: 1.19; }
+img[src$="zside-07-r.png"] { --card-art-zoom: 1.05; }
+img[src$="zside-07-sr.png"] { --card-art-zoom: 1.22; }
+img[src$="zside-08-sr.png"] { --card-art-zoom: 1.39; }
+img[src$="zside-09-r.png"] { --card-art-zoom: 1.21; }
+img[src$="zside-09-sr.png"] { --card-art-zoom: 1.45; }
+img[src$="zside-10-sr.png"] { --card-art-zoom: 1.13; }
+img[src$="zside-11-sr.png"] { --card-art-zoom: 1.26; }
+img[src$="zside-12-n.png"] { --card-art-zoom: 1.55; --card-art-origin: 10% 100%; }
+img[src$="zside-12-r.png"] { --card-art-zoom: 1.05; }
+img[src$="zside-12-sr.png"] { --card-art-zoom: 1.15; }
+img[src$="zside-13-r.png"] { --card-art-zoom: 1.11; }
+img[src$="zside-13-sr.png"] { --card-art-zoom: 1.44; }
+img[src$="zside-14-n.png"] { --card-art-zoom: 1.12; --card-art-origin: 0% 100%; }
+img[src$="zside-14-r.png"] { --card-art-zoom: 1.42; --card-art-origin: 0% 100%; }
+img[src$="zside-14-sr.png"] { --card-art-zoom: 1.51; --card-art-origin: 0% 100%; }
+img[src$="zside-15-r.png"] { --card-art-zoom: 1.09; }
+img[src$="zside-15-sr.png"] { --card-art-zoom: 1.17; }
+
+/* Wide creature silhouettes: keep the face visible in the narrow profile. */
+.cv-ov .cv-art > img.full:is([src*="inferno-dragon-"], [src*="jade-deity-"], [src*="light-beast-"], [src*="abyss-beast-"]) { object-position: 0% 0; }
+.cv-ov .cv-art > img.full[src*="starlight-unicorn-"] { object-position: 100% 0; }

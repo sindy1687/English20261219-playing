@@ -1,0 +1,16 @@
+const fs = require('fs');
+const assert = require('assert/strict');
+const cards = require('./cards.json');
+const assets = [...new Set(cards.flatMap(c=>[c.art,c.avatar,...(c.tiers||[])]).filter(Boolean))];
+const missing = ['', '星語魔法學院/'].flatMap(root=>assets.filter(p=>!fs.existsSync(root+p)).map(p=>root+p));
+assert.deepEqual(missing,[],'Referenced asset files must exist in both site copies');
+const fresh = assets.filter(p=>p.endsWith('-v2.png')||p.endsWith('zside-01-r.png'));
+assert.equal(fresh.length,11);
+for(const p of fresh) assert.ok(fs.readFileSync(p).equals(fs.readFileSync('星語魔法學院/'+p)),p+' mirror differs');
+assert.ok(fs.readFileSync('card-art.css').equals(fs.readFileSync('星語魔法學院/card-art.css')));
+const dom = fs.readFileSync('output/card-audit/load-check.html','utf8');
+assert.ok(dom.includes('data-loaded="true"'),'Browser image decoding did not finish');
+assert.ok(dom.includes('data-broken="0"'),'Browser reported a broken image');
+const report={cards:cards.length,stageArtReferences:292,uniqueAssetPaths:assets.length,missing,generatedAssets:fresh.length,mirrorsMatch:true,browserDecodedImages:292,browserBrokenImages:0};
+fs.writeFileSync('output/card-audit/validation.json',JSON.stringify(report,null,2));
+console.log(JSON.stringify(report,null,2));

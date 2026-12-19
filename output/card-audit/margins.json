@@ -1,0 +1,237 @@
+[
+    {
+        "file":  "zside-01-n.png",
+        "top":  0.037,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-01-sr.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-02-n.png",
+        "top":  0.045,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-02-r.png",
+        "top":  0.045,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-02-sr.png",
+        "top":  0.216,
+        "bottom":  0.948
+    },
+    {
+        "file":  "zside-03-n.png",
+        "top":  0.157,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-03-r.png",
+        "top":  0.373,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-03-sr.png",
+        "top":  0.433,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-04-n.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-04-r.png",
+        "top":  0.045,
+        "bottom":  0.955
+    },
+    {
+        "file":  "zside-04-sr.png",
+        "top":  0.284,
+        "bottom":  0.948
+    },
+    {
+        "file":  "zside-05-n.png",
+        "top":  0.037,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-05-r.png",
+        "top":  0.052,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-05-sr.png",
+        "top":  0.194,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-06-n.png",
+        "top":  0.022,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-06-r.png",
+        "top":  0.03,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-06-sr.png",
+        "top":  0.246,
+        "bottom":  0.963
+    },
+    {
+        "file":  "zside-07-n.png",
+        "top":  0.037,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-07-r.png",
+        "top":  0.142,
+        "bottom":  0.963
+    },
+    {
+        "file":  "zside-07-sr.png",
+        "top":  0.261,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-08-n.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-08-r.png",
+        "top":  0.037,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-08-sr.png",
+        "top":  0.351,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-09-n.png",
+        "top":  0.06,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-09-r.png",
+        "top":  0.254,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-09-sr.png",
+        "top":  0.381,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-10-n.png",
+        "top":  0.037,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-10-r.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-10-sr.png",
+        "top":  0.201,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-11-n.png",
+        "top":  0.03,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-11-r.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-11-sr.png",
+        "top":  0.284,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-12-n.png",
+        "top":  0.381,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-12-r.png",
+        "top":  0.142,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-12-sr.png",
+        "top":  0.216,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-13-n.png",
+        "top":  0.022,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-13-r.png",
+        "top":  0.187,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-13-sr.png",
+        "top":  0.373,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-14-n.png",
+        "top":  0.194,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-14-r.png",
+        "top":  0.366,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-14-sr.png",
+        "top":  0.403,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-15-n.png",
+        "top":  0.03,
+        "bottom":  0.97
+    },
+    {
+        "file":  "zside-15-r.png",
+        "top":  0.172,
+        "bottom":  0.963
+    },
+    {
+        "file":  "zside-15-sr.png",
+        "top":  0.231,
+        "bottom":  0.948
+    },
+    {
+        "file":  "zside-16-n.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-16-r.png",
+        "top":  0.03,
+        "bottom":  0.978
+    },
+    {
+        "file":  "zside-16-sr.png",
+        "top":  0.075,
+        "bottom":  0.978
+    }
+]

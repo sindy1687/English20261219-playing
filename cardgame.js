@@ -283,10 +283,10 @@ var ELE_LV1 = .3565;
 ].forEach(function (e, i) {
   var el = e[2], rar = e[3];
   var art = { // 立繪（assets/cg/）；混沌元素王待補
-    '烈焰精靈': 'art-blaze-elemental.jpg', '炎獄元素王': 'art-inferno-lord.jpg',
-    '潮汐精靈': 'art-tide-elemental.jpg', '深海元素王': 'art-abyss-lord.jpg',
-    '翠葉精靈': 'art-verdant-elemental.jpg', '蒼森元素王': 'art-elderwood-lord.jpg',
-    '星輝精靈': 'art-starlight-elemental.jpg', '聖光元素王': 'art-radiant-lord.jpg',
+    '烈焰精靈': 'art-blaze-elemental-v2.png', '炎獄元素王': 'art-inferno-lord.jpg',
+    '潮汐精靈': 'art-tide-elemental-v2.png', '深海元素王': 'art-abyss-lord.jpg',
+    '翠葉精靈': 'art-verdant-elemental-v2.png', '蒼森元素王': 'art-elderwood-lord.jpg',
+    '星輝精靈': 'art-starlight-elemental-v2.png', '聖光元素王': 'art-radiant-lord.jpg',
     '幽影精靈': 'art-umbral-elemental.png', '混沌元素王': 'art-chaos-lord.jpg'
   }[e[0]];
   var def = {
@@ -457,14 +457,14 @@ setCardArt('星光兔', 'star-bunny');
 setCardArt('烈焰法師', 'flame-mage');
 setCardArt('火羽鳥', 'fire-bird');
 setCardArt('冰雪女王', 'ice-queen');
-setCardArt('世界樹守護者', 'world-tree');
+setCardArt('世界樹守護者', 'world-tree', ['n-v2','r-v2','sr','ssr']);
 setCardArt('翡翠龍神', 'jade-deity');
 setCardArt('星月獨角獸', 'starlight-unicorn');
 setCardArt('星辰龍神', 'star-dragon');
 setCardArt('深淵龍神', 'abyss-dragon');
 setCardArt('赤焰幼龍', 'inferno-baby');
 setCardArt('火山巨獸', 'volcano-behemoth');
-setCardArt('太陽祭司', 'solar-priest');
+setCardArt('太陽祭司', 'solar-priest', ['n-v2','r','sr','ssr']);
 setCardArt('冰晶幼龍', 'frost-baby');
 setCardArt('深海巨獸', 'deepsea-behemoth');
 setCardArt('月海祭司', 'lunar-sea-priest');
@@ -476,12 +476,12 @@ setCardArt('暗影小貓', 'shadow-cat', ['stage1','stage2','stage3','stage4']);
 setCardArt('花語仙子', 'flower-fairy', ['stage1','stage2','stage3','stage4']);
 setCardArt('幻影狐狸', 'phantom-fox', ['stage1','stage2','stage3','stage4']);
 setCardArt('森林騎士', 'forest-knight', ['stage1','stage2','stage3','stage4']);
-setCardArt('暗月祭司', 'dark-moon-priest');
+setCardArt('暗月祭司', 'dark-moon-priest', ['n-v2','r','sr','ssr']);
 setCardArt('冰霜法師', 'frost-mage');
 setCardArt('海洋水母', 'jellyfish');
 setCardArt('自然法師', 'nature-mage', ['stage1','stage2','stage3','stage4']);
-setCardArt('聖光騎士', 'holy-knight', ['stage1','stage2','stage3','stage4']);
-setCardArt('星語法師', 'star-word-mage', ['stage1','stage2','stage3','stage4']);
+setCardArt('聖光騎士', 'holy-knight', ['stage1','stage2','stage3-v2','stage4']);
+setCardArt('星語法師', 'star-word-mage', ['stage1-v2','stage2','stage3','stage4']);
 setCardArt('星塵貓頭鷹', 'stardust-owl', ['stage1','stage2','stage3','stage4']);
 setCardArt('暗夜騎士', 'night-knight', ['stage1','stage2','stage3','stage4']);
 setCardArt('暗月法師', 'dark-moon-mage', ['stage1','stage2','stage3','stage4']);
