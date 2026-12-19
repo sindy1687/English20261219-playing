@@ -3772,7 +3772,7 @@ function showMoss() {
       '<div class="moss-hp"><i style="width:' + 100*u.hp/u.max + '%"></i><b>' + fmt(u.hp) + ' / ' + fmt(u.max) + '</b></div></div>';
   }).join('');
   stage.querySelector('.enemy .pt').innerHTML = mossFace(focus);
-  stage.querySelector('.enemy .row1 > div:last-child').innerHTML = '<b>' + f.name + '</b><span>' + ELEMENTS[f.el].name + '屬性 · 攻擊 ' + focus.atk + '</span><span>' + (f.boss?'先清小怪 · 火傷 ×1.5':'由左到右攻擊') + '</span>';
+  stage.querySelector('.enemy .row1 > div:last-child').innerHTML = '<b>' + f.name + '</b><span>' + ELEMENTS[f.el].name + '屬性 · 攻擊 ' + focus.atk + '</span><span>' + (f.boss?'先清小怪 · 火傷 ×1.5':'集中攻擊最前方敵人') + '</span>';
   var desc = {slime:'黏液 · 3 顆轉水',spider:'纏絲 · 封木珠 1 回合',bat:'吸血 · 回復 10%'};
   var rows = f.boss ? [['苔石震地 · 576 傷害',focus.cd],['召喚荊棘 · 上限 2 隻',4-f.age%4],['石化護盾 · 土珠破盾',5-f.age%5]] :
     f.units.map(function(u){return [desc[u.key],u.cd];});
@@ -3806,7 +3806,7 @@ function mossAttack(power, matches, direct) {
     var dealt = direct || Math.min(u.hp,Math.round(potential*left));
     total += dealt; u.hp -= dealt;
     if (u.hp) { left = 0; return; }
-    left = direct ? 0 : Math.max(0,left-dealt/potential);
+    left = 0; // 傷害只打一個敵人，不溢出到下一隻
     targets[i].classList.add('vanish');
     if (u.key !== 'guard' && BT.books<3) { BT.books++; targets[i].classList.add('book-drop'); }
   });
@@ -3928,7 +3928,7 @@ function showWave() {
 function damageWave(amount) {
   var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), killed = false;
   f.units.forEach(function (u,i) {
-    if (!amount) return;
+    if (i || !amount) return; // 傷害只打最前面的敵人，溢出部分不傳給下一隻
     var dealt = Math.min(u.hp,amount); amount -= dealt; u.hp -= dealt;
     if (u.hp) return;
     if (u.skills.includes('第二形態') && !f.phase) {
