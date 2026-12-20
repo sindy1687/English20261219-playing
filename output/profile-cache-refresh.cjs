@@ -1,0 +1,1 @@
+﻿const fs=require('fs');for(const base of ['', '星語魔法學院/']){const p=base+'index.html';let s=fs.readFileSync(p,'utf8').replace(/profile-reference.css\?v=\d+/,'profile-reference.css?v=3');fs.writeFileSync(p,s)}

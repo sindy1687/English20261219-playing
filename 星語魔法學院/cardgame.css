@@ -4341,3 +4341,47 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 /* 元素族專屬攻擊特效圖（atkFx.img）：用整張透明 PNG 當彈幕，不使用漸層球 */
 .atk-shot.v-img { width:130px; height:130px; background-color:transparent; background-position:center; background-size:contain; background-repeat:no-repeat; border-radius:0; box-shadow:none; }
 .atk-shot.v-img::after { display:none; }
+
+/* 敵人詳細數值保持在資訊面板內，多隻敵人可捲動查看。 */
+#cgStage .bs-panel.enemy { overflow-y:auto; overscroll-behavior:contain; }
+#cgStage .enemy-level-details { margin-top:8px; font-size:14px; line-height:1.5; }
+#cgStage .enemy-level-details[open] { max-height:150px; overflow-y:auto; overscroll-behavior:contain; }
+#cgStage .enemy-level-details summary { cursor:pointer; color:#fff3cf; font-weight:700; }
+#cgStage .enemy-level-details p { margin:6px 0; padding:6px; background:rgba(255,255,255,.08); border-radius:8px; }
+
+
+/* Reference lobby: one 1024 x 576 composition, scaled as a single scene. */
+#cgRoot.pg-menu { overflow:hidden; background:#201735 url(assets/cg/hub-bg.webp) center/cover no-repeat; }
+#cgRoot .hub-scene { position:absolute; left:50%; top:50%; width:1024px; height:576px; transform:translate(-50%,-50%) scale(var(--hub-scale,1)); transform-origin:center; isolation:isolate; font-family:"Noto Serif TC","PMingLiU",serif; }
+#cgRoot .hub-scene .hub-body { position:absolute; inset:0; display:block; padding:0; overflow:hidden; background:url(assets/cg/hub-bg.webp) center/100% 100% no-repeat; }
+#cgRoot .hub-scene .cg-top { position:absolute; inset:0 0 auto; z-index:3; height:48px; display:grid; grid-template-columns:86px 174px minmax(0,1fr) 82px; align-items:center; gap:14px; padding:4px 14px 7px; border:0; border-bottom:1px solid #f8d997; background:linear-gradient(180deg,rgba(45,25,72,.95),rgba(30,17,52,.88)); box-shadow:0 2px 7px #211029; color:#fff0cb; }
+#cgRoot .hub-scene .cg-top h2 { position:relative; margin:0; padding:0; background:none; color:#fff3d1; font:700 21px/32px "Noto Serif TC","PMingLiU",serif; letter-spacing:2px; text-shadow:0 2px 3px #28123f; border-top:1px solid #cba464; border-bottom:1px solid #cba464; }
+#cgRoot .hub-scene .cg-top h2::before,#cgRoot .hub-scene .cg-top h2::after { content:""; position:absolute; top:-5px; width:35px; height:41px; background:url(assets/cg/hub-title-wing.svg) center/contain no-repeat; pointer-events:none; }
+#cgRoot .hub-scene .cg-top h2::before { left:-15px; }
+#cgRoot .hub-scene .cg-top h2::after { right:-15px; transform:scaleX(-1); }
+#cgRoot .hub-scene .cg-back,#cgRoot .hub-scene .cg-close { min-width:0; width:100%; height:29px; margin:0; padding:0 6px; border:1px solid #ecc789; border-radius:18px; background:linear-gradient(#71518e,#352044); box-shadow:inset 0 0 0 2px #472e61,0 1px 4px #160c29; color:#fff4d4; font:700 15px/26px "Noto Serif TC","PMingLiU",serif; }
+#cgRoot .hub-scene .cg-res { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:16px; min-width:0; }
+#cgRoot .hub-scene .cg-res > span { position:relative; display:flex; align-items:center; justify-content:center; gap:4px; min-width:0; flex:1 1 auto; padding:2px 7px; border:1px solid #c7a174; border-radius:15px; background:linear-gradient(#422c51,#281a34); font-size:14px; line-height:19px; white-space:nowrap; box-shadow:inset 0 1px 3px #a7779e44; }
+#cgRoot .hub-scene .cg-res > span + span::before { content:"✦"; position:absolute; left:-14px; color:#eac78d; font-size:12px; }
+#cgRoot .hub-scene .cg-res b { font-weight:600; color:#f7cf84; }
+#cgRoot .hub-scene .res-ic { flex:none; width:23px; height:23px; margin:0; object-fit:contain; }
+#cgRoot .hub-scene .hub-hero { position:absolute; inset:0; display:block; z-index:0; }
+#cgRoot .hub-scene .hub-boy { position:absolute; left:15px; top:76px; width:260px; height:405px; object-fit:contain; margin:0; animation:none; filter:drop-shadow(0 4px 3px #34223b66); }
+#cgRoot .hub-scene .hub-cat { position:absolute; left:185px; top:342px; width:100px; height:123px; margin:0; object-fit:contain; animation:none; filter:drop-shadow(0 3px 3px #34223b55); }
+#cgRoot .hub-scene .hub-main { position:absolute; left:333px; top:72px; width:665px; height:365px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+#cgRoot .hub-scene .hub-big { min-width:0; min-height:0; padding:0; display:block; border:0; border-radius:16px; background:none; box-shadow:0 3px 6px #35213c88; overflow:hidden; }
+#cgRoot .hub-scene .hc-art { display:block; width:100%; height:100%; aspect-ratio:auto; background:none; }
+#cgRoot .hub-scene .hc-art img { width:100%; height:100%; display:block; object-fit:fill; }
+#cgRoot .hub-scene .hc-bar { position:absolute; left:5px; right:5px; bottom:5px; height:47px; padding:1px 2px 3px; border:0; border-top:1px solid #e5c08499; border-radius:38% 38% 10px 10px / 10px 10px 10px 10px; background:linear-gradient(180deg,#382047db,#251231f2); }
+#cgRoot .hub-scene .hc-bar b { font:700 24px/28px "Noto Serif TC","PMingLiU",serif; letter-spacing:1px; color:#fff1d2; text-shadow:0 2px 3px #25102d; }
+#cgRoot .hub-scene .hc-bar small { display:block; color:#fff0c8; font-size:14px; line-height:15px; letter-spacing:1px; }
+#cgRoot .hub-scene .hub-nav { position:absolute; left:108px; top:478px; width:788px; height:80px; max-width:none; margin:0; padding:3px 42px 6px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); align-items:stretch; gap:0; border:0; border-radius:0; background:url(assets/cg/hub-gold-frame.svg) center/100% 100% no-repeat; box-shadow:none; }
+#cgRoot .hub-scene .hub-nbtn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:0; height:71px; margin:0; padding:0 0 5px; gap:0; border:0; background:none; color:#fff0c9; font:700 18px/21px "Noto Serif TC","PMingLiU",serif; text-shadow:0 2px 3px #271439; transition:filter .15s; }
+#cgRoot .hub-scene .hub-nbtn + .hub-nbtn::before { content:"✦"; position:absolute; left:-5px; top:26px; color:#efcf91; font-size:12px; }
+#cgRoot .hub-scene .hub-nbtn .ni { position:static; display:block; flex:0 0 42px; width:49px; height:42px; object-fit:contain; transform:none; filter:drop-shadow(0 2px 3px #1b0b35aa); }
+#cgRoot .hub-scene .hub-nbtn span { display:block; min-width:74px; height:22px; line-height:21px; text-align:center; }
+#cgRoot .hub-scene .hub-nbtn.on span { border:1px solid #e7c175; border-radius:16px; background:linear-gradient(#8a642e99,#4a2b2599); box-shadow:0 0 9px #f4cf76bb,inset 0 0 6px #f4cf7677; }
+#cgRoot .hub-scene .hub-nbtn.on .ni { transform:none; filter:drop-shadow(0 0 5px #ffdc8bbb); }
+#cgRoot .hub-scene .hub-nbtn:hover { transform:none; filter:brightness(1.2); }
+#cgRoot .hub-scene .hub-big:focus-visible,#cgRoot .hub-scene .hub-nbtn:focus-visible { outline:2px solid #fff4bd; outline-offset:-4px; }
+#cgRoot .hub-scene .hub-gm { position:absolute; right:13px; bottom:13px; z-index:2; padding:5px 10px; border:1px solid #d7b276; border-radius:16px; background:linear-gradient(#56356b,#291532); color:#fff0ca; text-decoration:none; font-size:13px; box-shadow:0 2px 4px #28163399; }

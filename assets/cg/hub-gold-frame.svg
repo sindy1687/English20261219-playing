@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 80" fill="none">
+  <defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0bf"/><stop offset=".35" stop-color="#b17b3f"/><stop offset=".65" stop-color="#ffe6a4"/><stop offset="1" stop-color="#b78951"/></linearGradient></defs>
+  <rect x="14" y="3" width="772" height="74" rx="37" fill="#24123e" fill-opacity=".86" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="20" y="7" width="760" height="66" rx="33" stroke="#f7d595" stroke-opacity=".6"/>
+  <g stroke="url(#gold)" stroke-width="1.7">
+    <path d="M69 4C39 0 21 12 22 30C23 44 38 47 40 35C42 24 28 23 27 33M71 76C40 80 21 68 22 50C23 36 38 33 40 45C42 56 28 57 27 47M731 4C761 0 779 12 778 30C777 44 762 47 760 35C758 24 772 23 773 33M729 76C760 80 779 68 778 50C777 36 762 33 760 45C758 56 772 57 773 47"/>
+    <path d="M8 40C21 37 30 29 31 16C22 28 13 31 2 30L8 40L2 50C13 49 22 52 31 64C30 51 21 43 8 40ZM792 40C779 37 770 29 769 16C778 28 787 31 798 30L792 40L798 50C787 49 778 52 769 64C770 51 779 43 792 40Z" fill="url(#gold)"/>
+    <path d="M72 7C65 14 61 20 63 29M728 7C735 14 739 20 737 29M72 73C65 66 61 60 63 51M728 73C735 66 739 60 737 51"/>
+  </g>
+</svg>

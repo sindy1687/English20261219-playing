@@ -44,7 +44,7 @@
 .lb-av.inped { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); width: 62%; height: auto; aspect-ratio: 1 / 1; border: 0; background: #1a103a; }
 .lb-sil { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); width: 62%; aspect-ratio: 1 / 1; border-radius: 50%; background: rgba(20, 12, 50, .8); }
 .lb-md { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); width: 34%; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
-.lb-nm { position: absolute; left: 4%; right: 4%; bottom: 6%; font-size: 24px; font-weight: 900; text-align: center; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-nm { position: absolute; left: 4%; right: 4%; bottom: 13%; font-size: 24px; font-weight: 900; text-align: center; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 .lb-card.p1 .lb-nm { font-size: 28px; }
 .lb-card > .lb-ttl { margin-top: 10px; }
 .lb-card > .lb-cls { margin-top: 6px; }

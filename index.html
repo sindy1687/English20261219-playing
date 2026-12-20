@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星語魔法學院 · 登入</title>
-<script src="cloud-config.js?v=1"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=189"><link rel="stylesheet" href="teacher.css?v=4"><link rel="stylesheet" href="leaderboard.css?v=4"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=3"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=9"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=1">
+<script src="cloud-config.js?v=1"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=194"><link rel="stylesheet" href="teacher.css?v=4"><link rel="stylesheet" href="leaderboard.css?v=6"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=3"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=10"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=1">
 <meta name="claude:search" content="Astra English Academy (星語魔法學院), a star-themed English learning game website. Players register or log in, pick a star-themed character, and land on a hub with learning areas for vocabulary, grammar, reading, pronunciation and games, plus a level bar, daily tasks, a learning map and an event banner.">
 <style>
   :root {
@@ -602,7 +602,9 @@
   body:not(.is-staff) .staff-only { display: none !important; }
 </style>
 <link rel="stylesheet" href="currency-exchange.css?v=4">
-</head>
+<link rel="stylesheet" href="summon-reference.css?v=9">
+<link rel="stylesheet" href="dex-reference.css?v=1">
+<link rel="stylesheet" href="profile-reference.css?v=3"></head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="shoot"></div>
@@ -790,10 +792,10 @@
       <div class="go slot" style="left:1325px;top:812px;width:185px;height:200px;z-index:33"><img class="isle" src="assets/map-island-castle.png" alt="綜合試煉"><span class="islabel pill">綜合試煉</span><div class="stars3" data-isle="castle"><i data-n="1"></i><i data-n="2"></i><i data-n="3"></i></div></div>
       <div class="go qcard" style="left:1545px;top:150px;width:355px;height:370px;z-index:60"></div>
       <div class="go qtitle" style="left:1580px;top:128px;width:285px;height:52px;z-index:62"><span class="qs">★</span>今日任務<span class="qs">★</span></div>
-      <div class="go task done" style="left:1578px;top:222px;width:300px;height:44px;z-index:61"><span class="box">✓</span>完成10個單字練習</div>
-      <div class="go task" style="left:1578px;top:278px;width:300px;height:44px;z-index:61"><span class="box"></span>完成1個文法關卡</div>
-      <div class="go task" style="left:1578px;top:334px;width:300px;height:44px;z-index:61"><span class="box"></span>進行發音練習1次</div>
-      <div class="go task" style="left:1578px;top:390px;width:300px;height:44px;z-index:61"><span class="box"></span>挑戰小測驗1次</div>
+      <div class="go task" data-daily-task="word" style="left:1578px;top:222px;width:300px;height:44px;z-index:61"><span class="box"></span>完成10個單字練習</div>
+      <div class="go task" data-daily-task="grammar" style="left:1578px;top:278px;width:300px;height:44px;z-index:61"><span class="box"></span>完成1個文法關卡</div>
+      <div class="go task" data-daily-task="pron" style="left:1578px;top:334px;width:300px;height:44px;z-index:61"><span class="box"></span>進行發音練習1次</div>
+      <div class="go task" data-daily-task="quiz" style="left:1578px;top:390px;width:300px;height:44px;z-index:61"><span class="box"></span>挑戰小測驗1次</div>
       <img class="go" src="assets/cg/chest-daily-quest.png" alt="任務寶箱" style="left:1682px;top:436px;width:96px;height:96px;z-index:61;object-fit:contain;">
       <img class="go evframe" src="assets/cg/panel-latest-event.png" alt="" style="left:1575px;top:560px;width:320px;height:435px;z-index:60;pointer-events:none">
       <div class="go evwin" style="left:1616px;top:623px;width:239px;height:332px;z-index:61;overflow:hidden;border-radius:6px"><img src="assets/cg/char-event-witch-full.png" alt="" style="position:absolute;left:0;top:6px;width:239px;height:322px;object-fit:contain;"><div class="evshade"></div></div>
@@ -825,6 +827,39 @@
   const $ = (id) => document.getElementById(id);
   let mode = 'register';
   let currentUser = '';
+  /* 今日任務：所有學習活動共用同一份每日狀態，跨重新整理保留，午夜自動換日。 */
+  const DAILY_TASK_KEY = 'zodiac_daily_tasks_v1';
+  const DAILY_TASKS = ['word', 'grammar', 'pron', 'quiz'];
+  function dailyDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dailyRead() {
+    let all = {}; try { all = JSON.parse(localStorage.getItem(DAILY_TASK_KEY) || '{}'); } catch (_) {}
+    const u = currentUser || 'guest', day = dailyDay();
+    if (!all[u] || all[u].day !== day) all[u] = { day: day, word: 0, grammar: false, pron: false, quiz: false };
+    return { all, u, state: all[u] };
+  }
+  function dailyRender() {
+    const x = dailyRead();
+    document.querySelectorAll('[data-daily-task]').forEach((el) => {
+      const k = el.dataset.dailyTask, done = k === 'word' ? x.state.word >= 10 : !!x.state[k];
+      el.classList.toggle('done', done);
+      const box = el.querySelector('.box'); if (box) box.textContent = done ? '✓' : '';
+    });
+  }
+  function dailySave() {
+    const x = dailyRead(); x.all[x.u] = x.state;
+    try { localStorage.setItem(DAILY_TASK_KEY, JSON.stringify(x.all)); } catch (_) {}
+    dailyRender();
+  }
+  function dailyRecord(kind, amount) {
+    const x = dailyRead();
+    if (kind === 'word') x.state.word = Math.min(10, x.state.word + Math.max(1, Number(amount) || 1));
+    else if (DAILY_TASKS.includes(kind)) x.state[kind] = true;
+    dailySave();
+    window.dispatchEvent(new CustomEvent('daily-task', { detail: { kind: kind, state: x.state } }));
+  }
+  window.DailyTasks = { record: dailyRecord, refresh: dailyRender, state: () => dailyRead().state };
+  window.addEventListener('daily-task', dailyRender);
+  setInterval(dailyRender, 60000);
 
   const PRESETS = [
     { id: 'explorer', name: '星際探險家', img: 'assets/char-explorer.png', face: [0.47, 0.15, 2.0, 927 / 560] },
@@ -1626,6 +1661,7 @@
 
   function showHome(username) {
     currentUser = username;
+    dailyRender();
     $('charView').hidden = true;
     $('editEntry').hidden = !canLayout(username);
     document.body.classList.toggle('is-staff', isTeacher(username)); // 只有管理員帳號看得到「教師入口」
@@ -1665,6 +1701,7 @@
   }
   function showCharSetup(username) {
     currentUser = username;
+    dailyRender();
     $('editEntry').hidden = true; document.body.classList.remove('is-staff'); if (window.ZSocial) window.ZSocial.reset(); if (window.ZMarket) window.ZMarket.reset();
     $('authView').hidden = true;
     $('homeView').hidden = true;
@@ -1753,7 +1790,9 @@
   $('cloudSaveBtn').addEventListener('click', () => saveOrLogout(false));
   $('logoutBtn').addEventListener('click', () => saveOrLogout(true));
 
-  // 尚未開放的功能：點擊時顯示提示
+  // 導覽功能入口：背包使用既有道具背包
+  document.addEventListener('click', (ev) => { const bag = ev.target.closest && ev.target.closest('[data-todo="背包"]'); if (bag && window.CG && window.CG.itemBag) { ev.preventDefault(); ev.stopPropagation(); window.CG.itemBag(); } }, true);
+  document.querySelectorAll('[data-todo="背包"]').forEach((el) => el.addEventListener('click', (ev) => { if (window.CG && window.CG.itemBag) { ev.stopImmediatePropagation(); window.CG.itemBag(); } }));
   document.querySelectorAll('[data-todo]').forEach((el) =>
     el.addEventListener('click', () => { if (el.dataset.todo === '星願商店' && window.CG && window.CG.wish) return window.CG.wish(); if (el.dataset.todo === '訊息' && window.Mailbox) return window.Mailbox.open('mail'); if (el.dataset.todo === '教師入口' && window.ZTeacher) return window.ZTeacher.open(); if (el.dataset.todo === '排行榜' && window.ZRank) return window.ZRank.open(); if (el.dataset.todo === '星語通訊錄' && window.ZSocial) return window.ZSocial.open(); if (el.dataset.todo === '星辰交易所' && window.ZMarket) return window.ZMarket.open(); toast('「' + el.dataset.todo + '」即將開放'); }));
 
@@ -1914,7 +1953,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="sentences.js?v=2" defer></script>
-<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=195" defer></script><script src="teacher.js?v=30" defer></script><script src="broadcast.js?v=1" defer></script><script src="online.js?v=13" defer></script><script src="notice.js?v=1" defer></script><script src="leaderboard.js?v=3" defer></script><script src="social.js?v=5" defer></script><script src="market.js?v=6" defer></script>
+<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=209-pull8" defer></script><script src="teacher.js?v=30" defer></script><script src="broadcast.js?v=1" defer></script><script src="online.js?v=13" defer></script><script src="notice.js?v=1" defer></script><script src="leaderboard.js?v=4" defer></script><script src="social.js?v=5" defer></script><script src="market.js?v=6" defer></script>
 <script src="currency-exchange.js?v=7" defer></script>
 </body>
 </html>
