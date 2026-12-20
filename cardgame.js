@@ -881,19 +881,35 @@ function resHtml() {
 }
 
 /* ---------- 介面骨架 ---------- */
+function dailySignIn() {
+  var user = A.user(); if (!user) return;
+  function claim() {
+    if (A.user() !== user) return;
+    if (!S.inv || S.user !== user) load();
+    var d = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    var day = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+    var stored; try { stored = JSON.parse(localStorage.getItem(key('inv')) || '{}'); } catch (e) { stored = {}; }
+    if (S.inv.signDay === day || stored && stored.signDay === day) { S.inv.signDay = day; return; }
+    var gem = d.getUTCDate() % 2 === 1, reward = { day:day, currency:gem ? 'starGem' : 'wishTicket', amount:gem ? 20 : 1 };
+    S.inv.signDay = day; S.inv.signReward = reward;
+    A.wallet.add(reward.currency, reward.amount, '每日簽到'); save();
+    setTimeout(function () { if (A.user() === user) A.toast('🌟 每日簽到：獲得' + (gem ? '星鑽 ×20' : '星願召喚券 ×1')); }, 400);
+    return reward;
+  }
+  // Serialize claims from multiple tabs; the saved signDay remains the daily guard.
+  if (window.navigator && window.navigator.locks) return window.navigator.locks.request('astra-daily-signin-' + user, claim).catch(function () {});
+  return claim();
+}
 function open(page) {
   if (!$('cgRoot')) { var r = document.createElement('div'); r.id = 'cgRoot'; document.body.appendChild(r); }
   load();
-  if (S.inv.signDay !== today()) { // 每日簽到：星願券 +1
-    S.inv.signDay = today(); A.wallet.add('wishTicket', 1); save();
-    setTimeout(function () { A.toast('🌟 每日簽到獲得星願券 ×1'); }, 400);
-  }
+  dailySignIn();
   syncRes(); probeBattleAssets();
   $('cgRoot').classList.add('open');
   go(page || 'menu');
 }
-function close() { $('cgRoot').classList.remove('open'); }
-function go(page) { S.page = page; render(); }
+function close() { Sfx.scene('home'); $('cgRoot').classList.remove('open'); }
+function go(page) { S.page = page; Sfx.scene(page); Sfx.play('navigate'); render(); }
 function head(title, back) {
   return '<div class="cg-top"><button class="cg-back" onclick="' + (back === 'close' ? 'CG.close()' : 'CG.go(\'menu\')') + '">← 返回</button><h2>' + title + '</h2><div class="cg-res" id="cgRes">' + resHtml() + '</div><button class="cg-close" onclick="CG.close()">✕ 關閉</button></div>';
 }
@@ -947,7 +963,8 @@ function spellingCard() {
   return {name:cardDef(member.cid).zh, battle:{atk:stats.atk, hp:100+Math.min(50,Math.floor(stats.hp/100))},
     learn:{hints:1}};
 }
-window.CG = { spellingCard: spellingCard, open: open, close: close, go: go };
+window.CG = { spellingCard: spellingCard, open: open, close: close, go: go, dailySignIn: dailySignIn };
+setTimeout(function () { var home = $('homeView'); if (home && !home.hidden) dailySignIn(); }, 0);
 
 /* ---------- 主選單 ---------- */
 function pgMenu() {
@@ -1243,6 +1260,7 @@ var CardMusic = (function () {
       if (api.muted || !init()) return;
       if (cur === d.id && (timer || endT)) return;
       api.stop(true);
+      if (window.StarAudio) window.StarAudio.focus('card-theme', true);
       var m = compose(d); ev = m.ev; spb = m.spb; loopBeats = m.beats; idx = 0; cur = d.id;
       if (ctx.state === 'suspended') ctx.resume();
       echo.delayTime.value = spb * .75;
@@ -1256,6 +1274,7 @@ var CardMusic = (function () {
       if (endT) { clearTimeout(endT); endT = null; }
       if (ctx && master) { var t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + (quick ? .08 : .6)); }
       cur = null;
+      if (window.StarAudio) window.StarAudio.focus('card-theme', false);
       document.querySelectorAll('.cv-music').forEach(function (b) { b.classList.remove('on'); });
     },
     duck: function (on) { if (ctx && master && cur) { var t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(on ? .12 : .5, t + .2); } }
@@ -1626,7 +1645,7 @@ CG.cardInfo = function (cid, uid) {
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.ci-x, .ci-close')) { ov.remove(); try { speechSynthesis.cancel(); } catch (x) { } if (!document.querySelector('.cv-ov')) CardMusic.stop(); } });
   layoutProfile(ov,d,inst,st);
   document.body.appendChild(ov);
-  CardMusic.play(d);
+  // Opening a card keeps the continuous background track; its theme is opt-in.
   CardVoice.greet(d, ov.querySelector('.cv-art'));
   if (CardMusic.current() === d.id) ov.querySelector('.cv-music').classList.add('on');
 };
@@ -1797,7 +1816,7 @@ CG.tierView = function (btn, cid, i, open) {
   ov.querySelector('.cv-art > img').src = faceOf(d, i);
   ov.querySelectorAll('.cv-tiers button').forEach(function (b) { b.classList.toggle('on', b === btn); });
 };
-CG.speak = function (t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; CardMusic.duck(true); u.onend = u.onerror = function () { CardMusic.duck(false); }; speechSynthesis.speak(u); } catch (e) { } };
+CG.speak = function (t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; CardMusic.duck(true); Sfx.duck(true); u.onend = u.onerror = function () { CardMusic.duck(false); Sfx.duck(false); }; speechSynthesis.speak(u); } catch (e) { } };
 function closeInfo() { document.querySelectorAll('.ci-ov, .cg-modal').forEach(function (e) { e.remove(); }); }
 CG.lock = function (uid) { var c = findInst(uid); c.locked = !c.locked; save(); closeInfo(); render(); CG.cardInfo(c.cid, uid); };
 CG.toggleSupport = function (uid) {
@@ -2088,7 +2107,7 @@ var Sfx = (function () {
       out = ctx.createGain(); out.gain.value = st.vSfx; out.connect(ctx.destination); out.connect(rev);
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(ctx.destination); mus.connect(rev);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
     return ctx;
   }
   var NOTE = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
@@ -2147,94 +2166,185 @@ var Sfx = (function () {
   }
 
   /* 背景音樂：音樂盒搖籃曲（3/4 拍，16 小節循環），旋律＋分解和弦＋柔和鋪底 */
-  var BEAT = .52;
-  var CH = { C: [48, 52, 55], G: [43, 47, 50], Am: [45, 48, 52], Em: [40, 43, 47], F: [41, 45, 48], Dm: [38, 41, 45] };
-  var SONG = [
-    ['C', [[76, 1], [79, 1], [84, 1]]], ['G', [[83, 2], [79, 1]]], ['Am', [[81, 1], [84, 1], [88, 1]]], ['Em', [[86, 2], [83, 1]]],
-    ['F', [[81, 1], [77, 1], [81, 1]]], ['C', [[79, 2], [76, 1]]], ['Dm', [[77, 1], [81, 1], [79, 1]]], ['G', [[74, 1], [79, 2]]],
-    ['F', [[77, 1], [81, 1], [84, 1]]], ['G', [[83, 1], [81, 1], [79, 1]]], ['Em', [[79, 1], [83, 1], [88, 1]]], ['Am', [[84, 3]]],
-    ['Dm', [[86, 1], [84, 1], [81, 1]]], ['G', [[83, 1], [86, 1], [91, 1]]], ['C', [[88, 2], [86, 1]]], ['C', [[84, 3]]]
-  ];
-  function scheduleBar(bi, t0) {
-    var bar = SONG[bi % SONG.length], ch = CH[bar[0]], bt = t0;
-    bar[1].forEach(function (n) { bell(n[0], bt, 1.1 + n[1] * BEAT, .075, mus, true); bt += n[1] * BEAT; });          // 旋律
-    bell(ch[0] + 12, t0, 2.2, .06, mus, true);                                                                          // 低音
-    bell(ch[1] + 24, t0 + BEAT, 1.2, .03, mus, true); bell(ch[2] + 24, t0 + BEAT * 2, 1.2, .03, mus, true);              // 分解和弦
-    pad([ch[1] + 12, ch[2] + 12], t0, BEAT * 3.4, .012, mus, true);                                                    // 鋪底
-    if (bi % 4 === 3) bell(pent(11 + (bi % 3)), t0 + BEAT * 2.5, .8, .02, mus, true);                                  // 樂句尾的小星光
+  // Original procedural scene scores: tonic, beat length and melody.
+  var themes = {
+    menu:[0,.55,[0,4,7,11,7,4,2,7]], explore:[0,.46,[0,2,7,9,7,4,2,4]],
+    shop:[5,.39,[4,7,9,7,2,4,7,0]], summon:[0,.62,[12,7,11,14,12,7,4,7]],
+    forest:[5,.52,[0,7,9,4,2,7,4,2]], sea:[2,.60,[0,4,9,7,4,2,7,4]],
+    snow:[7,.65,[12,11,7,4,9,7,2,4]], desert:[2,.44,[0,1,7,8,7,3,1,0]],
+    dark:[-3,.50,[0,3,7,10,8,7,3,2]], battle:[0,.40,[0,7,10,12,7,3,5,2]],
+    boss:[-2,.31,[0,3,7,8,7,3,2,0]],
+    home:[0,.52,[0,4,7,12,11,7,4,2]], treasury:[5,.43,[0,7,9,12,7,4,2,7]],
+    library:[2,.68,[0,2,7,4,9,7,4,2]], forge:[-3,.38,[0,3,7,12,10,7,5,3]],
+    team:[0,.47,[0,7,4,9,7,12,11,7]], collection:[7,.60,[0,4,7,11,14,11,7,4]]
+  };
+  var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {};
+  var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3"};
+  var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1};
+  var scene = null, unlocked = false, battleOpt = {}, activeBattle = false;
+  var audioStatus = 'idle', audioError = '';
+  var quietReasons = {};
+  function isQuiet() { return Object.keys(quietReasons).length > 0; }
+  function focusMusic(reason, on) {
+    if (on) quietReasons[reason] = true; else delete quietReasons[reason];
+    refreshMusic();
   }
-  /* 背景音樂：優先播放音檔（bgm/），載入失敗時改用合成的音樂盒旋律 */
-  var BGM_SRC = 'bgm/atlasaudio-piano-romantic-647563.mp3', au = null, auFail = false, auFade = null;
-  function auVol() { return Math.max(0, Math.min(1, st.vMusic * (ducked ? .25 : 1))); }
-  function auRamp(to, ms, then) {
-    clearInterval(auFade); var from = au.volume, n = Math.max(1, Math.round(ms / 50)), i = 0;
-    auFade = setInterval(function () { i++; au.volume = Math.max(0, Math.min(1, from + (to - from) * i / n)); if (i >= n) { clearInterval(auFade); if (then) then(); } }, 50);
-  }
-  function bgmOn() {
-    if (!auFail) {
-      if (!au) { au = new Audio(BGM_SRC); au.loop = true; au.preload = 'auto'; au.onerror = function () { auFail = true; au = null; if (wantBgm) synthOn(); }; }
-      au.volume = 0; var p = au.play(); if (p && p.catch) p.catch(function () { });
-      auRamp(auVol(), 1200); return;
+  function applyMusicFocus(track) {
+    if (isQuiet()) {
+      track.focusPaused = true;
+      if (track.media) track.media.pause();
+      if (ctx) mus.gain.setTargetAtTime(0, ctx.currentTime, .08);
+      reportMusic('paused');
+    } else if (track.focusPaused) {
+      track.focusPaused = false;
+      if (ctx) mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), ctx.currentTime, .15);
+      if (track.media) {
+        reportMusic('loading');
+        var resumed = track.media.play();
+        if (resumed && resumed.catch) resumed.catch(function () { if (bg === track) reportMusic('blocked'); });
+      } else reportMusic(failedTracks[scene] ? 'fallback' : 'synth');
     }
-    synthOn();
   }
-  var wantBgm = false;
-  // 戰鬥配樂：八小節弦樂和弦、低音與鐘琴，四拍循環
-  var battleChords = [[45,48,52],[41,45,48],[43,47,50],[40,43,47],[41,45,48],[38,41,45],[43,47,50],[40,44,47]];
-  var battleMelody = [[76,81,83,84],[81,79,77,76],[74,79,83,81],[79,76,71,0],
-    [72,77,81,84],[86,81,77,74],[79,83,86,88],[83,80,76,0]];
-  function battleBar(i, t) {
-    var boss = BT && BT.foe.boss;
-    var ch = battleChords[i % 8], beat = boss ? .36 : .48;
-    if (boss) {
-      pad([ch[0]-12,ch[0],ch[2]],t,1.45,.055,mus,true);
-      for (var k = 0; k < 8; k++) bell(ch[0] + (k%2 ? 7 : 0),t+beat*k/2,.29,.09,mus,true);
+  function reportMusic(status, error) {
+    audioStatus = status; audioError = error || '';
+    if (window.dispatchEvent && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('astra-audio'));
+  }
+  function musicState() {
+    return {enabled:!!st.sfx && st.vMusic > 0,status:!st.sfx || st.vMusic <= 0 ? 'muted' : document.hidden ? 'paused' : audioStatus,error:audioError,scene:scene,time:bg && bg.media ? bg.media.currentTime : 0,contextState:ctx ? ctx.state : 'idle'};
+  }
+  function enableMusic() {
+    unlocked = true; st.sfx = true;
+    if (!(st.vMusic > 0)) st.vMusic = st.vMusic0 > 0 ? st.vMusic0 : .5;
+    persist();
+    if (!scene) { baseScene = 'home'; scene = 'home'; }
+    delete failedTracks[scene]; stopMusic(); refreshMusic();
+  }
+  function toggleMusic() {
+    var state = musicState();
+    if (state.enabled && /^(playing|synth|fallback|loading)$/.test(state.status)) { st.vMusic0 = st.vMusic; api.set('vMusic', 0); }
+    else enableMusic();
+  }
+  function environment(opt) {
+    var key = (opt.bg || '') + ' ' + (opt.el || '');
+    if (/snow|ice/.test(key)) return 'snow';
+    if (/island|ocean|sea|water/.test(key)) return 'sea';
+    if (/desert|fire/.test(key)) return 'desert';
+    if (/throne|abyss|dark/.test(key)) return 'dark';
+    if (/forest|garden|meadow|wood/.test(key)) return 'forest';
+    return 'battle';
+  }
+  function stopMusic() {
+    if (!bg || !ctx) return;
+    var old = bg; bg = null; clearInterval(old.iv);
+    if (old.media && Number.isFinite(old.media.currentTime)) musicPositions[old.url] = old.media.currentTime;
+    if (old.media) old.media.pause();
+    old.bus.gain.setTargetAtTime(0, ctx.currentTime, .08);
+    setTimeout(function () { if (old.media) { old.media.pause(); old.media.removeAttribute('src'); old.media.load(); if (old.source) old.source.disconnect(); } old.bus.disconnect(); }, 700);
+  }
+  function refreshMusic() {
+    if (!unlocked || !scene || document.hidden || !st.sfx || st.vMusic <= 0) { stopMusic(); reportMusic(!st.sfx || st.vMusic <= 0 ? 'muted' : !unlocked ? 'blocked' : 'paused'); return; }
+    if (bg && bg.scene === scene) { applyMusicFocus(bg); return; }
+    stopMusic(); var c = C(); if (!c) return;
+    var bus = c.createGain(); bus.gain.value = 0; bus.connect(mus);
+    var track = bg = {scene:scene, bus:bus, bar:0, next:c.currentTime+.05};
+    mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), c.currentTime, .1);
+    bus.gain.setTargetAtTime(1, c.currentTime, .3);
+    // Keep file:// MP3 playback on HTMLAudioElement. Routing local files through
+    // MediaElementAudioSourceNode can silently produce zero output due to CORS.
+    if (generated[scene] && !failedTracks[scene] && typeof Audio === 'function') {
+      try {
+        track.url = musicFiles[scene] || 'bgm/generated/' + scene + '.wav';
+        var media = track.media = new Audio(track.url);
+        media.onloadedmetadata = function () { if (musicPositions[track.url] && Number.isFinite(media.duration) && media.duration > 0) media.currentTime = musicPositions[track.url] % media.duration; };
+        media.loop = true; media.preload = 'auto'; media.volume = st.vMusic * (ducked ? .25 : 1); reportMusic('loading');
+        media.onplaying = function () { if (bg === track) { if (isQuiet()) applyMusicFocus(track); else reportMusic('playing'); } };
+        media.onwaiting = function () { if (bg === track) reportMusic('loading'); };
+        function fallback(error) {
+          if (bg !== track) return;
+          if (error && error.name === 'NotAllowedError') { stopMusic(); unlocked = false; reportMusic('blocked', '瀏覽器正在等待播放操作'); return; }
+          failedTracks[track.scene] = true; stopMusic(); refreshMusic();
+        }
+        media.onerror = fallback;
+        if (isQuiet()) { applyMusicFocus(track); return; }
+        var promise = media.play(); if (promise && promise.catch) promise.catch(fallback);
+        return;
+      } catch (e) { if (track.media) track.media.pause(); failedTracks[scene] = true; }
     }
-    pad(ch.map(function (n) { return n + 12; }), t, 2.12, .027, mus, true);
-    battleMelody[i % 8].forEach(function (n, j) {
-      var at = t + beat * j;
-      if (n) bell(n, at, 1.1, .047, mus, true);
-      bell(ch[j % 2 ? 2 : 0], at, .74, .072, mus, true);
-      bell(ch[(j + 1) % 3] + 12, at + beat / 2, .52, .032, mus, true);
-    });
-  }
-  function synthOn(battle) {
-    var c = C(); if (!c || bg) return;
-    bg = { bar: 0, next: c.currentTime + .25 };
-    bg.iv = setInterval(function () {
-      if (!bg) return;
-      if (bg.next < c.currentTime) bg.next = c.currentTime + .05;
-      if (bg.next < c.currentTime + .6) {
-        (battle ? battleBar : scheduleBar)(bg.bar++, bg.next);
-        bg.next += battle ? (BT && BT.foe.boss ? 1.44 : 1.92) : BEAT * 3;
+    function tick() {
+      if (bg !== track) return;
+      if (track.next < c.currentTime) track.next = c.currentTime+.05;
+      if (track.next > c.currentTime+.3) return;
+      var th = themes[track.scene] || themes.menu, beat = th[1], bar = track.bar++;
+      var root = 48+th[0]+[0,-3,-5,-7][bar%4];
+      var third = /boss|battle|dark|desert|forge/.test(track.scene) ? 3 : 4;
+      pad([root,root+third,root+7],track.next,beat*4,.018,bus,true);
+      for (var j=0;j<4;j++) {
+        var t = track.next+j*beat;
+        bell(root+24+th[2][(bar*4+j)%8],t,beat*2,.038,bus,true);
+        bell(root+(j%2 ? 7 : 0),t,beat*.9,.05,bus,true);
+        if (activeBattle) bell(root+12+third,t+beat/2,beat*.5,.025,bus,true);
       }
-    }, 120);
-    mus.gain.cancelScheduledValues(c.currentTime); mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), c.currentTime, .6);
+      track.next += beat*4;
+    }
+    tick(); track.iv = setInterval(tick,100); reportMusic(failedTracks[scene] ? 'fallback' : 'synth', failedTracks[scene] ? '音檔載入失敗，使用備用配樂' : ''); applyMusicFocus(track);
   }
-  function bgmOff() {
-    if (au) { var a = au; auRamp(0, 500, function () { if (!wantBgm) a.pause(); }); }
-    if (!bg || !ctx) return; var b = bg; bg = null; clearInterval(b.iv);
-    mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0, ctx.currentTime, .25);
+  // All in-game pages share one live player, so navigation never pauses or seeks it.
+  function resolveScene() { scene = baseScene || overlays.length ? 'home' : null; refreshMusic(); }
+  function chooseScene(name) { baseScene = name; resolveScene(); }
+  function enterOverlay(id, theme) { quietReasons['overlay:'+id] = !/^(library|collection|home)$/.test(theme); if (!quietReasons['overlay:'+id]) delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); overlays.push({id:id,theme:theme}); resolveScene(); }
+  function leaveOverlay(id) { delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); resolveScene(); }
+  function pageMusic(page) {
+    activeBattle = false;
+    if (/^(home|menu|dex|cards|col|adv|wq|isles|tower|mats)$/.test(page)) delete quietReasons['interactive-page'];
+    else quietReasons['interactive-page'] = true;
+    delete quietReasons.battle;
+    if (page === 'summon') quietReasons['summon-page'] = true;
+    else delete quietReasons['summon-page'];
+    chooseScene(({home:'home',dex:'library',cards:'collection',team:'team',power:'forge',evolve:'forge',ascend:'forge',col:'collection',menu:'menu',summon:'summon',shop:'shop',wish:'shop',adv:'explore',wq:'explore',isles:'sea',tower:'dark',mats:'forest'})[page] || 'menu');
   }
+  function unlock() {
+    unlocked = true;
+    if (ctx && ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
+    refreshMusic();
+  }
+  document.addEventListener('click', function (e) { if (scene === 'shop' && e.target.closest && e.target.closest('.cg-btn')) api.play('navigate'); });
+  document.addEventListener('pointerdown', unlock, {passive:true});
+  document.addEventListener('keydown', unlock);
+  document.addEventListener('visibilitychange', refreshMusic);
   var api = {
     on: function () { return st.sfx; },
     get: function (k) { return st[k]; },
-    set: function (k, v) { st[k] = v; persist(); if (ctx) { if (k === 'vSfx') out.gain.value = v; if (k === 'vMusic' && au && wantBgm) { clearInterval(auFade); au.volume = auVol(); } if (k === 'vMusic' && bg) mus.gain.setTargetAtTime(v * (ducked ? .25 : 1), ctx.currentTime, .1); } },
-    toggle: function () { st.sfx = !st.sfx; persist(); return st.sfx; },
-    battle: function (on) {
-      if (on && st.vMusic > 0 && !document.hidden) synthOn(true);
-      else bgmOff();
+    set: function (k, v) {
+      st[k] = /^(vSfx|vMusic|vVoice)$/.test(k) ? Math.max(0, Math.min(1, Number(v) || 0)) : v;
+      persist();
+      if (ctx) { out.gain.value = st.vSfx; mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), ctx.currentTime, .1); }
+      if (bg && bg.media) bg.media.volume = st.vMusic * (ducked ? .25 : 1);
+      refreshMusic();
     },
-    bgm: function () { wantBgm = false; bgmOff(); }, // 召喚畫面不播放背景音樂（只保留音效與語音）
-    duck: function (on) { ducked = on; if (au && wantBgm) auRamp(auVol(), 150); if (ctx && bg) mus.gain.setTargetAtTime(st.vMusic * (on ? .25 : 1), ctx.currentTime, .15); }, // 英文語音播放時降低背景音樂
+    toggle: function () { api.set('sfx', !st.sfx); return st.sfx; },
+    scene: pageMusic,
+    focus: focusMusic,
+    enter: enterOverlay,
+    leave: leaveOverlay,
+    stop: function () { activeBattle = false; overlays = []; quietReasons = {}; chooseScene(null); },
+    battle: function (on, opt) {
+      if (opt) battleOpt = opt;
+      activeBattle = !!on;
+      if (on) quietReasons.battle = true;
+      chooseScene('home');
+    },
+    bgm: function (on) { focusMusic('summon-animation', !!on); },
+    duck: function (on) { ducked = on; if (bg && bg.media) bg.media.volume = st.vMusic * (on ? .25 : 1); if (ctx) mus.gain.setTargetAtTime(st.vMusic * (on ? .25 : 1), ctx.currentTime, .15); },
     whoosh: function () { api.play('summon-start'); },
     flip: function (at) { if (st.sfx) { air(at, .14, 2500, 6000, .05); bell(91, at + .03, .5, .05); } },
     chime: function (rar, at, soft) { if (st.sfx) chime(rar, at, soft); },
     play: function (name, at, soft, k) {
-      if (!st.sfx) return; at = at || 0;
+      if (!st.sfx || (name === 'navigate' && !unlocked)) return; at = at || 0;
       switch (name) {
+        case 'navigate': bell(79,0,.22,.025); bell(84,.06,.3,.02); break;
+        case 'victory': [72,76,79,84].forEach(function (n,i) { bell(n,i*.16,1.5,.065); }); pad([48,55,60],.45,2,.025); break;
         case 'swap': bell(72, 0, .15, .035); break;
-        case 'match': gliss(0, Math.min(k, 7), 3, .055, .065, 67); break;
+        case 'match': gliss(0, Math.min(k || 0, 7), 3, .055, .065, 67); break;
         case 'hit': air(0, .23, 1800, 110, .23); bell(40, .04, .38, .12); break;
         case 'hurt': air(0, .4, 680, 90, .25); bell(35, .08, .7, .14); break;
         case 'miss': bell(62, 0, .4, .065); bell(57, .14, .46, .06); break;
@@ -2251,6 +2361,8 @@ var Sfx = (function () {
       }
     }
   };
+  window.StarAudio = {home:function () { pageMusic('home'); }, stop:api.stop, enter:enterOverlay, leave:leaveOverlay, play:api.play, toggle:api.toggle, on:api.on, startMusic:enableMusic, toggleMusic:toggleMusic, musicState:musicState, focus:focusMusic};
+  if (document.getElementById) { var home = document.getElementById('homeView'); if (home && !home.hidden) pageMusic('home'); }
   return api;
 })();
 CG.sfxToggle = function (btn) { var on = Sfx.toggle(); document.querySelectorAll('.rv-snd').forEach(function (b) { b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('off', !on); }); };
@@ -2309,7 +2421,7 @@ CG.rewardTickets = function (n) { n = Math.max(1, Math.round(n || 1)); A.wallet.
 CG.ticketHelp = function () {
   var ov = document.createElement('div'); ov.className = 'ci-ov tk-ov';
   ov.innerHTML = '<div class="tk-box" role="dialog" aria-label="收集星願券"><button class="ci-x" aria-label="關閉">✕</button><b class="tk-h">收集星願券</b><ul>' +
-    '<li><i>📅</i>每日簽到獲得星願券 ×1</li><li><i>✅</i>完成今日任務，獲得星願券 ×1</li><li><i>📚</i>完成學習任務，獲得星願券 ×1</li>' +
+    '<li><i>📅</i>每日簽到：單日星鑽 ×20，雙日星願召喚券 ×1（台灣時間）</li><li><i>✅</i>完成今日任務，獲得星願券 ×1</li><li><i>📚</i>完成學習任務，獲得星願券 ×1</li>' +
     '<li><i>💠</i>用星辰碎片到碎片商店兌換星願券 ×5</li><li><i>💎</i>星願券不足，可用星鑽補足（每張 ' + GEM_PER_TICKET + ' 星鑽）</li></ul>' +
     '<button class="tk-go" onclick="this.closest(\'.tk-ov\').remove();CG.go(\'shop\')">前往碎片商店</button></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('ci-x')) ov.remove(); });
@@ -2606,6 +2718,7 @@ var Summon = (function () {
   function cardEl(i) { return ov.querySelector('.sc[data-i="' + i + '"]'); }
   function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
   function close(toPage) {
+    Sfx.focus('microphone', false); Sfx.duck(false);
     timers.forEach(clearTimeout); clearInterval(talkT); clearTimeout(hlT); try { speechSynthesis.cancel(); } catch (e) { } try { rec && rec.abort(); } catch (e) { }
     Sfx.bgm(false); ov.classList.add('out'); var o = ov; setTimeout(function () { o.remove(); }, 350);
     if (toPage) CG.go(toPage); else render();
@@ -2781,6 +2894,7 @@ var Summon = (function () {
     if (!SR) { tip.innerHTML = '這個瀏覽器不支援語音辨識，請改用 Chrome 或 Edge 練習跟讀。'; return; }
     try { speechSynthesis.cancel(); } catch (e) { }
     rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 3;
+    Sfx.focus('microphone', true);
     btn.classList.add('rec'); btn.textContent = '🎙️ 請唸出句子…'; tip.innerHTML = '請對著麥克風唸：<b>' + esc(ln[0]) + '</b>';
     var norm = function (s) { return s.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); };
     rec.onresult = function (e) {
@@ -2789,8 +2903,8 @@ var Summon = (function () {
       var pc = Math.round(best * 100);
       tip.innerHTML = (pc >= 80 ? '🌟 太棒了！' : pc >= 50 ? '👍 很不錯，再試一次會更好！' : '💪 加油，先聽一次再跟著唸！') + ' 跟讀相似度 <b>' + pc + '%</b><small>我聽到：' + esc(heard || '（沒有聽清楚）') + '</small>';
     };
-    rec.onerror = function () { tip.innerHTML = '沒有聽到聲音，請確認已允許使用麥克風後再試一次。'; };
-    rec.onend = function () { btn.classList.remove('rec'); btn.textContent = '🎤 跟讀'; };
+    rec.onerror = function () { Sfx.focus('microphone', false); tip.innerHTML = '沒有聽到聲音，請確認已允許使用麥克風後再試一次。'; };
+    rec.onend = function () { Sfx.focus('microphone', false); btn.classList.remove('rec'); btn.textContent = '🎤 跟讀'; };
     try { rec.start(); } catch (e) { rec.onend(); }
   }
   /* ---------- 十連：結果總覽 ---------- */
@@ -2873,7 +2987,7 @@ var Summon = (function () {
     var old = ov.querySelector('.sms-setbox'); if (old) return old.remove();
     var box = document.createElement('div'); box.className = 'sms-setbox';
     var row = function (k, label) { return '<label>' + label + '<input type="range" min="0" max="100" value="' + Math.round(Sfx.get(k) * 100) + '" data-k="' + k + '"><output>' + Math.round(Sfx.get(k) * 100) + '</output></label>'; };
-    box.innerHTML = '<b>音量設定</b>' + row('vSfx', '✨ 音效') + row('vVoice', '🗣️ 英文語音') +
+    box.innerHTML = '<b>音量設定</b>' + row('vMusic', '🎵 背景音樂') + row('vSfx', '✨ 音效') + row('vVoice', '🗣️ 英文語音') +
       '<label class="ck"><input type="checkbox" data-k="calm"' + (Sfx.get('calm') ? ' checked' : '') + '>減少動態效果</label>';
     box.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; if (k === 'calm') { Sfx.set('calm', e.target.checked); ov.classList.toggle('calm', e.target.checked); } else { Sfx.set(k, e.target.value / 100); e.target.nextElementSibling.textContent = e.target.value; } });
     stage.appendChild(box);
@@ -3784,6 +3898,8 @@ function pgAscend() {
 CG.ascQuiz = function (uid) {
   var c = findInst(uid), d = cardDef(c.cid);
   if (c.asc >= 4) return A.toast('已完成全部昇華');
+  Sfx.focus('ascend-question', true);
+  try {
   var lv = c.asc + 1, ans;
   if (lv === 1 || lv === 2) {
     ans = prompt('昇華 ' + 'ⅠⅡⅢⅣ'[c.asc] + '：請拼出「' + d.zh + '」的專屬英文單字\n提示：' + d.word[0] + '＿'.repeat(d.word.length - 1));
@@ -3794,6 +3910,7 @@ CG.ascQuiz = function (uid) {
     if (pick === null) return;
     if (pick.trim() === '1') ok(); else A.toast('答錯了，再想想看');
   }
+  } finally { Sfx.focus('ascend-question', false); }
   function ok() { c.asc++; save(); A.toast('昇華成功！全能力 +' + (c.asc * 5) + '%'); render(); }
 };
 
@@ -4953,6 +5070,7 @@ var WQ = (function () {
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(typeof w === 'string' ? w : spoken(w));
       u.lang = 'en-US'; u.rate = slow ? .65 : .85;
+      u.volume = Sfx.get('vVoice'); u.onstart = function () { Sfx.duck(true); }; u.onend = u.onerror = function () { Sfx.duck(false); };
       var v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0]; if (v) u.voice = v;
       speechSynthesis.speak(u);
     } catch (e) { }
@@ -5436,7 +5554,7 @@ var WQ = (function () {
     ov.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', onHide);
-    Sfx.battle(true);
+    Sfx.battle(true, Object.assign({}, opt, {bg: chBg[0]}));
     if (bagGift()) A.toast('🎒 新手禮物：背包裡放了回復藥水、提示羽毛、時光沙漏、守護護符各 3 個！');
     paintHp(); paintSkills(); paintBagN(); paintXp(); paintQn(); sndBtn();
     enterWave(0);
@@ -5754,6 +5872,7 @@ var WQ = (function () {
     if (!eligible(id, type)) type = 'z2e';
     if (type === 'listen' && !canSpeak) type = 'e2z';
     B.seen[id] = (B.seen[id] || 0) + 1; B.last = id; B.asked++; paintQn();
+    Sfx.focus('listening-question', type === 'listen');
     var q = B.q = { id: id, type: type, tries: 0, pos: 0, gi: 0, aided: false, spell: type === 'spell' || type === 'fix' };
     var rib = RIBBON[type] || [TYPE_NAME[type], ''], pe = PIC[w.ans] && /^(z2e|spell|fix|phantom|shoot)$/.test(type) ? PIC[w.ans] : '', bub = $('wqBubble');
     if (pe) rib = ['這個單字是什麼？', rib[1]];
@@ -6140,12 +6259,13 @@ var WQ = (function () {
     if (!B || B.ended) return;
     if (on && B.bagOpen) bag(false);
     if (on && B.teamOpen) team(false);
-    B.paused = on; $('wqPause').hidden = !on; $('wqBattle').classList.toggle('paused', on);
+    B.paused = on; Sfx.battle(!on); $('wqPause').hidden = !on; $('wqBattle').classList.toggle('paused', on);
     if (on) { try { speechSynthesis.cancel(); } catch (e) { } $q('.wq-resume').focus(); }
     else { var f = B.def ? $q('.wqb-defopt:not([disabled])') : $q('.wqb-q button:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
   }
   function teardown() {
     if (!B) return;
+    Sfx.focus('battle', false); Sfx.focus('listening-question', false); Sfx.duck(false);
     B.ended = true; cancelAnimationFrame(B.raf); clearTimeout(B.castT);
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onHide);
@@ -6161,9 +6281,10 @@ var WQ = (function () {
   function maze(n) {
     if (B || !mazeReady(n)) return;
     var all = mazeIds(n), steps = byPriority(all).slice(0, MAZE_STEPS), i = 0, hearts = 3, tries = 0, ov = document.createElement('div');
+    Sfx.focus('maze', true);
     ov.className = 'wq-study wq-maze'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '星辰迷宮 第 ' + n + ' 關');
     document.body.appendChild(ov);
-    function close() { document.removeEventListener('keydown', onEsc, true); ov.remove(); try { speechSynthesis.cancel(); } catch (e) { } render(); }
+    function close() { Sfx.focus('maze', false); document.removeEventListener('keydown', onEsc, true); ov.remove(); try { speechSynthesis.cancel(); } catch (e) { } render(); }
     function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
     document.addEventListener('keydown', onEsc, true);
     function frame(body) {
@@ -6249,7 +6370,7 @@ var WQ = (function () {
       if (opt.onWin) opt.onWin({ stars: starN, rewards: rewards });
     }
     save();
-    Sfx.play(won ? 'summon-complete' : 'loss');
+    Sfx.play(won ? 'victory' : 'loss');
     result(R, won, starN, acc, rewards);
   }
   function result(R, won, starN, acc, rewards) {
@@ -6283,6 +6404,8 @@ var WQ = (function () {
   }
   /* 魔法寶箱：從這場的單字挑 5 個（答錯的優先），英文和中文配對，全部配完打開寶箱。一場勝利只能開一次 */
   function chest(ov, R) {
+    Sfx.focus('chest-game', true);
+    ov.addEventListener('close', function () { Sfx.focus('chest-game', false); }, {once:true});
     var box = ov.querySelector('.wq-chest');
     var ids = R.wrong.slice(0, 5); byPriority(R.words).forEach(function (id) { if (ids.length < 5 && ids.indexOf(id) < 0) ids.push(id); });
     var lv = R.opt.lv, sel = null, done = 0, slips = 0;
@@ -6305,6 +6428,7 @@ var WQ = (function () {
       };
     });
     function open() {
+      Sfx.focus('chest-game', false);
       var coins = lv * 15, got = ['金幣 +' + fmt(coins)];
       A.coin.add(coins);
       if (!slips) { S.inv.cry.s += 1; got.push('完美配對 小型星光水晶 ×1'); }
@@ -6322,10 +6446,12 @@ var WQ = (function () {
     var first = box.querySelector('.wq-match button'); if (first) first.focus();
   }
   function review(ov, list) { // 錯題複習：逐字練習（不計熟練度、沒有獎勵）
+    Sfx.focus('review-game', true);
+    ov.addEventListener('close', function () { Sfx.focus('review-game', false); }, {once:true});
     var box = ov.querySelector('.wq-review'), i = 0;
     ov.querySelector('.wq-rv').hidden = true; box.hidden = false;
     function show() {
-      if (i >= list.length) { box.innerHTML = '<p class="wq-perfect">複習完成 ✓　下次出題會優先練習這些字。</p>'; return; }
+      if (i >= list.length) { Sfx.focus('review-game', false); box.innerHTML = '<p class="wq-perfect">複習完成 ✓　下次出題會優先練習這些字。</p>'; return; }
       var id = list[i], w = BY[id], ask, opts;
       ask = '<b>' + esc(zhOf(w)) + '</b>（' + esc(posOf(w)) + '）是哪一個？';
       opts = [{ t: w.en, ok: true }].concat(shuffle(BANK.filter(function (x) { return x.lv === w.lv && x.id !== id && x.en !== w.en; })).slice(0, 3).map(function (x) { return { t: x.en }; }));
@@ -6565,7 +6691,7 @@ function orbBattle(opt) {
     if (e.target.dataset.volume === 'vSfx' || e.target.id === 'battleSound') Sfx.play('reveal-n');
   });
   startClock();
-  Sfx.battle(true);
+  Sfx.battle(true, opt);
   if (opt.moss) {
     var opening = BT;
     opening.moving = true; opening.transition=true;
@@ -6692,7 +6818,7 @@ function drawSkills() {
   });
   $('cgSkills').innerHTML = rows.join('');
 }
-CG.flee = function () { stopClock(); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; };
+CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; Sfx.scene(S.page); };
 function drawTeam() {
   $('cgTeam').innerHTML = BT.members.map(function (c, i) {
     if (!c) return '<div class="bs-card empty"><span>' + (i === 5 ? '支援' : '空位') + '</span></div>';
@@ -6958,8 +7084,8 @@ function activateSkill(i) {
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');
 }
 function endBattle(winRes) {
-  stopClock();
-  Sfx.battle(false); Sfx.play(winRes ? 'summon-complete' : 'loss');
+  stopClock(); Sfx.focus('battle', false);
+  Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
   var result = BT, page = S.page;
   if (noteCombo(result.maxCombo)) save();
   var b = $('cgBattle'); if (b) b.remove(); BT = null;

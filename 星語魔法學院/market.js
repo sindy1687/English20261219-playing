@@ -491,10 +491,11 @@
   function open() {
     if (A().isTeacher && A().isTeacher()) return toast('管理員帳號不能使用星辰交易所，請到管理中心查看');
     if (!ov) build();
+    if (window.StarAudio) window.StarAudio.enter('market','shop');
     scale(); ov.hidden = false; $('.mk-pop').hidden = true; $('.mk-q').value = st.q; st.fav = null;
     paint(); load();
   }
-  function close() { if (ov) ov.hidden = true; st.preTo = null; }
+  function close() { if (window.StarAudio) window.StarAudio.leave('market'); if (ov) ov.hidden = true; st.preTo = null; }
   function offer(sid) { // 從在線名單送交易邀請給好友：打開「送給好友」並選好對象
     open(); if (!ov || ov.hidden) return;
     st.tab = 'friend'; paint();

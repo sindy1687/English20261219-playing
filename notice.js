@@ -58,7 +58,7 @@
     if (!cv || !user()) { if (b) b.hidden = true; return; }
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'znBell'; b.className = 'go zn-bell';
-      b.style.cssText = 'left:1806px;top:76px;width:56px;height:46px;z-index:70';
+      b.style.cssText = 'left:1774px;top:78px;width:56px;height:42px;z-index:70';
       b.innerHTML = BELL + '<i class="zn-dot" hidden></i>';
       b.addEventListener('click', function (e) { e.stopPropagation(); if (panel && !panel.hidden) closePanel(); else openPanel(); });
       cv.appendChild(b);
