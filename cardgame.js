@@ -4206,15 +4206,26 @@ function powerGate(gate, tp) {
     '<p class="pg-note">達到最低戰力只代表取得挑戰資格，通關仍需轉珠操作與隊伍技能。</p>' +
     '<div class="pg-btns"><button class="cg-btn" onclick="CG.gateGo(\'power\')">前往強化</button><button class="cg-btn alt" onclick="CG.gateGo(\'team\')">調整隊伍</button></div></div>');
 }
-CG.story = function (ch, i) {
+function storyCanStart(ch, i) {
   var stage = (ch ? STORY[ch - 1].stages : FOREST)[i], scores = storyScores(ch);
-  if (BT || !stage || !storyUnlocked(ch) || (i && !scores[i - 1] && !(ch === 0 && i === 1 && S.prog.mossClear)) || !diffOpen(ch, i, advDiff)) return;
+  return !!stage && storyUnlocked(ch) && !(i && !scores[i - 1] && !(ch === 0 && i === 1 && S.prog.mossClear)) && diffOpen(ch, i, advDiff);
+}
+function storyNext(ch, i) { // 結算畫面的「下一關」：同章下一關，章末接下一章第 1 關
+  var nch = ch, ni = i + 1;
+  if (ni >= storyChapters()[ch].stages.length) { nch = ch + 1; ni = 0; }
+  if (nch >= storyChapters().length || !storyCanStart(nch, ni)) return null;
+  return { label: ni ? '下一關' : '下一章', go: function () { CG.story(nch, ni); } };
+}
+CG.story = function (ch, i) {
+  var stage = (ch ? STORY[ch - 1].stages : FOREST)[i];
+  if (BT || !storyCanStart(ch, i)) return;
   var tp = teamPower(activeTeam()), gate = stageGate(stage);
   if (tp < gate.min && !(ch === 0 && i === 0)) return powerGate(gate, tp); // 1-1 新手教學關不設戰力門檻
   var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = moss ? 1 : advDiff;
   startBattle({ name: (ch + 1) + '-' + (i + 1) + ' ' + stage[0] + (diff !== 1 ? '・' + DIFFS[diff] : '') + (advPractice ? '・練習' : ''),
     bg: ch ? STORY[ch - 1].bg : 'bt-story-forest', el: stage[7], lv: stage[1], diff: diff, practice: advPractice,
-    moss: moss, squad: chap.name + '小隊', waves: storyWaves(ch, i), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); } });
+    moss: moss, squad: chap.name + '小隊', waves: storyWaves(ch, i), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
+    next: function () { return storyNext(ch, i); } });
 };
 CG.forest = function (i) { CG.story(0, i); };
 function diffIdx() { return Math.max(0, Math.min(DIFFS.length - 1, BT && BT.opt.diff != null ? BT.opt.diff : 1)); }
@@ -4527,7 +4538,8 @@ function pgTower() {
       return '<button class="cg-stage" ' + (locked ? 'disabled style="opacity:.4"' : 'onclick="CG.tower(' + n + ')"') + '><b>' + n + 'F</b> ' + (n % 10 === 0 ? '⚠ BOSS 層' : '試煉層') + '<span class="st">' + (n <= fl ? '✓' : '') + '</span></button>';
     }).join('') + '</div></div></div>';
 }
-CG.tower = function (n) { startBattle({ name: '試煉塔 ' + n + 'F', tower: n, bg: 'bt-library', el: rnd(EKEYS), lv: n * 2, boss: n % 10 === 0, onWin: function (res) { if (n === S.prog.tower + 1) { S.prog.tower = n; } var r = n % 10 === 0 && exDrop(null, true); if (r) res.rewards.push(r); } }); };
+CG.tower = function (n) { startBattle({ name: '試煉塔 ' + n + 'F', tower: n, bg: 'bt-library', el: rnd(EKEYS), lv: n * 2, boss: n % 10 === 0, onWin: function (res) { if (n === S.prog.tower + 1) { S.prog.tower = n; } var r = n % 10 === 0 && exDrop(null, true); if (r) res.rewards.push(r); },
+  next: function () { return n < 100 && n + 1 <= S.prog.tower + 1 ? { label: '挑戰 ' + (n + 1) + 'F', go: function () { CG.tower(n + 1); } } : null; } }); };
 /* 元素族試煉：週一～週五依序開放五屬性（掉「元素石」，15% 加碼「之心」）；週末五行元素神殿（掉隨機「之心」） */
 var ELE_TRIALS = [['fire', '烈焰試煉'], ['water', '潮汐試煉'], ['wood', '森林試煉'], ['light', '聖光試煉'], ['dark', '暗月試煉']];
 var WEEKDAYS_ZH = '日一二三四五六';
@@ -4555,7 +4567,8 @@ function pgMats() {
     EKEYS.map(function (e) { return '<span>' + ITEMS['es_' + e].zh + ' <b>' + itemCnt('es_' + e) + '</b></span><span>' + ITEMS['eh_' + e].zh + ' <b>' + itemCnt('eh_' + e) + '</b></span>'; }).join('') + '</div></div></div>';
 }
 CG.matStage = function (e) {
-  startBattle({ name: ELEMENTS[e].name + '屬性素材場', bg: 'bt-el-' + e, el: e, lv: 10 + (S.prog.matStages[e] || 0) * 5, mat: e, onWin: function (res) { S.prog.matStages[e] = (S.prog.matStages[e] || 0) + 1; S.inv.mats[e] = (S.inv.mats[e] || 0) + 1; var r = Math.random() < .5 && exDrop(e, false); if (r) res.rewards.push(r); } });
+  startBattle({ name: ELEMENTS[e].name + '屬性素材場', bg: 'bt-el-' + e, el: e, lv: 10 + (S.prog.matStages[e] || 0) * 5, mat: e, onWin: function (res) { S.prog.matStages[e] = (S.prog.matStages[e] || 0) + 1; S.inv.mats[e] = (S.inv.mats[e] || 0) + 1; var r = Math.random() < .5 && exDrop(e, false); if (r) res.rewards.push(r); },
+    next: function () { return { label: '下一場', go: function () { CG.matStage(e); } }; } });
 };
 CG.eTrial = function (e) {
   var temple = e === 'all', key = temple ? 'all' : e, n = (S.prog.etrial || {})[key] || 0;
@@ -4567,7 +4580,7 @@ CG.eTrial = function (e) {
       addItem('es_' + e, 1); res.rewards.push(ITEMS['es_' + e].zh + ' ×1');
       if (Math.random() < .15) { addItem('eh_' + e, 1); res.rewards.push(ITEMS['eh_' + e].zh + ' ×1'); }
     }
-  } });
+  }, next: function () { return { label: '下一層', go: function () { CG.eTrial(e); } }; } });
 };
 
 /* ---------- 收藏 ---------- */
@@ -4592,7 +4605,7 @@ CG.battle = function (isle, idx) {
     // 專屬素材：一般關 40%、菁英關 60%；BOSS 關必掉 BOSS 專屬素材＋一個關卡專屬素材
     var r1 = (boss || Math.random() < (idx >= 6 ? .6 : .4)) && exDrop(m[3], false); if (r1) res.rewards.push(r1);
     var r2 = boss && exDrop(m[3], true); if (r2) res.rewards.push(r2);
-  } });
+  }, next: function () { return idx < 9 ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
 // 戰鬥初始設定，掉落與額外連擊分開抽取。
@@ -7065,10 +7078,10 @@ function activateSkill(i) {
   var fromSet = fx && fx.from ? (Array.isArray(fx.from) ? fx.from : [fx.from]) : null; // from:只轉指定屬性的珠（可含 heal）；未指定→隨機非自身非回復珠
   var conv = fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;
   var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && (fromSet ? fromSet.indexOf(x.o) >= 0 : x.o !== 'heal'); });
-  for (var k = 0; k < Math.min(conv, others.length); k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; }
+  for (var k = 0, nConv = Math.min(conv, others.length); k < nConv; k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; }
   if (fx && fx.healOrbs) { // 再把 N 顆可動的非回復珠轉為回復珠
     var rest = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== 'heal' && x.o !== d.el; });
-    for (k = 0; k < Math.min(fx.healOrbs, rest.length); k++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; }
+    for (var k2 = 0, nHeal = Math.min(fx.healOrbs, rest.length); k2 < nHeal; k2++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; }
   }
   if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); healFx(h); msgs.push('回復 ' + fmt(h)); }
   if (fx && fx.delay) { enemies().forEach(function (u) { if (u.cd != null) u.cd += fx.delay; }); msgs.push('敵方攻擊延遲 ' + fx.delay + ' 回合'); }
@@ -7083,11 +7096,49 @@ function activateSkill(i) {
   if (BT.opt.moss) showMoss();
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');
 }
+/* 結算畫面：差幾顆星的提示、輸掉時的「差一點」、每關個人最佳紀錄 */
+function starHint(r, stars) {
+  if (stars >= 3) return '';
+  var miss = [];
+  if (r.opt.moss) {
+    [[r.turn <= 8, '8 回合內通關'], [r.hp * 2 >= r.hpM, '生命保持 50% 以上'], [!r.usedSkill, '不使用技能']].forEach(function (g) { if (!g[0]) miss.push(g[1]); });
+    return miss.length ? '再做到「' + miss.join('、') + '」就能拿 3★' : '';
+  }
+  if (r.opt.waves) {
+    if (!(r.answers > 0)) miss.push('答對 1 題英文題');
+    if (!(r.turn <= 12 || r.maxCombo >= 3)) miss.push('12 回合內通關或單回合 3 Combo');
+    return miss.length ? '下次' + miss.join('，再') + '，就能拿 3★' : '';
+  }
+  return r.turn > 6 ? '再快 ' + (r.turn - 6) + ' 回合（6 回合內通關）就能拿 3★' : '';
+}
+function nearMiss(r, comboBest) {
+  var foe = r.foe || {}, pct = foe.hpM > 0 ? foe.hp / foe.hpM : 1, msg = '';
+  var total = r.opt.waves ? r.opt.waves.length : 1, w = Math.max(0, r.wave || 0), lastWave = w >= total - 1;
+  if (pct > 0 && pct <= .35) msg = '差一點！' + (lastWave ? '敵人' : '這一波') + '只剩 ' + Math.max(1, Math.round(pct * 100)) + '% 生命';
+  else if (total > 1 && w > 0) msg = '已經打到第 ' + (w + 1) + ' / ' + total + ' 波' + (lastWave ? '（最後一波）' : '') + '，再試一次！';
+  if (comboBest > 0 && r.maxCombo > comboBest) msg += (msg ? '　' : '') + '還打破了個人最高 Combo！';
+  else if (comboBest > 0 && r.maxCombo > 0 && comboBest - r.maxCombo <= 2) msg += (msg ? '　' : '') + 'Combo 離個人紀錄只差 ' + (comboBest - r.maxCombo);
+  return msg;
+}
+function noteStageBest(r, stars) { // 回傳 { first, news:[破紀錄項目], t:最佳回合 }；練習模式不記錄
+  if (r.opt.practice || !S.prog) return null;
+  var all = S.prog.best = S.prog.best || {}, key = r.opt.name, prev = all[key];
+  if (!prev) { all[key] = { t: r.turn, c: r.maxCombo, s: stars }; return { first: true, news: [], t: r.turn }; }
+  var news = [];
+  if (r.turn < prev.t) { news.push('最少 ' + r.turn + ' 回合'); prev.t = r.turn; }
+  if (r.maxCombo > prev.c) { news.push('最高 ' + r.maxCombo + ' Combo'); prev.c = r.maxCombo; }
+  if (stars > (prev.s || 0)) prev.s = stars;
+  return { first: false, news: news, t: prev.t };
+}
 function endBattle(winRes) {
   stopClock(); Sfx.focus('battle', false);
   Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
   var result = BT, page = S.page;
-  if (noteCombo(result.maxCombo)) save();
+  var comboBest = (S.prog && S.prog.combo && S.prog.combo.all) || 0;
+  var hint = winRes ? starHint(result, winRes.stars) : nearMiss(result, comboBest);
+  var rec = winRes ? noteStageBest(result, winRes.stars) : null;
+  if (noteCombo(result.maxCombo) || rec) save();
+  var next = winRes && result.opt.next ? result.opt.next() : null;
   var b = $('cgBattle'); if (b) b.remove(); BT = null;
   var ov = document.createElement('dialog');
   ov.className = 'battle-result';
@@ -7101,18 +7152,29 @@ function endBattle(winRes) {
   ov.innerHTML = '<div class="result-sheet"><h2 id="battleOutcome">' + (winRes ? '戰鬥勝利' : '戰鬥失敗') + '</h2>' +
     '<div class="result-stage">' + esc(result.opt.name) + '</div>' +
     (winRes ? '<div class="result-stars" role="img" aria-label="' + winRes.stars + ' 星">' + stars + '</div>' :
-      '<p>強化卡牌或調整隊伍後再挑戰吧！</p>') +
-    '<div class="result-stats">戰鬥回合 <b>' + result.turn + '</b>　｜　最大連擊 <b>' + result.maxCombo + '</b> Combo</div>' +
+      '<p>' + esc(hint || '強化卡牌或調整隊伍後再挑戰吧！') + '</p>') +
+    '<div class="result-stats">戰鬥回合 <b>' + result.turn + '</b>　｜　最大連擊 <b>' + result.maxCombo + '</b> Combo' +
+      (rec && !rec.first ? '　｜　本關最佳 <b>' + rec.t + '</b> 回合' : '') + '</div>' +
+    (winRes && (rec && rec.news.length || hint) ? '<div class="result-note">' +
+      (rec && rec.news.length ? '<span class="rec-new">NEW RECORD!</span>' + esc(rec.news.join('、')) : '') +
+      (rec && rec.news.length && hint ? '　' : '') + (hint ? '💡 ' + esc(hint) : '') + '</div>' : '') +
     (winRes ? '<div class="result-loot" aria-label="通關獎勵">' + winRes.rewards.map(function (text, i) {
       var icon = i===0 ? 'icon-coin' : i===1 && !result.opt.moss ? 'res-cluster' : '';
       return '<span>' + (icon ? '<img alt="" src="assets/cg/' + icon + '.png">' : '✦ ') +
         esc(i === 0 ? text.replace('🪙', '金幣 ') : text) + '</span>';
     }).join('') + '</div>' : '') +
-    '<button type="button" autofocus>確定</button>' +
-    (!winRes ? '<button type="button" class="retry">重新挑戰</button>' : '') + '</div>';
-  ov.querySelector('button').onclick = function () { ov.close(); };
-  if (!winRes) ov.querySelector('.retry').onclick = function () { ov.close('retry'); };
-  ov.onclose = function () { ov.remove(); if (ov.returnValue === 'retry') startBattle(result.opt); else if (winRes) go(page); };
+    '<div class="result-btns"><button type="button" class="ok"' + (next ? '' : ' autofocus') + '>確定</button>' +
+    (!winRes || winRes.stars < 3 ? '<button type="button" class="retry">' + (winRes ? '再挑戰拿 3★' : '重新挑戰') + '</button>' : '') +
+    (next ? '<button type="button" class="next" autofocus>' + esc(next.label) + ' ▶</button>' : '') + '</div></div>';
+  ov.querySelector('.ok').onclick = function () { ov.close(); };
+  ov.querySelectorAll('.retry,.next').forEach(function (btn) { btn.onclick = function () { ov.close(btn.className); }; });
+  ov.onclose = function () {
+    ov.remove();
+    var act = ov.returnValue;
+    if (winRes) go(page); // 先更新關卡頁（星數、解鎖），再接著開下一場
+    if (act === 'retry') startBattle(result.opt);
+    else if (act === 'next') next.go();
+  };
   document.body.appendChild(ov);
   ov.showModal();
 }

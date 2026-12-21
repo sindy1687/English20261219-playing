@@ -2659,9 +2659,24 @@ body:has(.story-map) #editEntry { display:none; }
 @keyframes bossRise { from{opacity:0;transform:translateY(60px) scale(.35)} to{opacity:1;transform:none} }
 @keyframes vanish { to{opacity:0;transform:scale(.5) translateY(-50px)} }
 @keyframes lootFly { 0%{opacity:0;transform:scale(.35)} 40%{opacity:1;transform:translateY(-65px)} 100%{opacity:0;transform:translateY(40px)} }
-.result-sheet:has(.retry) button { left:22%; width:26%; }
-.result-sheet:has(.retry) .retry { left:52%; }
-@container (max-width:560px) { .battle-result .result-sheet:has(.retry) button { width:45%; font-size:17px; } }
+/* 結算按鈕列（確定／再挑戰／下一關）、破紀錄與差幾顆星的提示 */
+.result-btns { position:absolute; inset:40.4cqw 8% auto; display:flex; justify-content:center; gap:2%; }
+.result-sheet .result-btns button { position:static; flex:0 1 26%; width:auto; }
+.result-sheet .result-btns .next { animation:nextPulse 1.6s ease-in-out infinite; }
+.result-note { position:absolute; inset:30.6cqw 8% auto; font-size:1.8cqw; line-height:2.6cqw; color:#8a4b12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.result-sheet:has(.result-note) .result-loot { top:33.6cqw; max-height:6.5cqw; }
+.rec-new { display:inline-block; margin-right:.6cqw; padding:0 .9cqw; border-radius:2cqw; background:linear-gradient(#ffd75e,#f59e0b); color:#5b1d00; font-weight:900; letter-spacing:.04em; animation:recPop .6s cubic-bezier(.3,1.6,.5,1) both .35s; }
+.battle-result p { padding:0 12%; font-size:2.3cqw; color:#8a2b12; }
+@keyframes recPop { from { transform:scale(0) rotate(-12deg); } to { transform:none; } }
+@keyframes nextPulse { 0%,100% { transform:none; } 50% { transform:scale(1.06); } }
+@container (max-width:560px) {
+  .battle-result .result-btns { display:flex; flex-wrap:wrap; gap:8px; }
+  .battle-result .result-sheet .result-btns button { flex:1 1 45%; width:auto; margin:0; font-size:17px; }
+  .battle-result .result-note { white-space:normal; font-size:14px; line-height:1.5; }
+  .battle-result p { padding:0; font-size:16px; }
+  .battle-result .result-sheet:has(.result-note) .result-loot { max-height:none; }
+}
+@media(prefers-reduced-motion:reduce) { .rec-new,.result-sheet .result-btns .next { animation:none; } }
 @media(prefers-reduced-motion:reduce) { .entering-boss .bs-hpbar.foe,.entering-boss .bs-boss,.wave-unit.vanish > * { animation:none; } }
 
 #cgStage.story-battle .bs-combo {

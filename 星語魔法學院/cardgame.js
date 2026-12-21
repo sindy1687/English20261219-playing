@@ -6847,10 +6847,10 @@ function activateSkill(i) {
   }
   var conv = fx ? (fx.orbs || 0) : 10;
   var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && x.o !== 'heal'; });
-  for (var k = 0; k < Math.min(conv, others.length); k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; }
+  for (var k = 0, nConv = Math.min(conv, others.length); k < nConv; k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; }
   if (fx && fx.healOrbs) { // 再把 N 顆可動的非回復珠轉為回復珠
     var rest = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== 'heal' && x.o !== d.el; });
-    for (k = 0; k < Math.min(fx.healOrbs, rest.length); k++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; }
+    for (var k2 = 0, nHeal = Math.min(fx.healOrbs, rest.length); k2 < nHeal; k2++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; }
   }
   if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); healFx(h); msgs.push('回復 ' + fmt(h)); }
   if (fx && fx.delay) { enemies().forEach(function (u) { if (u.cd != null) u.cd += fx.delay; }); msgs.push('敵方攻擊延遲 ' + fx.delay + ' 回合'); }
