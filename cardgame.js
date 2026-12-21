@@ -554,6 +554,31 @@ ZSIDE_TABLE.forEach(function (z, zi) {
     story: z[8]
   });
 });
+/* 新年限定（人族）：節慶主題召喚限定，全部 SSR。
+   主動技：全盤（含回復珠）轉為自身屬性，本回合自身攻擊 ×1.25；技能等級＝1＋昇華次數（最高 Lv.5），CD 12 → 8。
+   隊長技「新歲祝福」：同屬性攻擊 ×2.5、生命 ×1.3、轉珠時間 +2 秒。立繪 assets/cg/ny-<屬性>.jpg、大頭照 ny-<屬性>-avatar.jpg */
+var NEWYEAR_TABLE = [
+  /* zh, en, job, face, el, 技能名, word, sentence, story */
+  ['赤焰新春術師', 'New Year Flame Sorcerer', '法師', '🎆', 'fire', '新春・赤焰降臨', 'celebrate', 'We celebrate the new year with red fireworks.', '除夕夜，他站在學院廣場正中央，法杖一舉，整片夜空就綻開赤紅色的煙火。他說每一朵煙火都是一個新年願望，而最亮的那一朵，要留給今年最努力的學習者。「Happy New Year! Make a wish and say it out loud!」'],
+  ['碧海雪舞仙姬', 'New Year Snow Dancer', '舞者', '❄️', 'water', '新春・碧海祈願', 'wish', 'She dances and makes a wish for everyone.', '新年第一場雪落下時，她會拿著冰晶摺扇在噴泉旁起舞。每轉一圈，就有一片雪花帶著祝福飛向遠方。聽說在她跳舞時說出一句英文願望，那句話就會被雪花記住整整一年。「I wish you joy in every snowflake.」'],
+  ['萬物燈守', 'New Year Lantern Keeper', '守護者', '🏮', 'wood', '新春・萬物復甦', 'grow', 'Little seeds grow into a bright new year.', '他提著一盞裝著新芽的金色燈籠，在新年夜裡巡守學院的花園。燈籠裡的小芽每聽到一個新單字，就會長出一片葉子。他總是溫柔地說：「Every new word helps a seed grow.」'],
+  ['曙光時晷賢者', 'New Year Dawn Sage', '賢者', '⏳', 'light', '新春・曙光祝福', 'begin', 'A new year begins with the first light.', '他掌管著學院大鐘與時之沙漏，負責在新年的第一道曙光落下時敲響鐘聲。他相信時間最公平——每個人都有同樣的 365 天，差別只在你用來學會了什麼。「Today is a new beginning.」'],
+  ['星夜月華魔女', 'New Year Moon Witch', '魔女', '🌙', 'dark', '新春・星夜降臨', 'dream', 'Under the moon, every dream can come true.', '跨年夜的月亮最圓的時候，她會從湖畔城堡走出來，把紫色的星光撒進每個孩子的夢裡。她說新年的第一個夢最重要，所以要用英文把它說出來，夢才找得到回家的路。「Dream big this year, little star.」']
+];
+NEWYEAR_TABLE.forEach(function (z) {
+  var rar = 'SSR', i = 9, mult = 1.55, el = z[4], E = ELEMENTS[el].name;
+  CARDS.push({
+    id: CARDS.length + 1, zh: z[0], en: z[1], race: '人族', job: z[2], face: z[3], el: el, rar: rar, fest: 'newyear',
+    art: 'assets/cg/ny-' + el + '.jpg', avatar: 'assets/cg/ny-' + el + '-avatar.jpg',
+    hpM: Math.round((900 + i * 260) * mult), atkM: Math.round((420 + i * 150) * mult), recM: Math.round((120 + i * 40) * mult),
+    cd: 12, cdMin: 8, skMax: 5,
+    skill: { name: z[5], desc: '將全盤魔法珠（含回復珠）轉為' + E + '珠，本回合自身攻擊 ×1.25', fx: { all: 1, selfMult: 1.25 } },
+    lead: { name: '新歲祝福', desc: E + '屬性成員攻擊力 ×2.5、生命力 ×1.3，轉珠時間增加 2 秒。', mult: 2.5, hp: 1.3, time: 2 },
+    word: z[6], sentence: z[7],
+    get: '節慶主題召喚限定（新年）、碎片兌換',
+    story: z[8]
+  });
+});
 /* 主動技能表（轉珠戰鬥）：按卡片中名指派，覆蓋原本統一的屬性轉珠技。
    fx 效果由 activateSkill 處理：orbs 轉珠數、healOrbs 轉回復珠、healPct 回復最大生命比例、
    dmg 自身攻擊倍率傷害（aoe:1 打全體）、delay 敵方延遲回合、time 轉珠加秒、
@@ -780,6 +805,8 @@ var STAR_PET = {id:'pet',zh:'白貓星寵',el:'light',race:'獸族',rar:'N',
   art:'assets/cg/star-pet-ssr.png',avatar:'assets/cg/star-pet-avatar.png',
   hpM:1050,atkM:350,recM:160,cd:5,skill:{name:'星光祝福',desc:'將最多 8 顆其他屬性魔法珠轉為光珠，保留回復珠。'}};
 (function (v) { STAR_PET.vocab = { name: v[0], effects: v[1].map(function (e) { return { type: e[0], value: e[1] }; }), uses: v[2] }; })(VOCAB_SKILLS.白貓星寵);
+function skillLv(inst) { var d = inst && cardDef(inst.cid); return d && d.skMax ? Math.min(d.skMax, 1 + (inst.asc || 0)) : 0; }
+function skillCd(inst) { var d = cardDef(inst.cid); return d.cdMin ? Math.max(d.cdMin, d.cd - (inst.asc || 0)) : d.cd; }
 function cardDef(id) { if (id==='pet') return STAR_PET; return CARDS.find(function (c) { return c.id === id; }); }
 function instStats(inst) {
   var d = cardDef(inst.cid), star = inst.star || STAR_CAP[inst.stage], cap = Math.min(LV_BY_STAR[star], LV_CAP_STAGE[Math.min(4, inst.stage)]);
@@ -1615,7 +1642,7 @@ CG.cardInfo = function (cid, uid) {
       '<img class="cv-el" src="assets/battle/badge-' + d.el + '.png" alt="' + ELEMENTS[d.el].name + '屬性">' +
       '<div class="cv-name"><i>✦</i><span><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small></span><i>✦</i></div>' +
       '<div class="cv-skills">' +
-        '<div class="row"><em class="tag a">主動</em><span class="cd">' + d.cd + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + '</p></div>' +
+        '<div class="row"><em class="tag a">主動</em><span class="cd">' + (inst ? skillCd(inst) : d.cd) + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + (d.skMax ? '<br><small>技能 Lv.' + (inst ? skillLv(inst) : 1) + '／' + d.skMax + '：每完成一次昇華技能 +1 級、CD −1（CD ' + d.cd + ' → ' + d.cdMin + '）</small>' : '') + '</p></div>' +
         (d.vocab ? '<div class="row"><em class="tag v">單字</em><span class="cd">' + d.vocab.uses + '</span><b>' + esc(d.vocab.name) + '</b><p>' + esc(vocabDesc(d.vocab)) + '（單字冒險每場 ' + d.vocab.uses + ' 次）</p></div>' : '') +
         '<div class="row"><em class="tag l">隊長</em><span class="ic">★</span><b>' + d.lead.name + '</b><p>' + d.lead.desc + '</p></div>' +
         '<div class="row"><em class="tag e">英文</em><button class="ic cv-say" onclick="CG.speak(\'' + q(d.word) + '\')" aria-label="唸單字">🔊</button><b class="en">' + esc(d.word) + '</b>' +
@@ -1833,7 +1860,19 @@ CG.toggleSupport = function (uid) {
 };
 
 /* ---------- 星願召喚 ---------- */
-var POOLS = [['常駐召喚', '所有角色皆可獲得', '經典角色集合！', '隨時都能召喚的標準卡池！'], ['星座召喚', '十二星座限定角色', '僅能召喚星座族！', '每期輪換星座主題！'], ['元素召喚', '特定屬性角色提升', '元素族機率提升！', '蒐集屬性夥伴的好機會！'], ['寵物召喚', '可愛夥伴與寵物', '獸族・幻獸族機率提升！', '把可愛夥伴帶回家！'], ['神獸召喚', '傳說神獸角色', '神族・龍族機率提升！', '傳說神獸在此降臨！'], ['節慶主題召喚', '期間限定角色', '期間限定登場！', '全卡池角色皆可獲得！']];
+var POOLS = [['常駐召喚', '所有角色皆可獲得', '經典角色集合！', '隨時都能召喚的標準卡池！'], ['星座召喚', '十二星座限定角色', '僅能召喚星座族！', '每期輪換星座主題！'], ['元素召喚', '特定屬性角色提升', '元素族機率提升！', '蒐集屬性夥伴的好機會！'], ['寵物召喚', '可愛夥伴與寵物', '獸族・幻獸族機率提升！', '把可愛夥伴帶回家！'], ['神獸召喚', '傳說神獸角色', '神族・龍族機率提升！', '傳說神獸在此降臨！'], ['節慶主題召喚', '新年限定角色', '新春限定・福星降臨！', '全卡池角色皆可獲得！']];
+/* 節慶主題召喚的新年裝飾：紅燈籠、煙火、飄落的金光與梅花（純裝飾，不擋點擊） */
+function nyDecor() {
+  var h = '<div class="sm-ny-deco" aria-hidden="true">';
+  [[398, 34, 1, '福', 0], [458, 6, .8, '春', .6], [1112, 6, .8, '喜', .3], [1166, 34, 1, '福', .9]].forEach(function (l) {
+    h += '<i class="lt" style="left:' + l[0] + 'px;--len:' + l[1] + 'px;--s:' + l[2] + ';animation-delay:-' + l[4] + 's"><b>' + l[3] + '</b></i>';
+  });
+  [[560, 250, 0, '#ff5a4f'], [1060, 225, .9, '#ffd36a'], [700, 170, 1.7, '#ff9de0'], [930, 300, 2.4, '#ffb347'], [470, 380, 3.1, '#ffe27a'], [1150, 390, 3.8, '#ff6f6f']].forEach(function (f) {
+    h += '<i class="fw" style="left:' + f[0] + 'px;top:' + f[1] + 'px;--c:' + f[3] + ';animation-delay:' + f[2] + 's"></i>';
+  });
+  for (var k = 0; k < 16; k++) h += '<i class="pt' + (k % 3 ? '' : ' gold') + '" style="left:' + (400 + (k * 53) % 820) + 'px;animation-delay:-' + (k * .83).toFixed(2) + 's;animation-duration:' + (7 + k % 5) + 's"></i>';
+  return h + '</div>';
+}
 var poolIdx = 5, featPg = {}; // 初次開啟顯示節慶主題，與設計圖一致
 function histTxt(h) { return typeof h === 'string' ? h : h.n + '（' + h.r + '）'; }
 function histRar(h) { return ((typeof h === 'string' ? (h.match(/（(.+)）/) || [])[1] : h.r) || 'N').toLowerCase(); }
@@ -1897,7 +1936,7 @@ function pgSummon() {
   }
   try { smPreload(); } catch (e) { }
   var h3 = S.inv.hist.slice(-3).reverse(), p = POOLS[poolIdx];
-  var poolIcons = ['crystal-emblem', 'zodiac', 'element', 'pet', 'beast', 'festival'];
+  var poolIcons = ['crystal-emblem', 'zodiac', 'element', 'pet', 'beast', 'festival-ny.svg']; // 節慶召喚：新年燈籠圖示
   var poolArtwork = [
     ['sm-standard-cast', 'standard-cast.webp'],
     ['sm-zodiac-cast', 'zodiac-cast.png'],
@@ -1907,21 +1946,22 @@ function pgSummon() {
   var feat = CARDS.filter(function (d) {
     if (d.rar !== 'SSR' || d.off) return false;
     if (poolIdx === 1) return d.race === '星座族';
-    return d.race !== '星座族' && (!FRACE[poolIdx] || FRACE[poolIdx].indexOf(d.race) >= 0);
+    if (poolIdx === 5) return !!d.fest;
+    return d.race !== '星座族' && !d.fest && (!FRACE[poolIdx] || FRACE[poolIdx].indexOf(d.race) >= 0);
   });
   var fp = featPg[poolIdx] || 0, fpages = Math.max(1, Math.ceil(feat.length / 3));
   fp = ((fp % fpages) + fpages) % fpages; featPg[poolIdx] = fp;
   feat = feat.slice(fp * 3, fp * 3 + 3);
   var tk = '<img src="assets/cg/res2-ticket.png" alt="星願券">';
-  return '<div class="hub-scene sm-scene">' + summonHeader() + '<div class="cg-body sm-body">' +
+  return '<div class="hub-scene sm-scene' + (poolIdx === 5 ? ' sm-ny' : '') + '">' + summonHeader() + '<div class="cg-body sm-body">' + (poolIdx === 5 ? nyDecor() : '') +
     '<aside class="sm-left"><h2>星願召喚</h2><div class="sm-pool-list">' + POOLS.map(function (pl, i) {
-      return '<button class="sm-pool' + (i === poolIdx ? ' on' : '') + '" aria-pressed="' + (i === poolIdx) + '" onclick="CG.pool(' + i + ')"><img src="assets/cg/summon-reference/' + poolIcons[i] + '.webp" alt=""><b>' + pl[0] + '</b></button>';
+      return '<button class="sm-pool' + (i === poolIdx ? ' on' : '') + '" aria-pressed="' + (i === poolIdx) + '" onclick="CG.pool(' + i + ')"><img src="assets/cg/summon-reference/' + poolIcons[i] + (/\./.test(poolIcons[i]) ? '' : '.webp') + '" alt=""><b>' + pl[0] + '</b></button>';
     }).join('') + '</div></aside>' +
     '<main class="sm-mid"><div class="sm-theme"><h1>' + p[0] + '</h1><p>✦ ' + p[2] + ' ✦</p></div>' +
     '<div class="sm-stage" aria-hidden="true">' +
     (poolArtwork ? '<div class="sm-magic-ring"></div><img class="' + poolArtwork[0] + '" src="assets/cg/summon-reference/' + poolArtwork[1] + '" alt="' + p[0] + '角色群像">' :
-      '<img class="sm-ch knight" src="assets/cg/summon-reference/knight.webp" alt=""><img class="sm-ch fairy" src="assets/cg/summon-reference/fairy.webp" alt=""><img class="sm-ch witch" src="assets/cg/summon-reference/witch.webp" alt="">' +
-      '<div class="sm-magic-ring"></div><div class="sm-crystal"><img src="assets/cg/summon-altar-crystal.png" alt=""></div><div class="sm-focus-orbit"></div>') + '</div>' +
+      (poolIdx === 5 ? '<img class="sm-ch knight ny" src="assets/cg/summon-reference/ny-light.webp" alt=""><img class="sm-ch fairy ny" src="assets/cg/summon-reference/ny-wood.webp" alt=""><img class="sm-ch witch ny" src="assets/cg/summon-reference/ny-dark.webp" alt="">' : '<img class="sm-ch knight" src="assets/cg/summon-reference/knight.webp" alt=""><img class="sm-ch fairy" src="assets/cg/summon-reference/fairy.webp" alt=""><img class="sm-ch witch" src="assets/cg/summon-reference/witch.webp" alt="">') +
+      '<div class="sm-magic-ring"></div>' + (poolIdx === 5 ? '<img class="sm-ny-crystal" src="assets/cg/summon-reference/ny-crystal.webp" alt="">' : '<div class="sm-crystal"><img src="assets/cg/summon-altar-crystal.png" alt=""></div><div class="sm-focus-orbit"></div>')) + '</div>' +
     '<div class="sm-pity">十連第 10 抽必得 <b>SR</b> 以上・再 <b>' + Math.max(1, PITY_SSR - W().pityCount) + '</b> 抽內必得 <b>SSR</b></div>' +
     '<div class="sm-pulls"><button class="sm-pull one" onclick="CG.pull(1)" aria-label="單次召喚，消耗1張星願券"></button>' +
     '<button class="sm-pull ten" onclick="CG.pull(10)" aria-label="十次召喚，消耗10張星願券"></button></div></main>' +
@@ -2014,10 +2054,10 @@ function pickPull(x) {
     pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off && d.rar === rar; });
     if (!pool.length) pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off; });
   } else {
-    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族'; }); // 星座族為星座召喚限定
+    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && (!d.fest || poolIdx === 5); }); // 星座族為星座召喚限定；新年卡為節慶召喚限定
   }
   if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
-  var boost = pool.filter(function (d) { return raceBoost.indexOf(d.race) >= 0; }), list = boost.length && +x.b < .5 ? boost : pool;
+  var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; }), list = boost.length && +x.b < .5 ? boost : pool;
   return { card: list[fr(x.c, list.length)] };
 }
 /* 雲端交易：先把本機錢包送上去，再請雲端檢查並扣款；網路斷掉時用同一個交易編號重送一次（不會重複扣款） */
@@ -2080,10 +2120,10 @@ function rollCard(force) {
     pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off && d.rar === rar; });
     if (!pool.length) pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off; });
   } else {
-    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族'; }); // GM 停用的卡不會抽到；星座族為星座召喚限定
+    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && (!d.fest || poolIdx === 5); }); // GM 停用的卡不會抽到；星座族為星座召喚限定；新年卡為節慶召喚限定
   }
   if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
-  var boost = pool.filter(function (d) { return raceBoost.indexOf(d.race) >= 0; });
+  var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; });
   return rnd(boost.length && Math.random() < .5 ? boost : pool);
 }
 function rollPull(force) {
@@ -3160,7 +3200,7 @@ function seeded(list, seed, n) {
   return list.map(function (x) { var h = Math.sin((x.id + 1) * 9301 + seed * 49297) * 233280; return { x: x, k: h - Math.floor(h) }; })
     .sort(function (p, q) { return p.k - q.k; }).slice(0, n).map(function (o) { return o.x; });
 }
-function shopWeek() { var w = weekNo(); return seeded(CARDS.filter(function (d) { return d.rar === 'SR'; }), w, 3).concat(seeded(CARDS.filter(function (d) { return d.rar === 'SSR'; }), w, 2)); }
+function shopWeek() { var w = weekNo(); return seeded(CARDS.filter(function (d) { return d.rar === 'SR'; }), w, 3).concat(seeded(CARDS.filter(function (d) { return d.rar === 'SSR' && !d.fest; }), w, 2)); }
 function shopDay() {
   if (!S.inv.shop || S.inv.shop.day !== today()) S.inv.shop = { day: today(), tix: 0, mat: 0 };
   var n = new Date(); n = Math.floor((n.getTime() - n.getTimezoneOffset() * 6e4) / 864e5);
@@ -4045,7 +4085,7 @@ CG.ascQuiz = function (uid) {
     if (pick.trim() === '1') ok(); else A.toast('答錯了，再想想看');
   }
   } finally { Sfx.focus('ascend-question', false); }
-  function ok() { c.asc++; save(); A.toast('昇華成功！全能力 +' + (c.asc * 5) + '%'); render(); }
+  function ok() { c.asc++; save(); A.toast('昇華成功！全能力 +' + (c.asc * 5) + '%' + (d.skMax ? '・技能升到 Lv.' + skillLv(c) + '（CD ' + skillCd(c) + '）' : '')); render(); }
 };
 
 /* ---------- 冒險 ---------- */
@@ -4853,6 +4893,30 @@ function stageShake(power) { // 大傷害：整個戰鬥畫面震動（用 trans
   var st = $('cgStage'); if (!st || fxCalm() || !st.animate) return;
   var p = power || 8;
   st.animate([{ translate: '0 0' }, { translate: -p + 'px ' + p / 2 + 'px' }, { translate: p * .8 + 'px ' + -p * .6 + 'px' }, { translate: -p / 2 + 'px ' + p / 3 + 'px' }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' });
+}
+function orbSrc(o) { return ba('gem-' + (o === 'heal' ? 'heart' : o) + '.png', 'assets/cg/orb-' + o + '.png'); }
+function festCast(i, d, list, before) {
+  var card = $('cgTeam') && $('cgTeam').children[i];
+  if (fxCalm()) return orbConvFx(list);
+  if (card) { card.classList.add('casting', 'elc-' + d.el); setTimeout(function () { card.classList.remove('casting', 'elc-' + d.el); }, 1400); }
+  var st = $('cgStage'), ov = document.createElement('div');
+  ov.className = 'ny-cast'; ov.style.setProperty('--ec', ELEMENTS[d.el].color);
+  var fw = ''; for (var k = 0; k < 7; k++) fw += '<i class="fw" style="--x:' + (8 + Math.random() * 84) + '%;--y:' + (6 + Math.random() * 46) + '%;--d:' + (k * 110) + 'ms"></i>';
+  ov.innerHTML = fw + '<img src="' + d.art + '" alt=""><b>' + esc(d.skill.name) + '</b>';
+  if (st) st.appendChild(ov);
+  setTimeout(function () { ov.remove(); }, 1900);
+  // 盤面先顯示原本的珠，再一顆一顆翻成新屬性
+  BT.casting = true;
+  list.forEach(function (idx) { var o = document.querySelector('#cgBoard .cg-orb[data-i="' + idx + '"] img'); if (o) o.src = orbSrc(before[idx]); });
+  list.forEach(function (idx, k) {
+    setTimeout(function () {
+      if (!BT) return;
+      var n = document.querySelector('#cgBoard .cg-orb[data-i="' + idx + '"]'); if (!n) return;
+      var im = n.querySelector('img'); if (im) im.src = orbSrc(BT.board[idx]);
+      n.classList.add('conv'); setTimeout(function () { n.classList.remove('conv'); }, 800);
+    }, 900 + k * 45);
+  });
+  setTimeout(function () { if (BT) BT.casting = false; }, 900 + list.length * 45 + 200);
 }
 function orbConvFx(list) { // 技能轉珠：被轉換的珠子翻轉並發出屬性光
   if (!list || !list.length || fxCalm()) return;
@@ -5683,7 +5747,7 @@ var WQ = (function () {
       hp: st.hp, hpM: st.hp, power: U * Math.min(1.4, Math.max(.7, st.atk / U)), U: U,
       plan: (opt.wq ? wordWaves(opt.wq) : otherWaves(opt)), wave: -1, enemies: [], combo: 0, maxCombo: 0,
       asked: 0, firstOk: 0, wrong: [], lvUp: 0, kills: 0, paused: false, lock: true, raf: 0, q: null, ended: false,
-      ch: members.map(function () { return 0; }), cd: members.map(function (c) { return cardDef(c.cid).cd; }), casts: 0,
+      ch: members.map(function () { return 0; }), cd: members.map(function (c) { return skillCd(c); }), casts: 0,
       vs: members.map(function (c) { var v = cardDef(c.cid).vocab; return v ? v.uses : 0; }), dbl: 0, retry: 0, lastHit: 0, vcasts: 0,
       fire: 0, freeze: 0, block: 0, guard: 0, bagUsed: 0, bagOpen: false, sealed: false, phases: null, ph: -1, advance: false, def: null, defs: 0, blocked: 0, wn: 0 };
     var ov = document.createElement('div');
@@ -6783,7 +6847,7 @@ function orbBattle(opt) {
   var foeStats = enemyStats(opt.lv, opt.boss ? 'boss' : opt.elite ? 'elite' : 'mob', dif);
   Object.assign(foe, {lv:enemyLevel(opt.lv), hp:foeStats.hp, hpM:foeStats.hp, atk:foeStats.atk, rec:foeStats.rec});
   var leadD = members[0] ? cardDef(members[0].cid).lead : {};
-  BT = { opt: opt, members: members, foe: foe, hp: st.hp, hpM: st.hp, rec: st.rec, turn: 0, cds: members.map(function (c) { return c ? cardDef(c.cid).cd : 0; }),
+  BT = { opt: opt, members: members, foe: foe, hp: st.hp, hpM: st.hp, rec: st.rec, turn: 0, cds: members.map(function (c) { return c ? skillCd(c) : 0; }),
     leadMult: leadD.mult || 1, leadEl: members[0] ? cardDef(members[0].cid).el : null,
     leadAll: leadD.all || 1, leadTime: leadD.time || 0, leadHp: leadD.hp || 1, leadRec: leadD.rec || 1,
     bond: elementalBond(t), maxCombo: 0, auto: false, paused: false, quizDone: false };
@@ -7012,7 +7076,7 @@ function drawTeam() {
     var E = ELEMENTS[d.el] || { name: '?', color: '#777' };
     var badge = '';
     var role = i === 0 ? '<img class="crown" src="' + BA_DIR + 'badge-leader.png" alt="隊長">' : i === 5 ? '<span class="sup">支援</span>' : '';
-    return '<div class="bs-card' + teamSkillClass(i) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + d.cd + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
+    return '<div class="bs-card' + teamSkillClass(i) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + skillCd(c) + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
       '<i class="rt-ring"></i><span class="rt-hp">' + fmt(BT.party[i].hp) + '</span><div class="pic framed bsel-' + d.el + '"><div class="face">' + inner + '</div></div>' + badge + role +
       '<span class="cdc">' + teamSkillMark(i) + '</span><span class="role-tag" style="--ec:' + E.color + '"><b class="elc" style="--ec:' + E.color + '">' + E.name + '</b></span>' +
       '<div class="info"><div class="stars">' + '★'.repeat(s.stars) + '</div><div class="lv">Lv.' + c.lv + '</div></div></div>';
@@ -7035,7 +7099,7 @@ function updBars() {
 }
 var drag = null, dragT = null;
 function orbDown(e) {
-  var el = e.target.closest('.cg-orb'); if (!el || drag || BT.moving || BT.paused || !canMoveOrb(+el.dataset.i)) return;
+  var el = e.target.closest('.cg-orb'); if (!el || drag || BT.moving || BT.paused || BT.casting || !canMoveOrb(+el.dataset.i)) return;
   e.preventDefault();
   drag = { i: +el.dataset.i, moved: false };
   el.classList.add('drag');
@@ -7241,7 +7305,7 @@ CG.skillInfo = function (i) {
   var ov = document.createElement('div'); ov.className = 'ci-ov sk-ov';
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
-    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">CD ' + d.cd + '</span></div><p>' + esc(d.skill.desc) + '</p></div>' +
+    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (d.skMax ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + '</p></div>' +
     '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + '・攻擊 CD ' + p.acd0 + ' 回合') + '</div>' +
     '<div class="sk-state' + (canCast ? ' ok' : '') + '">' + esc(stat) + '</div>' +
     '<button type="button" class="sk-cast"' + (canCast ? '' : ' disabled') + '>發動技能</button></div>';
@@ -7255,9 +7319,9 @@ function activateSkill(i) {
   var c = BT.members[i], d = cardDef(c.cid), fx = d.skill.fx || null;
   var msgs = [];
   var fromSet = fx && fx.from ? (Array.isArray(fx.from) ? fx.from : [fx.from]) : null; // from:只轉指定屬性的珠（可含 heal）；未指定→隨機非自身非回復珠
-  var conv = fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;
-  var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && (fromSet ? fromSet.indexOf(x.o) >= 0 : x.o !== 'heal'); });
-  var changed = []; // 被技能轉換的珠子位置，畫面上播放翻轉動畫
+  var conv = fx && fx.all ? 30 : fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;
+  var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && (fx && fx.all ? true : fromSet ? fromSet.indexOf(x.o) >= 0 : x.o !== 'heal'); });
+  var changed = [], before = BT.board.slice(); // 被技能轉換的珠子位置，畫面上播放翻轉動畫
   for (var k = 0, nConv = Math.min(conv, others.length); k < nConv; k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; changed.push(x.i); }
   if (fx && fx.healOrbs) { // 再把 N 顆可動的非回復珠轉為回復珠
     var rest = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== 'heal' && x.o !== d.el; });
@@ -7271,8 +7335,9 @@ function activateSkill(i) {
   if (fx && fx.allMult) { BT.allBoost = Math.max(BT.allBoost || 1, fx.allMult); msgs.push('全隊攻擊 ×' + fx.allMult); }
   if (fx && fx.cleanse) { BT.hazards = {}; if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
-  Sfx.skill(d.el, changed.length); BT.cds[i] = cardDef(c.cid).cd;
-  drawBoard(); drawTeam(); drawSkills(); orbConvFx(changed);
+  Sfx.skill(d.el, changed.length); BT.cds[i] = skillCd(c);
+  drawBoard(); drawTeam(); drawSkills();
+  if (d.fest) festCast(i, d, changed.sort(function (a, b) { return a - b; }), before); else orbConvFx(changed);
   if (BT.opt.moss) showMoss();
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');
 }

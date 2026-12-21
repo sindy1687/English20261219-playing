@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 132">
+  <!-- 節慶主題召喚（新年）圖示：紅燈籠＋金色福字＋煙火 -->
+  <defs>
+    <radialGradient id="body" cx="42%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#ff8a5c"/>
+      <stop offset=".45" stop-color="#e0262f"/>
+      <stop offset="1" stop-color="#8a0a18"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset=".5" stop-color="#f3c04a"/>
+      <stop offset="1" stop-color="#b8791a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffcf6a" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- 背光 -->
+  <ellipse cx="80" cy="66" rx="62" ry="58" fill="url(#glow)"/>
+  <!-- 煙火 -->
+  <g stroke="#ffd36a" stroke-width="3" stroke-linecap="round">
+    <g transform="translate(28 30)"><path d="M0-14V-6M0 6V14M-14 0H-6M6 0H14M-10-10L-5-5M5 5L10 10M10-10L5-5M-5 5L-10 10"/></g>
+    <g transform="translate(134 40) scale(.8)" stroke="#ff8a7a"><path d="M0-14V-6M0 6V14M-14 0H-6M6 0H14M-10-10L-5-5M5 5L10 10M10-10L5-5M-5 5L-10 10"/></g>
+  </g>
+  <!-- 吊繩 -->
+  <path d="M80 2V18" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+  <!-- 上蓋 -->
+  <rect x="60" y="16" width="40" height="12" rx="4" fill="url(#gold)" stroke="#8a4a0a" stroke-width="1.5"/>
+  <!-- 燈籠身 -->
+  <ellipse cx="80" cy="64" rx="46" ry="40" fill="url(#body)" stroke="#6e0612" stroke-width="2"/>
+  <!-- 骨架線 -->
+  <g fill="none" stroke="#ffcf6a" stroke-opacity=".55" stroke-width="2">
+    <path d="M80 24V104"/>
+    <path d="M80 24C52 40 52 88 80 104"/>
+    <path d="M80 24C108 40 108 88 80 104"/>
+    <path d="M80 24C38 34 38 94 80 104"/>
+    <path d="M80 24C122 34 122 94 80 104"/>
+  </g>
+  <!-- 高光 -->
+  <ellipse cx="60" cy="48" rx="12" ry="18" fill="#fff" fill-opacity=".18" transform="rotate(-18 60 48)"/>
+  <!-- 福字（菱形紅紙） -->
+  <rect x="62" y="46" width="36" height="36" rx="3" fill="#ffd36a" stroke="#b8791a" stroke-width="2" transform="rotate(45 80 64)"/>
+  <text x="80" y="76" text-anchor="middle" font-family="'Noto Serif TC','PMingLiU','Microsoft JhengHei',serif" font-weight="900" font-size="32" fill="#b3122a">福</text>
+  <!-- 下蓋 -->
+  <rect x="62" y="100" width="36" height="10" rx="4" fill="url(#gold)" stroke="#8a4a0a" stroke-width="1.5"/>
+  <!-- 流蘇 -->
+  <path d="M80 110V116" stroke="#f3c04a" stroke-width="3"/>
+  <circle cx="80" cy="117" r="4" fill="url(#gold)"/>
+  <g stroke="#e0262f" stroke-width="2.5" stroke-linecap="round">
+    <path d="M74 120V131M77 120V131M80 120V131M83 120V131M86 120V131"/>
+  </g>
+</svg>

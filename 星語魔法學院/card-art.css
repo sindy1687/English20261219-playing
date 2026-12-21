@@ -33,3 +33,10 @@ img[src$="zside-15-sr.png"] { --card-art-zoom: 1.17; }
 /* Wide creature silhouettes: keep the face visible in the narrow profile. */
 .cv-ov .cv-art > img.full:is([src*="inferno-dragon-"], [src*="jade-deity-"], [src*="light-beast-"], [src*="abyss-beast-"]) { object-position: 0% 0; }
 .cv-ov .cv-art > img.full[src*="starlight-unicorn-"] { object-position: 100% 0; }
+
+/* 新年限定（ny-*.jpg）：頭部靠近圖片頂端，用上方內距把整張圖往下推，避免被卡框上緣裝飾遮住。
+   角色資料頁的 profile-reference.css 會強制 contain，這裡用更高的優先權改回 cover；不用 transform，免得和浮動動畫衝突 */
+.cv-ov .cv-art > img.full[src*="/ny-"],
+.cv-art > img.full[src*="/ny-"],
+.mc2 .pic img.full[src*="/ny-"] { box-sizing: border-box !important; padding-top: var(--ny-drop, 15%) !important; object-fit: cover !important; object-position: 50% 0 !important; background: #1d1233; }
+.mc2 .pic img.full[src*="/ny-"] { --ny-drop: 10%; }
