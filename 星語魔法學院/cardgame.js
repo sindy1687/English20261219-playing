@@ -798,9 +798,14 @@ function teamHasMember(t) { return t && t.slots.some(function (uid) { return uid
 function activeTeam() { return teamHasMember(S.teams[S.teamIdx]) ? S.teams[S.teamIdx] : (S.teams || []).find(teamHasMember); }
 function teamPower(t) { return t ? t.slots.reduce(function (n, u) { var c = u ? findInst(u) : null; return n + (c ? cardPower(c) : 0); }, 0) : 0; }
 /* 關卡戰力門檻：s[10] 最低戰力、s[11] 推薦戰力（0 或未填 = 依建議等級曲線自動計算；GM 可逐關覆寫） */
-function stageGate(s) {
+function diffGateMult(d) { // 難度的戰力倍率：預設取敵人生命×攻擊倍率的平方根（困難約 2.1、地獄約 3.9、夢魘約 7.1）；GM 可用 BCFG.diffGate 指定
+  d = d == null ? 1 : d;
+  var g = BCFG.diffGate && BCFG.diffGate[d];
+  return g > 0 ? g : Math.sqrt((BCFG.diffHp[d] || 1) * (BCFG.diffAtk[d] || 1));
+}
+function stageGate(s, d) {
   var lv = s[1], g = BCFG.pwrGate || [1.6, 60, 350];
-  var min = s[10] || Math.round(g[0] * lv * lv + g[1] * lv + g[2]);
+  var min = Math.round((s[10] || Math.round(g[0] * lv * lv + g[1] * lv + g[2])) * diffGateMult(d));
   return { min: min, rec: s[11] || Math.round(min * (BCFG.pwrRec || 1.3)) };
 }
 
@@ -4163,7 +4168,8 @@ function pgAdv() {
     unlocked = storyUnlocked(ch);
   var diffRow = '<div class="story-diffs">' + DIFFS.map(function (n, di) {
     return '<button class="diff d' + di + (advDiff === di ? ' on' : '') + '" onclick="CG.advDiff(' + di + ')">' + n + '</button>';
-  }).join('') + '<button class="diff prac' + (advPractice ? ' on' : '') + '" title="轉珠時間 +5 秒，通關不計入紀錄" onclick="CG.advPractice()">練習</button></div>';
+  }).join('') + '<button class="diff prac' + (advPractice ? ' on' : '') + '" title="轉珠時間 +5 秒，通關不計入紀錄" onclick="CG.advPractice()">練習</button></div>' +
+    '<p class="diff-info d' + advDiff + '"><b>' + DIFFS[advDiff] + '</b>敵人生命 ×' + (BCFG.diffHp[advDiff] || 1) + '、攻擊 ×' + (BCFG.diffAtk[advDiff] || 1) + '　轉珠 ' + (BCFG.diffTime[advDiff] || 8) + ' 秒　金幣 ×' + (BCFG.diffCoin[advDiff] || 1) + '　戰力門檻 ×' + diffGateMult(advDiff).toFixed(1) + (advPractice ? '　｜　練習：轉珠 +5 秒，不計紀錄' : '') + '</p>';
   var tabs = '<div class="story-chs">' + chaps.map(function (c, i) {
     var ok = storyUnlocked(i), s = storyStars(i);
     return '<button class="story-ch el-' + c.el + (i === ch ? ' on' : '') + (ok ? '' : ' lock') + '"' + (ok ? ' onclick="CG.advCh(' + i + ')"' : ' disabled') +
@@ -4175,12 +4181,12 @@ function pgAdv() {
   var stages = !unlocked ? '<p class="story-lock">🔒 破完前一章最後一關即可解鎖本章。</p>' : '<div class="st-list">' + chap.stages.map(function (stage, i) {
     var locked = (i > 0 && !scores[i - 1] && !(ch === 0 && i === 1 && S.prog.mossClear)) || !diffOpen(ch, i, advDiff),
       rank = advDiff === 1 ? (scores[i] || 0) : storyDGet(ch, i, advDiff),
-      isBoss = i === chap.stages.length - 1, gate = stageGate(stage), weak = !locked && teamPwr < gate.min;
-    var cleared = '<small class="dc">' + DIFFS.map(function (n, di) { var s2 = di === 1 ? (scores[i] || 0) : storyDGet(ch, i, di); return s2 ? n.slice(0, 1) + '★'.repeat(s2) : ''; }).filter(Boolean).join(' ') + '</small>';
+      isBoss = i === chap.stages.length - 1, gate = stageGate(stage, advDiff), weak = !locked && teamPwr < gate.min;
+    var cleared = '<small class="dc">' + DIFFS[advDiff] + ' ' + (rank ? '★'.repeat(rank) + '☆'.repeat(3 - rank) : '未通關') + '</small>'; // 只顯示目前分頁難度的成績
     return '<button class="story-stage' + (isBoss ? ' boss' : '') + (advDiff >= 2 ? ' hd' : '') + (weak ? ' weak' : '') + '" ' + (locked ? 'disabled' : 'onclick="CG.story(' + ch + ',' + i + ')"') +
       '><img class="st-thumb" src="' + stageThumb(ch, i, stage) + '" alt=""><span class="st-main"><b>' + (ch + 1) + '-' + (i + 1) + '　' + esc(stage[0]) + (advDiff !== 1 ? '［' + DIFFS[advDiff] + (advPractice ? '・練習' : '') + '］' : advPractice ? '［練習］' : '') + '</b>' + cleared +
-      '<span class="st-meta"><i class="pill">' + stage[4] + ' 層</i><i>建議 Lv.' + stage[1] + '～' + stage[2] + '</i><i class="pw' + (weak ? ' low' : '') + '">戰力 ≥' + fmt(gate.min) + '</i><i>' + (ch || i ? (rank ? '已領取' : '首通') + '　' + giftText.apply(null, stage[3]) : rank || S.prog.mossClear ? '重玩 200 幣、經驗書（小）' : '首通 500 幣、中經驗書、強化素材 ×2') + '</i></span></span>' +
-      '<strong class="' + (locked || rank || (ch === 0 && !i && S.prog.mossClear) ? '' : 'go') + '">' + (locked ? (diffOpen(ch, i, advDiff) ? '尚未解鎖' : '需通過' + DIFFS[advDiff - 1]) : rank || (ch === 0 && !i && S.prog.mossClear) ? '★'.repeat(rank) + '☆'.repeat(3 - rank) : weak ? '戰力不足' : '挑戰 ›') + '</strong></button>';
+      '<span class="st-meta"><i class="pill">' + stage[4] + ' 層</i><i>建議 Lv.' + stage[1] + '～' + stage[2] + '</i><i class="pw' + (weak ? ' low' : '') + '">戰力 ≥' + fmt(gate.min) + '</i><i>' + (advDiff !== 1 ? (rank ? '已領取' : DIFFS[advDiff] + '首通') + '　' + (DIFF_GIFT[advDiff] || [stage[3]]).map(function (g) { return giftText.apply(null, g); }).join('、') : ch || i ? (rank ? '已領取' : '首通') + '　' + giftText.apply(null, stage[3]) : rank || S.prog.mossClear ? '重玩 200 幣、經驗書（小）' : '首通 500 幣、中經驗書、強化素材 ×2') + '</i></span></span>' +
+      '<strong class="' + (locked || rank || (ch === 0 && !i && S.prog.mossClear && advDiff === 1) ? '' : 'go') + '">' + (locked ? (diffOpen(ch, i, advDiff) ? '尚未解鎖' : '需通過' + DIFFS[advDiff - 1]) : rank || (ch === 0 && !i && S.prog.mossClear && advDiff === 1) ? '★'.repeat(rank) + '☆'.repeat(3 - rank) : weak ? '戰力不足' : '挑戰 ›') + '</strong></button>';
   }).join('') + '</div>';
   return head('星辰守護戰') + '<div class="cg-body"><section class="story-map two-col"><aside class="story-left">' + tabs + '</aside>' +
     '<div class="story-right">' + (unlocked ?
@@ -4219,8 +4225,8 @@ function storyNext(ch, i) { // 結算畫面的「下一關」：同章下一關�
 CG.story = function (ch, i) {
   var stage = (ch ? STORY[ch - 1].stages : FOREST)[i];
   if (BT || !storyCanStart(ch, i)) return;
-  var tp = teamPower(activeTeam()), gate = stageGate(stage);
-  if (tp < gate.min && !(ch === 0 && i === 0)) return powerGate(gate, tp); // 1-1 新手教學關不設戰力門檻
+  var tp = teamPower(activeTeam()), gate = stageGate(stage, advDiff);
+  if (tp < gate.min && !(ch === 0 && i === 0 && advDiff <= 1)) return powerGate(gate, tp); // 1-1 新手教學關在新手／普通不設戰力門檻
   var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = advDiff; // 1-1 也照選擇的難度打（敵人數值由 diffIdx 依難度放大）
   startBattle({ name: (ch + 1) + '-' + (i + 1) + ' ' + stage[0] + (diff !== 1 ? '・' + DIFFS[diff] : '') + (advPractice ? '・練習' : ''),
     bg: ch ? STORY[ch - 1].bg : 'bt-story-forest', el: stage[7], lv: stage[1], diff: diff, practice: advPractice,

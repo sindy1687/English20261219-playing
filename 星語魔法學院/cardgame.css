@@ -4587,3 +4587,13 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
   .cg-float.atk-num, .cg-float.total-num { animation:none; transform:translate(-50%,-50%); }
   #cgStage .bs-combo.bump, #cgStage .cg-orb.conv, #cgStage .cg-orb.conv img { animation:none; }
 }
+
+/* 關卡列表：目前難度的敵人倍率說明 */
+.diff-info { margin:6px 0 10px; padding:6px 14px; border-radius:12px; background:rgba(20,10,45,.55); border:1px solid rgba(230,184,92,.35); color:#e9ddff; font-size:14px; line-height:1.5; }
+.diff-info b { margin-right:10px; padding:1px 10px; border-radius:10px; background:#6d4bc4; color:#fff; }
+.diff-info.d0 b { background:#3f9a6b; }
+.diff-info.d2 b { background:#c07a1c; }
+.diff-info.d3 b { background:#c2412d; }
+.diff-info.d4 b { background:#9b1c4f; }
+.diff-info.d5 b { background:linear-gradient(90deg,#4338ca,#a21caf); }
+.diff-info.d3, .diff-info.d4, .diff-info.d5 { border-color:rgba(255,120,120,.45); }
