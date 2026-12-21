@@ -131,12 +131,11 @@
       var top = list.slice(0, 3), order = [top[1], top[0], top[2]];
       $('.lb-pod').innerHTML = order.map(function (x, k) {
         var pos = ['p2', 'p1', 'p3'][k], rn = [2, 1, 3][k];
-        if (!x) return '<div class="lb-card ' + pos + ' empty"><span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt=""><i class="lb-sil"></i></span><span class="lb-nm">暫無玩家</span></div>';
+        if (!x) return '<div class="lb-card ' + pos + ' empty"><span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt=""><i class="lb-sil"></i><span class="lb-nm">暫無玩家</span></span></div>';
         var i = list.indexOf(x);
         return '<button type="button" class="lb-card ' + pos + (x.me ? ' me' : '') + '" data-i="' + i + '">' +
           '<span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt="">' + avatar(x.ch, 'inped') +
-          '<img class="lb-md" src="assets/cg/rank-medal-' + rn + '.png" alt=""></span>' +
-          '<span class="lb-nm">' + esc(x.name) + '</span>' +
+          '<img class="lb-md" src="assets/cg/rank-medal-' + rn + '.png" alt=""><span class="lb-nm">' + esc(x.name) + '</span></span>' +
           (x.title ? '<span class="lb-ttl">' + esc(x.title) + '</span>' : '') + (x.cls ? '<span class="lb-cls">' + esc(x.cls) + '</span>' : '') +
           '<span class="lb-val">' + valHtml(x, st.cat, st.per) + '</span></button>';
       }).join('');

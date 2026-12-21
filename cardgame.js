@@ -4221,7 +4221,7 @@ CG.story = function (ch, i) {
   if (BT || !storyCanStart(ch, i)) return;
   var tp = teamPower(activeTeam()), gate = stageGate(stage);
   if (tp < gate.min && !(ch === 0 && i === 0)) return powerGate(gate, tp); // 1-1 新手教學關不設戰力門檻
-  var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = moss ? 1 : advDiff;
+  var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = advDiff; // 1-1 也照選擇的難度打（敵人數值由 diffIdx 依難度放大）
   startBattle({ name: (ch + 1) + '-' + (i + 1) + ' ' + stage[0] + (diff !== 1 ? '・' + DIFFS[diff] : '') + (advPractice ? '・練習' : ''),
     bg: ch ? STORY[ch - 1].bg : 'bt-story-forest', el: stage[7], lv: stage[1], diff: diff, practice: advPractice,
     moss: moss, squad: chap.name + '小隊', waves: storyWaves(ch, i), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
@@ -4363,14 +4363,15 @@ function mossTurn() {
   $('cgMsg').textContent = events.length ? events.join('、') + (damage?' · −'+fmt(damage)+' HP':'') : '拖曳魔法珠 · ' + moveSeconds() + ' 秒';
 }
 function mossReward(stars) {
-  var first = !S.prog.mossClear && !(S.prog.forest||[])[0], coins = (first?500:200)+stars*100;
+  var o = BT.opt, diff = o.diff != null ? o.diff : 1, normal = diff === 1 && !o.practice; // 只有普通難度（非練習）才算新手首通
+  var first = normal && !S.prog.mossClear && !(S.prog.forest||[])[0], coins = (first?500:200)+stars*100;
   var rewards = ['🪙+'+coins+'（含星級 +'+stars*100+'）'];
   A.coin.add(coins);
   if (first) rewards.push('首通 '+giveGift('exp_m',1),giveGift('enh',2));
   else rewards.push('重玩 '+giveGift('exp_s',1));
   if (BT.books) rewards.push('小怪 '+giveGift('exp_s',BT.books));
-  S.prog.mossClear = true;
-  forestWin(0,{stars:stars,rewards:rewards});
+  if (normal) S.prog.mossClear = true;
+  storyWin(0, 0, {stars:stars,rewards:rewards}, diff, o.practice); // 依難度分開記錄；練習模式不記錄
   save(); endBattle({stars:stars,rewards:rewards});
 }
 function enterWave(index) {
