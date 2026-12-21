@@ -584,6 +584,30 @@ NEWYEAR_TABLE.forEach(function (z) {
     story: z[8]
   });
 });
+/* Uploaded New Year companion artwork: existing N→R growth and default skills. */
+var NEWYEAR_COMPANION_ART = [
+  ['星火小熊貓', 'Sparkler Red Panda', 'fire', '獸族', '法師', '🦝', 'ny-red-panda', 'panda'],
+  ['迎春火羽鳥', 'New Year Firebird', 'fire', '幻獸族', '法師', '🐤', 'ny-firebird', 'bird'],
+  ['迎春小獅', 'New Year Lion Cub', 'fire', '獸族', '守護者', '🦁', 'ny-lion-cub', 'lion'],
+  ['福運小錦鯉', 'Lucky New Year Koi', 'water', '幻獸族', '祭司', '🐟', 'ny-lucky-koi', 'fish'],
+  ['冰雪小企鵝', 'Snow Festival Penguin', 'water', '獸族', '法師', '🐧', 'ny-snow-penguin', 'penguin'],
+  ['柔雪小海豹', 'Snow Festival Seal', 'water', '獸族', '祭司', '🦭', 'ny-snow-seal', 'seal']
+];
+NEWYEAR_COMPANION_ART.forEach(function (z) {
+  var template = CARDS.find(function (d) { return d.el === z[2] && d.rar === 'N' && !d.fest; });
+  var art = 'assets/cg/' + z[6] + '-';
+  CARDS.push({
+    id:CARDS.length + 1, zh:z[0], en:z[1], el:z[2], race:z[3], job:z[4], face:z[5],
+    rar:'N', maxRar:'R', fest:'newyear-companions',
+    art:art + 'n.png', tiers:[art + 'n.png', art + 'r.png'],
+    hpM:template.hpM, atkM:template.atkM, recM:template.recM, cd:5,
+    skill:{name:SKILL_NAMES[z[2]], desc:'將最多 10 顆其他屬性魔法珠轉為' + ELEMENTS[z[2]].name + '珠，保留回復珠。'},
+    lead:{name:LEAD_NAMES[z[2]], desc:ELEMENTS[z[2]].name + '屬性成員攻擊力提升 1.5 倍。', mult:1.5},
+    word:z[7], sentence:'The ' + z[1] + ' celebrates the new year.',
+    get:'節慶主題召喚、碎片兌換', story:z[0] + '在魔法學院的燈籠與煙火下迎接新年。'
+  });
+});
+
 /* 主動技能表（轉珠戰鬥）：按卡片中名指派，覆蓋原本統一的屬性轉珠技。
    fx 效果由 activateSkill 處理：orbs 轉珠數、healOrbs 轉回復珠、healPct 回復最大生命比例、
    dmg 自身攻擊倍率傷害（aoe:1 打全體）、delay 敵方延遲回合、time 轉珠加秒、
@@ -900,7 +924,7 @@ function noteCombo(n) {
   if (n > (c.all || 0)) { c.all = n; up = true; } if (n > c.wv) { c.wv = n; up = true; } if (n > c.mv) { c.mv = n; up = true; }
   return up;
 }
-function newInst(cid) { var d = cardDef(cid); return { uid: Date.now() + '_' + Math.random().toString(36).slice(2, 7), cid: cid, stage: RARITY[d.rar].init, star: RAR_STAR_MAX[RARITY[d.rar].init] - 1, enh: 0, lv: 1, xp: 0, asc: 0, locked: false }; }
+function newInst(cid) { var d = cardDef(cid); return { uid: Date.now() + '_' + Math.random().toString(36).slice(2, 7), cid: cid, stage: RARITY[d.rar].init, star: RAR_STAR_MAX[RARITY[d.rar].init] - 1, enh: 0, lv: 1, xp: 0, asc: 0, locked: false, isNew: true, acquiredAt: Date.now() }; }
 function findInst(uid) { if (uid==='star-pet') return {uid:uid,cid:'pet',stage:0,star:1,lv:1}; return S.cards.find(function (c) { return c.uid === uid; }); }
 function addCard(cid, silent) {
   var dup = S.cards.some(function (c) { return c.cid === cid; });
@@ -1065,6 +1089,16 @@ function frameStarDim(rr, stars) {
 }
 /* ---------- 圖鑑 ---------- */
 var dexF = {el:'',rar:'',own:'',q:'',sort:'rar',page:0};
+function cardNewBadge(inst) {
+  return inst && inst.isNew ? '<span class="card-new" data-new-uid="' + esc(inst.uid) + '" aria-label="新取得卡片">NEW</span>' : '';
+}
+function markCardSeen(inst) {
+  if (!inst || !inst.isNew) return;
+  inst.isNew = false; save();
+  document.querySelectorAll('.card-new').forEach(function (badge) {
+    if (badge.dataset.newUid === inst.uid) badge.remove();
+  });
+}
 function myCell(d, inst) {
   var rr = inst ? curRar(inst) : d.rar, fr = '<img class="frm" src="assets/cg/frame3-' + rr.toLowerCase() + '.png" alt="">';
   var elb = '<img class="elb" src="assets/battle/badge-' + d.el + '.png" alt="' + ELEMENTS[d.el].name + '">';
@@ -1078,7 +1112,7 @@ function myCell(d, inst) {
   return '<button class="mc2 r-' + rr + ' el-' + d.el + (d.fx ? ' has-fx fxc-' + d.fx : '') + '" onclick="CG.cardInfo(' + d.id + ',\'' + inst.uid + '\')" title="' + esc(d.zh) + '">' +
     '<div class="fw"><div class="pic"><img class="' + (d.art ? 'full' : 'baked') + '" src="' + faceOf(d, inst.stage) + '" alt="" loading="lazy">' + fxHtml(d) + '</div>' + fr +
     '<span class="lv">Lv.<b>' + inst.lv + '</b></span><span class="mstar"><b>' + st.stars + '</b><i></i></span>' +
-    frameStarDim(rr, st.stars) +
+    frameStarDim(rr, st.stars) + cardNewBadge(inst) +
     (st.stars < st.starMax ? '<span class="xs">' + st.stars + '/' + st.starMax + '★</span>' : '') +
     (inst.locked ? '<i class="lk" title="已鎖定">🔒</i>' : '') + (sup ? '<i class="sp" title="學習支援隊">📖</i>' : '') +
     elb + '<span class="nm">' + esc(d.zh) + '</span></div>' + sub + '</button>';
@@ -1189,10 +1223,24 @@ CG.dexTip = function (id) { var d = cardDef(id); A.toast('No.' + id + ' 尚未�
 
 /* ---------- 我的卡牌 ---------- */
 var cardF = { el: '', sort: 'rar' };
+function restoreRecentNewCards() {
+  var history = (S.inv && S.inv.hist) || [], last = history[history.length - 1];
+  if (!last) return;
+  var recent = history.slice(last.k === 'x10' ? -10 : -1), changed = false;
+  recent.forEach(function (h) {
+    if (h.item || h.dup) return;
+    var inst = S.cards.find(function (c) { return c.cid === h.id; });
+    if (inst && inst.isNew == null) { inst.isNew = true; changed = true; }
+  });
+  if (changed) save();
+}
 function pgCards() {
+  restoreRecentNewCards();
   var RK = { SSR: 3, SR: 2, R: 1, N: 0 };
   var list = S.cards.slice().sort(function (a, b) {
     var da = cardDef(a.cid), db = cardDef(b.cid);
+    if (cardF.sort === 'rar' && !!a.isNew !== !!b.isNew) return a.isNew ? -1 : 1;
+    if (cardF.sort === 'new') return dexAcquiredAt(b, S.cards.indexOf(b)) - dexAcquiredAt(a, S.cards.indexOf(a));
     if (cardF.sort === 'atk') return instStats(b).atk - instStats(a).atk;
     if (cardF.sort === 'hp') return instStats(b).hp - instStats(a).hp;
     if (cardF.sort === 'lv') return b.lv - a.lv;
@@ -1203,7 +1251,7 @@ function pgCards() {
   return head('我的卡牌（' + S.cards.length + ' 張）') + '<div class="cg-body"><div class="mc-page cards"><i class="dc dc-ring"></i><img class="dc dc-castle" src="assets/lg-castle.png" alt=""><img class="dc dc-lantern" src="assets/lg-lantern.png" alt=""><img class="dc dc-crystal" src="assets/cg/ic-crystal2.png" alt="">' +
     '<div class="mc-bar"><div class="mc-chips">' + chip('el', '', '全部', !cardF.el, S.cards.length) +
       EKEYS.map(function (e) { return chip('el', e, '<img src="assets/cg/orb-' + e + '.png" alt="">' + ELEMENTS[e].name, cardF.el === e, cnt[e] || 0); }).join('') + '</div>' +
-      '<div class="mc-sort"><span>排序</span>' + [['rar', '稀有度'], ['lv', '等級'], ['atk', '攻擊'], ['hp', '生命']].map(function (s) { return chip('sort', s[0], s[1], cardF.sort === s[0]); }).join('') + '</div></div>' +
+      '<div class="mc-sort"><span>排序</span>' + [['rar', '稀有度'], ['new', '最新取得'], ['lv', '等級'], ['atk', '攻擊'], ['hp', '生命']].map(function (s) { return chip('sort', s[0], s[1], cardF.sort === s[0]); }).join('') + '</div></div>' +
     (list.length ? '<div class="mc-grid">' + list.map(function (c) { return myCell(cardDef(c.cid), c); }).join('') + '</div>'
       : '<div class="mc-empty"><img src="assets/cg/obj-cardback.png" alt=""><p>' + (S.cards.length ? '這個屬性還沒有卡牌。' : '還沒有卡牌，先去星願召喚吧！') + '</p>' +
         (S.cards.length ? '' : '<button class="ci-btn gold" onclick="CG.go(\'summon\')">前往星願召喚</button>') + '</div>') + '</div></div>';
@@ -1647,6 +1695,7 @@ function layoutProfile(ov,d,inst,st){
 
 CG.cardInfo = function (cid, uid) {
   var d = cardDef(cid), inst = uid ? findInst(uid) : null;
+  markCardSeen(inst);
   var st = instStats(inst || { cid: d.id, stage: RARITY[d.rar].init, lv: 1, asc: 0 });
   var power = cardPower(inst || { cid: d.id, stage: RARITY[d.rar].init, lv: 1 });
   var code = d.rar + '-' + ('00' + d.id).slice(-3), mi = CardMusic.info(d);
@@ -3117,7 +3166,7 @@ var Summon = (function () {
     var s = ov.querySelector('.sms-sum'); s.className = 'sms-sum on';
     s.innerHTML = '<div class="sum-box"><b class="sum-h">✦ 召喚結果 ✦<small>Summon Results</small></b>' +
       '<div class="sum-cnt">' + ['SSR', 'SR', 'R', 'N'].map(function (r) { return '<span class="rr-' + r + '"><em>' + r + '</em>×' + cnt[r] + '</span>'; }).join('') + '</div>' +
-      '<div class="sum-grid">' + got.map(function (g, i) { return '<button class="rr-' + g.d.rar + '" data-i="' + i + '"><img src="' + faceOf(g.d, g.inst && g.inst.stage) + '" alt=""><b>' + esc(g.d.zh) + '</b><small class="' + ((g.frag || g.dup) ? 'dup' : 'new') + '">' + (g.frag ? '碎片 +' + g.frag : 'NEW') + '</small></button>'; }).join('') + '</div>' +
+      '<div class="sum-grid">' + got.map(function (g, i) { return '<button class="rr-' + g.d.rar + '" data-i="' + i + '"><img src="' + faceOf(g.d, g.inst && g.inst.stage) + '" alt=""><b>' + esc(g.d.zh) + '</b><small class="' + ((g.frag || g.dup) ? 'dup' : 'new') + '">' + (g.it ? '×' + g.qty : (g.frag || g.dup) ? dupTxt(g, true) : 'NEW') + '</small></button>'; }).join('') + '</div>' +
       '<p class="sum-note">新角色 <b>' + nw + '</b> 位・星辰碎片 <b>+' + shard + '</b>・角色台詞已收錄到「卡牌英文圖鑑」</p>' +
       '<div class="sum-btns"><button data-a="cards2">再看卡片</button><button data-a="back">返回召喚殿</button><button data-a="dex">查看收藏</button><button data-a="book">📖 英文圖鑑</button></div></div>';
     ov.querySelector('.sms-skip').style.display = 'none';

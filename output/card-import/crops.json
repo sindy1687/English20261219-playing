@@ -1,0 +1,98 @@
+[
+  {
+    "source": "assets/星座/dc93ffdd-4711-46b5-81de-b7a81ecdb3ee.png",
+    "width": 445,
+    "y": 69,
+    "height": 668,
+    "x": 41,
+    "file": "ny-red-panda-n.png"
+  },
+  {
+    "source": "assets/星座/dc93ffdd-4711-46b5-81de-b7a81ecdb3ee.png",
+    "width": 446,
+    "y": 69,
+    "height": 668,
+    "x": 538,
+    "file": "ny-red-panda-r.png"
+  },
+  {
+    "source": "assets/星座/dc93ffdd-4711-46b5-81de-b7a81ecdb3ee.png",
+    "width": 445,
+    "y": 798,
+    "height": 667,
+    "x": 41,
+    "file": "ny-firebird-n.png"
+  },
+  {
+    "source": "assets/星座/dc93ffdd-4711-46b5-81de-b7a81ecdb3ee.png",
+    "width": 446,
+    "y": 798,
+    "height": 667,
+    "x": 538,
+    "file": "ny-firebird-r.png"
+  },
+  {
+    "source": "assets/星座/新春獅崽與錦鯉精靈.png",
+    "width": 480,
+    "y": 17,
+    "height": 739,
+    "x": 19,
+    "file": "ny-lion-cub-n.png"
+  },
+  {
+    "source": "assets/星座/新春獅崽與錦鯉精靈.png",
+    "width": 479,
+    "y": 17,
+    "height": 739,
+    "x": 526,
+    "file": "ny-lion-cub-r.png"
+  },
+  {
+    "source": "assets/星座/新春獅崽與錦鯉精靈.png",
+    "width": 480,
+    "y": 779,
+    "height": 739,
+    "x": 19,
+    "file": "ny-lucky-koi-n.png"
+  },
+  {
+    "source": "assets/星座/新春獅崽與錦鯉精靈.png",
+    "width": 479,
+    "y": 779,
+    "height": 739,
+    "x": 526,
+    "file": "ny-lucky-koi-r.png"
+  },
+  {
+    "source": "assets/星座/2027魔法學院冰雪萌獸卡面.png",
+    "width": 445,
+    "y": 78,
+    "height": 671,
+    "x": 47,
+    "file": "ny-snow-penguin-n.png"
+  },
+  {
+    "source": "assets/星座/2027魔法學院冰雪萌獸卡面.png",
+    "width": 447,
+    "y": 78,
+    "height": 671,
+    "x": 532,
+    "file": "ny-snow-penguin-r.png"
+  },
+  {
+    "source": "assets/星座/2027魔法學院冰雪萌獸卡面.png",
+    "width": 445,
+    "y": 786,
+    "height": 672,
+    "x": 47,
+    "file": "ny-snow-seal-n.png"
+  },
+  {
+    "source": "assets/星座/2027魔法學院冰雪萌獸卡面.png",
+    "width": 447,
+    "y": 786,
+    "height": 672,
+    "x": 532,
+    "file": "ny-snow-seal-r.png"
+  }
+]
