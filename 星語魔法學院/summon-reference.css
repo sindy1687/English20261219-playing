@@ -99,3 +99,34 @@
 /* Display each half of the supplied summon artwork. */
 #cgRoot .sm-scene .sm-pull.one,#cgRoot .sm-scene .sm-pull.ten { background-image:url("assets/星座/f9ebfcf9-bec2-4710-bc98-506198f8c6ba.webp"); background-repeat:no-repeat; background-size:200% auto; background-position:left 53%; }
 #cgRoot .sm-scene .sm-pull.ten { background-position:right 53%; }
+
+/* Typography: decorative headings, quiet readable labels and tabular numbers. */
+#cgRoot .hub-scene.sm-scene {
+  font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+#cgRoot .sm-scene .sm-logo strong { font-size:32px; font-weight:800; letter-spacing:2px; text-shadow:0 2px 3px #39162780; }
+#cgRoot .sm-scene .sm-logo small { font:500 16px/25px Georgia,serif; letter-spacing:.4px; }
+#cgRoot .sm-scene .sm-top-nav button { font-size:21px; font-weight:600; letter-spacing:1px; text-shadow:0 1px 2px #24103480; }
+#cgRoot .sm-scene .sm-left h2 { font-size:34px; font-weight:800; letter-spacing:3px; }
+#cgRoot .sm-scene .sm-pool b { font-size:24px; font-weight:700; letter-spacing:1px; color:#54345e; text-shadow:0 1px 0 #ffffffb3; }
+#cgRoot .sm-scene.sm-ny .sm-pool b { color:#733c28; }
+#cgRoot .sm-scene .sm-pool.on b { font-weight:800; }
+#cgRoot .sm-scene .sm-theme h1 { font-size:62px; font-weight:800; letter-spacing:6px; line-height:86px; }
+#cgRoot .sm-scene.sm-ny .sm-theme h1 { background:linear-gradient(#fff7d9 12%,#f9dc91 48%,#eab657 85%); background-clip:text; -webkit-background-clip:text; color:transparent; filter:drop-shadow(0 2px 1px #64142199); }
+#cgRoot .sm-scene .sm-theme p { font-size:22px; font-weight:600; letter-spacing:3px; line-height:30px; }
+#cgRoot .sm-scene .sm-panel .sm-h { font-size:23px; font-weight:700; letter-spacing:4px; text-shadow:0 1px 2px #2b123d80; }
+#cgRoot .sm-scene .sm-panel.feat .cards span { padding:2px 4px; font-size:17px; font-weight:600; letter-spacing:0; overflow:hidden; text-overflow:ellipsis; }
+#cgRoot .sm-scene .sm-panel.rates .rr b { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:23px; font-weight:700; letter-spacing:.4px; font-variant-numeric:tabular-nums; }
+#cgRoot .sm-scene .sm-panel.hist .row span { font-size:18px; font-weight:600; letter-spacing:.3px; }
+#cgRoot .sm-scene .sm-panel.hist .row small { font-size:14px; font-weight:400; color:#6c5577; }
+#cgRoot .sm-scene.sm-ny .sm-panel.rates .rr { background:linear-gradient(90deg,#f2ddbd,#fff3da); border-color:#efd39a; }
+#cgRoot .sm-scene.sm-ny .sm-panel.hist .row { background:linear-gradient(90deg,#fff3df,#f0ddc5); border-color:#e4c191; }
+#cgRoot .sm-scene.sm-ny .sm-panel.rates .rr b,
+#cgRoot .sm-scene.sm-ny .sm-panel.hist .row span { color:#593527; }
+#cgRoot .sm-scene.sm-ny .sm-panel.hist .row small { color:#846555; }
+#cgRoot .sm-scene .sm-pity { font-size:22px; font-weight:500; letter-spacing:.5px; text-shadow:0 1px 2px #4c102866; }
+#cgRoot .sm-scene .sm-pity b { color:#ffe19a; font-weight:800; font-variant-numeric:tabular-nums; }
+#cgRoot .sm-scene .sm-wallet-chip b { font-family:"Segoe UI","Microsoft JhengHei",sans-serif; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
+#cgRoot .sm-scene .sm-foot button,
+#cgRoot .sm-scene .sm-foot .sm-shard { font-size:22px; font-weight:600; letter-spacing:1px; text-shadow:0 1px 2px #32123566; }

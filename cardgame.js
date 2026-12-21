@@ -939,7 +939,7 @@ function dupTxt(g, short) {
   if (g.dup) return short ? '重複 +1' : '重複取得 → 可用於升星（持有 ×' + ((S.inv.dup || {})[g.d.id] || 0) + '）';
   return short ? '碎片 +' + g.frag : '重複取得 → 星辰碎片 +' + g.frag;
 }
-function syncRes() { var r = $('cgRes'); if (r) r.innerHTML = resHtml(); var sm = $('smWallet'); if (sm) sm.innerHTML = summonWalletHtml(); var shard = $('smShardCount'); if (shard) shard.textContent = fmt(W().starShard); }
+function syncRes() { var r = $('cgRes'); if (r) r.innerHTML = resHtml(); var islesWallet = $('islesWallet'); if (islesWallet) islesWallet.innerHTML = islesWalletHtml(); var sm = $('smWallet'); if (sm) sm.innerHTML = summonWalletHtml(); var shard = $('smShardCount'); if (shard) shard.textContent = fmt(W().starShard); }
 window.addEventListener('zwallet', syncRes);
 function resHtml() {
   var w = W();
@@ -987,11 +987,13 @@ function render() {
   r.classList.toggle('pg-dex', S.page === 'dex');
   r.classList.toggle('pg-menu', S.page === 'menu' || !fns[S.page]);
   r.classList.toggle('pg-team', S.page === 'team');
+  r.classList.toggle('pg-isles', S.page === 'isles' && !advIsle);
   r.innerHTML = (fns[S.page] || pgMenu)();
   if (r.classList.contains('pg-menu')) fitHub();
   if (r.classList.contains('pg-team')) fitTeam();
   if (S.page === 'summon') fitSummon();
   if (S.page === 'dex') fitDex();
+  if (S.page === 'isles' && !advIsle) fitIsles();
   bind();
 }
 function bind() { /* page-specific listeners via onclick=CG.* */ }
@@ -4783,13 +4785,29 @@ function touchOrb(i) {
   delete BT.hazards[i]; hitParty(Math.ceil(BT.hpM*.03));
   Sfx.play('hurt'); updBars();
 }
+function fitIsles() {
+  var root = $('cgRoot');
+  if (root && root.classList.contains('pg-isles')) root.style.setProperty('--isles-scale', Math.min(root.clientWidth / 1672, root.clientHeight / 941));
+}
+window.addEventListener('resize', fitIsles);
+function islesWalletHtml() {
+  var w = W();
+  return [['ticket','res2-ticket.png','星願券',w.wishTicket],['shard','res2-shard.png','星辰碎片',w.starShard],['coin','res2-coin.png','金幣',w.starCoin],['gem','res2-gem.png','星鑽',w.starGem]].map(function (v) {
+    return '<div class="isles-currency"><img src="assets/cg/' + v[1] + '" alt=""><span>' + v[2] + '</span><b>' + fmt(v[3]) + '</b><button onclick="' + (v[0] === 'shard' ? "CG.go(\'shop\')" : "CG.summonNav(\'" + v[0] + "\')") + '" aria-label="取得' + v[2] + '">＋</button></div>';
+  }).join('');
+}
+function isleStarCount(id) {
+  return (S.prog.adv[id] || []).slice(0,10).reduce(function (sum, value) { return sum + Math.max(0, Math.min(3, Number(value) || 0)); }, 0);
+}
 function pgIsles() {
   if (advIsle) return pgStageList();
-  return head('星辰冒險・十二星域') + '<div class="cg-body"><div class="cg-panel"><div class="cg-maps">' +
-    ISLES.map(function (m) {
-      var stars = (S.prog.adv[m[0]] || []).reduce(function (a, b) { return a + b; }, 0);
-      return '<button class="cg-mapcard el-' + m[3] + '" onclick="CG.isle(\'' + m[0] + '\')"><h4>' + m[1] + '・' + m[2] + '</h4><p>主要屬性：' + ELEMENTS[m[3]].name + '　⭐' + stars + ' / 30</p></button>';
-    }).join('') + '</div></div></div>';
+  var total = ISLES.reduce(function (sum, m) { return sum + isleStarCount(m[0]); }, 0);
+  return '<section class="isles-scene" aria-label="十二星域"><header class="isles-top"><button class="isles-nav" onclick="CG.go(\'menu\')">← 返回</button><div class="isles-brand"><strong>星辰冒險・十二星域</strong><small>星語魔法學院 · 星座冒險</small></div><div class="isles-wallet" id="islesWallet">' + islesWalletHtml() + '</div><button class="isles-nav" onclick="CG.close()">✕ 關閉</button></header>' +
+    '<div class="isles-title"><h1>十二星域</h1><div class="isles-progress" role="progressbar" aria-label="星域總進度" aria-valuemin="0" aria-valuemax="' + (ISLES.length * 30) + '" aria-valuenow="' + total + '"><span>總進度</span><b><i>★</i> ' + total + '/' + (ISLES.length * 30) + '</b></div></div><div class="isles-grid">' +
+    ISLES.map(function (m, index) {
+      var count = isleStarCount(m[0]), x = [95,389,677,968][index % 4], y = [249,413,577][Math.floor(index / 4)];
+      return '<button class="isles-card' + (count ? ' started' : '') + '" onclick="CG.isle(\'' + m[0] + '\')" aria-label="' + esc(m[1] + '・' + m[2]) + '，星數 ' + count + '／30"><svg class="isles-card-art" viewBox="' + x + ' ' + y + ' 290 157" aria-hidden="true" focusable="false"><image href="assets/cg/isles-atlas.webp" width="1344" height="756"/></svg><span class="isles-card-label"><strong>' + esc(m[1] + '・' + m[2]) + '</strong><b><i>★</i> ' + count + '/30</b></span></button>';
+    }).join('') + '</div></section>';
 }
 function pgStageList() {
   var m = ISLES.find(function (x) { return x[0] === advIsle; });
