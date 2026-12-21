@@ -4549,3 +4549,41 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 #cgRoot .sm-scene .sm-foot .sm-res[onclick] { cursor:pointer; }
 #cgRoot .sm-scene .sm-foot .sm-res .tk { width:26px; height:26px; object-fit:contain; }
 #cgRoot .sm-scene .sm-foot .sm-res b { color:#f7cf84; font-size:16px; }
+
+/* ===== 轉珠戰鬥：技能欄 6 格、打擊感、技能轉珠動畫 ===== */
+/* 技能欄超過 4 個技能時改緊湊排列，6 位成員的技能都能直接點 */
+#cgStage #cgSkills.many .skr { min-height:40px; margin:3px 0; padding:1px 8px 1px 4px; font-size:16px; }
+#cgStage #cgSkills.many .skr img { width:32px; height:32px; }
+#cgStage #cgSkills.many .skr span.cdr { width:36px; height:36px; line-height:32px; font-size:16px; }
+#cgStage .bs-panel.skills:has(#cgSkills.many) h4 { margin-bottom:2px; }
+#cgStage .bs-panel.skills:has(#cgSkills.many) .bs-lead { margin-top:4px; padding:3px 10px; }
+#cgStage .bs-panel.skills:has(#cgSkills.many) .bs-lead img { width:34px; height:34px; }
+
+/* 傷害數字：放大、彈出；打到弱點更大更亮，被抵抗變小變灰 */
+.cg-float.atk-num { background:none; font-size:30px; -webkit-text-stroke:1px #2a0f3d; animation:atkNum .95s cubic-bezier(.2,1.5,.4,1) forwards; }
+.cg-float.atk-num.weak { font-size:38px; color:#fff36b; text-shadow:0 0 10px #ff8a00, 0 2px 4px #000; }
+.cg-float.atk-num.resist { font-size:22px; color:#c9c2d6; opacity:.85; }
+@keyframes atkNum { 0% { transform:translate(-50%,0) scale(.3); opacity:0; } 15% { transform:translate(-50%,-10px) scale(1.25); opacity:1; } 30% { transform:translate(-50%,-14px) scale(1); opacity:1; } 75% { transform:translate(-50%,-48px) scale(1); opacity:1; } 100% { transform:translate(-50%,-70px) scale(.95); opacity:0; } }
+
+/* 總傷害：出現在敵人身上，大傷害更大 */
+.cg-float.total-num { font-size:52px; font-style:italic; color:#fff; -webkit-text-stroke:2px #6a1b9a; text-shadow:0 0 14px #f0abfc, 0 4px 6px #000; text-align:center; line-height:1; animation:totalNum 1.3s cubic-bezier(.2,1.4,.4,1) forwards; z-index:81; }
+.cg-float.total-num small { display:block; font-size:22px; font-style:normal; color:#fde68a; -webkit-text-stroke:0; margin-top:4px; }
+.cg-float.total-num.big { font-size:68px; color:#fff6c4; -webkit-text-stroke:2px #b45309; text-shadow:0 0 22px #fbbf24, 0 4px 6px #000; }
+@keyframes totalNum { 0% { transform:translate(-50%,-50%) scale(2.2); opacity:0; } 15% { transform:translate(-50%,-50%) scale(.92); opacity:1; } 25% { transform:translate(-50%,-50%) scale(1.05); } 70% { transform:translate(-50%,-62%) scale(1); opacity:1; } 100% { transform:translate(-50%,-90%) scale(.96); opacity:0; } }
+
+/* Combo：每加 1 跳一下；5 Combo 金色、8 Combo 彩色 */
+#cgStage .bs-combo.bump { animation:comboBump .28s cubic-bezier(.2,1.8,.4,1); }
+#cgStage .bs-combo.c5 { color:#ffe680; text-shadow:0 0 12px #f59e0b, 0 2px 4px #271343; }
+#cgStage .bs-combo.c8 { color:#fff; text-shadow:0 0 10px #f0f, 0 0 18px #0ff, 0 2px 4px #271343; }
+@keyframes comboBump { 0% { scale:1; } 40% { scale:1.28; } 100% { scale:1; } }
+
+/* 技能轉珠：被轉換的珠子翻轉、發出屬性光 */
+#cgStage .cg-orb.conv img { animation:orbConv .75s ease-out both; animation-delay:inherit; }
+#cgStage .cg-orb.conv.el-fire { --gl:#ff7a3d; } #cgStage .cg-orb.conv.el-water { --gl:#4fb3ff; } #cgStage .cg-orb.conv.el-wood { --gl:#5ee36a; }
+#cgStage .cg-orb.conv.el-light { --gl:#ffe066; } #cgStage .cg-orb.conv.el-dark { --gl:#c084fc; } #cgStage .cg-orb.conv.el-heal { --gl:#ff8fc8; }
+@keyframes orbConv { 0% { transform:rotateY(0) scale(1); filter:brightness(1) drop-shadow(0 0 0 transparent); } 45% { transform:rotateY(90deg) scale(.75); filter:brightness(2.2) drop-shadow(0 0 14px var(--gl, #fff)); } 75% { transform:rotateY(0) scale(1.12); filter:brightness(1.4) drop-shadow(0 0 18px var(--gl, #fff)); } 100% { transform:rotateY(0) scale(1); filter:brightness(1) drop-shadow(0 0 0 transparent); } }
+
+@media (prefers-reduced-motion:reduce) {
+  .cg-float.atk-num, .cg-float.total-num { animation:none; transform:translate(-50%,-50%); }
+  #cgStage .bs-combo.bump, #cgStage .cg-orb.conv, #cgStage .cg-orb.conv img { animation:none; }
+}

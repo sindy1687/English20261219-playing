@@ -4700,12 +4700,31 @@ CG.battleSpeed = function () {
 function centerOf(node) { var r = node && node.getBoundingClientRect ? node.getBoundingClientRect() : null; return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }
 function dmgFloat(pos, dmg, el) {
   if (!pos) return;
-  var f = document.createElement('div');
-  f.className = 'cg-float atk-num el-' + el;
-  f.textContent = dmg > 0 ? '−' + fmt(Math.round(dmg)) : '抵擋';
+  var f = document.createElement('div'), m = BT && BT.foe && BT.foe.el ? elMult(el, BT.foe.el) : 1;
+  f.className = 'cg-float atk-num el-' + el + (dmg > 0 && m > 1 ? ' weak' : dmg > 0 && m < 1 ? ' resist' : '');
+  f.textContent = dmg > 0 ? (m > 1 ? '弱點！' : '') + '−' + fmt(Math.round(dmg)) : '抵擋';
   f.style.left = (pos.x + (Math.random() * 70 - 35)) + 'px';
   f.style.top = (pos.y + (Math.random() * 40 - 35)) + 'px';
   document.body.appendChild(f); setTimeout(function () { f.remove(); }, 950);
+}
+function fxCalm() { return bSpd() === 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function hitFlash() { // 敵人被打中：閃白光
+  if (!BT) return;
+  var t = enemyNode(0) || document.querySelector('#cgStage .bs-boss'); if (!t || fxCalm() || !t.animate) return;
+  t.animate([{ filter: 'brightness(2.6) saturate(.3)' }, { filter: 'none' }], { duration: 220, easing: 'ease-out' });
+}
+function stageShake(power) { // 大傷害：整個戰鬥畫面震動（用 translate，不影響 fitStage 的縮放 transform）
+  var st = $('cgStage'); if (!st || fxCalm() || !st.animate) return;
+  var p = power || 8;
+  st.animate([{ translate: '0 0' }, { translate: -p + 'px ' + p / 2 + 'px' }, { translate: p * .8 + 'px ' + -p * .6 + 'px' }, { translate: -p / 2 + 'px ' + p / 3 + 'px' }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' });
+}
+function orbConvFx(list) { // 技能轉珠：被轉換的珠子翻轉並發出屬性光
+  if (!list || !list.length || fxCalm()) return;
+  list.forEach(function (i, k) {
+    var o = document.querySelector('#cgBoard .cg-orb[data-i="' + i + '"]'); if (!o) return;
+    o.style.animationDelay = (k * 35) + 'ms'; o.classList.add('conv');
+    setTimeout(function () { o.classList.remove('conv'); o.style.animationDelay = ''; }, 900 + k * 35);
+  });
 }
 function moveSeconds() {
   var s = (BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.quizTime || 0) + (BT.opt.practice ? 5 : 0);
@@ -4715,7 +4734,9 @@ function moveSeconds() {
 function showCombo(n, extra, study) {
   var label = n ? n + ' Combo · ×' + COMBO_MULT(n).toFixed(2) + '<small>' + GRADES[Math.min(n,10)] + '</small>' : '';
   if (extra || study) label += '<small>' + (extra ? '天降 +' + extra : '') + (study ? ' 答題 +' + study : '') + '</small>';
-  $('cgCombo').innerHTML = label;
+  var box = $('cgCombo'); box.innerHTML = label;
+  box.classList.toggle('c5', n >= 5); box.classList.toggle('c8', n >= 8);
+  if (n && !fxCalm()) { box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); } // 每多 1 Combo 跳一下
 }
 var QUIZ = [['adventure', '冒險'], ['diary', '日記'], ['math', '數學'], ['forest', '森林'], ['crystal', '水晶'], ['dragon', '龍'], ['star', '星星'], ['castle', '城堡'], ['magic', '魔法'], ['library', '圖書館'], ['friend', '朋友'], ['moon', '月亮'], ['ocean', '海洋'], ['flower', '花朵'], ['teacher', '老師'], ['music', '音樂'], ['rainbow', '彩虹'], ['treasure', '寶藏'], ['journey', '旅程'], ['courage', '勇氣']];
 var TIPS = ['消除 3 顆以上相同顏色的魔法珠，來發動隊伍的攻擊吧！', '連續消除可以累積 Combo，傷害會越來越高！', '屬性相剋：火剋木、木剋水、水剋火，光暗互剋。', '答對英文挑戰可以回復生命並縮短技能冷卻！', '頭像上的數字是攻擊 CD：變成金色「攻」才會攻擊喔！'];
@@ -4882,9 +4903,10 @@ async function heroAtkSeq(list, wfb, scale) {
   if (!team || !list.length) return true;
   var spd = bSpd(), simple = spd === 4;
   var show = function (h, delay) {
+    if (!BT) return; // 戰鬥已結束（敵人被打倒），還在飛的攻擊特效不再顯示數字
     var tp = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss'));
-    if (delay) setTimeout(function () { var t2 = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss')); dmgFloat(t2 || tp, scale > 0 ? h.dmg * scale : 0, h.el); }, delay);
-    else dmgFloat(tp, scale > 0 ? h.dmg * scale : 0, h.el);
+    if (delay) setTimeout(function () { if (!BT) return; var t2 = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss')); dmgFloat(t2 || tp, scale > 0 ? h.dmg * scale : 0, h.el); }, delay);
+    else { dmgFloat(tp, scale > 0 ? h.dmg * scale : 0, h.el); if (scale > 0) hitFlash(); }
   };
   if (spd === 0) { list.forEach(function (h, k) { show(h, k * 60); }); return true; }
   var groups = [];
@@ -6825,11 +6847,11 @@ function autoStep() {
 function drawSkills() {
   var rows = [];
   BT.members.forEach(function (c, i) {
-    if (!c || !live(i) || rows.length >= 4) return;
+    if (!c || !live(i)) return;
     var d = cardDef(c.cid), isReady = BT.cds[i] <= 0;
     rows.push('<div class="skr' + (isReady ? ' ready' : '') + '" onclick="CG.skillInfo(' + i + ')"><img src="' + BA_DIR + SK_ICON[d.el] + '" alt=""><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (isReady ? '技' : BT.cds[i]) + '</span></div>');
   });
-  $('cgSkills').innerHTML = rows.join('');
+  var box = $('cgSkills'); box.innerHTML = rows.join(''); box.classList.toggle('many', rows.length > 4);
 }
 CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; Sfx.scene(S.page); };
 function drawTeam() {
@@ -7005,9 +7027,12 @@ async function resolve() {
   }
   if (total > 0) {
     Sfx.play('hit');
-    var f = document.createElement('div'); f.className = 'cg-float';
-    f.style.left = '50%'; f.style.top = '30%'; f.textContent = '-' + fmt(total) + (combo ? '　' + combo + ' COMBO' : '');
-    document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1000);
+    var f = document.createElement('div'), tp = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss')), big = total >= (BT.foe.hpM || Infinity) * .25 || combo >= 6;
+    f.className = 'cg-float total-num' + (big ? ' big' : '');
+    f.style.left = (tp ? tp.x : innerWidth / 2) + 'px'; f.style.top = (tp ? tp.y - 40 : innerHeight * .3) + 'px';
+    f.innerHTML = '−' + fmt(total) + (combo ? '<small>' + combo + ' COMBO</small>' : '');
+    document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+    hitFlash(); if (big) stageShake(combo >= 8 ? 12 : 8);
     logStrike(attackers.length > 2 ? attackers[0].name + ' 等 ' + attackers.length + ' 人' : attackers.map(function (p) { return p.name; }).join('、'), false, BT.foe.name || '敵人', total);
     if (hasPower('反傷')) { var rf = hitParty(Math.round(total * .15)); if (rf > 0) { updBars(); drawTeam(); $('cgMsg').textContent = '攻擊反彈 −' + fmt(rf) + ' HP'; } }
   }
@@ -7079,10 +7104,11 @@ function activateSkill(i) {
   var fromSet = fx && fx.from ? (Array.isArray(fx.from) ? fx.from : [fx.from]) : null; // from:只轉指定屬性的珠（可含 heal）；未指定→隨機非自身非回復珠
   var conv = fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;
   var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && (fromSet ? fromSet.indexOf(x.o) >= 0 : x.o !== 'heal'); });
-  for (var k = 0, nConv = Math.min(conv, others.length); k < nConv; k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; }
+  var changed = []; // 被技能轉換的珠子位置，畫面上播放翻轉動畫
+  for (var k = 0, nConv = Math.min(conv, others.length); k < nConv; k++) { var x = others.splice(Math.floor(Math.random() * others.length), 1)[0]; BT.board[x.i] = d.el; changed.push(x.i); }
   if (fx && fx.healOrbs) { // 再把 N 顆可動的非回復珠轉為回復珠
     var rest = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== 'heal' && x.o !== d.el; });
-    for (var k2 = 0, nHeal = Math.min(fx.healOrbs, rest.length); k2 < nHeal; k2++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; }
+    for (var k2 = 0, nHeal = Math.min(fx.healOrbs, rest.length); k2 < nHeal; k2++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; changed.push(x.i); }
   }
   if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); healFx(h); msgs.push('回復 ' + fmt(h)); }
   if (fx && fx.delay) { enemies().forEach(function (u) { if (u.cd != null) u.cd += fx.delay; }); msgs.push('敵方攻擊延遲 ' + fx.delay + ' 回合'); }
@@ -7093,7 +7119,7 @@ function activateSkill(i) {
   if (fx && fx.cleanse) { BT.hazards = {}; if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
   Sfx.play('magic-circle'); BT.cds[i] = cardDef(c.cid).cd;
-  drawBoard(); drawTeam(); drawSkills();
+  drawBoard(); drawTeam(); drawSkills(); orbConvFx(changed);
   if (BT.opt.moss) showMoss();
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');
 }
