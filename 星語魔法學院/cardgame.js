@@ -2183,13 +2183,13 @@ var Sfx = (function () {
     library:[2,.68,[0,2,7,4,9,7,4,2]], forge:[-3,.38,[0,3,7,12,10,7,5,3]],
     team:[0,.47,[0,7,4,9,7,12,11,7]], collection:[7,.60,[0,4,7,11,14,11,7,4]]
   };
-  var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {};
+  var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {}, mediaCache = {};
   var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3"};
   var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1};
   var scene = null, unlocked = false, battleOpt = {}, activeBattle = false;
   var audioStatus = 'idle', audioError = '';
   var quietReasons = {};
-  function isQuiet() { return Object.keys(quietReasons).length > 0; }
+  function isQuiet() { return Object.keys(quietReasons).some(function (k) { return !(activeBattle && (k === 'battle' || k === 'interactive-page')); }); }
   function focusMusic(reason, on) {
     if (on) quietReasons[reason] = true; else delete quietReasons[reason];
     refreshMusic();
@@ -2229,14 +2229,91 @@ var Sfx = (function () {
     if (state.enabled && /^(playing|synth|fallback|loading)$/.test(state.status)) { st.vMusic0 = st.vMusic; api.set('vMusic', 0); }
     else enableMusic();
   }
-  function environment(opt) {
-    var key = (opt.bg || '') + ' ' + (opt.el || '');
-    if (/snow|ice/.test(key)) return 'snow';
-    if (/island|ocean|sea|water/.test(key)) return 'sea';
-    if (/desert|fire/.test(key)) return 'desert';
-    if (/throne|abyss|dark/.test(key)) return 'dark';
-    if (/forest|garden|meadow|wood/.test(key)) return 'forest';
-    return 'battle';
+  /* ===== 轉珠戰鬥配樂：依戰鬥場景（背景）自動生成，每個場景一首、同場景每次相同 =====
+     場景名稱當種子 → 決定調性、速度、音階、和弦進行、旋律、貝斯與鼓的節奏；氣氛依場景類型（森林、海、雪…）。 */
+  var BATTLE_MOODS = {
+    forest: { root: 5, scale: [0, 2, 4, 7, 9], beat: [.34, .40], drums: 1 },          // 森林：明亮五聲音階
+    sea:    { root: 2, scale: [0, 2, 3, 5, 7, 9, 10], beat: [.36, .44], drums: 1 },   // 海島：Dorian
+    snow:   { root: 7, scale: [0, 2, 4, 6, 7, 9, 11], beat: [.38, .46], drums: 0 },   // 雪地、圖書館：Lydian 夢幻
+    desert: { root: 2, scale: [0, 1, 4, 5, 7, 8, 10], beat: [.30, .36], drums: 2 },   // 沙漠、火：Phrygian 異國風
+    dark:   { root: -3, scale: [0, 2, 3, 5, 7, 8, 10], beat: [.30, .38], drums: 2 },  // 城堡、黑暗：小調
+    sky:    { root: 0, scale: [0, 2, 4, 5, 7, 9, 11], beat: [.32, .40], drums: 1 },   // 星空、光：大調
+    boss:   { root: -2, scale: [0, 2, 3, 5, 7, 8, 11], beat: [.24, .29], drums: 3 }   // 頭目：和聲小調、快、重鼓
+  };
+  var genThemes = {}, battleSceneName = null;
+  function seedHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function seededRand(seed) { return function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function battleMood(opt) {
+    if (opt.boss) return 'boss';
+    var k = [opt.bg, opt.el, opt.isle].join(' ');
+    if (/snow|ice|capricorn|library/.test(k)) return 'snow';
+    if (/island|ocean|sea|water|aquarius|pisces|cancer/.test(k)) return 'sea';
+    if (/desert|fire|aries|leo|sagittarius/.test(k)) return 'desert';
+    if (/castle|throne|abyss|dark|scorpio/.test(k)) return 'dark';
+    if (/light|star|virgo|libra|gemini|taurus/.test(k)) return 'sky';
+    if (/forest|garden|meadow|wood/.test(k)) return 'forest';
+    return ['forest', 'sea', 'sky', 'dark'][seedHash(k) % 4];
+  }
+  function battleScene(opt) {
+    opt = opt || {};
+    var mood = battleMood(opt), name = 'battle:' + mood + ':' + (opt.bg || opt.isle || opt.el || 'default');
+    if (genThemes[name]) return name;
+    var M = BATTLE_MOODS[mood], r = seededRand(seedHash(name)), n = M.scale.length;
+    var pick = function (a) { return a[Math.floor(r() * a.length)]; };
+    var prog = [0, pick([3, 4, 5]), pick([1, 3, 5]), pick([4, 4, 6])].map(function (d) { return d % n; });
+    var mel = [], deg = Math.floor(r() * 3) + 2;
+    for (var i = 0; i < 16; i++) { // 兩小節動機（八分音符），之後 A A' B A' 變奏
+      if (r() < (M.drums >= 2 ? .18 : .28)) { mel.push(null); continue; }
+      deg = Math.max(0, Math.min(n + 4, deg + pick([-2, -1, -1, 1, 1, 2, 0, 3])));
+      mel.push(deg);
+    }
+    var b = mel.slice(8).concat(mel.slice(0, 8)).map(function (x, j) { return x == null ? (j % 4 ? null : 2) : x + (j % 3 ? 1 : -1); });
+    genThemes[name] = {
+      mood: mood, tonic: 48 + M.root + Math.floor(r() * 5) - 2, beat: M.beat[0] + (M.beat[1] - M.beat[0]) * r(),
+      scale: M.scale, prog: prog, mel: mel.concat(mel.map(function (x, j) { return j === 7 || j === 15 ? (x == null ? 0 : 0) : x; }), b, mel),
+      bass: pick([[1,0,0,1,1,0,1,0], [1,0,1,0,1,0,1,1], [1,1,0,1,1,0,1,0], [1,0,0,0,1,0,1,0]]),
+      kick: pick([[1,0,0,0,1,0,0,0], [1,0,0,1,0,0,1,0], [1,0,1,0,1,0,0,1]]), drums: M.drums,
+      arp: r() < .5
+    };
+    return name;
+  }
+  var noiseBuf = null;
+  function hit(t, dur, freq, vol, dest, type) { // 鼓：濾波雜訊（小鼓、鈸）
+    var c = C(); if (!c) return;
+    if (!noiseBuf) { var len = Math.floor(c.sampleRate * .5); noiseBuf = c.createBuffer(1, len, c.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noiseBuf; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(dest); src.start(t); src.stop(t + dur + .02);
+  }
+  function kick(t, vol, dest) { // 大鼓：快速下滑的正弦
+    var c = C(); if (!c) return; var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .16);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + .28);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + .3);
+  }
+  function pluck(m, t, dur, vol, dest, type) { // 貝斯／撥弦：三角波＋低通
+    var c = C(); if (!c) return; var o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = type || 'triangle'; o.frequency.value = NOTE(m); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = .8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
+  }
+  function battleBar(track, th) { // 排一小節（4 拍、8 個八分音符）
+    var bar = track.bar++, e = th.beat / 2, sc = th.scale, n = sc.length, t0 = track.next, bus = track.bus;
+    var deg = function (i) { return sc[((i % n) + n) % n] + 12 * Math.floor(i / n); };
+    var cd = th.prog[bar % 4], chord = [cd, cd + 2, cd + 4].map(function (i) { return th.tonic + deg(i); });
+    pad(chord.map(function (m) { return m + 12; }), t0, th.beat * 4, .014, bus, true);
+    for (var k = 0; k < 8; k++) {
+      var t = t0 + k * e, m = th.mel[(bar % 8) * 8 + k];
+      if (m != null) bell(th.tonic + 24 + deg(m), t, e * 1.7, .034, bus, true);
+      if (th.arp && k % 2) bell(chord[(k >> 1) % 3] + 24, t, e * .8, .012, bus, true);
+      if (th.bass[k]) pluck(th.tonic - 12 + deg(cd), t, e * .9, th.drums >= 2 ? .09 : .07, bus);
+      if (th.drums && th.kick[k]) kick(t, th.drums >= 3 ? .22 : th.drums === 2 ? .17 : .11, bus);
+      if (th.drums >= 2 && (k === 2 || k === 6)) hit(t, .14, 1800, .07, bus);
+      if (th.drums) hit(t, .05, 8000, k % 2 ? .02 : .028, bus, 'highpass');
+      if (th.drums >= 3 && k % 2) hit(t + e / 2, .04, 9000, .016, bus, 'highpass');
+    }
+    track.next += th.beat * 4;
   }
   function stopMusic() {
     if (!bg || !ctx) return;
@@ -2244,7 +2321,7 @@ var Sfx = (function () {
     if (old.media && Number.isFinite(old.media.currentTime)) musicPositions[old.url] = old.media.currentTime;
     if (old.media) old.media.pause();
     old.bus.gain.setTargetAtTime(0, ctx.currentTime, .08);
-    setTimeout(function () { if (old.media) { old.media.pause(); old.media.removeAttribute('src'); old.media.load(); if (old.source) old.source.disconnect(); } old.bus.disconnect(); }, 700);
+    setTimeout(function () { if (old.media) { var reused = bg && bg.media === old.media; if (!reused) old.media.pause(); if (!reused && mediaCache[old.url] !== old.media) { old.media.removeAttribute('src'); old.media.load(); } if (old.source) old.source.disconnect(); } old.bus.disconnect(); }, 700);
   }
   function refreshMusic() {
     if (!unlocked || !scene || document.hidden || !st.sfx || st.vMusic <= 0) { stopMusic(); reportMusic(!st.sfx || st.vMusic <= 0 ? 'muted' : !unlocked ? 'blocked' : 'paused'); return; }
@@ -2259,7 +2336,7 @@ var Sfx = (function () {
     if (generated[scene] && !failedTracks[scene] && typeof Audio === 'function') {
       try {
         track.url = musicFiles[scene] || 'bgm/generated/' + scene + '.wav';
-        var media = track.media = new Audio(track.url);
+        var media = track.media = mediaCache[track.url] || (mediaCache[track.url] = new Audio(track.url));
         media.onloadedmetadata = function () { if (musicPositions[track.url] && Number.isFinite(media.duration) && media.duration > 0) media.currentTime = musicPositions[track.url] % media.duration; };
         media.loop = true; media.preload = 'auto'; media.volume = st.vMusic * (ducked ? .25 : 1); reportMusic('loading');
         media.onplaying = function () { if (bg === track) { if (isQuiet()) applyMusicFocus(track); else reportMusic('playing'); } };
@@ -2267,7 +2344,7 @@ var Sfx = (function () {
         function fallback(error) {
           if (bg !== track) return;
           if (error && error.name === 'NotAllowedError') { stopMusic(); unlocked = false; reportMusic('blocked', '瀏覽器正在等待播放操作'); return; }
-          failedTracks[track.scene] = true; stopMusic(); refreshMusic();
+          failedTracks[track.scene] = true; delete mediaCache[track.url]; stopMusic(); refreshMusic();
         }
         media.onerror = fallback;
         if (isQuiet()) { applyMusicFocus(track); return; }
@@ -2279,6 +2356,7 @@ var Sfx = (function () {
       if (bg !== track) return;
       if (track.next < c.currentTime) track.next = c.currentTime+.05;
       if (track.next > c.currentTime+.3) return;
+      if (genThemes[track.scene]) { battleBar(track, genThemes[track.scene]); return; }
       var th = themes[track.scene] || themes.menu, beat = th[1], bar = track.bar++;
       var root = 48+th[0]+[0,-3,-5,-7][bar%4];
       var third = /boss|battle|dark|desert|forge/.test(track.scene) ? 3 : 4;
@@ -2294,12 +2372,12 @@ var Sfx = (function () {
     tick(); track.iv = setInterval(tick,100); reportMusic(failedTracks[scene] ? 'fallback' : 'synth', failedTracks[scene] ? '音檔載入失敗，使用備用配樂' : ''); applyMusicFocus(track);
   }
   // All in-game pages share one live player, so navigation never pauses or seeks it.
-  function resolveScene() { scene = baseScene || overlays.length ? 'home' : null; refreshMusic(); }
+  function resolveScene() { scene = activeBattle && battleSceneName ? battleSceneName : baseScene || overlays.length ? 'home' : null; refreshMusic(); }
   function chooseScene(name) { baseScene = name; resolveScene(); }
   function enterOverlay(id, theme) { quietReasons['overlay:'+id] = !/^(library|collection|home)$/.test(theme); if (!quietReasons['overlay:'+id]) delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); overlays.push({id:id,theme:theme}); resolveScene(); }
   function leaveOverlay(id) { delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); resolveScene(); }
   function pageMusic(page) {
-    activeBattle = false;
+    activeBattle = false; battleSceneName = null;
     if (/^(home|menu|dex|cards|col|adv|wq|isles|tower|mats)$/.test(page)) delete quietReasons['interactive-page'];
     else quietReasons['interactive-page'] = true;
     delete quietReasons.battle;
@@ -2316,6 +2394,40 @@ var Sfx = (function () {
   document.addEventListener('pointerdown', unlock, {passive:true});
   document.addEventListener('keydown', unlock);
   document.addEventListener('visibilitychange', refreshMusic);
+  /* ===== 轉珠戰鬥：依屬性與場景自動套用的音效 =====
+     攻擊命中、消珠、施放技能都依屬性換音色；打到弱點多一層爆擊聲；頭目戰與大傷害的打擊更重。 */
+  var lastElSfx = {};
+  function elTone(kind, el, at, opt) {
+    var c = C(); if (!c || !st.sfx) return;
+    opt = opt || {};
+    var key = kind + el, now = c.currentTime; if (lastElSfx[key] && now - lastElSfx[key] < .04) return; lastElSfx[key] = now; // 同一瞬間的重複聲音合併
+    var t = now + (at || 0), v = kind === 'match' ? .55 : 1;
+    switch (el) {
+      case 'fire': // 爆裂：悶響＋火花劈啪
+        hit(t, .2, 700, .2 * v, out, 'lowpass'); if (kind !== 'match') kick(t, .1, out);
+        for (var i = 0; i < 3; i++) hit(t + .03 + i * .045 + Math.random() * .02, .035, 5000 + Math.random() * 3000, .05 * v, out, 'highpass');
+        break;
+      case 'water': // 水花：下滑的沖刷聲＋冒泡
+        air(at || 0, .32, 3200, 350, .11 * v);
+        for (var j = 0; j < 3; j++) bell(84 + j * 5 + Math.floor(Math.random() * 3), (at || 0) + .05 + j * .055, .14, .03 * v);
+        break;
+      case 'wood': // 木質撥弦＋葉片沙沙
+        pluck(55, t, .22, .13 * v, out); pluck(62, t + .035, .2, .09 * v, out);
+        hit(t + .02, .12, 2600, .05 * v, out);
+        break;
+      case 'light': // 清亮鐘聲＋星光
+        bell(88, at || 0, .6, .055 * v); bell(95, (at || 0) + .03, .7, .045 * v); sparkle((at || 0) + .05, 3, .028 * v);
+        break;
+      case 'dark': // 低沉嗡鳴＋暗影湧起
+        pluck(40, t, .5, .12 * v, out, 'sawtooth'); pluck(47, t + .02, .45, .06 * v, out, 'sawtooth');
+        air(at || 0, .42, 380, 1600, .09 * v);
+        break;
+      case 'heal': // 回復珠：柔和和弦
+        bell(79, at || 0, .5, .035 * v); bell(84, (at || 0) + .05, .55, .03 * v);
+        break;
+    }
+    if (opt.weak) { bell(100, (at || 0) + .04, .35, .04); hit(t + .02, .06, 7000, .05, out, 'highpass'); } // 打到弱點：清脆爆擊
+  }
   var api = {
     on: function () { return st.sfx; },
     get: function (k) { return st[k]; },
@@ -2331,11 +2443,12 @@ var Sfx = (function () {
     focus: focusMusic,
     enter: enterOverlay,
     leave: leaveOverlay,
-    stop: function () { activeBattle = false; overlays = []; quietReasons = {}; chooseScene(null); },
+    stop: function () { activeBattle = false; battleSceneName = null; overlays = []; quietReasons = {}; chooseScene(null); },
     battle: function (on, opt) {
       if (opt) battleOpt = opt;
       activeBattle = !!on;
-      if (on) quietReasons.battle = true;
+      if (on) quietReasons.battle = true; // 戰鬥結束後大廳音樂維持暫停，直到換頁
+      battleSceneName = on ? battleScene(battleOpt) : null; // 每個戰鬥場景一首自動生成的配樂
       chooseScene('home');
     },
     bgm: function (on) { focusMusic('summon-animation', !!on); },
@@ -2343,6 +2456,22 @@ var Sfx = (function () {
     whoosh: function () { api.play('summon-start'); },
     flip: function (at) { if (st.sfx) { air(at, .14, 2500, 6000, .05); bell(91, at + .03, .5, .05); } },
     chime: function (rar, at, soft) { if (st.sfx) chime(rar, at, soft); },
+    /* 消珠：保留 Combo 越高音越高的刮奏，再疊上該屬性的音色 */
+    match: function (el, combo) { if (!st.sfx) return; api.play('match', 0, false, combo); elTone('match', el); },
+    /* 角色攻擊命中：屬性音色；weak＝打到弱點 */
+    atk: function (el, weak) { elTone('atk', el, 0, { weak: weak }); },
+    /* 施放技能：魔法陣＋施放者屬性；轉珠時配合翻轉動畫逐顆往上爬音 */
+    skill: function (el, conv) {
+      if (!st.sfx) return; api.play('magic-circle'); elTone('skill', el, .05);
+      for (var i = 0; i < Math.min(conv || 0, 12); i++) bell(pent(5 + i), .12 + i * .035, .35, .03);
+    },
+    /* 總傷害打擊：頭目戰更重；大傷害多一聲低音轟鳴 */
+    impact: function (big, boss) {
+      if (!st.sfx) return; api.play('hit');
+      var c = C(); if (!c) return; var t = c.currentTime;
+      if (boss) { kick(t, .22, out); bell(31, .03, .9, .12); }
+      if (big) { kick(t + .05, .18, out); hit(t + .05, .5, 160, .16, out, 'lowpass'); }
+    },
     play: function (name, at, soft, k) {
       if (!st.sfx || (name === 'navigate' && !unlocked)) return; at = at || 0;
       switch (name) {
@@ -4913,7 +5042,7 @@ async function heroAtkSeq(list, wfb, scale) {
     if (!BT) return; // 戰鬥已結束（敵人被打倒），還在飛的攻擊特效不再顯示數字
     var tp = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss'));
     if (delay) setTimeout(function () { if (!BT) return; var t2 = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss')); dmgFloat(t2 || tp, scale > 0 ? h.dmg * scale : 0, h.el); }, delay);
-    else { dmgFloat(tp, scale > 0 ? h.dmg * scale : 0, h.el); if (scale > 0) hitFlash(); }
+    else { dmgFloat(tp, scale > 0 ? h.dmg * scale : 0, h.el); if (scale > 0) { hitFlash(); Sfx.atk(h.el, BT.foe && BT.foe.el ? elMult(h.el, BT.foe.el) > 1 : false); } }
   };
   if (spd === 0) { list.forEach(function (h, k) { show(h, k * 60); }); return true; }
   var groups = [];
@@ -5027,7 +5156,8 @@ function paintClocks() {
     if (!meter) {meter=document.createElement('div');meter.className='rt-meter'; node.appendChild(meter);}
     meter.style.setProperty('--fill',100*(1-u.cd/u.cd0)+'%');
     meter.classList.toggle('soon',u.cd<=1);
-    meter.textContent=(u.cd<=1?'⚠ ':'')+'攻擊 '+u.cd+'／間隔 '+u.cd0+(u.aoe?' · 範圍':'');
+    var ue=ELEMENTS[u.el]; if (ue) meter.style.setProperty('--ec',ue.color);
+    meter.textContent=(u.cd<=1?'⚠ ':'')+(ue?ue.name+'・':'')+'攻擊 '+u.cd+'／CD '+u.cd0+(u.aoe?' · 範圍':'');
     meter.title = 'L' + u.lv + '｜攻擊 ' + u.atk + '｜回復 ' + u.rec + '｜治療倒數 ' + u.healCd;
   });
   var panel = document.querySelector('#cgStage .enemy'), details = panel.querySelector('.enemy-level-details');
@@ -5039,8 +5169,8 @@ function paintClocks() {
     var skills = u.skills || [], healing = u.ftype === 'healer' || skills.includes('回血') || skills.includes('群體治療');
     return '<p><b>' + esc(u.name) + ' L' + u.lv + '</b><br>生命 ' + fmt(u.hp) + ' / ' + fmt(u.max || u.hpM) +
       '<br>攻擊 ' + (u.skills ? unitAttack(u) : u.atk) + ' · 回復 ' + u.rec +
-      '<br>攻擊倒數 ' + u.cd + ' · 間隔 ' + u.cd0 + ' 回合' +
-      (healing ? '<br>治療倒數 ' + u.healCd + ' · 間隔 ' + u.healCd0 + ' 回合' : '') +
+      '<br>攻擊倒數 ' + u.cd + ' · CD ' + u.cd0 + ' 回合' +
+      (healing ? '<br>治療倒數 ' + u.healCd + ' · CD ' + u.healCd0 + ' 回合' : '') +
       (ORB_CD.foes[u.ftype].phases.length ? '<br>半血後加速，最低 CD 1' : '') + '</p>';
   }).join('');
   $('cgFoeCd').textContent=isFinite(nearest)?nearest:'—';
@@ -6859,18 +6989,32 @@ function drawSkills() {
     rows.push('<div class="skr' + (isReady ? ' ready' : '') + '" onclick="CG.skillInfo(' + i + ')"><img src="' + BA_DIR + SK_ICON[d.el] + '" alt=""><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (isReady ? '技' : BT.cds[i]) + '</span></div>');
   });
   var box = $('cgSkills'); box.innerHTML = rows.join(''); box.classList.toggle('many', rows.length > 4);
+  paintTeamSkills();
 }
 CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; Sfx.scene(S.page); };
+// 隊伍卡右上角顯示技能 CD；技能可發動時整張卡往上跳一點
+function teamSkillReady(i) { return live(i) && BT.cds[i] <= 0 && !BT.foe.seal; }
+function teamSkillClass(i) { return !live(i) ? ' fallen' : teamSkillReady(i) ? ' sk-ready' : ' sk-cd'; }
+function teamSkillMark(i) { return teamSkillReady(i) ? '技' : BT.foe.seal ? '封' : BT.cds[i]; }
+function paintTeamSkills() {
+  var box = $('cgTeam'); if (!box || !BT) return;
+  BT.members.forEach(function (c, i) {
+    var n = box.children[i]; if (!c || !n) return;
+    n.classList.remove('fallen', 'sk-ready', 'sk-cd'); n.classList.add(teamSkillClass(i).trim());
+    var m = n.querySelector('.cdc'); if (m) m.textContent = teamSkillMark(i);
+  });
+}
 function drawTeam() {
   $('cgTeam').innerHTML = BT.members.map(function (c, i) {
     if (!c) return '<div class="bs-card empty"><span>' + (i === 5 ? '支援' : '空位') + '</span></div>';
-    var d = cardDef(c.cid), s = instStats(c), p = BT.party[i], isReady = p.acd <= 0;
+    var d = cardDef(c.cid), s = instStats(c);
     var inner = teamPortrait(d, c.stage);
-    var badge = BA.ok['badge-' + d.el + '.png'] ? '<img class="elb" src="' + BA_DIR + 'badge-' + d.el + '.png" alt="">' : '';
+    var E = ELEMENTS[d.el] || { name: '?', color: '#777' };
+    var badge = '';
     var role = i === 0 ? '<img class="crown" src="' + BA_DIR + 'badge-leader.png" alt="隊長">' : i === 5 ? '<span class="sup">支援</span>' : '';
-    return '<div class="bs-card' + (!live(i) ? ' fallen' : isReady ? ' ready' : ' acd') + '" title="' + esc(d.zh + '｜' + ORB_CD.roles[p.role].name + '・攻擊 CD ' + p.acd0 + ' 回合・傷害 ×' + ORB_CD.roles[p.role].mult + '｜技能 ' + d.skill.name + '（CD ' + BT.cds[i] + '）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
+    return '<div class="bs-card' + teamSkillClass(i) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + d.cd + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
       '<i class="rt-ring"></i><span class="rt-hp">' + fmt(BT.party[i].hp) + '</span><div class="pic framed bsel-' + d.el + '"><div class="face">' + inner + '</div></div>' + badge + role +
-      '<span class="cdc" aria-label="' + (isReady ? '攻擊就緒' : '攻擊 CD ' + p.acd + ' 回合') + '">' + (isReady ? '攻' : p.acd) + '</span><span class="role-tag">' + ORB_CD.roles[p.role].name.slice(0, 2) + '</span>' +
+      '<span class="cdc">' + teamSkillMark(i) + '</span><span class="role-tag" style="--ec:' + E.color + '"><b class="elc" style="--ec:' + E.color + '">' + E.name + '</b></span>' +
       '<div class="info"><div class="stars">' + '★'.repeat(s.stars) + '</div><div class="lv">Lv.' + c.lv + '</div></div></div>';
   }).join('');
 }
@@ -6965,7 +7109,9 @@ async function resolve() {
   while (true) {
     var hit = findMatches(), keys = Object.keys(hit);
     if (!keys.length || ++guard > BCFG.skyCap) break; // 天降連鎖安全上限，防止極端盤面死循環
-    combo += countGroups(hit); showCombo(combo); Sfx.play('match', 0, false, combo);
+    combo += countGroups(hit); showCombo(combo);
+    var elCount = {}; keys.forEach(function (k) { elCount[hit[k]] = (elCount[hit[k]] || 0) + 1; }); // 這一輪消最多的屬性決定音色
+    Sfx.match(Object.keys(elCount).sort(function (a, b) { return (b !== 'heal') - (a !== 'heal') || elCount[b] - elCount[a]; })[0], combo);
     keys.forEach(function (k) { var o = hit[k]; if (o === 'heal') heal += 300; else dmgBy[o] = (dmgBy[o] || 0) + 1; });
     matchGroups(hit).forEach(function (g) { gpow[g.el] = (gpow[g.el] || 0) + .25 + .25 * g.n; if (g.n >= 5) aoeEls[g.el] = true; }); // 每組 3 顆 = 100%，每多 1 顆 +25%；一組 5 顆以上 → 該屬性全體攻擊
     keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; });
@@ -7033,7 +7179,7 @@ async function resolve() {
     else BT.foe.hp -= total;
   }
   if (total > 0) {
-    Sfx.play('hit');
+    Sfx.impact(total >= (BT.foe.hpM || Infinity) * .25 || combo >= 6, !!(BT.foe.boss || BT.opt.boss));
     var f = document.createElement('div'), tp = centerOf(enemyNode(0) || document.querySelector('#cgStage .bs-boss')), big = total >= (BT.foe.hpM || Infinity) * .25 || combo >= 6;
     f.className = 'cg-float total-num' + (big ? ' big' : '');
     f.style.left = (tp ? tp.x : innerWidth / 2) + 'px'; f.style.top = (tp ? tp.y - 40 : innerHeight * .3) + 'px';
@@ -7125,7 +7271,7 @@ function activateSkill(i) {
   if (fx && fx.allMult) { BT.allBoost = Math.max(BT.allBoost || 1, fx.allMult); msgs.push('全隊攻擊 ×' + fx.allMult); }
   if (fx && fx.cleanse) { BT.hazards = {}; if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
-  Sfx.play('magic-circle'); BT.cds[i] = cardDef(c.cid).cd;
+  Sfx.skill(d.el, changed.length); BT.cds[i] = cardDef(c.cid).cd;
   drawBoard(); drawTeam(); drawSkills(); orbConvFx(changed);
   if (BT.opt.moss) showMoss();
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');

@@ -3159,7 +3159,9 @@ dialog.wq-result::backdrop { background: rgba(13,7,38,.78); backdrop-filter: blu
 #cgStage .bs-card.acd .cdc { background: radial-gradient(circle at 35% 30%, #6b6b7e, #2a2a3a); }
 #cgStage .bs-card .role-tag { position: absolute; left: -4px; top: -6px; z-index: 3; padding: 1px 7px; border-radius: 9px; background: #2a1650; border: 2px solid #c9a24b; color: #ffe9b0; font-size: 14px; font-weight: 800; line-height: 20px; }
 #cgStage .bs-card:has(.crown) .role-tag { top: 26px; }
-#cgStage .fallen .role-tag { display: none; }
+#cgStage .fallen .role-tag { filter: grayscale(.6); opacity: .85; }
+#cgStage .bs-card .role-tag { display: inline-flex; align-items: center; gap: 4px; padding-left: 3px; }
+#cgStage .bs-card .role-tag .elc { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 60%), var(--ec); color: #fff; font-size: 13px; font-weight: 900; text-shadow: 0 1px 2px #0009; box-shadow: 0 0 0 1px #fff6; }
 #cgStage .skr:not(.ready) { position: relative; filter: grayscale(.75); opacity: .8; }
 #cgStage .skr:not(.ready)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(15, 8, 30, .38); pointer-events: none; }
 #cgStage .bs-cd small:last-child { display: block; font-size: 14px; }
@@ -4597,3 +4599,25 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .diff-info.d4 b { background:#9b1c4f; }
 .diff-info.d5 b { background:linear-gradient(90deg,#4338ca,#a21caf); }
 .diff-info.d3, .diff-info.d4, .diff-info.d5 { border-color:rgba(255,120,120,.45); }
+/* 屬性配色：敵人攻擊條與我方角色標籤 */
+#cgStage .rt-meter { width:168px; background:linear-gradient(90deg,var(--ec,#ab681c) var(--fill,0%),color-mix(in srgb,var(--ec,#261443) 28%,#1a0d30) 0); box-shadow:0 0 0 1.5px var(--ec,#ffdf8b); }
+#cgStage .rt-meter.soon { background:linear-gradient(90deg,var(--ec,#d03042) var(--fill),#340d20 0); box-shadow:0 0 0 2px #ff5a6a,0 0 10px #ff3b4f; }
+#cgStage .bs-card .role-tag { background:color-mix(in srgb,var(--ec,#2a1650) 65%,#1d0f3c); border-color:var(--ec,#c9a24b); }
+/* 隊伍卡：右上角是技能 CD，技能可發動時整張卡往上跳 */
+#cgStage .bs-card { transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+#cgStage .bs-card.sk-ready { transform: translateY(-16px); }
+#cgStage .bs-card.sk-ready:hover { transform: translateY(-20px); }
+#cgStage .bs-card.sk-ready .pic { filter: drop-shadow(0 0 12px #fde68a); }
+#cgStage .bs-card.sk-ready .cdc { background: radial-gradient(circle at 35% 30%, #ffe27a, #e0a010); color: #3a2a00; border-color: #fff3cf; animation: cgPulse 1.4s infinite; }
+#cgStage .bs-card.sk-cd .cdc { background: radial-gradient(circle at 35% 30%, #6b6b7e, #2a2a3a); }
+#cgStage .bs-card .role-tag { padding: 1px 3px; }
+@media (prefers-reduced-motion: reduce) { #cgStage .bs-card.sk-ready .cdc { animation: none; } #cgStage .bs-card { transition: none; } }
+/* 隊伍卡改成長方形：拿掉圓形框底圖，邊框用屬性色，攻擊進度沿長方形邊框跑 */
+#cgStage .bs-card .pic.framed { width: 147px; height: 124px; padding: 0; background: none !important; }
+#cgStage .bs-card .face { box-sizing: border-box; border-radius: 12px; border: 3px solid var(--ec, #e6b85c); background: #241346; box-shadow: 0 0 0 2px #e6b85c, 0 4px 10px #0008; }
+#cgStage .bs-card .rt-ring { inset: -4px -4px auto; height: 132px; border-radius: 15px; padding: 3px; box-sizing: border-box; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+#cgStage .bs-card .rt-hp { left: 10px; right: 10px; bottom: 46px; }
+#cgStage .bs-card .info { border-radius: 0 0 12px 12px; }
+/* 隊伍卡外框依屬性上色（火紅、水藍、木綠、光黃、暗紫） */
+#cgStage .bs-card .rt-ring { background: conic-gradient(color-mix(in srgb, var(--ec, #ffec84) 75%, #fff) var(--charge, 0deg), color-mix(in srgb, var(--ec, #251144) 35%, #160a2c) 0); filter: drop-shadow(0 0 5px var(--ec, #ffec84)); }
+#cgStage .bs-card .face { border-color: var(--ec, #e6b85c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ec, #e6b85c) 60%, #fff), 0 4px 10px #0008; }
