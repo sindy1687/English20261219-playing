@@ -4708,7 +4708,7 @@ function dmgFloat(pos, dmg, el) {
   document.body.appendChild(f); setTimeout(function () { f.remove(); }, 950);
 }
 function moveSeconds() {
-  var s = (BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.opt.practice ? 5 : 0);
+  var s = (BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.quizTime || 0) + (BT.opt.practice ? 5 : 0);
   if (BT.foe && hasPower('縮時')) s -= 3;
   return Math.max(3, s);
 }
@@ -6769,7 +6769,7 @@ CG.ans = function (el) {
     $('cgMsg').textContent = '正解：' + BT.quiz[1] + ' · 轉珠 ' + moveSeconds() + ' 秒'; return;
   }
   if (BT.opt.waves) { BT.foe.english = false; if (hasPower('鎖定')) { BT.hazards = {}; drawBoard(); } }
-  BT.answers++; BT.streak++; BT.timeBonus = 1;
+  BT.answers++; BT.streak++; BT.quizTime = 1; // 答對 +1 秒，和技能加秒分開算，不會互相蓋掉
   if (window.DailyTasks) window.DailyTasks.record(mode === 'grammar' ? 'grammar' : mode === 'read' ? 'quiz' : 'word', 1);
   if (BT.opt.waves && !BT.opt.moss) showWave();
   var milestone = BT.streak % 5;
@@ -7030,7 +7030,7 @@ async function resolve() {
   }
   BT.cds = BT.cds.map(function (x) { return Math.max(0, x - 1); });
   drawTeam(); updBars();
-  BT.elBoost = {}; BT.selfBoost = {}; BT.allBoost = 1; BT.studyCombo = 0; BT.timeBonus = 0; BT.grammar = false;
+  BT.elBoost = {}; BT.selfBoost = {}; BT.allBoost = 1; BT.studyCombo = 0; BT.timeBonus = 0; BT.quizTime = 0; BT.grammar = false;
   if (BT.foe.english) $('cgMsg').textContent = '英文封印 · 答對一題才能攻擊';
   else if (advance && BT.opt.moss) $('cgMsg').textContent = BT.foe.boss ? '先擊倒蝙蝠和蜘蛛，再攻擊守衛' : '注意纏絲與吸血';
   else if (advance) $('cgMsg').textContent = '進入第 ' + (BT.wave + 1) + ' 層 · 轉珠 ' + moveSeconds() + ' 秒';
@@ -7059,6 +7059,7 @@ CG.skillInfo = function (i) {
   var c = BT.members[i], d = cardDef(c.cid), p = BT.party[i], s = instStats(c);
   var stat = !live(i) ? '已倒下，無法發動' : BT.foe.seal ? '魔法封印中 · 本回合無法使用' : BT.cds[i] > 0 ? '冷卻中，還需 ' + BT.cds[i] + ' 回合' : (BT.paused || BT.moving) ? '稍後發動（轉珠結算中）' : '可以發動';
   var canCast = live(i) && !BT.foe.seal && BT.cds[i] <= 0 && !BT.paused && !BT.moving && !drag;
+  if (canCast && d.skill.fx && d.skill.fx.selfMult && p.acd > 0) stat += '・注意：本角色攻擊 CD 還有 ' + p.acd + ' 回合，這回合不會出手，「自身攻擊加倍」會浪費';
   var ov = document.createElement('div'); ov.className = 'ci-ov sk-ov';
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
@@ -7086,7 +7087,7 @@ function activateSkill(i) {
   if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); healFx(h); msgs.push('回復 ' + fmt(h)); }
   if (fx && fx.delay) { enemies().forEach(function (u) { if (u.cd != null) u.cd += fx.delay; }); msgs.push('敵方攻擊延遲 ' + fx.delay + ' 回合'); }
   if (fx && fx.time) { BT.timeBonus += fx.time; msgs.push('轉珠時間 +' + fx.time + ' 秒'); }
-  if (fx && fx.selfMult) { BT.selfBoost[i] = Math.max(BT.selfBoost[i] || 1, fx.selfMult); msgs.push('自身攻擊 ×' + fx.selfMult); }
+  if (fx && fx.selfMult) { BT.selfBoost[i] = Math.max(BT.selfBoost[i] || 1, fx.selfMult); msgs.push('自身攻擊 ×' + fx.selfMult + (BT.party[i] && BT.party[i].acd > 0 ? '（但本回合攻擊 CD 中，不會出手）' : '')); }
   if (fx && fx.elMult) { BT.elBoost[d.el] = Math.max(BT.elBoost[d.el] || 1, fx.elMult); msgs.push(ELEMENTS[d.el].name + '屬性攻擊 ×' + fx.elMult); }
   if (fx && fx.allMult) { BT.allBoost = Math.max(BT.allBoost || 1, fx.allMult); msgs.push('全隊攻擊 ×' + fx.allMult); }
   if (fx && fx.cleanse) { BT.hazards = {}; if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
