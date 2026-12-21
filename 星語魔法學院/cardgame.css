@@ -4679,3 +4679,25 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 #cgRoot .sm-scene.sm-ny .sm-pull.ten { background: url(assets/cg/summon-reference/ny-pull-ten.webp) center/contain no-repeat; filter: drop-shadow(0 6px 12px #ff9d2a88); transform: scale(1.12); }
 #cgRoot .sm-scene.sm-ny .sm-pull.ten:active { transform: scale(1.12) translateY(2px); }
 #cgRoot .sm-scene.sm-ny .sm-pull.ten:hover { transform: scale(1.12) translateY(-3px); }
+#cgRoot .sm-scene.sm-ny .sm-rate-crystal { filter: sepia(1) saturate(4) hue-rotate(-28deg) brightness(1.05) contrast(1.1) drop-shadow(0 0 6px #ffd36a) drop-shadow(0 0 14px #ff9d2a99); }
+/* 收藏卡：外框印好的星星中，未取得的變暗 */
+.mc2 .mst { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.mc2 .mst i { position: absolute; transform: translate(-50%, -50%); -webkit-backdrop-filter: grayscale(1) brightness(.38); backdrop-filter: grayscale(1) brightness(.38); clip-path: polygon(50% 0, 61.8% 35.4%, 100% 38.2%, 69.1% 61.8%, 80.9% 100%, 50% 77%, 19.1% 100%, 30.9% 61.8%, 0 38.2%, 38.2% 35.4%); }
+/* 收藏卡：等級數字放進左下圓圈並配合圓圈大小；屬性徽章移到角色圖右上角 */
+#cgRoot .mc2 .lv, #cgRoot .mc-page.cards .mc2 .lv, #cgRoot .dex-scene .dx-card .lv { left: var(--cx); top: var(--cy); right: auto; bottom: auto; width: calc(var(--cd) * .8); aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #7a34c0, #2a0a5a 75%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: #ffe9a8; font: 700 3.6cqw/1 Georgia, serif; letter-spacing: 0; text-shadow: 0 1px 2px #000a; }
+#cgRoot .mc2 .lv b, #cgRoot .mc-page.cards .mc2 .lv b, #cgRoot .dex-scene .dx-card .lv b { display: block; font: 900 8cqw/1 Georgia, serif; color: #fff; }
+#cgRoot .mc2 .elb { left: auto; right: calc(var(--wr) + 1%); top: calc(var(--wt) + 1%); width: 14%; transform: none; }
+#cgRoot .mc2 .lv, #cgRoot .mc-page.cards .mc2 .lv, #cgRoot .dex-scene .dx-card .lv { font-size: 4.8cqw; width: calc(var(--cd) * .82); }
+#cgRoot .mc2 .lv b, #cgRoot .mc-page.cards .mc2 .lv b, #cgRoot .dex-scene .dx-card .lv b { font-size: 7.4cqw; margin-top: -.3cqw; }
+#cgRoot .mc2 .elb { width: 17%; }
+/* 收藏卡（改版）：外框上的星星改蓋新金星圖；左下圓圈顯示星數；等級移回角色圖左上角 */
+.mc2 .mst i { -webkit-backdrop-filter: none; backdrop-filter: none; clip-path: none; width: 11.5% !important; aspect-ratio: 1; height: auto !important; background: url('assets/cg/star-gold.webp?v=2') center/contain no-repeat; filter: grayscale(1) brightness(.42) drop-shadow(0 1px 1px #0008); }
+.mc2 .mst i.on { filter: drop-shadow(0 0 .8cqw #ffd36acc) drop-shadow(0 1px 1px #6a3a0088); }
+#cgRoot .mc2 .mstar { position: absolute; z-index: 3; left: var(--cx); top: var(--cy); width: calc(var(--cd) * .82); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #7a34c0, #2a0a5a 75%); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+#cgRoot .mc2 .mstar b { font: 900 7.6cqw/1 Georgia, serif; color: #fff; text-shadow: 0 1px 2px #000a; margin-top: .4cqw; }
+#cgRoot .mc2 .mstar i { display: block; width: 5.6cqw; height: 5.6cqw; margin-top: -.2cqw; background: url('assets/cg/star-gold.webp?v=2') center/contain no-repeat; filter: drop-shadow(0 0 .6cqw #ffd36acc); }
+#cgRoot .mc2 .lv, #cgRoot .mc-page.cards .mc2 .lv, #cgRoot .dex-scene .dx-card .lv { left: calc(var(--wl) + 2%); top: calc(var(--wt) + 1.5%); width: auto; aspect-ratio: auto; transform: none; display: block; padding: .3cqw 2.6cqw; border: 1px solid #f1d37d; border-radius: 3cqw; background: rgba(42,22,101,.88); color: #fff; font: 700 5cqw/1.25 Georgia, serif; }
+#cgRoot .mc2 .lv b, #cgRoot .mc-page.cards .mc2 .lv b, #cgRoot .dex-scene .dx-card .lv b { display: inline; font: 900 6.4cqw/1 Georgia, serif; margin: 0; }
+
+#cgRoot .tm-scene .tm-deploy { width:100%; margin-bottom:6px; padding:7px; border:1px solid #ffe9b0; border-radius:12px; background:linear-gradient(#f3cd7c,#b9832f); color:#3a2208; font:700 14px inherit; cursor:pointer; }
+#cgRoot .tm-scene .tm-deploy:disabled { background:#443455; color:#ffe9b0; cursor:default; }
