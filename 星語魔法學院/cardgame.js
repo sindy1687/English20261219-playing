@@ -115,10 +115,10 @@ var ITEMS = {
   es_light: { zh: '星光元素石', en: 'Starlight Element Stone', rar: 'SR', w: 0, cat: '屬性素材', el: 'light', ic: '✨', desc: '光系元素族進化用的基礎素材', sen: 'A stone that holds a piece of starlight.' },
   es_dark: { zh: '暗月元素石', en: 'Moonshadow Element Stone', rar: 'SR', w: 0, cat: '屬性素材', el: 'dark', ic: '🌙', desc: '暗系元素族進化用的基礎素材', sen: 'A stone that whispers under the dark moon.' },
   eh_fire: { zh: '炎獄之心', en: 'Inferno Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'fire', ic: '❤️‍🔥', face: 'assets/summon/items/eh_fire.webp', desc: '火系元素族進化用的高階素材', sen: 'A heart that beats with eternal fire.' },
-  eh_water: { zh: '深海之心', en: 'Abyss Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'water', ic: '💙', desc: '水系元素族進化用的高階素材', sen: 'A heart deep and silent as the ocean.' },
-  eh_wood: { zh: '蒼森之心', en: 'Elderwood Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'wood', ic: '💚', desc: '木系元素族進化用的高階素材', sen: 'A heart that keeps the forest alive.' },
-  eh_light: { zh: '聖光之心', en: 'Radiant Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'light', ic: '💛', desc: '光系元素族進化用的高階素材', sen: 'A heart shining with holy light.' },
-  eh_dark: { zh: '混沌之心', en: 'Chaos Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'dark', ic: '💜', desc: '暗系元素族進化用的高階素材', sen: 'A heart born from the edge of chaos.' },
+  eh_water: { zh: '深海之心', en: 'Abyss Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'water', ic: '💙', face: 'assets/summon/items/eh_water.webp', desc: '水系元素族進化用的高階素材', sen: 'A heart deep and silent as the ocean.' },
+  eh_wood: { zh: '蒼森之心', en: 'Elderwood Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'wood', ic: '💚', face: 'assets/summon/items/eh_wood.webp', desc: '木系元素族進化用的高階素材', sen: 'A heart that keeps the forest alive.' },
+  eh_light: { zh: '聖光之心', en: 'Radiant Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'light', ic: '💛', face: 'assets/summon/items/eh_light.webp', desc: '光系元素族進化用的高階素材', sen: 'A heart shining with holy light.' },
+  eh_dark: { zh: '混沌之心', en: 'Chaos Heart', rar: 'SSR', w: 0, cat: '進化素材', el: 'dark', ic: '💜', face: 'assets/summon/items/eh_dark.webp', desc: '暗系元素族進化用的高階素材', sen: 'A heart born from the edge of chaos.' },
   exp_l: { zh: '經驗書（大）', en: 'Big EXP Book', rar: 'SR', w: 30, cat: '經驗書', ic: '📕', el: 'fire', exp: 8000, desc: '增加卡片 8,000 經驗值', sen: 'A big book full of knowledge!' },
   star_l: { zh: '升星道具（大）', en: 'Grand Star Charm', rar: 'SR', w: 30, cat: '升星道具', ic: '🌟', el: 'light', desc: '升星時代替 1 張重複卡（所有星數）', sen: 'Shine like the brightest star!' },
   evo_l: { zh: '進化素材（大）', en: 'Grand Evolution Crystal', rar: 'SSR', w: 50, cat: '進化素材', ic: '💎', el: 'dark', desc: '進化時可代替 3 個屬性素材', sen: 'Great power is waiting inside.' },
@@ -834,8 +834,46 @@ var STAR_PET = {id:'pet',zh:'白貓星寵',el:'light',race:'獸族',rar:'N',
   art:'assets/cg/star-pet-ssr.png',avatar:'assets/cg/star-pet-avatar.png',
   hpM:1050,atkM:350,recM:160,cd:5,skill:{name:'星光祝福',desc:'將最多 8 顆其他屬性魔法珠轉為光珠，保留回復珠。'}};
 (function (v) { STAR_PET.vocab = { name: v[0], effects: v[1].map(function (e) { return { type: e[0], value: e[1] }; }), uses: v[2] }; })(VOCAB_SKILLS.白貓星寵);
-function skillLv(inst) { var d = inst && cardDef(inst.cid); return d && d.skMax ? Math.min(d.skMax, 1 + (inst.asc || 0)) : 0; }
-function skillCd(inst) { var d = cardDef(inst.cid); return d.cdMin ? Math.max(d.cdMin, d.cd - (inst.asc || 0)) : d.cd; }
+/* 昇華對每張卡都有效：每完成一階，技能 +1 級、CD −1；最低 CD 約為原本的 60%（至少 3 回合），卡片可用 skMax／cdMin 自訂 */
+function skMaxOf(d) { return d && d.cd ? (d.skMax || 5) : 0; }
+function cdMinOf(d) { return d.cdMin || Math.max(3, Math.min(d.cd, Math.round(d.cd * .6))); }
+function skillLv(inst) { var d = inst && cardDef(inst.cid); return skMaxOf(d) ? Math.min(skMaxOf(d), 1 + (inst.asc || 0)) : 0; }
+function skillCd(inst) { var d = cardDef(inst.cid); return d && d.cd ? Math.max(cdMinOf(d), d.cd - (inst.asc || 0)) : d && d.cd; }
+/* 技能等級加成（轉珠戰鬥）：Lv.1 為原本效果，每升 1 級（k = Lv − 1，最多 4）——
+   轉珠數 +1 顆；回復珠 Lv.2、Lv.4 各 +1 顆；回復量、技能傷害 ×(1 + 0.08k)；攻擊倍率的加成部分 ×(1 + 0.08k)；
+   轉珠時間每級 +0.5 秒；延遲敵人 Lv.5 再 +1 回合；全盤轉珠的技能（不加倍率）改為每級自身屬性攻擊 +5% */
+function skillFx(d, lv) {
+  var k = Math.max(0, Math.min(4, (lv || 1) - 1)), m = 1 + .08 * k, f = Object.assign({}, d.skill.fx || {}), noFx = !d.skill.fx;
+  var r2 = function (v) { return Math.round(v * 100) / 100; };
+  if (noFx) return k ? { orbs: 10 + k } : null; // 沒有特殊效果的技能：原本轉 10 顆
+  if (!k) return f;
+  if (!f.all) { if (f.from) f.fromN = (f.fromN || 30) < 30 ? f.fromN + k : f.fromN; else if (f.orbs) f.orbs += k; }
+  if (f.healOrbs) f.healOrbs += Math.ceil(k / 2);
+  if (f.healPct) f.healPct = r2(f.healPct * m);
+  if (f.dmg) f.dmg = r2(f.dmg * m);
+  ['selfMult', 'elMult', 'allMult'].forEach(function (p) { if (f[p]) f[p] = r2(1 + (f[p] - 1) * m); });
+  if (f.time) f.time = f.time + .5 * k;
+  if (f.all || JSON.stringify(f) === JSON.stringify(d.skill.fx)) { f.elMult = r2(Math.max(f.elMult || 1, 1 + .05 * k)); f.lvEl = 1; } // 沒有可以加強的數值（全盤轉珠、轉光某色珠、只延遲敵人）→ 改加自身屬性攻擊
+  if (f.delay && k >= 4) f.delay += 1;
+  return f;
+}
+function skillLvTxt(d, lv) { // 技能等級帶來的加成，給玩家看的說明
+  var k = Math.max(0, Math.min(4, (lv || 1) - 1)); if (!k || !d.skill) return '';
+  var a = d.skill.fx || {}, b = skillFx(d, lv), out = [];
+  if (!d.skill.fx) out.push('轉珠 10→' + b.orbs + ' 顆');
+  if (a.fromN && b.fromN !== a.fromN) out.push('轉珠 ' + a.fromN + '→' + b.fromN + ' 顆');
+  if (a.orbs && b.orbs !== a.orbs) out.push('轉珠 ' + a.orbs + '→' + b.orbs + ' 顆');
+  if (a.healOrbs && b.healOrbs !== a.healOrbs) out.push('回復珠 ' + a.healOrbs + '→' + b.healOrbs + ' 顆');
+  if (a.healPct) out.push('回復 ' + Math.round(a.healPct * 100) + '%→' + Math.round(b.healPct * 100) + '%');
+  if (a.dmg) out.push('傷害 ×' + a.dmg + '→×' + b.dmg);
+  if (a.selfMult) out.push('自身攻擊 ×' + a.selfMult + '→×' + b.selfMult);
+  if (a.elMult) out.push('屬性攻擊 ×' + a.elMult + '→×' + b.elMult);
+  if (a.allMult) out.push('全隊攻擊 ×' + a.allMult + '→×' + b.allMult);
+  if (a.time) out.push('轉珠時間 +' + a.time + '→+' + b.time + ' 秒');
+  if (a.delay && b.delay !== a.delay) out.push('延遲 ' + a.delay + '→' + b.delay + ' 回合');
+  if (b.lvEl) out.push(ELEMENTS[d.el].name + '屬性攻擊 ×' + b.elMult);
+  return out.join('、');
+}
 function cardDef(id) { if (id==='pet') return STAR_PET; return CARDS.find(function (c) { return c.id === id; }); }
 function levelCapAtStar(d, star) { return d.maxLevel ? Math.min(d.maxLevel, LV_BY_STAR[star] || d.maxLevel) : LV_BY_STAR[star]; }
 function starFragPrice(star) { return STAR_FRAG[star] || STAR_FRAG[6] * Math.pow(2, star - 6); }
@@ -1612,7 +1650,7 @@ function layoutProfile(ov,d,inst,st){
       <section class="pr-sk"><strong>技能資訊</strong></section>
       <section class="pr-mat"><strong>強化素材</strong><div>${keys.map(k=>`<button data-mat="${k}" title="${ITEMS[k].zh} · ${ITEMS[k].desc}" aria-pressed="false" ${inst&&itemCnt(k)?'':'disabled'}><img src="${itemFace(k)}" alt="${ITEMS[k].zh}">×${itemCnt(k)}</button>`).join('')}</div></section>
       <section class="pr-extra"></section>
-      <section class="pr-path"><strong>昇華挑戰</strong>${['單字','拼字','朗讀','文法'].map((t,i)=>'<p>'+('ⅠⅡⅢⅣ'[i])+'　'+t+'　'+(i<(inst?.asc||0)?'已完成':'◇')+'</p>').join('')}<button ${!inst||inst.asc>=4?'disabled':''}>開始昇華</button></section>
+      <section class="pr-path"><strong>昇華挑戰<button type="button" class="pr-asc-help" aria-label="昇華說明" title="昇華說明">？</button></strong>${['單字','拼字','朗讀','文法'].map((t,i)=>'<p>'+('ⅠⅡⅢⅣ'[i])+'　'+t+'　'+(i<(inst?.asc||0)?'已完成':'◇')+'</p>').join('')}<button class="pr-asc-go" ${!inst||inst.asc>=4?'disabled':''}>開始昇華</button></section>
       <section class="pr-path"><strong>進化路線</strong><p>${evoPathArr(d).map(i=>i===st.stage?'<b>★ '+STAGE_RAR[i]+'</b>':STAGE_RAR[i]).join(' → ')||'無'}</p>
         <p>目前稀有度：${STAGE_RAR[st.stage]}　最高稀有度：${STAGE_RAR[evoCapOf(d)]}</p>
         <p>${nativeSSR(d)?'原生傳說角色・已達最高稀有度':st.stage>=evoCapOf(d)?'已達最終進化階段':'升滿 '+st.starMax+' 星後，可前往進化頁查看所需素材。'}</p><p>取得方式　${d.get}</p></section>
@@ -1692,7 +1730,8 @@ function layoutProfile(ov,d,inst,st){
     if(tiers)tiers.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.querySelector('img').getAttribute('src')===faceOf(d,st.stage)));
     show(0);
   };
-  find('.pr-path button').onclick=()=>{leave();CG.ascQuiz(inst.uid)};
+  find('.pr-asc-go').onclick=()=>{leave();CG.ascQuiz(inst.uid)};
+  find('.pr-asc-help').onclick=e=>{e.stopPropagation();CG.ascHelp(inst?inst.uid:null,d.id)};
 }
 
 CG.cardInfo = function (cid, uid) {
@@ -1715,7 +1754,7 @@ CG.cardInfo = function (cid, uid) {
       '<img class="cv-el" src="assets/battle/badge-' + d.el + '.png" alt="' + ELEMENTS[d.el].name + '屬性">' +
       '<div class="cv-name"><i>✦</i><span><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small></span><i>✦</i></div>' +
       '<div class="cv-skills">' +
-        '<div class="row"><em class="tag a">主動</em><span class="cd">' + (inst ? skillCd(inst) : d.cd) + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + (d.skMax ? '<br><small>技能 Lv.' + (inst ? skillLv(inst) : 1) + '／' + d.skMax + '：每完成一次昇華技能 +1 級、CD −1（CD ' + d.cd + ' → ' + d.cdMin + '）</small>' : '') + '</p></div>' +
+        '<div class="row"><em class="tag a">主動</em><span class="cd">' + (inst ? skillCd(inst) : d.cd) + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + (skMaxOf(d) ? '<br><small>技能 Lv.' + (inst ? skillLv(inst) : 1) + '／' + skMaxOf(d) + '：每完成一次昇華技能 +1 級、CD −1（CD ' + d.cd + ' → ' + cdMinOf(d) + '），技能效果也會變強' + (inst && skillLvTxt(d, skillLv(inst)) ? '<br>目前加成：' + skillLvTxt(d, skillLv(inst)) : '<br>Lv.5 時：' + skillLvTxt(d, 5)) + '</small>' : '') + '</p></div>' +
         (d.vocab ? '<div class="row"><em class="tag v">單字</em><span class="cd">' + d.vocab.uses + '</span><b>' + esc(d.vocab.name) + '</b><p>' + esc(vocabDesc(d.vocab)) + '（單字冒險每場 ' + d.vocab.uses + ' 次）</p></div>' : '') +
         '<div class="row"><em class="tag l">隊長</em><span class="ic">★</span><b>' + d.lead.name + '</b><p>' + d.lead.desc + '</p></div>' +
         '<div class="row"><em class="tag e">英文</em><button class="ic cv-say" onclick="CG.speak(\'' + q(d.word) + '\')" aria-label="唸單字">🔊</button><b class="en">' + esc(d.word) + '</b>' +
@@ -4168,23 +4207,214 @@ function pgAscend() {
       return '<button class="cg-card r-' + d.rar + '" onclick="CG.ascQuiz(\'' + c.uid + '\')"><div class="cg-face el-' + d.el + '">' + faceImg(d, null, c.stage) + '</div><div class="nm">' + esc(d.zh) + '</div><div class="info">昇華 ' + 'ⅠⅡⅢⅣ'.slice(0, c.asc) + '（' + c.asc + '/4）</div></button>';
     }).join('') + '</div></div></div>';
 }
+/* 昇華說明（給玩家看）：有指定卡片時，也顯示這張卡目前與滿階的數值 */
+CG.ascHelp = function (uid, cid) {
+  var c = uid ? findInst(uid) : null, d = c ? cardDef(c.cid) : cid ? cardDef(cid) : null, a = c ? c.asc || 0 : 0;
+  var mine = '';
+  if (d && d.cd) {
+    var at = function (n) { return { lv: Math.min(skMaxOf(d), 1 + n), cd: Math.max(cdMinOf(d), d.cd - n) }; };
+    var now = at(a), max = at(4);
+    mine = '<section class="ah-card"><h4>' + esc(d.zh) + (c ? '・目前昇華 ' + a + ' / 4' : '') + '</h4><table>' +
+      '<tr><th></th><th>' + (c ? '目前' : '未昇華') + '</th><th>昇華 Ⅳ</th></tr>' +
+      '<tr><td>能力加成</td><td>+' + a * 5 + '%</td><td>+20%</td></tr>' +
+      '<tr><td>技能等級</td><td>Lv.' + now.lv + '</td><td>Lv.' + max.lv + '</td></tr>' +
+      '<tr><td>技能 CD</td><td>' + now.cd + '</td><td>' + max.cd + '</td></tr></table>' +
+      '<p><b>' + esc(d.skill.name) + '</b>：' + esc(d.skill.desc) + '</p>' +
+      (skillLvTxt(d, 5) ? '<p class="up">Lv.5 轉珠戰鬥加成：' + esc(skillLvTxt(d, 5)) + '</p>' : '') + '</section>';
+  }
+  var hm = modal('<div class="ah"><h3>✨ 什麼是昇華？</h3>' +
+    '<p class="lead">昇華是用<b>英文能力</b>讓角色變強的方法！每張卡都有 4 階挑戰，答對一題就昇華一階。</p>' +
+    '<div class="ah-steps">' + [['Ⅰ', '單字', '看英文，選出正確的中文意思'], ['Ⅱ', '拼字', '用字母方塊拼出單字，也可以用鍵盤打'], ['Ⅲ', '朗讀', '聽例句，按 🎤 跟著唸；也可以改用聽力題'], ['Ⅳ', '文法', '把打散的字卡排回正確的句子']].map(function (s, i) {
+      return '<div class="' + (d && i < a ? 'ok' : '') + '"><b>' + s[0] + '</b><span><em>' + s[1] + '</em>' + s[2] + '</span></div>';
+    }).join('') + '</div>' +
+    '<h4>🌟 昇華的好處（每升一階）</h4><ul class="ah-list">' +
+      '<li><b>生命、攻擊、回復 +5%</b>：滿 4 階 +20%，戰力也會提高</li>' +
+      '<li><b>技能等級 +1</b>：Lv.1 → Lv.5</li>' +
+      '<li><b>技能冷卻 −1 回合</b>：最低降到原本約 60%（至少 3 回合）</li>' +
+      '<li><b>轉珠戰鬥技能變強</b>：轉更多珠、回復更多、傷害與攻擊倍率更高</li>' +
+      '<li><b>單字冒險技能變強</b>：🔥 傷害更高、❄ 凍結更久、🌿 回復更多、✦ 守護更多次、🌙 排除更多選項</li></ul>' +
+    mine +
+    '<h4>💡 小提醒</h4><ul class="ah-list s">' +
+      '<li>昇華<b>不用金幣、不用素材</b>，只要答對就好</li>' +
+      '<li>答錯沒有懲罰，可以一直挑戰，每次都會換新題目</li>' +
+      '<li>每張卡都可以昇華，不限稀有度或進化階段</li></ul>' +
+    '<div class="cg-acts"><button class="cg-btn alt" onclick="this.closest(\'.cg-modal\').remove()">知道了</button></div></div>');
+  hm.classList.add('ah-ov');
+};
+/* 昇華作答視窗：Ⅰ 單字（看英文選中文）Ⅱ 拼字（字母方塊）Ⅲ 朗讀（跟著唸，或聽句子選句子）Ⅳ 文法（句子重組） */
+function ascShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function ascBankZh(b) { return b.s.map(function (s) { return s[1]; }).join('；'); }
+function ascSentOf(b) { var s = (window.SENTENCES || {})[b.id]; return s ? { en: s[0].replace(/[\[\]]/g, ''), zh: s[1] } : null; }
+function ascBankOk(b) { return b && b.spell && /^[a-z]{3,9}$/.test(b.ans) && b.s && b.s[0] && ascSentOf(b); }
+/* 昇華要考的字：卡片專屬單字在題庫裡就考它；不在題庫時，依卡片編號固定挑一個題庫單字（每次都同一個），連例句一起換成題庫的 */
+function ascTarget(d) {
+  var bank = window.WORDBANK || [], w = String(d.word || '').toLowerCase();
+  var own = bank.find(function (x) { return x.ans === w && x.s && x.s[0]; });
+  if (own) { var os = ascSentOf(own); return { word: w, zh: ascBankZh(own), b: own, sent: d.sentence || (os && os.en) || '', sentZh: d.sentence ? '' : (os && os.zh) || '', sub: false }; }
+  var ok = bank.filter(ascBankOk);
+  if (!ok.length) return { word: w, zh: '', b: null, sent: String(d.sentence || ''), sentZh: '', sub: false };
+  var h = 0, key = String(d.id) + d.zh; for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  var b = ok[h % ok.length], s = ascSentOf(b);
+  return { word: b.ans, zh: ascBankZh(b), b: b, sent: s.en, sentZh: s.zh, sub: true };
+}
 CG.ascQuiz = function (uid) {
   var c = findInst(uid), d = cardDef(c.cid);
   if (c.asc >= 4) return A.toast('已完成全部昇華');
-  Sfx.focus('ascend-question', true);
-  try {
-  var lv = c.asc + 1, ans;
-  if (lv === 1 || lv === 2) {
-    ans = prompt('昇華 ' + 'ⅠⅡⅢⅣ'[c.asc] + '：請拼出「' + d.zh + '」的專屬英文單字\n提示：' + d.word[0] + '＿'.repeat(d.word.length - 1));
-    if (ans === null) return;
-    if (ans.trim().toLowerCase() === d.word) ok(); else A.toast('拼字錯誤，正確答案是 ' + d.word);
-  } else {
-    var pick = prompt('昇華 ' + 'ⅠⅡⅢⅣ'[c.asc] + '：例句「' + d.sentence + '」的意思是？\n1) ' + d.zh + '守護著' + ELEMENTS[d.el].name + '星域\n2) ' + d.zh + '喜歡吃蘋果\n3) ' + d.zh + '在睡覺');
-    if (pick === null) return;
-    if (pick.trim() === '1') ok(); else A.toast('答錯了，再想想看');
+  var old = document.querySelector('.cg-modal'); if (old) old.remove();
+  var T = ascTarget(d), lv = c.asc + 1, word = T.word, sent = String(T.sent || ''), rec = null, done = false;
+  var NAMES = ['單字', '拼字', '朗讀', '文法'], TIPS = ['選出這個單字的意思', '用字母拼出' + (T.sub ? '這個單字' : '專屬單字'), '聽例句，跟著唸一次', '把句子排回正確順序'];
+  var BANK_OK = (window.WORDBANK || []).filter(ascBankOk);
+  function bankWrongZh(n) { // 從題庫挑意思不同的干擾選項，優先同詞性
+    var pos = T.b ? T.b.s[0][0] : '', seen = {}, out = []; seen[T.zh] = 1;
+    var list = ascShuffle(BANK_OK);
+    list.sort(function (a, b) { return (b.s[0][0] === pos) - (a.s[0][0] === pos); });
+    list.forEach(function (b) { var z = ascBankZh(b); if (out.length < n && !seen[z] && b.ans !== word) { seen[z] = 1; out.push(z); } });
+    return out;
   }
-  } finally { Sfx.focus('ascend-question', false); }
-  function ok() { c.asc++; save(); A.toast('昇華成功！全能力 +' + (c.asc * 5) + '%' + (d.skMax ? '・技能升到 Lv.' + skillLv(c) + '（CD ' + skillCd(c) + '）' : '')); render(); }
+  function bankWrongSent(n) { var out = []; ascShuffle(BANK_OK).forEach(function (b) { var s = ascSentOf(b).en; if (out.length < n && s !== sent && out.indexOf(s) < 0) out.push(s); }); return out; }
+  var others = CARDS.filter(function (x) { return x.id !== d.id && x.word && x.word !== word && !x.isItem; });
+  Sfx.focus('ascend-question', true);
+  var m = modal('<div class="aq" data-lv="' + lv + '">' +
+    '<div class="aq-steps">' + NAMES.map(function (n, i) { return '<span class="' + (i < c.asc ? 'ok' : i === c.asc ? 'on' : '') + '"><b>' + 'ⅠⅡⅢⅣ'[i] + '</b>' + n + '</span>'; }).join('<i></i>') + '</div>' +
+    '<div class="aq-head"><img src="' + avatarOf(d, c.stage) + '" alt=""><div><small>昇華挑戰 ' + 'ⅠⅡⅢⅣ'[c.asc] + '・' + NAMES[c.asc] + '</small><h3>' + esc(d.zh) + '</h3><p>' + TIPS[c.asc] + (T.sub ? '<small class="aq-sub">（專屬單字不在題庫，改考題庫單字）</small>' : '') + '</p></div></div>' +
+    '<div class="aq-q"></div><div class="aq-msg" aria-live="polite"></div>' +
+    '<div class="cg-acts aq-acts"><button class="cg-btn alt aq-close">離開</button></div><button type="button" class="aq-help" aria-label="昇華說明" title="昇華說明">？</button></div>');
+  var box = m.querySelector('.aq'), q = box.querySelector('.aq-q'), msg = box.querySelector('.aq-msg');
+  function onKey(e) { if (m.onkeydown && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) m.onkeydown(e); }
+  document.addEventListener('keydown', onKey);
+  function close() { document.removeEventListener('keydown', onKey); if (rec) try { rec.abort(); } catch (e) { } try { speechSynthesis.cancel(); } catch (e) { } Sfx.focus('ascend-question', false); m.remove(); }
+  m.addEventListener('click', function (e) { if (e.target.closest('.aq-help')) return CG.ascHelp(uid); if (e.target === m || e.target.closest('.aq-close')) close(); });
+  function say(t) { CG.speak(t); }
+  function pass() {
+    if (done) return; done = true;
+    c.asc++; save(); try { Sfx.play('reveal-ssr'); } catch (e) { }
+    box.classList.add('win');
+    msg.className = 'aq-msg good';
+    msg.innerHTML = '✨ 昇華成功！全能力 +' + (c.asc * 5) + '%' + (skMaxOf(d) ? '<small>技能升到 Lv.' + skillLv(c) + '（CD ' + skillCd(c) + '）' + (skillLvTxt(d, skillLv(c)) ? '<br>' + esc(skillLvTxt(d, skillLv(c))) : '') + '</small>' : '');
+    box.querySelector('.aq-acts').innerHTML = (c.asc < 4 ? '<button class="cg-btn aq-next">下一階挑戰</button>' : '') + '<button class="cg-btn alt aq-close">完成</button>';
+    var nx = box.querySelector('.aq-next'); if (nx) nx.onclick = function () { close(); render(); CG.ascQuiz(uid); };
+    render(); document.body.appendChild(m); // render 後把視窗留在最上層
+  }
+  function fail(ans) {
+    try { Sfx.play('reveal-n'); } catch (e) { }
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    msg.className = 'aq-msg bad';
+    msg.innerHTML = '答錯了，正確答案是 <b>' + esc(ans) + '</b>';
+    box.querySelector('.aq-acts').innerHTML = '<button class="cg-btn aq-retry">再試一次</button><button class="cg-btn alt aq-close">離開</button>';
+    box.querySelector('.aq-retry').onclick = function () { msg.className = 'aq-msg'; msg.innerHTML = ''; box.querySelector('.aq-acts').innerHTML = '<button class="cg-btn alt aq-close">離開</button>'; build(); };
+  }
+  function choices(list, right, show) { // 四選一按鈕
+    q.querySelectorAll('.aq-opts').forEach(function (n) { n.remove(); });
+    var wrap = document.createElement('div'); wrap.className = 'aq-opts';
+    ascShuffle(list).forEach(function (t) {
+      var b = document.createElement('button'); b.className = 'aq-opt'; b.textContent = t;
+      b.onclick = function () {
+        if (done || wrap.classList.contains('lock')) return; wrap.classList.add('lock');
+        b.classList.add(t === right ? 'right' : 'wrong');
+        if (t === right) pass(); else { wrap.querySelectorAll('.aq-opt').forEach(function (o) { if (o.textContent === right) o.classList.add('right'); }); fail(show || right); }
+      };
+      wrap.appendChild(b);
+    });
+    q.appendChild(wrap);
+  }
+  function pickOthers(fn, n) { var seen = {}, out = []; ascShuffle(others).forEach(function (x) { var v = fn(x); if (v && !seen[v] && out.length < n) { seen[v] = 1; out.push(v); } }); return out; }
+  function tiles(parts, answer, sep, fakes) { // 方塊重組（拼字、句子重組共用）；fakes 是干擾字母，點了只會搖一下
+    var pickd = [], lock = false;
+    var src = ascShuffle(parts.map(function (t) { return { t: t }; }).concat((fakes || []).map(function (t) { return { t: t, fake: true }; })));
+    q.insertAdjacentHTML('beforeend', '<div class="aq-slots' + (sep ? ' w' : '') + '"></div><div class="aq-tiles"></div><div class="aq-tool"><button class="aq-mini aq-back">⌫ 退一格</button><button class="aq-mini aq-clr">↺ 重來</button>' + (sep ? '<button class="cg-btn aq-ok" disabled>確定</button>' : '') + '</div>');
+    var slots = q.querySelector('.aq-slots'), pool = q.querySelector('.aq-tiles'), okb = q.querySelector('.aq-ok');
+    function draw() {
+      slots.innerHTML = sep ? (pickd.map(function (p) { return '<span class="aq-slot fill w">' + esc(p.t) + '</span>'; }).join('') || '<span class="aq-ph">點下面的字卡排出句子</span>')
+        : parts.map(function (_, k) { return '<span class="aq-slot' + (pickd[k] ? ' fill' : '') + '">' + (pickd[k] ? esc(pickd[k].t) : '') + '</span>'; }).join('');
+      pool.innerHTML = src.map(function (p, k) { return '<button class="aq-tile' + (sep ? ' w' : '') + '" data-k="' + k + '"' + (pickd.indexOf(p) >= 0 ? ' disabled' : '') + '>' + esc(p.t) + '</button>'; }).join('');
+      if (okb) okb.disabled = pickd.length !== parts.length;
+    }
+    function add(p, b) {
+      if (lock || done || !p || pickd.indexOf(p) >= 0) return;
+      if (p.fake) { if (b) { b.classList.add('no'); setTimeout(function () { b.classList.remove('no'); }, 400); } return; }
+      pickd.push(p); draw(); if (!sep && pickd.length === parts.length) check();
+    }
+    function check() {
+      if (lock || done) return;
+      if (pickd.map(function (p) { return p.t; }).join(sep).toLowerCase() === answer.toLowerCase()) pass(); else { lock = true; fail(answer); }
+    }
+    pool.onclick = function (e) { var b = e.target.closest('.aq-tile'); if (b) add(src[+b.dataset.k], b); };
+    q.querySelector('.aq-back').onclick = function () { if (!lock) { pickd.pop(); draw(); } };
+    q.querySelector('.aq-clr').onclick = function () { if (!lock) { pickd = []; draw(); } };
+    if (okb) okb.onclick = check;
+    m.onkeydown = function (e) { // 拼字也可以直接用鍵盤
+      if (sep || lock || done) return;
+      if (e.key === 'Backspace') { pickd.pop(); draw(); e.preventDefault(); return; }
+      if (e.key === 'Enter' || e.key.length !== 1) return;
+      var k = e.key.toLowerCase(), p = src.find(function (x) { return !x.fake && pickd.indexOf(x) < 0 && x.t === k; });
+      if (p) add(p); else { var f = src.findIndex(function (x) { return x.fake && x.t === k; }); if (f >= 0) add(src[f], pool.children[f]); }
+    };
+    draw();
+  }
+  function build() {
+    q.innerHTML = ''; m.onkeydown = null;
+    if (lv === 1) { // 單字：看英文選中文，干擾選項從題庫挑（題庫完全讀不到時，才改成選出這張卡的專屬單字）
+      var zh = T.zh;
+      if (zh) {
+        var wrong = bankWrongZh(3);
+        if (wrong.length >= 2) {
+          q.innerHTML = '<div class="aq-word"><b>' + esc(word) + '</b><button class="aq-say" aria-label="唸單字">🔊</button></div>';
+          q.querySelector('.aq-say').onclick = function () { say(word); }; say(word);
+          return choices([zh].concat(wrong), zh);
+        }
+      }
+      q.innerHTML = '<div class="aq-word"><small>「' + esc(d.zh) + '」的專屬單字是哪一個？</small><button class="aq-say" aria-label="聽提示">🔊</button></div>';
+      q.querySelector('.aq-say').onclick = function () { say(word); };
+      return choices([word].concat(pickOthers(function (x) { return String(x.word).toLowerCase(); }, 3)), word);
+    }
+    if (lv === 2) { // 拼字：字母方塊，多放 2 個干擾字母
+      q.innerHTML = '<div class="aq-word"><small>' + esc(T.zh || '「' + d.zh + '」的專屬單字') + '</small><button class="aq-say" aria-label="唸單字">🔊</button></div>';
+      q.querySelector('.aq-say').onclick = function () { say(word); }; say(word);
+      var letters = word.split(''), abc = 'abcdefghijklmnopqrstuvwxyz', extra = [];
+      while (extra.length < 2) { var ch = abc[Math.floor(Math.random() * 26)]; if (letters.indexOf(ch) < 0 && extra.indexOf(ch) < 0) extra.push(ch); }
+      return tiles(letters, word, '', extra);
+    }
+    if (lv === 3) { // 朗讀：跟著唸（語音辨識），不支援或唸不出來時可以改聽句子選句子
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      q.innerHTML = '<div class="aq-sent"><p>' + esc(sent) + '</p><button class="aq-say" aria-label="聽例句">🔊</button></div>' +
+        (SR ? '<div class="aq-tool c"><button class="cg-btn aq-mic">🎤 跟著唸</button><button class="aq-mini aq-alt">改用聽力題</button></div>' : '');
+      q.querySelector('.aq-say').onclick = function () { say(sent); }; say(sent);
+      var listen = function () {
+        if (rec) try { rec.abort(); } catch (e) { }
+        q.innerHTML = '<div class="aq-sent"><p class="hid">🎧 仔細聽，選出你聽到的句子</p><button class="aq-say" aria-label="再聽一次">🔊</button></div>';
+        q.querySelector('.aq-say').onclick = function () { say(sent); }; say(sent);
+        var ws = BANK_OK.length ? bankWrongSent(2) : pickOthers(function (x) { return x.sentence !== sent ? x.sentence : ''; }, 2);
+        choices([sent].concat(ws), sent);
+      };
+      if (!SR) return listen();
+      q.querySelector('.aq-alt').onclick = listen;
+      var mic = q.querySelector('.aq-mic');
+      mic.onclick = function () {
+        try { speechSynthesis.cancel(); } catch (e) { }
+        rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 3;
+        var norm = function (s) { return s.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); }, target = norm(sent);
+        mic.disabled = true; mic.textContent = '🎙️ 請唸出句子…'; msg.className = 'aq-msg'; msg.innerHTML = '';
+        Sfx.focus('microphone', true);
+        rec.onresult = function (e) {
+          var best = 0, heard = '';
+          for (var a = 0; a < e.results[0].length; a++) { var h = norm(e.results[0][a].transcript), hit = target.filter(function (w) { return h.indexOf(w) >= 0; }).length / target.length; if (hit > best) { best = hit; heard = e.results[0][a].transcript; } }
+          var pc = Math.round(best * 100);
+          if (pc >= 60) pass();
+          else { msg.className = 'aq-msg bad'; msg.innerHTML = '跟讀相似度 <b>' + pc + '%</b>，要 60% 以上才算過喔！<small>我聽到：' + esc(heard || '（沒有聽清楚）') + '</small>'; }
+        };
+        rec.onerror = function () { msg.className = 'aq-msg bad'; msg.innerHTML = '沒有聽到聲音，請確認已允許使用麥克風，或改用聽力題。'; };
+        rec.onend = function () { Sfx.focus('microphone', false); mic.disabled = false; mic.textContent = '🎤 再唸一次'; };
+        try { rec.start(); } catch (e) { rec.onend(); }
+      };
+      return;
+    }
+    // 文法：句子重組
+    var words = sent.replace(/\s+/g, ' ').trim().split(' ');
+    q.innerHTML = '<div class="aq-word"><small>中文提示：' + esc(T.sentZh || (T.zh && sent.toLowerCase().indexOf(word) >= 0 ? '句子裡有「' + word + '（' + T.zh + '）」' : '跟「' + d.zh + '」有關的句子')) + '</small><button class="aq-say" aria-label="聽例句">🔊</button></div>';
+    q.querySelector('.aq-say').onclick = function () { say(sent); };
+    tiles(words, words.join(' '), ' ');
+  }
+  build();
 };
 
 /* ---------- 冒險 ---------- */
@@ -5647,14 +5877,22 @@ var WQ = (function () {
   /* ---------- 屬性輔助技能 ---------- */
   var SK_SFX = { fire: 'hit', water: 'card-hover', wood: 'summon-complete', light: 'star-appear', dark: 'magic-circle' };
   function skillTier(inst) { return Math.min(4, inst.stage || 0); }
-  function skillDesc(el, r) {
+  /* 單字冒險技能數值：r = 進化階段（0～4），k = 技能等級 − 1（0～4，每昇華一階 +1）
+     技能等級加成：火 傷害 +0.1／級；水 凍結 +1 秒／級；木 回復 +2%／級、Lv.4 起也擋下攻擊；光 Lv.5 多守護 1 次；暗 Lv.4 起多排除 1 個錯誤選項 */
+  function wqK(inst) { return Math.max(0, skillLv(inst) - 1); }
+  function wqSk(r, k) {
+    return { fire: Math.round((1.5 + .25 * r + .1 * k) * 100) / 100, freeze: 6 + 2 * r + k, heal: 20 + 5 * r + 2 * k, block: r >= 2 || k >= 3,
+      guard: (r >= 3 ? 2 : 1) + (k >= 4 ? 1 : 0), drop: (r >= 2 ? 2 : 1) + (k >= 3 ? 1 : 0) };
+  }
+  function skillDesc(el, r, k) {
+    var p = wqSk(r, k || 0);
     return {
-      fire: '下一次答對變成全體攻擊，傷害 ×' + (1.5 + .25 * r),
-      water: '凍結所有敵人的攻擊倒數 ' + (6 + 2 * r) + ' 秒',
-      wood: '回復 ' + (20 + 5 * r) + '% 生命' + (r >= 2 ? '，並擋下下一次敵人攻擊' : ''),
-      light: '接下來答錯 ' + (r >= 3 ? 2 : 1) + ' 次時，Combo 不歸零、怪物也不會提早攻擊',
-      dark: '本題排除 ' + (r >= 2 ? 2 : 1) + ' 個錯誤選項（拼字題移除多餘字母）。這題答對不計熟練度'
-    }[el];
+      fire: '下一次答對變成全體攻擊，傷害 ×' + p.fire,
+      water: '凍結所有敵人的攻擊倒數 ' + p.freeze + ' 秒',
+      wood: '回復 ' + p.heal + '% 生命' + (p.block ? '，並擋下下一次敵人攻擊' : ''),
+      light: '接下來答錯 ' + p.guard + ' 次時，Combo 不歸零、怪物也不會提早攻擊',
+      dark: '本題排除 ' + p.drop + ' 個錯誤選項（拼字題移除多餘字母）。這題答對不計熟練度'
+    }[el] + (k ? '（技能 Lv.' + (k + 1) + ' 加成）' : '');
   }
   function skillReady(i) { return B.ch[i] >= B.cd[i]; }
   function paintSkills() {
@@ -5669,7 +5907,7 @@ var WQ = (function () {
     if (sn) { sn.textContent = n; sn.hidden = !n; } if (sb) sb.classList.toggle('ready', n > 0);
   }
   function useSkill(i) {
-    var c = B.members[i], d = cardDef(c.cid), r = skillTier(c), q = B.q, msg = SKILL_NAMES[d.el];
+    var c = B.members[i], d = cardDef(c.cid), r = skillTier(c), sp = wqSk(r, wqK(c)), q = B.q, msg = SKILL_NAMES[d.el];
     if (B.sealed) return castNote('技能被封印了！先完成聽力題');
     if (!skillReady(i)) return castNote(d.zh + '：還需要首答正確 ' + (B.cd[i] - B.ch[i]) + ' 題');
     if (d.el === 'dark') {
@@ -5681,21 +5919,21 @@ var WQ = (function () {
         hintTile();
       } else {
         var wrong = shuffle(Array.prototype.filter.call($q('.wqb-opts').children, function (b) { return b.dataset.ok !== '1' && !b.disabled; }));
-        wrong.slice(0, r >= 2 ? 2 : 1).forEach(function (b) { b.disabled = true; b.classList.add('gone'); });
+        wrong.slice(0, sp.drop).forEach(function (b) { b.disabled = true; b.classList.add('gone'); });
       }
       q.aided = true;
-    } else if (d.el === 'fire') B.fire = Math.max(B.fire || 0, 1.5 + .25 * r);
-    else if (d.el === 'water') { B.freeze = Math.max(B.freeze || 0, (6 + 2 * r) * 1000); paintClocks(); }
+    } else if (d.el === 'fire') B.fire = Math.max(B.fire || 0, sp.fire);
+    else if (d.el === 'water') { B.freeze = Math.max(B.freeze || 0, sp.freeze * 1000); paintClocks(); }
     else if (d.el === 'wood') {
-      var heal = Math.round(B.hpM * (20 + 5 * r) / 100); B.hp = Math.min(B.hpM, B.hp + heal); paintHp(); pop($q('.wqb-hp'), '+' + fmt(heal), 'heal');
-      if (r >= 2) B.block = Math.max(B.block || 0, 1);
-    } else if (d.el === 'light') B.guard = (B.guard || 0) + (r >= 3 ? 2 : 1);
+      var heal = Math.round(B.hpM * sp.heal / 100); B.hp = Math.min(B.hpM, B.hp + heal); paintHp(); pop($q('.wqb-hp'), '+' + fmt(heal), 'heal');
+      if (sp.block) B.block = Math.max(B.block || 0, 1);
+    } else if (d.el === 'light') B.guard = (B.guard || 0) + sp.guard;
     B.ch[i] = 0; B.casts++;
     paintSkills(); paintBuffs();
     Sfx.play(SK_SFX[d.el] || 'magic-circle');
     var cast = $('wqCast');
     cast.className = 'wqb-cast el-' + d.el;
-    cast.innerHTML = '<img class="mc" src="assets/summon/reveal/reveal_magic_circle.png" alt=""><img class="who" src="' + faceOf(d, c.stage) + '" alt=""><div><b>' + esc(msg) + '</b><small>' + esc(d.zh) + '・' + RAR_NAME[r] + '</small><span>' + esc(skillDesc(d.el, r)) + '</span></div>';
+    cast.innerHTML = '<img class="mc" src="assets/summon/reveal/reveal_magic_circle.png" alt=""><img class="who" src="' + faceOf(d, c.stage) + '" alt=""><div><b>' + esc(msg) + '</b><small>' + esc(d.zh) + '・' + RAR_NAME[r] + '</small><span>' + esc(skillDesc(d.el, r, wqK(c))) + '</span></div>';
     cast.hidden = false; clearTimeout(B.castT);
     B.castT = setTimeout(function () { var x = $('wqCast'); if (x) x.hidden = true; }, 1600);
   }
@@ -5882,7 +6120,7 @@ var WQ = (function () {
       '<div class="wqb-combo" id="wqCombo" aria-live="polite"></div>' +
       '<section class="wqb-team" id="wqTeam" role="dialog" aria-label="隊伍技能" hidden><header><b>✨ 隊伍技能</b><small>首答正確會幫技能充能，亮起來就能用</small><button class="wqb-teamx" aria-label="關閉技能">✕</button></header><div class="wqb-faces">' + members.map(function (c, i) {
         var d = cardDef(c.cid), r = skillTier(c);
-        return '<div class="wqb-mem"><button class="wqb-face el-' + d.el + '" data-m="' + i + '" aria-label="' + esc(d.zh + '：' + SKILL_NAMES[d.el] + '。' + skillDesc(d.el, r)) + '" title="' + esc(SKILL_NAMES[d.el] + '｜' + skillDesc(d.el, r)) + '">' +
+        return '<div class="wqb-mem"><button class="wqb-face el-' + d.el + '" data-m="' + i + '" aria-label="' + esc(d.zh + '：' + SKILL_NAMES[d.el] + '。' + skillDesc(d.el, r, wqK(c))) + '" title="' + esc(SKILL_NAMES[d.el] + '｜' + skillDesc(d.el, r, wqK(c))) + '">' +
           '<img src="' + faceOf(d, c.stage) + '" alt=""><i class="ring"></i></button>' +
           (d.vocab ? '<button class="wqb-vs" data-v="' + i + '" aria-label="' + esc('單字技能 ' + d.vocab.name + '：' + vocabDesc(d.vocab)) + '" title="' + esc(d.vocab.name + '｜' + vocabDesc(d.vocab)) + '">' + esc(d.vocab.name) + '<i>' + d.vocab.uses + '</i></button>' : '') + '</div>';
       }).join('') + '</div></section><div class="wqb-buffs" id="wqBuffs"></div>' +
@@ -7422,7 +7660,7 @@ CG.skillInfo = function (i) {
   var ov = document.createElement('div'); ov.className = 'ci-ov sk-ov';
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
-    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (d.skMax ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + '</p></div>' +
+    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (skMaxOf(d) ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + (skillLvTxt(d, skillLv(c)) ? '<br><small>技能 Lv.' + skillLv(c) + ' 加成：' + esc(skillLvTxt(d, skillLv(c))) + '</small>' : '') + '</p></div>' +
     '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + '・攻擊 CD ' + p.acd0 + ' 回合') + '</div>' +
     '<div class="sk-state' + (canCast ? ' ok' : '') + '">' + esc(stat) + '</div>' +
     '<button type="button" class="sk-cast"' + (canCast ? '' : ' disabled') + '>發動技能</button></div>';
@@ -7433,7 +7671,7 @@ CG.skillInfo = function (i) {
 };
 function activateSkill(i) {
   BT.usedSkill = true;
-  var c = BT.members[i], d = cardDef(c.cid), fx = d.skill.fx || null;
+  var c = BT.members[i], d = cardDef(c.cid), fx = skillFx(d, skillLv(c)); // 套用技能等級（昇華）加成
   var msgs = [];
   var fromSet = fx && fx.from ? (Array.isArray(fx.from) ? fx.from : [fx.from]) : null; // from:只轉指定屬性的珠（可含 heal）；未指定→隨機非自身非回復珠
   var conv = fx && fx.all ? 30 : fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;

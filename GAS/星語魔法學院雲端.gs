@@ -43,7 +43,7 @@ var HEAD = {
   mkt: ['id', '時間', '賣家', '物品', '剩餘數量', '單價', '狀態', '原數量', '更新時間', '說明', '指定買家'],
   mbox: ['id', '時間', '帳號', '種類', '物品', '數量', '說明', '領取時間'],
   mtx: ['id', '時間', '上架id', '賣家', '買家', '物品', '數量', '單價', '總額', '手續費', '賣家收入'],
-  bagw: ['帳號', '可交易物品', '審核', '更新時間'],
+  bagw: ['帳號', '可交易物品', '審核', '更新時間', '遊戲獲得額度'],
   want: ['id', '時間', '買家', '物品', '剩餘數量', '單價', '狀態', '原數量', '更新時間', '說明'],
   bc: ['id', '建立時間', '發送時間', '種類', '標題', '內容', '對象', '顏色', '秒數', '音效', '特效', '獎勵', '保留紀錄', '狀態', '發送人', '顯示名稱', '獎勵信id'],
   onl: ['日期', '帳號', '在線秒數', '學習秒數', '戰鬥秒數', '最後活動', '最後狀態', '更新時間'],
@@ -163,6 +163,7 @@ var ACTIONS = {
       var at = Math.max(Date.now(), w ? w.at + 1 : 0); putWallet(u.name, wl, at, w, '商店購買：' + (tab || '商品'), b.txid, item + ' ×' + n * q);
       var res = { success: true, wallet: wl, at: at, qty: q, got: n * q, tix: tix, per: per, left: lim ? max - used - q : null };
       txAdd(u.name, 'buy', key, q, cost, cur === 'gem' ? '星鑽' : '金幣', per, b.txid, res);
+      if (!tix && MKT_BASE.hasOwnProperty(item)) mktAllowAdd(u.name, n * q * MKT_BASE[item][0]); // 商店買的道具不算可疑增加
       return res;
     });
   },
@@ -193,6 +194,7 @@ var ACTIONS = {
       }
       wl.pityCount = p;
       var at = Math.max(Date.now(), w ? w.at + 1 : 0); putWallet(u.name, wl, at, w, '星願召喚', b.txid, n + ' 連');
+      mktAllowAdd(u.name, pulls.reduce(function (t, x) { return t + (MKT_ALLOW.pull[x.rar] || 0); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加
       var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems };
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;
@@ -211,6 +213,7 @@ var ACTIONS = {
       var flag = (turns < 1 || turns > 500 || combo > 80 || combo < 0) ? '⚠異常' : '';
       var res = { success: true, flag: flag };
       txAdd(u.name, 'battle', kind + ':' + stage + ' D' + diff, stars, turns, '回合', flag, b.txid, res);
+      if (!flag) mktAllowAdd(u.name, MKT_ALLOW.battle); // 戰鬥掉落的素材不算可疑增加
       return res;
     });
   },
@@ -1922,7 +1925,10 @@ var MKT_BASE = { // 可以交易的物品：[參考價, 最低價, 最高價]（
   mat_light: [3000, 1500, 4500], mat_dark: [3000, 1500, 4500], ex: [3000, 1500, 4500], // ex：角色專屬素材（每個角色一種，價格規則共用）
   dup_N: [300, 150, 600], dup_R: [1000, 500, 2000], dup_SR: [4000, 2000, 8000], dup_SSR: [12000, 6000, 24000] }; // dup：重複卡（升星用的分身），依卡牌稀有度
 var MKT_MAT = { mat_fire: 'fire', mat_water: 'water', mat_wood: 'wood', mat_light: 'light', mat_dark: 'dark' };
-var MKT_DEFAULT = { on: true, fee: 5, daily: 20, warn: 60000, items: {} }; // 開放、手續費 %、每人每天交易次數（上架＋購買）、背包一次增加超過多少金幣價值要審核
+var MKT_DEFAULT = { on: true, fee: 5, daily: 20, warn: 60000, items: {} };
+/* 一般遊戲獲得的額度：雲端確認過的召喚、商店購買、轉珠戰鬥，加上距離上次存檔的時間（單字冒險、任務等雲端看不到的獎勵），
+   都先從「背包增加的價值」扣掉，剩下的超過 warn 才列入待審核 */
+var MKT_ALLOW = { pull: { N: 1000, R: 3500, SR: 5000, SSR: 12000 }, battle: 5000, perHour: 5000, hours: 24, max: 300000 }; // 開放、手續費 %、每人每天交易次數（上架＋購買）、背包一次增加超過多少金幣價值要審核
 var MKT_STALLS = [[0, '還沒有攤位', 0], [20, '星光小攤', 5], [50, '見習商人', 8], [100, '魔法商人', 12], [200, '星辰商人', 16], [350, '星域商隊', 20], [500, '星光貿易家', 25], [800, '傳說商人', 30]]; // [掌握單字數, 名稱, 上架格數]
 var MKT_ITEM_MAX = 999, MKT_FLAG_PAIR = 3, MKT_WANT_MAX = 5, MKT_CARD_RAR = ['N', 'N', 'R', 'R', 'R', 'SR', 'SR', 'SR', 'SSR', 'SSR']; // 背包上限；同一對玩家 7 天內成交幾次以上列入異常
 function mktCfg() {
@@ -1986,8 +1992,13 @@ function mktBagCounts(data, name) {
 }
 function mktBagRow(name) {
   var v = sheet('bagw').getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, counts: parse(String(v[i][1] || '')) || {}, review: String(v[i][2] || '') };
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, counts: parse(String(v[i][1] || '')) || {}, review: String(v[i][2] || ''),
+    at: v[i][3] && typeof v[i][3].getTime === 'function' ? v[i][3].getTime() : +new Date(v[i][3]) || 0, allow: Math.max(0, +v[i][4] || 0) };
   return null;
+}
+function mktAllowAdd(name, n) { // 雲端確認過的遊戲獲得：加進額度（沒有背包紀錄的玩家不用記，第一次存檔不會審核）
+  n = Math.round(+n || 0); if (!(n > 0)) return;
+  try { var old = mktBagRow(name); if (old) sheet('bagw').getRange(old.row, 5).setValue(Math.min(MKT_ALLOW.max, old.allow + n)); } catch (e) { }
 }
 function mktBagUpdate(u, data, trusted) { // 記下可交易物品的數量；trusted：雲端或老師改的，不審核
   if (PERMS[u.role]) return null;
@@ -1996,18 +2007,19 @@ function mktBagUpdate(u, data, trusted) { // 記下可交易物品的數量；tr
   if (old && !trusted && !rv) {
     var up = 0, what = [];
     Object.keys(now).forEach(function (k) { var d = now[k] - (old.counts[k] || 0); if (d > 0) { up += d * mktRule(cfg, k).ref; what.push(k + ' +' + d); } });
-    if (up > cfg.warn) { rv = '待審核'; gmLog({ name: '系統', role: '' }, '背包可疑增加', u.name, '一次增加約 ' + up + ' 金幣價值的可交易物品：' + what.join('、'), old.counts, now); }
+    var hrs = old.at ? Math.max(0, Math.min(MKT_ALLOW.hours, (Date.now() - old.at) / 3600000)) : 0, credit = old.allow + Math.round(hrs * MKT_ALLOW.perHour);
+    if (up - credit > cfg.warn) { rv = '待審核'; gmLog({ name: '系統', role: '' }, '背包可疑增加', u.name, '一次增加約 ' + up + ' 金幣價值的可交易物品（扣掉一般遊戲獲得額度 ' + credit + '）：' + what.join('、'), old.counts, now); }
   }
   var s = JSON.stringify(now);
   if (old && s === JSON.stringify(old.counts) && rv === old.review) return { review: rv, counts: now };
-  var vals = [u.name, s, rv, new Date()], sh = sheet('bagw');
-  if (old) sh.getRange(old.row, 1, 1, 4).setValues([vals]); else sh.appendRow(vals);
+  var vals = [u.name, s, rv, new Date(), 0], sh = sheet('bagw'); // 背包有變動：額度用掉，重新累積
+  if (old) sh.getRange(old.row, 1, 1, 5).setValues([vals]); else sh.appendRow(vals);
   return { review: rv, counts: now };
 }
 function mktBagSafe(u, data, trusted) { try { mktBagUpdate(u, data, trusted); } catch (e) { } }
-function mktWords(data, name) { // 「掌握」的單字數：中英文都認得、聽得懂，在不同的兩天答對、總共答對 3 次以上
+function mktWords(data, name) { // 「掌握」的單字數：單字冒險裡答對過 1 次以上的單字（不限題型、不限天數）
   var w = mktObj(data, 'zodiac_cg_words_' + name), n = 0;
-  Object.keys(w).forEach(function (id) { var r = w[id] || {}, f = +r.f || 0; if ((f & 3) === 3 && (f & 4) && (+r.ok || 0) >= 3 && (r.d || []).length >= 2) n++; });
+  Object.keys(w).forEach(function (id) { var r = w[id] || {}; if ((+r.ok || 0) >= 1) n++; });
   return n;
 }
 function mktStall(name, data) {

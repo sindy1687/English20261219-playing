@@ -174,7 +174,7 @@
       '<p>上架格數 <em>' + st.info.mine.length + ' / ' + s.slots + '</em></p><p>掌握單字 <em>' + s.words + '</em> 個</p>' +
       (s.next ? '<div class="mk-bar"><i style="width:' + pct + '%"></i></div><small>再掌握 ' + Math.max(0, s.next - s.words) + ' 個單字升級為「' + esc(s.nextName) + '」</small>' : '<small>已經是最高等級的攤位！</small>') +
       (s.fixed ? '<small>（老師指定的攤位等級）</small>' : '') +
-      '<small class="mk-how">「掌握」＝單字冒險裡中英文都認得、聽得懂，在不同的兩天答對 3 次以上。</small>' +
+      '<small class="mk-how">「掌握」＝在單字冒險裡答對過的單字（答對 1 次就算）。</small>' +
       '<small>今天交易次數 ' + st.info.cfg.used + (st.info.cfg.daily ? ' / ' + st.info.cfg.daily : '') + '</small></div>';
   }
   function canSell() {
