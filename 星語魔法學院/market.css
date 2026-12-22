@@ -144,3 +144,7 @@ body.is-staff #marketSide { display: none !important; }
 .mk-legend { margin: 0; font-size: 17px; color: #7a5a30; display: flex; align-items: center; gap: 6px; }
 .mk-legend i { display: inline-block; width: 22px; } .mk-legend i.l { height: 0; border-top: 2px solid #6a3ab0; } .mk-legend i.b { width: 10px; height: 18px; border-radius: 4px; background: rgba(106, 58, 176, .22); margin-left: 14px; }
 .mk-pbox .mk-table { font-size: 18px; } .mk-pbox .mk-table th { background: #f0dca8; color: #4a2a05; padding: 8px 12px; } .mk-pbox .mk-table td { padding: 8px 12px; border-top: 1px solid rgba(58, 36, 8, .12); }
+
+/* 市場上自己上架的商品 */
+.mk-card.mymkt { border-color: #b98cf0; box-shadow: 0 6px 0 rgba(0,0,0,.25), 0 0 16px rgba(170, 120, 240, .5); }
+.mk-card.mymkt .mk-ref { color: #7a4ac8; font-weight: 800; }

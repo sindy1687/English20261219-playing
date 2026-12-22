@@ -115,13 +115,15 @@
   // mode：buy 市場、mine 我的攤位、offer 好友送來的、want 同學的求購、mywant 我的求購
   function card(x, mode) {
     var it = item(x.key), avg = st.info.avg[x.key], r = rule(x.key), isW = mode === 'want' || mode === 'mywant';
-    var who = mode === 'mine' ? (x.to ? '🤝 給好友 ' + esc(x.to) : ago(x.at) + '上架') : mode === 'mywant' ? ago(x.at) + '發布' : (isW ? '求購：' + esc(x.buyer) : '賣家：' + esc(x.seller)) + (x.cls ? '（' + esc(x.cls) + '）' : '');
+    if (mode === 'buy' && x.mine) mode = 'mymkt'; // 市場上自己上架的商品：看得到，但不能自己買
+    var who = mode === 'mymkt' ? '⭐ 我上架的・' + ago(x.at) + '上架' : mode === 'mine' ? (x.to ? '🤝 給好友 ' + esc(x.to) : ago(x.at) + '上架') : mode === 'mywant' ? ago(x.at) + '發布' : (isW ? '求購：' + esc(x.buyer) : '賣家：' + esc(x.seller)) + (x.cls ? '（' + esc(x.cls) + '）' : '');
     var btn = mode === 'mine' ? '<button type="button" class="mk-btn ghost" data-act="cancel" data-id="' + esc(x.id) + '">' + (x.to ? '收回' : '取消販售') + '</button>'
       : mode === 'offer' ? '<span class="mk-two"><button type="button" class="mk-btn ghost" data-act="decline" data-id="' + esc(x.id) + '">拒絕</button><button type="button" class="mk-btn" data-act="buy" data-id="' + esc(x.id) + '">購買</button></span>'
       : mode === 'want' ? '<button type="button" class="mk-btn" data-act="fill" data-id="' + esc(x.id) + '"' + (have(x.key) ? '' : ' disabled title="背包裡沒有這個物品"') + '>' + (have(x.key) ? '賣給他（背包 ' + have(x.key) + '）' : '背包裡沒有') + '</button>'
+      : mode === 'mymkt' ? '<button type="button" class="mk-btn ghost" data-act="cancel" data-id="' + esc(x.id) + '">取消販售</button>'
       : mode === 'mywant' ? '<button type="button" class="mk-btn ghost" data-act="wcancel" data-id="' + esc(x.id) + '">取消求購</button>'
       : '<button type="button" class="mk-btn" data-act="buy" data-id="' + esc(x.id) + '">購買</button>';
-    return '<div class="mk-card rr-' + esc(it.rar) + (isW ? ' want' : '') + (mode === 'offer' ? ' offer' : '') + '">' + pic(it) + '<span class="mk-rar">' + esc(it.rar) + '</span>' +
+    return '<div class="mk-card rr-' + esc(it.rar) + (isW ? ' want' : '') + (mode === 'offer' ? ' offer' : '') + (mode === 'mymkt' ? ' mymkt' : '') + '">' + pic(it) + '<span class="mk-rar">' + esc(it.rar) + '</span>' +
       '<span class="mk-ic"><button type="button" class="mk-icb" data-act="price" data-key="' + esc(x.key) + '" title="行情" aria-label="看行情">📈</button>' +
       '<button type="button" class="mk-icb' + (isFav(x.key) ? ' on' : '') + '" data-act="fav" data-key="' + esc(x.key) + '" title="收藏" aria-label="收藏">' + (isFav(x.key) ? '★' : '☆') + '</button></span>' +
       '<b class="mk-nm" title="' + esc(it.zh) + '">' + esc(it.zh) + '</b><small class="mk-en">' + esc(it.en) + '</small>' +
@@ -139,7 +141,8 @@
 
   /* ----- 交易市場 ----- */
   function marketHtml() {
-    var L = filt(st.info.list, 'seller');
+    var L = filt(st.info.list.concat(st.info.mine.filter(function (x) { return !x.to; })), 'seller'); // 自己上架的也顯示在市場上（同學看到的就是這樣）
+    if (st.sort === 'new' || !st.sort) L.sort(function (a, b) { return b.at - a.at; });
     if (st.sort === 'low') L.sort(function (a, b) { return a.price - b.price || b.at - a.at; });
     else if (st.sort === 'high') L.sort(function (a, b) { return b.price - a.price || b.at - a.at; });
     if (!L.length) return '<p class="mk-sub">' + scopeTxt() + '上架的商品</p><p class="mk-empty">' + (st.cat === 'fav' ? (favs().length ? '收藏的物品現在沒有人在賣。<br><small>可以到「求購委託」發布求購，等同學賣給你。</small>' : '還沒有收藏。<br><small>按商品右上角的 ☆ 就能收藏。</small>') : st.info.list.length ? '找不到符合的商品，換個關鍵字或分類看看。' : '市場上還沒有商品。<br>到「我的攤位」把多的道具上架，讓同學來買吧！') + '</p>';
