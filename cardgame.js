@@ -2109,7 +2109,7 @@ CG.rateHelp = function () {
       }).join('') + '</table>' +
       '<h4>保底規則</h4><ul><li><b>第 ' + PITY_SSR + ' 抽保底</b>：連續 ' + (PITY_SSR - 1) + ' 抽未出 SSR，第 ' + PITY_SSR + ' 抽必定為 SSR（角色或道具皆算）</li>' +
       '<li><b>十連保底</b>：十連中至少一個 SR 以上</li><li><b>保底重置</b>：抽到 SSR 後計數歸零（目前已累積 ' + W().pityCount + ' 抽）</li></ul>' +
-      '<p class="fine">每次召喚獨立計算。限定卡池中，主題種族角色在同稀有度裡有 50% 機會優先出現；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
+      '<p class="fine">每次召喚獨立計算。限定卡池中，抽到 SSR 角色必定是該卡池系列的 SSR，其他稀有度則有 50% 機會優先出現主題角色；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
     '</details></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('x')) ov.remove(); });
   document.body.appendChild(ov);
@@ -2130,7 +2130,7 @@ function pickPull(x) {
     pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && (!d.fest || poolIdx === 5); }); // 星座族為星座召喚限定；新年卡為節慶召喚限定
   }
   if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
-  var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; }), list = boost.length && +x.b < .5 ? boost : pool;
+  var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; }), list = boost.length && (rar === 'SSR' || +x.b < .5) ? boost : pool; // 限定卡池抽到 SSR 角色必為該系列
   return { card: list[fr(x.c, list.length)] };
 }
 /* 雲端交易：先把本機錢包送上去，再請雲端檢查並扣款；網路斷掉時用同一個交易編號重送一次（不會重複扣款） */
@@ -2197,7 +2197,7 @@ function rollCard(force) {
   }
   if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
   var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; });
-  return rnd(boost.length && Math.random() < .5 ? boost : pool);
+  return rnd(boost.length && (rar === 'SSR' || Math.random() < .5) ? boost : pool); // 限定卡池抽到 SSR 角色必為該系列
 }
 function rollPull(force) {
   var r = Math.random(), cum = 0, rar = 'N';
