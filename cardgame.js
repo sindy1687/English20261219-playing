@@ -1026,12 +1026,14 @@ function render() {
   r.classList.toggle('pg-menu', S.page === 'menu' || !fns[S.page]);
   r.classList.toggle('pg-team', S.page === 'team');
   r.classList.toggle('pg-isles', S.page === 'isles' && !advIsle);
+  r.classList.toggle('pg-imap', S.page === 'isles' && !!advIsle);
   r.innerHTML = (fns[S.page] || pgMenu)();
   if (r.classList.contains('pg-menu')) fitHub();
   if (r.classList.contains('pg-team')) fitTeam();
   if (S.page === 'summon') fitSummon();
   if (S.page === 'dex') fitDex();
   if (S.page === 'isles' && !advIsle) fitIsles();
+  if (S.page === 'isles' && advIsle) fitIsleMap();
   bind();
 }
 function bind() { /* page-specific listeners via onclick=CG.* */ }
@@ -4740,9 +4742,14 @@ function enemyUnit(spec) {
   var stats = enemyStats(lv, type, diffIdx());
   if (rank === 1 && type === 'mob') { stats.hp = Math.round(stats.hp * 1.5); stats.atk = Math.round(stats.atk * 1.3); }
   if (rank === 5) { stats.hp *= 2; stats.atk = Math.round(stats.atk * 1.5); }
+  var ov = spec[5]; // 第六欄可直接指定 {hp, atk, cd}（星域守護魔王用；仍套用難度倍率）
+  if (ov && ov.hp) stats.hp = Math.round(ov.hp * (BCFG.diffHp[diffIdx()] || 1));
+  if (ov && ov.atk) stats.atk = Math.round(ov.atk * (BCFG.diffAtk[diffIdx()] || 1));
+  if (BT.opt.hpX) stats.hp = Math.round(stats.hp * BT.opt.hpX); // 星域難度倍率
+  if (BT.opt.atkX) stats.atk = Math.round(stats.atk * BT.opt.atkX);
   var u = {name:spec[0], rank:rank, skills:spec[2] || [], lv:lv, archetype:type,
     hp:stats.hp, max:stats.hp, atk:stats.atk, rec:stats.rec};
-  prepareEnemy(u); return u;
+  prepareEnemy(u); if (ov && ov.cd) u.cd0 = u.cd = ov.cd; return u;
 }
 function hasPower(name) { return BT.foe.skills && BT.foe.skills.indexOf(name) >= 0; }
 // 1-1 森林入口：各單位獨立倒數，小怪在前，守衛最後受擊。
@@ -4921,11 +4928,12 @@ function unitFace(u) {
   return /^[a-z]/.test(src) ? '<img src="assets/cg/' + src + '.png" alt="">' : '<span class="em">' + src + '</span>';
 }
 function unitAttack(u) {
-  return Math.round(u.atk * (u.skills.includes('狂暴') && u.hp < u.max*.3 ? 1.5 : 1));
+  return Math.round(u.atk * ((u.skills.includes('狂暴') || u.skills.includes('夢海覺醒') || u.skills.includes('未來覺醒')) && u.hp < u.max*.3 ? 1.5 : 1));
 }
 function wavePowers() {
   var f = BT.foe, labels = {連擊盾:'未滿 3 Combo 減傷 50%',火盾:'火傷減半',冰凍:'冰凍 1 回合',燃燒:'碰火扣 3% HP',鎖定:'答對解鎖',回血:'每 4 回合回復 REC ×2（L10 起每 3 回合）',狂暴:'低於 30% 攻擊 ×1.5',召喚:'半血召喚',英文封印:f.english?'答對破盾':'已破盾',魔法封印:f.seal?'封技 1 回合':'已解封',第二形態:f.phase?'第' + '二三'[f.phase - 1] + '形態':'多階段',第三形態:f.phase === 3 ? '最終形態' : '三階段',
-    高防禦:'所受傷害減半',反傷:'反彈 15% 傷害',復活:f.revived?'已復活':'倒下後復活一次',死限:f.dead?'限 ' + f.dead + ' 回合內擊敗':'回合限制',縮時:'轉珠時間 −3 秒',中毒:'每回合隊伍 −5% HP',暗盤:'部分符石被隱藏',屬性盾:f.shieldDown?'屬性盾已解除':'消除' + ELEMENTS[f.el].name + '符石破盾',回復盾:'未消回復珠傷害 ×0.3',噬能:'消除' + ELEMENTS[f.el].name + '符石回復 REC ×1，每回合一次'};
+    高防禦:'所受傷害減半',反傷:'反彈 15% 傷害',復活:f.revived?'已復活':'倒下後復活一次',死限:f.dead?'限 ' + f.dead + ' 回合內擊敗':'回合限制',縮時:'轉珠時間 −3 秒',中毒:'每回合隊伍 −5% HP',暗盤:'部分符石被隱藏',屬性盾:f.shieldDown?'屬性盾已解除':'消除' + ELEMENTS[f.el].name + '符石破盾',回復盾:'未消回復珠傷害 ×0.3',燃燒珠:'生命 70% 以上時每 3 回合產生 3 顆燃燒珠（消除每顆扣 2% 生命）',連擊護盾:(f.units && f.units[0] && f.units[0].hp <= f.units[0].max * .7 ? '護盾中：未達 ' + (BT.opt.shieldN || 5) + ' Combo 無法造成傷害' : '生命 70% 以下展開 ' + (BT.opt.shieldN || 5) + ' Combo 護盾'),
+    夢境連結:'生命 70% 以上：受到傷害 −40%，每 3 回合 3 顆珠變水珠',潮汐輪轉:'生命 70%～30%：治癒潮（回復 5%）與幻夢潮（冰凍 3 珠）輪流',夢海覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',星河傾注:'生命 70% 以上：每 2 回合星霧遮住 5 顆珠',時空逆流:'生命 70% 以下：轉珠時間 −2 秒；70%～30% 每 3 回合回復 8% 生命',未來覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',噬能:'消除' + ELEMENTS[f.el].name + '符石回復 REC ×1，每回合一次'};
   return Array.from(new Set(f.units.flatMap(function(u){return u.skills;}))).map(function (k) { return labels[k]; }).join(' · ');
 }
 function showWave() {
@@ -4945,7 +4953,8 @@ function showWave() {
   stage.querySelector('.enemy .row1 > div:last-child > span:last-child').textContent = '類型：' + RANKS[first.rank][0];
   stage.querySelector('.enemy .sk div').innerHTML = '<b>獨立普攻與回復</b><small>每隻敵人獨立計算等級、攻擊倒數及治療倒數</small>';
   stage.querySelector('.wave-shield').textContent = wavePowers();
-  stage.querySelector('.cond').innerHTML = '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
+  stage.querySelector('.cond').innerHTML = BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
+    '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
 }
 function damageWave(amount, aoe) {
   var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), killed = false;
@@ -4990,6 +4999,28 @@ function enemyEffects() {
   }
   if (hasPower('中毒')) { var pn = hitParty(Math.ceil(BT.hpM * .05)); if (pn) { updBars(); Sfx.play('hurt'); } }
   if (f.dead > 0 && --f.dead <= 0) { BT.doomed = true; }
+  if (hasPower('燃燒珠') || hasPower('連擊護盾') || hasPower('夢境連結') || hasPower('星河傾注')) { // 星域守護魔王：第一階段每 3 回合產生 3 顆燃燒珠；第三階段攻擊 CD 縮為 1 回合
+    var gu = f.units[0], gr = gu ? gu.hp / gu.max : 0;
+    if (gu && hasPower('夢境連結')) { // 雙魚座：夢境連結（轉水珠）→ 潮汐輪轉（治癒潮／幻夢潮）→ 夢海覺醒
+      (f.iceT || []).forEach(function (k) { if (BT.hazards[k] === 'ice') delete BT.hazards[k]; }); f.iceT = [];
+      if (gr > .7 && f.age % 3 === 0) {
+        var wc = BT.board.map(function (o, k) { return o && o !== 'water' && o !== 'heal' ? k : -1; }).filter(function (k) { return k >= 0; });
+        for (var wn = 0; wn < 3 && wc.length; wn++) BT.board[wc.splice(Math.floor(Math.random() * wc.length), 1)[0]] = 'water';
+        f.note = '夢境連結：3 顆珠變成水珠';
+      } else if (gr > .3 && gr <= .7) {
+        f.tide = !f.tide;
+        if (f.tide) { var hh = enemyHeal(gu, gu.max * .05); f.note = '治癒潮：回復 ' + fmt(hh) + ' 生命'; }
+        else { for (var ic2 = 0, it2 = 0; ic2 < 3 && it2 < 200; it2++) { var ii2 = Math.floor(Math.random() * 30); if (!BT.hazards[ii2]) { BT.hazards[ii2] = 'ice'; f.iceT.push(ii2); ic2++; } } f.note = '幻夢潮：冰凍 3 顆珠'; }
+      }
+    }
+    if (gu && hasPower('星河傾注')) { // 水瓶座：星河傾注（星霧遮珠）→ 時空逆流（縮時＋時間回溯）→ 未來覺醒
+      (f.darkT || []).forEach(function (k) { if (BT.hazards[k] === 'dark') delete BT.hazards[k]; }); f.darkT = [];
+      if (gr > .7 && f.age % 2 === 0) { for (var dn = 0, dt = 0; dn < 5 && dt < 200; dt++) { var dk = Math.floor(Math.random() * 30); if (!BT.hazards[dk]) { BT.hazards[dk] = 'dark'; f.darkT.push(dk); dn++; } } f.note = '星河傾注：星霧遮住 5 顆珠'; }
+      else if (gr > .3 && gr <= .7 && f.age % 3 === 0) { var th = enemyHeal(gu, gu.max * .08); f.note = '時間回溯：回復 ' + fmt(th) + ' 生命'; }
+    }
+    if (gu && hasPower('燃燒珠') && gr > .7 && f.age % 3 === 0) { for (var bc = 0, bt = 0; bc < 3 && bt < 200; bt++) { var bi = Math.floor(Math.random() * 30); if (!BT.hazards[bi]) { BT.hazards[bi] = 'burn'; bc++; } } }
+    if (gu && gr < .3 && (hasPower('狂暴') || hasPower('夢海覺醒') || hasPower('未來覺醒'))) { gu.cd0 = 1; gu.cd = Math.min(gu.cd, 1); }
+  }
   if (hasPower('召喚') && !f.summoned && f.units[0].hp <= f.units[0].max/2) {
     f.summoned = true;
     var pool = BT.opt.waves ? BT.opt.waves[BT.wave].map(function (w) { return w[0]; }) : ['樹精'];
@@ -5011,7 +5042,7 @@ function bossIntro() {
 }
 function canMoveOrb(i) { return !BT.hazards || !['ice','lock'].includes(BT.hazards[i]); }
 function touchOrb(i) {
-  if (!BT.hazards || BT.hazards[i] !== 'burn') return;
+  if (!BT.hazards || BT.hazards[i] !== 'burn' || hasPower('燃燒珠')) return; // 燃燒珠改在消除時才灼傷
   delete BT.hazards[i]; hitParty(Math.ceil(BT.hpM*.03));
   Sfx.play('hurt'); updBars();
 }
@@ -5035,20 +5066,229 @@ function pgIsles() {
   return '<section class="isles-scene" aria-label="十二星域"><header class="isles-top"><button class="isles-nav" onclick="CG.go(\'menu\')">← 返回</button><div class="isles-brand"><strong>星辰冒險・十二星域</strong><small>星語魔法學院 · 星座冒險</small></div><div class="isles-wallet" id="islesWallet">' + islesWalletHtml() + '</div><button class="isles-nav" onclick="CG.close()">✕ 關閉</button></header>' +
     '<div class="isles-title"><h1>十二星域</h1><div class="isles-progress" role="progressbar" aria-label="星域總進度" aria-valuemin="0" aria-valuemax="' + (ISLES.length * 30) + '" aria-valuenow="' + total + '"><span>總進度</span><b><i>★</i> ' + total + '/' + (ISLES.length * 30) + '</b></div></div><div class="isles-grid">' +
     ISLES.map(function (m, index) {
-      var count = isleStarCount(m[0]), x = [95,389,677,968][index % 4], y = [249,413,577][Math.floor(index / 4)];
-      return '<button class="isles-card' + (count ? ' started' : '') + '" onclick="CG.isle(\'' + m[0] + '\')" aria-label="' + esc(m[1] + '・' + m[2]) + '，星數 ' + count + '／30"><svg class="isles-card-art" viewBox="' + x + ' ' + y + ' 290 157" aria-hidden="true" focusable="false"><image href="assets/cg/isles-atlas.webp" width="1344" height="756"/></svg><span class="isles-card-label"><strong>' + esc(m[1] + '・' + m[2]) + '</strong><b><i>★</i> ' + count + '/30</b></span></button>';
+      var count = isleStarCount(m[0]), x = [95,389,677,968][index % 4], y = [249,413,577][Math.floor(index / 4)], lock = !isleOpen(index);
+      return '<button class="isles-card' + (count ? ' started' : '') + (lock ? ' locked' : '') + '" onclick="CG.isle(\'' + m[0] + '\')" aria-label="' + esc(m[1] + '・' + m[2]) + '，星數 ' + count + '／30"><svg class="isles-card-art" viewBox="' + x + ' ' + y + ' 290 157" aria-hidden="true" focusable="false"><image href="assets/cg/isles-atlas.webp" width="1344" height="756"/></svg><span class="isles-card-label"><strong>' + esc(m[1] + '・' + m[2]) + '</strong>' + (lock ? '<b class="lk">🔒 未解鎖</b>' : '<b><i>★</i> ' + count + '/30</b>') + '</span></button>';
     }).join('') + '</div></section>';
 }
-function pgStageList() {
-  var m = ISLES.find(function (x) { return x[0] === advIsle; });
-  var got = S.prog.adv[advIsle] || [];
-  return head(m[1] + '・' + m[2]) + '<div class="cg-body"><div class="cg-panel"><div class="cg-stage-list">' +
-    Array.from({ length: 10 }, function (_, i) {
-      var kind = i < 6 ? '普通' : i < 9 ? '菁英' : '星座守護者 BOSS';
-      return '<button class="cg-stage" onclick="CG.battle(\'' + advIsle + '\',' + i + ')"><b>' + (i + 1) + '.</b> ' + m[2] + '・' + kind + '<span class="st">' + '⭐'.repeat(got[i] || 0) + '</span></button>';
-    }).join('') + '</div><div class="cg-acts"><button class="cg-btn alt" onclick="CG.isle(null)">返回星域</button></div></div></div>';
+/* ---------- 星域關卡地圖（十二星域共用一套介面：背景、怪物、屬性、關卡資料各自替換） ----------
+   ISLE_STAGES 每關：[難度, 層數, 最低戰力, 推薦戰力, [回合上限, Combo 數或 'hp'(剩餘生命 50%)], 首通金幣, [[首通獎勵, 數量]…], 重複通關金幣]
+   數值以牡羊座為準；其他星域的戰力與魔王數值依星域順序 ×isleMul（金牛 ×1.3、雙子 ×1.6…） */
+var ISLE_STAGES = [
+  ['普通', 3, 3000, 3750, [10, 3], 500, [['exp_s', 1]], 150],
+  ['普通', 3, 3150, 3940, [10, 3], 650, [['el', 1]], 180],
+  ['普通', 4, 3300, 4130, [12, 4], 900, [['exp_s', 3]], 220],
+  ['普通', 4, 3450, 4320, [12, 4], 1200, [['exp_m', 1]], 300],
+  ['小 BOSS', 5, 3750, 4690, [15, 5], 1500, [['ticket', 1]], 400],
+  ['普通', 5, 3900, 4880, [15, 'hp'], 1800, [['el', 3]], 450],
+  ['菁英', 5, 4200, 5250, [15, 5], 2200, [['exp_m', 2]], 550],
+  ['菁英', 6, 4500, 5630, [18, 6], 2600, [['shard', 2]], 650],
+  ['菁英', 6, 4800, 6000, [18, 'hp'], 3000, [['gem', 50]], 750],
+  ['BOSS', 7, 5400, 6750, [20, 7], 5000, [['ticket', 3], ['gem', 100]], 1000]
+];
+var ISLE_NAMES = { aquarius: ['星港入口', '霓光大道', '星軌車站', '星光迴廊', '時空鐘塔', '量子研究院', '星河水道', '天穹觀測台', '水瓶王城', '水瓶座守護聖殿'], pisces: ['夢境海岸', '珍珠小徑', '珊瑚花園', '水晶海谷', '潮汐祭壇', '幻夢深海', '星海守衛', '月影海宮', '雙魚王城', '雙魚座守護聖殿'], aries: ['赤焰森林入口', '火花小徑', '紅葉秘境', '赤晶古道', '烈焰祭壇', '熔火深谷', '赤焰守衛之路', '燃燒聖殿', '牡羊王城前殿', '牡羊座守護聖殿'] };
+var ISLE_NAME_TPL = ['{a}入口', '{a}小徑', '{a}秘境', '{a}古道', '{a}祭壇', '{a}深谷', '{a}守衛之路', '{a}聖殿', '{z}王城前殿', '{z}守護聖殿'];
+var ISLE_BOSS = { aries: ['牡羊座・赤焰戰羊', '赤焰戰羊・阿瑞斯'], pisces: ['雙魚座・夢海雙星', '雙魚座・夢海雙星'], aquarius: ['水瓶座・星河執瓶者', '星河執瓶者・伽倪墨'] };
+// 星座守護魔王的專屬機制（技能名稱對應戰鬥程式）；沒填的星域用「連擊護盾＋狂暴」
+var ISLE_BOSS_SK = { aries: ['燃燒珠', '連擊護盾', '狂暴'], pisces: ['夢境連結', '潮汐輪轉', '夢海覺醒'], aquarius: ['星河傾注', '時空逆流', '未來覺醒'] };
+function isleBossPh(id, sn) { // 右側面板的魔王階段說明（sn＝本難度護盾 Combo 數）
+  var P = { aries: [['100%～70%', '每 3 回合產生 3 顆燃燒珠，消除每顆扣 2% 生命'], ['70%～30%', sn + ' Combo 護盾：未達 ' + sn + ' Combo 無法造成傷害'], ['30% 以下', '狂暴：攻擊 ×1.5、CD 1 回合，護盾保留']],
+    pisces: [['夢境連結 100%～70%', '受到傷害 −40%，每 3 回合把 3 顆珠轉成水珠'], ['潮汐輪轉 70%～30%', '輪流：治癒潮回復 5% 生命／幻夢潮冰凍 3 顆珠 1 回合'], ['夢海覺醒 30% 以下', '攻擊 ×1.5、CD 1 回合，' + sn + ' Combo 護盾']],
+    aquarius: [['星河傾注 100%～70%', '每 2 回合用星霧遮住 5 顆珠（看不到屬性）1 回合'], ['時空逆流 70%～30%', '轉珠時間 −2 秒，每 3 回合時間回溯回復 8% 生命'], ['未來覺醒 30% 以下', '攻擊 ×1.5、CD 1 回合，' + sn + ' Combo 護盾，轉珠時間仍 −2 秒']] };
+  return P[id] || [['70%～30%', sn + ' Combo 護盾：未達 ' + sn + ' Combo 無法造成傷害'], ['30% 以下', '狂暴：攻擊 ×1.5、CD 1 回合']];
 }
-CG.isle = function (i) { advIsle = i; render(); };
+/* 星域難度：普通 10 關拿滿 30 星後依序開放。[名稱, 最低戰力倍率, 怪物生命倍率, 怪物攻擊倍率, 魔王護盾 Combo, 轉珠秒數, 金幣倍率]
+   戰力倍率以雙魚座第 10 關為基準（23,200 → 35,000／55,000／85,000）；各難度星數分開記錄，普通難度的紀錄與獎勵不受影響 */
+var ISLE_DIFF = [['普通', 1, 1, 1, 5, 10, 1], ['困難', 35000 / 23200, 1.5, 1.3, 6, 10, 1.5], ['夢魘', 55000 / 23200, 2.5, 1.8, 7, 9, 2.5], ['星座傳說', 85000 / 23200, 4, 2.5, 8, 8, 4]];
+var isleDiff = 0;
+function isleArr(id, d, make) { // 某難度的星數陣列（普通沿用 S.prog.adv）
+  if (!d) return make ? (S.prog.adv[id] = S.prog.adv[id] || []) : (S.prog.adv[id] || []);
+  var all = S.prog.advD = S.prog.advD || {}, m = all[id] = all[id] || {};
+  return make ? (m[d] = m[d] || []) : (m[d] || []);
+}
+function isleStarsD(id, d) { return isleArr(id, d).slice(0, 10).reduce(function (n, v) { return n + Math.max(0, Math.min(3, Number(v) || 0)); }, 0); }
+function isleDiffOpen(id, d) { return d <= 0 || isleStarsD(id, d - 1) >= 30; } // [戰鬥中名稱, 稱號]；沒填的星域用「○○座守護者」
+// 各屬性星域的怪物：[[普通小怪×3], 菁英怪, 小 BOSS]（名稱要在 WAVE_ART 裡有圖）
+var ISLE_MOBS = {
+  fire: [['火焰史萊姆', '赤焰狐狸', '火羽鳥'], '赤晶巨人', '烈焰魔狼'],
+  water: [['雪史萊姆', '水精靈', '水晶蛙'], '冰晶騎士', '魔法水精靈'],
+  wood: [['史萊姆', '毒菇怪', '藤蔓怪'], '森林騎士', '遠古樹妖'],
+  light: [['聖光元素', '飛行魔法書', '寶箱怪'], '聖城騎士', '聖城騎士長'],
+  dark: [['暗影蝙蝠', '幽谷烏鴉', '南瓜妖'], '月影石像鬼', '暗影狼王']
+};
+var ISLE_MOBS_BY = { aries: [['火焰史萊姆', '赤焰狐狸', '火羽鳥'], '赤晶巨人', '烈焰小龍'], pisces: [['泡泡水精靈', '星光水母', '珍珠海馬'], ['夢境魔法師', '深海水晶巨人'], '潮汐魔龍'], aquarius: [['光點精靈', '星塵貓頭鷹', '星河水滴'], ['星軌守衛', '天穹祭司'], '時空星龍'] }; // 菁英可以放多隻，輪流出場 // 個別星域專屬怪物（優先於屬性預設）
+function isleMobs(id) { var m = isleOf(id); return ISLE_MOBS_BY[id] || ISLE_MOBS[m[3]] || ISLE_MOBS.fire; }
+Object.assign(WAVE_ART, { 火焰史萊姆: 'mon-des-slime', 赤焰狐狸: 'fire-fox-avatar', 火羽鳥: 'fire-bird-avatar', 赤晶巨人: 'mon-golem', 烈焰魔狼: 'mon-wolfking', 烈焰小龍: 'mon-flame-drake',
+  泡泡水精靈: 'mon-water-spirit', 星光水母: 'jellyfish-avatar', 珍珠海馬: 'mon-water', 夢境魔法師: 'lunar-sea-priest-avatar', 深海水晶巨人: 'deepsea-behemoth-avatar', 潮汐魔龍: 'boss-dragon',
+  光點精靈: 'mon-light', 星塵貓頭鷹: 'stardust-owl-avatar', 星河水滴: 'droplet-sprite-avatar', 星軌守衛: 'mon-ruin-guard', 天穹祭司: 'astral-priest-avatar', 時空星龍: 'boss-star-dragon' });
+ISLES.forEach(function (m) { WAVE_ART[isleBossName(m[0])] = 'boss-zod-' + m[0]; });
+var ISLE_BOX = [[5, [['exp_m', 3]]], [10, [['enh', 5]]], [15, [['coin', 5000]]], [20, [['gem', 100]]], [25, [['ticket', 3]]], [30, [['ticket', 5], ['gem', 200], ['badge', 1]]]];
+// 地圖上 10 個關卡節點的位置（%，地圖區左上為 0,0）；十二星域共用
+var ISLE_PADS = [[8, 76], [20, 72], [32, 69], [44, 65], [54, 54], [42, 47], [31, 42], [47, 40], [37, 31], [55, 22]];
+var isleSel = -1;
+function isleOf(id) { return ISLES.find(function (x) { return x[0] === id; }); }
+function isleIdx(id) { return ISLES.findIndex(function (x) { return x[0] === id; }); }
+function isleMul(id) { return 1 + .3 * Math.max(0, isleIdx(id)); }
+function isleBossName(id) { var b = ISLE_BOSS[id], m = isleOf(id); return b ? b[0] : m[1] + '守護者'; }
+function isleBossTitle(id) { var b = ISLE_BOSS[id], m = isleOf(id); return b ? b[1] : m[1] + '守護者'; }
+function isleStageName(id, i) {
+  var m = isleOf(id), n = ISLE_NAMES[id];
+  return n && n[i] ? n[i] : ISLE_NAME_TPL[i].replace('{a}', m[2]).replace('{z}', m[1]);
+}
+function isleLvOf(pow) { // 由最低戰力反推敵人等級（與主線「戰力門檻＝a·Lv²+b·Lv+c」同一條曲線）
+  var g = BCFG.pwrGate || [1.6, 60, 350], d = g[1] * g[1] - 4 * g[0] * (g[2] - pow);
+  return Math.max(1, Math.round(d > 0 ? (-g[1] + Math.sqrt(d)) / (2 * g[0]) : 1));
+}
+function r50(n) { return Math.round(n / 50) * 50; }
+function isleBossStat(id) { var k = isleMul(id); return { hp: Math.round(85000 * k), atk: Math.round(2200 * k), cd: 2 }; }
+function isleStage(id, i, d) {
+  d = d == null ? isleDiff : d;
+  var s = ISLE_STAGES[i], k = isleMul(id), D = ISLE_DIFF[d] || ISLE_DIFF[0], got = isleArr(id, d), stars = Math.max(0, Math.min(3, Number(got[i]) || 0));
+  var min0 = k === 1 ? s[2] : r50(s[2] * k), rec0 = k === 1 ? s[3] : r50(s[3] * k); // 牡羊座照表格原值，其他星域取整到 50
+  var min = d ? Math.round(min0 * D[1] / 500) * 500 : min0, rec = d ? r50(min * rec0 / min0) : rec0;
+  return { i: i, d: d, name: isleStageName(id, i), kind: s[0], floors: s[1], min: min, rec: rec, lv: isleLvOf(min0), goals: s[4], fc: Math.round(s[5] * D[6]), gifts: s[6], rc: Math.round(s[7] * D[6]),
+    stars: stars, open: isleDiffOpen(id, d) && (i === 0 || (Number(got[i - 1]) || 0) > 0 || stars > 0), boss: i === 9, mini: i === 4, elite: i >= 6 && i < 9 };
+}
+function isleOpen(k) { // 第 1 個星域一開始就開放；之後要「前一星域第 10 關通關且累積 15 星」（已經玩過的星域保持開放）
+  if (k <= 0) return true;
+  var prev = ISLES[k - 1][0], id = ISLES[k][0];
+  return isleStarCount(id) > 0 || ((Number((S.prog.adv[prev] || [])[9]) || 0) > 0 && isleStarCount(prev) >= 15);
+}
+function isleGoalTxt(g) { return ['成功通關', g[0] + ' 回合內通關', g[1] === 'hp' ? '剩餘生命 50% 以上' : '達成 ' + g[1] + ' Combo']; }
+function isleGiftTxt(key, n, el, id) {
+  if (key === 'el') return ELEMENTS[el].name + '屬性素材 ×' + n;
+  if (key === 'shard') return '星辰碎片 ×' + n;
+  if (key === 'gem') return '星鑽 ×' + n;
+  if (key === 'coin') return '金幣 ×' + fmt(n);
+  if (key === 'ticket') return '星願券 ×' + n;
+  if (key === 'badge') return isleOf(id)[1] + '專屬徽章';
+  return giftText(key, n);
+}
+function isleGift(key, n, el, id) {
+  if (key === 'el') return giveGift(el, n);
+  if (key === 'shard') { S.inv.frag += n; return '星辰碎片 ×' + n; }
+  if (key === 'gem') { A.wallet.add('starGem', n); return '星鑽 ×' + n; }
+  if (key === 'coin') { A.coin.add(n); return '金幣 ×' + fmt(n); }
+  if (key === 'badge') { var b = S.prog.isleBadge = S.prog.isleBadge || {}; b[id] = 1; return isleOf(id)[1] + '專屬徽章'; }
+  return giveGift(key, n);
+}
+function isleWaves(id, i) {
+  var m = isleOf(id), info = isleStage(id, i), n = info.floors, set = isleMobs(id), mobs = set[0], elite = function (k) { var e = [].concat(set[1]); return e[k % e.length]; };
+  return Array.from({ length: n }, function (_, w) {
+    var last = w === n - 1;
+    if (last && info.boss) return [[isleBossName(id), 4, (ISLE_BOSS_SK[id] || ['連擊護盾', '狂暴']).slice(), null, 'boss', isleBossStat(id)]];
+    if (last && info.mini) return [[set[2], 3, ['狂暴', '回血']]];
+    if (info.boss && w === n - 2) return [[set[2], 3, ['狂暴']], [elite(w), 2, ['狂暴']]];
+    if (last && info.elite) return [[elite(w), 2, ['狂暴', '回血']], [mobs[w % 3], 1, ['狂暴']]];
+    var ranks = w === 0 ? [0, 0] : w === 1 ? [0, 0, 1] : last ? [1, 1, 0] : (info.elite || info.boss) ? [1, 2] : [0, 1, 1];
+    return ranks.map(function (r, j) { return r === 2 ? [elite(w + j), 2, ['狂暴']] : [mobs[(w + j) % mobs.length], r, r ? ['狂暴'] : []]; });
+  });
+}
+function isleFoes(id, i) { // 右側面板的敵人預覽（不重複）
+  var seen = {}, out = [];
+  isleWaves(id, i).forEach(function (w) { w.forEach(function (u) { if (!seen[u[0]]) { seen[u[0]] = 1; out.push([u[0], u[1]]); } }); });
+  return out;
+}
+function isleFace(name) { var src = WAVE_ART[name] || 'mon-fire'; return 'assets/cg/' + (ORB_ANIM[src] ? src + '-1' : src) + '.png'; }
+function fitIsleMap() {
+  var root = $('cgRoot');
+  if (root && root.classList.contains('pg-imap')) root.style.setProperty('--im-scale', Math.min(root.clientWidth / 1920, root.clientHeight / 1080));
+}
+window.addEventListener('resize', fitIsleMap);
+// 各星域的地圖素材（assets/isles/）：沒有設定的星域用戰鬥背景與 CSS 徽章
+// pads：該地圖的 10 個節點位置（%）；bossCss／miniCss：地圖上魔王、小 BOSS 立繪的位置；icon：右側面板的魔王小圖
+var ISLE_ART = { aries: { map: 'assets/isles/map-aries.webp', emblem: 'assets/isles/emblem-aries.webp', boss: 'assets/isles/boss-aries.webp', mini: 'assets/isles/miniboss-aries.webp', bossCss: 'left:61%;top:10%;height:37%' },
+  aquarius: { map: 'assets/isles/map-aquarius.webp', emblem: 'assets/isles/emblem-aquarius.webp', boss: 'assets/isles/boss-aquarius.webp', icon: 'assets/isles/boss-aquarius.webp', nodes: '-aquarius',
+    chests: ['chest-1', 'chest-aquarius-2', 'chest-aquarius-3', 'chest-aquarius-4', 'chest-aquarius-5', 'chest-aquarius-6'], chestsGot: 'chest-aquarius-', // 寶箱：未領取／已領取（-got 圖自帶勾勾）
+    pads: [[10, 72], [26, 74], [42, 74], [57, 71], [68, 60], [52, 54], [35, 54], [17, 46], [30, 37], [50, 27]], bossCss: 'left:61%;top:13%;height:47%', miniCss: 'left:77%;top:53%;height:15%' },
+  pisces: { map: 'assets/isles/map-pisces.webp', emblem: 'assets/isles/emblem-pisces.webp', boss: 'assets/isles/boss-pisces.webp', mini: 'assets/cg/boss-dragon.png', icon: 'assets/isles/twinfish-pisces.webp', nodes: '-pisces',
+    pads: [[12, 86], [30, 88], [48, 87], [65, 83], [80, 68], [64, 60], [49, 57], [25, 55], [36, 41], [52, 25]], bossCss: 'left:1%;top:12%;height:44%', miniCss: 'left:85%;top:49%;height:15%' } };
+var IM = 'assets/isles/', EL_ICON = { fire: IM + 'el-fire.webp', water: IM + 'el-water.webp', light: IM + 'el-light.webp' };
+function isleRwIcon(key, el) {
+  return { exp_s: IM + 'reward-book.webp', exp_m: IM + 'reward-book.webp', coin: IM + 'reward-coin.webp', gem: 'assets/cg/icon-diamond.png', ticket: 'assets/cg/icon-ticket.png', shard: 'assets/cg/res2-shard.png',
+    el: 'assets/summon/mats/el-' + el + '.png', enh: 'assets/cg/res-cluster.png', badge: (ISLE_ART[advIsle] || {}).emblem || 'assets/cg/res2-gem.png' }[key] || 'assets/cg/res-cluster.png';
+}
+function pgStageList() {
+  var m = isleOf(advIsle), list = ISLES.indexOf(m), art = ISLE_ART[advIsle] || {}, stages = ISLE_STAGES.map(function (_, i) { return isleStage(advIsle, i); });
+  if (!isleDiffOpen(advIsle, isleDiff)) isleDiff = 0;
+  var D = ISLE_DIFF[isleDiff], total = isleStarsD(advIsle, isleDiff), cur = stages.findIndex(function (s) { return s.open && !s.stars; });
+  if (isleSel < 0 || isleSel > 9) isleSel = cur >= 0 ? cur : 9;
+  var sel = stages[isleSel], tp = teamPower(activeTeam()), boxGot = (S.prog.isleBox || {})[advIsle] || [], el = ELEMENTS[m[3]];
+  var bossImg = art.boss || isleFace(isleBossName(advIsle)), miniImg = art.mini || isleFace(isleMobs(advIsle)[2]);
+  var nodes = stages.map(function (s, i) {
+    var p = (art.pads || ISLE_PADS)[i], st = !s.open ? 's-lock' : s.stars ? 's-clear' : 's-cur';
+    var kind = s.boss ? ' k-boss' : s.mini ? ' k-mini' : s.elite ? ' k-elite' : '';
+    var img = IM + (!s.open ? 'node-locked' : s.stars ? 'node-clear' : 'node-active') + (art.nodes || '') + '.webp';
+    var stars = s.stars ? '<span class="im-st">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < s.stars ? 'on' : '') + '">★</i>'; }).join('') + '</span>' : '';
+    return '<button class="im-node ' + st + kind + (i === isleSel ? ' sel' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%" onclick="CG.isleSel(' + i + ')" aria-label="' + (list + 1) + '-' + (i + 1) + ' ' + esc(s.name) + (s.open ? '，' + s.stars + ' 星' : '，未解鎖') + '">' +
+      '<img class="im-nb" src="' + img + '" alt="">' + (s.elite ? '<span class="im-sw" aria-hidden="true">⚔</span>' : '') + '<em>' + (i + 1) + '</em>' + stars + '</button>';
+  }).join('');
+  var CH = ['chest-1', 'chest-2', 'chest-3', 'chest-3', 'chest-4', 'chest-5'];
+  var miles = ISLE_BOX.map(function (b, k) {
+    var got = boxGot.indexOf(b[0]) >= 0, ready = !got && total >= b[0], tip = b[1].map(function (g) { return isleGiftTxt(g[0], g[1], m[3], advIsle); }).join('、');
+    return '<button class="im-box' + (got ? ' got' : ready ? ' ready' : '') + (k === ISLE_BOX.length - 1 ? ' big' : '') + '" style="left:' + (b[0] / 30 * 100) + '%" onclick="CG.isleBox(' + b[0] + ')" aria-label="★' + b[0] + ' 寶箱：' + esc(tip) + '">' +
+      '<img src="' + IM + (got && art.chestsGot ? art.chestsGot + (k + 1) + '-got' : (art.chests || CH)[k]) + '.webp" alt="">' + (got && !art.chestsGot ? '<i class="ck">✓</i>' : '') + '<b>★ ' + b[0] + '</b><span class="im-tip">' + esc(tip) + (got ? '（已領取）' : ready ? '（點擊領取）' : '（未達成）') + '</span></button>';
+  }).join('');
+  var weak = tp < sel.min;
+  var foes = isleFoes(advIsle, isleSel).map(function (f) { return '<span class="im-foe r' + f[1] + '"><img src="' + (f[1] === 3 && art.mini ? art.mini : isleFace(f[0])) + '" alt=""><small>' + esc(f[0]) + '</small></span>'; }).join('');
+  var bossInfo = sel.boss ? (function () {
+    var bs = isleBossStat(advIsle);
+    return '<div class="im-boss"><img src="' + (art.icon || bossImg) + '" alt=""><div><b>' + esc(isleBossTitle(advIsle)) + '</b><small>' + el.name + '屬性・星座守護者・神獸族</small>' +
+      '<small>生命 ' + fmt(Math.round(bs.hp * D[2])) + '・攻擊 ' + fmt(Math.round(bs.atk * D[3])) + '・CD ' + bs.cd + '</small></div></div>' +
+      '<ol class="im-phase">' + isleBossPh(advIsle, D[4]).map(function (p) { return '<li><b>' + p[0] + '</b>' + p[1] + '</li>'; }).join('') + '</ol>';
+  })() : '';
+  var goals = isleGoalTxt(sel.goals).map(function (t, k) { return '<li class="' + (k < sel.stars ? 'ok' : '') + '"><i>★</i>' + t + '</li>'; }).join('');
+  var rw = [['coin', sel.stars ? sel.rc : sel.fc]].concat(sel.stars ? [] : sel.gifts).map(function (g) {
+    return '<span class="im-rwi"><img src="' + isleRwIcon(g[0], m[3]) + '" alt=""><small>' + esc(isleGiftTxt(g[0], g[1], m[3], advIsle).replace('經驗書（小）', '小經驗書').replace('經驗書（中）', '中經驗書')) + '</small></span>';
+  }).join('');
+  var go = !sel.open ? '<button class="im-go" disabled>🔒 尚未解鎖</button>' : '<button class="im-go' + (weak && !sel.stars ? ' weak' : '') + '" onclick="CG.battle(\'' + advIsle + '\',' + isleSel + ')">' + (weak && !sel.stars ? '戰力不足' : sel.stars ? '再次挑戰' : '開始挑戰') + '</button>';
+  var info = '<aside class="im-info"><div class="im-ih"><h2>第' + (isleSel + 1) + '關・' + esc(sel.name) + '</h2>' +
+    '<div class="im-tags"><span class="im-el el-' + m[3] + '">' + (EL_ICON[m[3]] ? '<img src="' + EL_ICON[m[3]] + '" alt="">' : '') + el.name + '屬性</span><i class="kd' + (sel.boss ? ' boss' : sel.mini ? ' mini' : sel.elite ? ' elite' : '') + '">' + sel.kind + '</i></div></div>' +
+    '<div class="im-pow"><p><span>⚔ 最低戰力</span><b>' + fmt(sel.min) + '</b></p><p><span>⚔ 推薦戰力</span><b>' + fmt(sel.rec) + '</b></p><p><span>☰ 戰鬥層數</span><b>' + sel.floors + '</b></p></div>' +
+    (bossInfo || '<div class="im-sec"><h4>✦ 出現敵人 ✦</h4><div class="im-foes">' + foes + '</div></div>') +
+    '<div class="im-sec"><h4>✦ 關卡目標 ✦</h4><ul class="im-goals">' + goals + '</ul></div>' +
+    '<div class="im-sec"><h4>✦ ' + (sel.stars ? '重複通關獎勵' : '首次通關獎勵') + ' ✦</h4><div class="im-rw">' + rw + '</div></div>' +
+    '<div class="im-team ' + (weak ? 'low' : 'ok') + '"><span>目前隊伍戰力 <b>' + fmt(tp) + '</b></span>' +
+    (!sel.open ? '<strong>請先通過上一關</strong>' : weak ? '<strong>戰力不足・還差 ' + fmt(sel.min - tp) + '</strong><div class="im-tb"><button onclick="CG.go(\'power\')">前往強化</button><button onclick="CG.go(\'team\')">隊伍編成</button></div>' :
+      (tp >= sel.rec ? '<small class="im-over">超出推薦戰力 +' + fmt(tp - sel.rec) + '（' + ((tp - sel.rec) / sel.rec * 100).toFixed(1) + '%）</small>' : '') + '<strong>戰力符合・可挑戰</strong>') + '</div>' +
+    go + '</aside>';
+  var next = list + 1 < ISLES.length ? ISLES[list + 1] : null;
+  var gate = next ? (isleOpen(list + 1) ? '「' + next[1] + '」已開放' : '通過第 10 關＋15 星解鎖「' + next[1] + '」') : '';
+  if (isleDiff) gate = isleDiff + 1 < ISLE_DIFF.length ? '集滿 30 星解鎖「' + ISLE_DIFF[isleDiff + 1][0] + '」' : '最高難度';
+  var diffTabs = '<div class="im-diff" role="tablist" aria-label="難度">' + ISLE_DIFF.map(function (x, d) {
+    var open = isleDiffOpen(advIsle, d), st = isleStage(advIsle, 9, d), n = isleStarsD(advIsle, d);
+    var txt = !open ? '🔒 未解鎖' : n >= 30 ? '✓ 30/30' : '★ ' + n + '/30', tip = x[0] + '：最低戰力 ' + fmt(st.min) + (open ? (tp >= st.min ? '（戰力符合）' : '（戰力不足）') : '（' + ISLE_DIFF[d - 1][0] + '拿滿 30 星解鎖）');
+    return '<button role="tab" aria-selected="' + (d === isleDiff) + '" title="' + tip + '" class="d' + d + (d === isleDiff ? ' on' : '') + (open ? '' : ' lock') + '" onclick="CG.isleDiff(' + d + ')"><b>' + x[0] + '</b><small class="' + (open && tp < st.min ? 'low' : '') + '">⚔ ' + fmt(st.min) + '</small><em>' + txt + '</em></button>';
+  }).join('') + '</div>';
+  return '<section class="im-scene el-' + m[3] + '" aria-label="' + esc(m[1] + '・' + m[2]) + ' 關卡地圖">' +
+    '<header class="im-top"><button class="isles-nav" onclick="CG.isle(null)">◀ 返回</button><div class="im-brand"><strong>' + esc(m[1] + '・' + m[2]) + '</strong></div>' +
+    '<div class="isles-wallet" id="islesWallet">' + islesWalletHtml() + '</div><button class="isles-nav" onclick="CG.close()">✕ 關閉</button></header>' +
+    '<div class="im-map" style="background-image:url(' + (art.map || 'assets/wq/' + (ISLE_BG[advIsle] || 'bt-star') + '.jpg') + ')">' +
+    '<div class="im-prog">' + (art.emblem ? '<img src="' + art.emblem + '" alt="">' : '') + '<span>' + (isleDiff ? D[0] + '進度' : '星域進度') + '</span><b><i>★</i> ' + total + '/30</b>' + ((S.prog.isleBadge || {})[advIsle] ? '<em>🏅 專屬徽章</em>' : '') + '</div>' +
+    '<img class="im-bossart' + (stages[9].stars ? ' beat' : '') + '" src="' + bossImg + '" alt=""' + (art.bossCss ? ' style="' + art.bossCss + '"' : '') + '>' +
+    '<img class="im-miniart' + (stages[4].stars ? ' beat' : '') + '" src="' + miniImg + '" alt=""' + (art.miniCss ? ' style="' + art.miniCss + '"' : '') + '>' +
+    nodes + diffTabs + '</div>' +
+    '<div class="im-miles"><div class="im-mh"><b>' + (isleDiff ? D[0] + '・星數' : '星域里程碑') + '</b><span><i>★</i> ' + total + '/30</span>' + (gate ? '<small>' + esc(gate) + '</small>' : '') + '</div><div class="im-mbar"><i style="width:' + (total / 30 * 100) + '%"></i>' + (isleDiff ? '' : miles) + '</div></div>' +
+    info + '</section>';
+}
+CG.isle = function (i) {
+  if (i) { var k = isleIdx(i); if (k > 0 && !isleOpen(k)) { var p = ISLES[k - 1]; return A.toast('先通過「' + p[1] + '・' + p[2] + '」第 10 關並累積 15 星，才能解鎖這個星域'); } }
+  if (i !== advIsle) { isleSel = -1; isleDiff = 0; }
+  advIsle = i; render();
+};
+CG.isleSel = function (i) { isleSel = i; render(); };
+CG.isleDiff = function (d) {
+  if (!isleDiffOpen(advIsle, d)) return A.toast('先在「' + ISLE_DIFF[d - 1][0] + '」通過 10 關並拿滿 30 星，才能挑戰「' + ISLE_DIFF[d][0] + '」');
+  isleDiff = d; isleSel = -1; render();
+};
+CG.isleBox = function (n) {
+  var m = isleOf(advIsle), b = ISLE_BOX.find(function (x) { return x[0] === n; }); if (!m || !b) return;
+  var all = S.prog.isleBox = S.prog.isleBox || {}, got = all[advIsle] = all[advIsle] || [];
+  if (got.indexOf(n) >= 0) return A.toast('這個寶箱已經領取過了');
+  if (isleStarCount(advIsle) < n) return A.toast('累積 ' + n + ' 星才能打開，目前 ' + isleStarCount(advIsle) + ' 星');
+  got.push(n);
+  var txt = b[1].map(function (g) { return isleGift(g[0], g[1], m[3], advIsle); });
+  save(); Sfx.play('reveal-n'); A.toast('🎁 ★' + n + ' 寶箱：' + txt.join('、')); render();
+};
 
 /* ---------- 試煉塔 / 素材關 ---------- */
 function pgTower() {
@@ -5118,15 +5358,28 @@ function pgCol() {
 
 /* ---------- 轉珠戰鬥 ---------- */
 CG.battle = function (isle, idx) {
-  var m = ISLES.find(function (x) { return x[0] === isle; });
-  var boss = idx === 9, lv = BCFG.isleLv[0] + idx * BCFG.isleLv[1];
-  startBattle({ name: m[2] + ' ' + (idx + 1), isle: isle, bg: ISLE_BG[isle], el: m[3], lv: lv, boss: boss, elite: idx >= 6 && idx < 9, onWin: function (res) {
-    var arr = S.prog.adv[isle] = S.prog.adv[isle] || [];
-    arr[idx] = Math.max(arr[idx] || 0, res.stars);
+  if (BT) return;
+  var m = isleOf(isle); if (!m) return;
+  var k = isleIdx(isle), s = isleStage(isle, idx), d = s.d, D = ISLE_DIFF[d];
+  if (!isleOpen(k)) return A.toast('這個星域尚未解鎖');
+  if (!isleDiffOpen(isle, d)) return A.toast('這個難度尚未解鎖');
+  if (!s.open) return A.toast('請先通過上一關');
+  var tp = teamPower(activeTeam());
+  if (tp < s.min && !s.stars) return powerGate({ min: s.min, rec: s.rec }, tp); // 已通關的關卡可以重新挑戰拿三星
+  startBattle({ name: (k + 1) + '-' + (idx + 1) + ' ' + s.name + (d ? '・' + D[0] : ''), isle: isle, bg: ISLE_BG[isle], el: m[3], lv: s.lv, boss: s.boss, elite: s.elite,
+    hpX: D[2], atkX: D[3], shieldN: D[4], moveT: D[5], isleDiff: d,
+    waves: isleWaves(isle, idx), squad: m[2] + '魔物', goals: s.goals, onWin: function (res) {
+    var arr = isleArr(isle, d, true), was = Number(arr[idx]) || 0;
+    arr[idx] = Math.max(was, res.stars); // 星數以歷史最佳為準
+    if (!was) {
+      A.coin.add(s.fc); res.rewards.push('首通 金幣 ×' + fmt(s.fc));
+      s.gifts.forEach(function (g) { res.rewards.push('首通 ' + isleGift(g[0], g[1], m[3], isle)); });
+    } else { A.coin.add(s.rc); res.rewards.push('重複通關 金幣 ×' + fmt(s.rc)); }
     // 專屬素材：一般關 40%、菁英關 60%；BOSS 關必掉 BOSS 專屬素材＋一個關卡專屬素材
-    var r1 = (boss || Math.random() < (idx >= 6 ? .6 : .4)) && exDrop(m[3], false); if (r1) res.rewards.push(r1);
-    var r2 = boss && exDrop(m[3], true); if (r2) res.rewards.push(r2);
-  }, next: function () { return idx < 9 ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
+    var r1 = (s.boss || Math.random() < (idx >= 6 ? .6 : .4)) && exDrop(m[3], false); if (r1) res.rewards.push(r1);
+    var r2 = s.boss && exDrop(m[3], true); if (r2) res.rewards.push(r2);
+    isleSel = idx < 9 ? idx + 1 : idx;
+  }, next: function () { return idx < 9 && isleStage(isle, idx + 1, d).open ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
 // 戰鬥初始設定，掉落與額外連擊分開抽取。
@@ -5272,8 +5525,9 @@ function orbConvFx(list) { // 技能轉珠：被轉換的珠子翻轉並發出�
   });
 }
 function moveSeconds() {
-  var s = (BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' && !cardDef(BT.members[0].cid).fest ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.quizTime || 0) + (BT.opt.practice ? 5 : 0);
+  var s = (BT.opt.moveT || BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' && !cardDef(BT.members[0].cid).fest ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.quizTime || 0) + (BT.opt.practice ? 5 : 0);
   if (BT.foe && hasPower('縮時')) s -= 3;
+  if (BT.foe && hasPower('時空逆流') && BT.foe.units[0] && BT.foe.units[0].hp <= BT.foe.units[0].max * .7) s -= 2; // 水瓶座魔王第二階段起
   return Math.max(3, s);
 }
 function showCombo(n, extra, study) {
@@ -7524,7 +7778,7 @@ async function resolve() {
   }
   var rates = dropRates(mergeDrop()), assist = skyAssistP(), guard = 0;
   showCombo(0);
-  var combo = 0, dmgBy = {}, gpow = {}, heal = 0, aoeEls = {};
+  var combo = 0, dmgBy = {}, gpow = {}, heal = 0, aoeEls = {}, burnN = 0;
   while (true) {
     var hit = findMatches(), keys = Object.keys(hit);
     if (!keys.length || ++guard > BCFG.skyCap) break; // 天降連鎖安全上限，防止極端盤面死循環
@@ -7532,6 +7786,7 @@ async function resolve() {
     var elCount = {}; keys.forEach(function (k) { elCount[hit[k]] = (elCount[hit[k]] || 0) + 1; }); // 這一輪消最多的屬性決定音色
     Sfx.match(Object.keys(elCount).sort(function (a, b) { return (b !== 'heal') - (a !== 'heal') || elCount[b] - elCount[a]; })[0], combo);
     keys.forEach(function (k) { var o = hit[k]; if (o === 'heal') heal += 300; else dmgBy[o] = (dmgBy[o] || 0) + 1; });
+    if (hasPower('燃燒珠')) keys.forEach(function (k) { if (BT.hazards[k] === 'burn') { delete BT.hazards[k]; burnN++; } });
     matchGroups(hit).forEach(function (g) { gpow[g.el] = (gpow[g.el] || 0) + .25 + .25 * g.n; if (g.n >= 5) aoeEls[g.el] = true; }); // 每組 3 顆 = 100%，每多 1 顆 +25%；一組 5 顆以上 → 該屬性全體攻擊
     keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; });
     if (!await waitForBattle(bMs(320))) return;
@@ -7548,6 +7803,7 @@ async function resolve() {
     }
     drawBoard(); if (!await waitForBattle(bMs(160))) return;
   }
+  if (burnN) { var bdm = hitParty(Math.ceil(BT.hpM * .02 * burnN)); Sfx.play('hurt'); updBars(); drawTeam(); $('cgMsg').textContent = '燃燒珠灼傷 ×' + burnN + ' −' + fmt(bdm) + ' HP'; }
   if (!combo) { $('cgMsg').textContent = '沒有消除，怪物回合'; }
   var extra = 0; // 天降 Combo 由天降輔助真實生成符石，不再加顯示數字
   if (combo) combo += BT.studyCombo;
@@ -7570,8 +7826,10 @@ async function resolve() {
   });
   var supHeal = 0;
   attackers.forEach(function (p) { p.acd = p.acd0; if (p.role === 'sup') supHeal += p.rec * ORB_CD.supHeal; });
+  var g0 = BT.foe.units && BT.foe.units[0], gr0 = g0 ? g0.hp / g0.max : 1;
+  if (g0 && (hasPower('連擊護盾') || hasPower('夢海覺醒') || hasPower('未來覺醒'))) BT.foe.shield = (hasPower('連擊護盾') ? gr0 <= .7 : gr0 < .3) ? [BT.opt.shieldN || 5, 0] : null; // 守護魔王護盾：未達指定 Combo 傷害歸零
   var shield = BT.foe.shield, blocked = shield && combo < shield[0];
-  total = Math.round(total * (BT.grammar ? 1.5 : 1) * (blocked ? shield[1] : 1) * (hasPower('高防禦') ? .5 : 1));
+  total = Math.round(total * (BT.grammar ? 1.5 : 1) * (blocked ? shield[1] : 1) * (hasPower('高防禦') ? .5 : 1) * (g0 && hasPower('夢境連結') && gr0 > .7 ? .6 : 1));
   if (hasPower('屬性盾') && BT.foe.units) { // 消除敵人屬性符石才能破盾；未破盾傷害歸零
     if (!BT.foe.shieldDown && dmgBy[BT.foe.el]) { BT.foe.shieldDown = true; $('cgMsg').textContent = ELEMENTS[BT.foe.el].name + '屬性盾已解除！'; if (BT.opt.waves) showWave(); }
     if (!BT.foe.shieldDown) total = 0;
@@ -7636,6 +7894,7 @@ async function resolve() {
   if (!advance && !BT.opt.moss && !BT.foe.english) {
     var note = [];
     if (combo && !attackers.length && waiting) note.push('消到的屬性角色都在攻擊 CD 中');
+    if (BT.foe.note) { note.push(BT.foe.note); BT.foe.note = ''; }
     if (foeMsg) note.push(foeMsg);
     if (note.length) $('cgMsg').textContent = note.join(' · ');
   }
@@ -7703,6 +7962,12 @@ function starHint(r, stars) {
   if (r.opt.moss) {
     [[r.turn <= 8, '8 回合內通關'], [r.hp * 2 >= r.hpM, '生命保持 50% 以上'], [!r.usedSkill, '不使用技能']].forEach(function (g) { if (!g[0]) miss.push(g[1]); });
     return miss.length ? '再做到「' + miss.join('、') + '」就能拿 3★' : '';
+  }
+  if (r.opt.goals) {
+    var gl = r.opt.goals, gt = isleGoalTxt(gl);
+    if (!(r.turn <= gl[0])) miss.push(gt[1]);
+    if (!(gl[1] === 'hp' ? r.hp * 2 >= r.hpM : r.maxCombo >= gl[1])) miss.push(gt[2]);
+    return miss.length ? '下次' + miss.join('，再') + '，就能拿 3★' : '';
   }
   if (r.opt.waves) {
     if (!(r.answers > 0)) miss.push('答對 1 題英文題');
@@ -7784,6 +8049,7 @@ function win() {
     if (BT.wave !== BT.opt.waves.length - 1 || BT.foe.units.length) return;
     if (BT.opt.moss) return mossReward(mossGoals().filter(Boolean).length);
     stars = 1 + Number(BT.answers > 0) + Number(turns <= 12 || BT.maxCombo >= 3);
+    if (BT.opt.goals) { var gl = BT.opt.goals; stars = 1 + Number(turns <= gl[0]) + Number(gl[1] === 'hp' ? BT.hp * 2 >= BT.hpM : BT.maxCombo >= gl[1]); } // 星域關卡：各關自訂三星條件
   }
   var opt = BT.opt, coins = opt.waves ? BT.loot.coins : opt.lv * 30;
   var rewards = ['🪙+' + coins];
