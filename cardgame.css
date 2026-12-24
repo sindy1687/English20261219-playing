@@ -2858,6 +2858,17 @@ body:has(.story-map) #editEntry { display:none; }
 .ssx.port .ssx-again { left: 50px; }
 .ssx.port .ssx-ok { left: 553px; }
 .ssx.port .ssx-feathers img { --fall: 2060px; }
+/* SSR 展示期間：底下的召喚畫面先隱藏（展示畫面本身不透明），減輕手機 GPU 負擔 */
+body.ssx-on .sms { visibility: hidden; }
+/* iPhone／iPad（WebKit）安全模式：不用 3D 翻牌、濾鏡、遮罩＋混色的大型光芒，避免畫面空白 */
+.ssx.ios .ssx-stage { perspective: none; }
+.ssx.ios .ssx-card, .ssx.ios .ssx-flip { transform-style: flat; }
+.ssx.ios .ssx-flip { animation: none; transform: none; }
+.ssx.ios .ssx-back { display: none; }
+.ssx.ios .ssx-front { filter: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+.ssx.ios .ssx-rays { display: none; }
+.ssx.ios .ssx-circle { mix-blend-mode: normal; }
+.ssx.ios .ssx-mask { background: radial-gradient(ellipse at 50% 42%, rgba(255,226,140,.28) 0%, rgba(11,4,32,0) 38%, rgba(11,4,32,.75) 100%); }
 @keyframes ssxOut { to { opacity: 0; } }
 @keyframes ssxFade { from { opacity: 0; } }
 @keyframes ssxCircle { from { opacity: 0; transform: scale(.2); } }

@@ -2874,17 +2874,21 @@ function shatterFx(el, rar) { // 翻牌瞬間：擴散光環＋羽毛飄落（�
    SsrShow.open(g, { n: 抽數, k: 第幾張, total: 本次 SSR 角色總數, instant: 直接顯示最終畫面, onOk, onAgain }) */
 var SsrShow = (function () {
   var RD = 'assets/summon/reveal/', READY_MS = 2900, cur = null;
+  // iPhone／iPad 上所有瀏覽器（含 Chrome）都是 WebKit：關掉 3D 翻牌、遮罩混色光芒，避免整個展示畫面畫不出來
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function snd(k) { try { Sfx.play(k); } catch (e) { } } // 音效失敗不可中斷展示流程
   function calm() { return Sfx.get('calm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function afford(n) { var w = W(); return w.wishTicket + Math.floor(w.starGem / GEM_PER_TICKET) >= n; }
   function close(ov, then) {
     if (cur && cur.ov === ov) { cur.timers.forEach(clearTimeout); clearInterval(cur.feathers); document.removeEventListener('keydown', cur.key, true); window.removeEventListener('resize', cur.fit); cur = null; }
+    document.body.classList.remove('ssx-on');
     ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 200); if (then) then();
   }
   function open(g, o) {
     if (cur) close(cur.ov);
     var d = g.d, n = o.n || 1, cm = calm(), name = d.zh, ok = afford(n);
     var ov = document.createElement('div');
-    ov.className = 'ssx' + (cm ? ' calm done' : '') + (o.instant ? ' done' : '');
+    ov.className = 'ssx' + (cm ? ' calm done' : '') + (o.instant ? ' done' : '') + (IOS ? ' ios' : '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '恭喜獲得 ' + name);
     var stars = ''; for (var i = 0; i < 5; i++) stars += '<img src="' + RD + 'reveal_star.png" alt="" style="--s:' + i + '">';
     // [橫式 x, y, 顏色, 延遲, 直式 x, y]
@@ -2911,7 +2915,7 @@ var SsrShow = (function () {
         '<button class="ssx-again' + (ok ? '' : ' poor') + '"' + (ok ? '' : ' aria-disabled="true"') + '><img src="' + RD + 'reveal_btn_purple.png" alt=""><span><b><i>↺</i>' + (ok ? '再抽一次' : '星鑽不足') + '</b><small>券 ×' + n + ' 或 星鑽 ' + fmt(n * GEM_PER_TICKET) + '</small></span></button>' +
         '<button class="ssx-ok"><img src="' + RD + 'reveal_btn_gold.png" alt=""><span><b>確定<i>✓</i></b></span></button>' +
       '</div><i class="ssx-flash"></i></div>';
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); document.body.classList.add('ssx-on'); // 展示期間把底下的召喚畫面藏起來，減輕手機繪圖負擔
     var st = { ov: ov, timers: [], ready: false };
     cur = st;
     function T(fn, ms) { st.timers.push(setTimeout(fn, ms)); }
@@ -2922,13 +2926,13 @@ var SsrShow = (function () {
     st.fit(); window.addEventListener('resize', st.fit);
     function ready() {
       if (st.ready) return; st.ready = true; ov.classList.add('ready');
-      if (!ov.classList.contains('done')) Sfx.play('card-hover');
+      if (!ov.classList.contains('done')) snd('card-hover');
       ov.querySelector('.ssx-ok').focus({ preventScroll: true });
     }
     function finish() { // 跳到最終畫面：按鈕立即可用
       if (ov.classList.contains('done') && st.ready) return;
       st.timers.forEach(clearTimeout); st.timers = [];
-      if (!ov.classList.contains('done')) { ov.classList.add('done'); if (!st.played) { st.played = true; Sfx.play('reveal-ssr'); } }
+      if (!ov.classList.contains('done')) { ov.classList.add('done'); if (!st.played) { st.played = true; snd('reveal-ssr'); } }
       ready();
     }
     function again() {
@@ -2950,11 +2954,11 @@ var SsrShow = (function () {
       else if (e.key === 'Escape') e.stopImmediatePropagation();
     };
     document.addEventListener('keydown', st.key, true);
-    if (ov.classList.contains('done')) { st.played = true; Sfx.play('reveal-ssr'); ready(); }
+    if (ov.classList.contains('done')) { st.played = true; snd('reveal-ssr'); ready(); }
     else {
-      Sfx.play('summon-start');
-      T(function () { Sfx.play('card-rise'); }, 600);
-      T(function () { st.played = true; Sfx.play('reveal-ssr'); }, 2000);
+      snd('summon-start');
+      T(function () { snd('card-rise'); }, 600);
+      T(function () { st.played = true; snd('reveal-ssr'); }, 2000);
       T(ready, READY_MS);
     }
     if (!cm) st.feathers = setInterval(function () { // 羽毛由上往下飄落
