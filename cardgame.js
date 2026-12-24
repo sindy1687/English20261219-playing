@@ -2887,8 +2887,9 @@ var SsrShow = (function () {
     ov.className = 'ssx' + (cm ? ' calm done' : '') + (o.instant ? ' done' : '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '恭喜獲得 ' + name);
     var stars = ''; for (var i = 0; i < 5; i++) stars += '<img src="' + RD + 'reveal_star.png" alt="" style="--s:' + i + '">';
-    var sparks = [[560, 250, 'gold', 0], [1330, 190, 'gold', .7], [470, 640, 'purple', 1.3], [1450, 690, 'gold', .4], [620, 860, 'purple', 1.8], [1290, 880, 'gold', 1.1]].map(function (s) {
-      return '<img class="ssx-spark" src="' + RD + 'reveal_sparkle_' + s[2] + '.png" alt="" style="left:' + s[0] + 'px;top:' + s[1] + 'px;--t:' + s[3] + 's">'; }).join('');
+    // [橫式 x, y, 顏色, 延遲, 直式 x, y]
+    var sparks = [[560, 250, 'gold', 0, 170, 330], [1330, 190, 'gold', .7, 860, 290], [470, 640, 'purple', 1.3, 120, 780], [1450, 690, 'gold', .4, 900, 820], [620, 860, 'purple', 1.8, 200, 1080], [1290, 880, 'gold', 1.1, 840, 1110]].map(function (s) {
+      return '<img class="ssx-spark" src="' + RD + 'reveal_sparkle_' + s[2] + '.png" alt="" style="--x:' + s[0] + 'px;--y:' + s[1] + 'px;--px:' + s[4] + 'px;--py:' + s[5] + 'px;--t:' + s[3] + 's">'; }).join('');
     ov.innerHTML = '<div class="ssx-stage">' +
       '<img class="ssx-bg" src="' + RD + 'reveal_bg.png" alt=""><i class="ssx-mask"></i>' +
       '<img class="ssx-circle" src="' + RD + 'reveal_magic_circle.png" alt=""><i class="ssx-rays"></i>' + sparks +
@@ -2914,7 +2915,10 @@ var SsrShow = (function () {
     var st = { ov: ov, timers: [], ready: false };
     cur = st;
     function T(fn, ms) { st.timers.push(setTimeout(fn, ms)); }
-    st.fit = function () { ov.querySelector('.ssx-stage').style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080)); };
+    st.fit = function () { // 手機直式：改用 1080×1920 直式版面，避免整個畫面縮成一小條
+      var port = innerWidth < innerHeight * .9; ov.classList.toggle('port', port);
+      ov.querySelector('.ssx-stage').style.setProperty('--k', port ? Math.min(innerWidth / 1080, innerHeight / 1920) : Math.min(innerWidth / 1920, innerHeight / 1080));
+    };
     st.fit(); window.addEventListener('resize', st.fit);
     function ready() {
       if (st.ready) return; st.ready = true; ov.classList.add('ready');
@@ -2958,7 +2962,7 @@ var SsrShow = (function () {
       var box = ov.querySelector('.ssx-feathers'); if (box.children.length > 10) return;
       var f = document.createElement('img'), kind = ['', '_pink', '_gold', '_purple'][Math.floor(Math.random() * 4)];
       f.src = RD + 'reveal_feather' + kind + '.png'; f.alt = '';
-      f.style.cssText = 'left:' + Math.round(120 + Math.random() * 1680) + 'px;--dur:' + (6 + Math.random() * 4).toFixed(1) + 's;--sw:' + Math.round(40 + Math.random() * 80) + 'px;width:' + (kind ? 46 : 90) + 'px';
+      f.style.cssText = 'left:' + Math.round(ov.classList.contains('port') ? 40 + Math.random() * 920 : 120 + Math.random() * 1680) + 'px;--dur:' + (6 + Math.random() * 4).toFixed(1) + 's;--sw:' + Math.round(40 + Math.random() * 80) + 'px;width:' + (kind ? 46 : 90) + 'px';
       f.addEventListener('animationend', function () { f.remove(); });
       box.appendChild(f);
     }, 900);
