@@ -89,7 +89,7 @@
     return api(action, data).then(function () { if (okMsg) toast(okMsg); return loadInfo(); }).catch(function (er) { toast(er.message); });
   }
   function say(text) {
-    try { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
+    try { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; if (window.ZVoice) ZVoice.apply(u); speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
   }
 
   /* ----- 左頁：好友、邀請、新增、封鎖 ----- */
@@ -132,7 +132,7 @@
     body.innerHTML = i.blocks.length ? i.blocks.map(function (p) { return row(p, '<button type="button" class="sf-btn ghost" data-act="unblock">解除封鎖</button>'); }).join('') : '<p class="sf-empty sm">沒有封鎖任何人</p>';
   }
   function row(p, right, extra) {
-    return '<div class="sf-row" data-sid="' + esc(p.sid) + '">' + avatar(p) + '<span class="sf-who"><b>' + esc(p.name) + '</b><small>Lv.' + (p.lv || 1) + (p.cls ? '・' + esc(p.cls) : '') + (p.title ? '・👑 ' + esc(p.title) : '') + '</small></span>' + (extra || '') + '<span class="sf-act">' + right + '</span></div>';
+    return '<div class="sf-row" data-sid="' + esc(p.sid) + '">' + avatar(p) + '<span class="sf-who"><b>' + esc(p.name) + '</b><small>Lv.' + (p.lv || 1) + (p.cls ? '・' + esc(p.cls) : '') + (p.title ? (window.ZT ? ' ' + ZT.tag(p.title) : '・👑 ' + esc(p.title)) : '') + '</small></span>' + (extra || '') + '<span class="sf-act">' + right + '</span></div>';
   }
   function paintFriends(keepFocus) {
     var i = st.info, m = mutes(), q = st.q.trim().toLowerCase(), body = $('.sf-lbody');
@@ -255,7 +255,7 @@
   function profile(p) {
     if (!p) return; var pop = $('.sf-pop');
     pop.innerHTML = '<div class="sf-pbox sf-prof"><button type="button" class="sf-px" data-act="popx" aria-label="關閉">✕</button>' + avatar({ ch: p.ch }, 'xl') + '<h3>' + esc(p.name) + '</h3>' +
-      (p.title ? '<span class="sf-ttl">👑 ' + esc(p.title) + '</span>' : '') + '<p>Lv.' + p.lv + (p.cls ? '・' + esc(p.cls) : '') + '・星語 ID ' + esc(p.sid) + '</p><p class="' + (p.online ? 'sf-on' : '') + '">' + (p.online ? '● 在線' : '○ 離線') + '</p></div>';
+      (p.title ? (window.ZT ? ZT.tag(p.title, 'sf-ttl') : '<span class="sf-ttl">👑 ' + esc(p.title) + '</span>') : '') + '<p>Lv.' + p.lv + (p.cls ? '・' + esc(p.cls) : '') + '・星語 ID ' + esc(p.sid) + '</p><p class="' + (p.online ? 'sf-on' : '') + '">' + (p.online ? '● 在線' : '○ 離線') + '</p></div>';
     pop.hidden = false;
   }
 

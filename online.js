@@ -26,7 +26,7 @@
   function cgOpen() { var r = document.getElementById('cgRoot'); return r && r.classList.contains('open') ? r : null; }
   function status() {
     if (document.hidden || Date.now() - lastAct > IDLE) return 'away'; // 掛機不算學習時間
-    if (document.querySelector('.wq-study')) return 'study';
+    if (document.querySelector('.wq-study, #zrOv:not([hidden]) .zr-c.sess')) return 'study'; // 單字冒險答題、閱讀探索的閱讀流程
     if (shown(document.getElementById('cgTeam'))) return 'battle';
     var mk = document.getElementById('mkOv'), r = cgOpen();
     if ((mk && !mk.hidden) || (r && r.querySelector('.wsx-tab, .sh-buy, .sh-bal'))) return 'shop';
@@ -211,7 +211,7 @@
     if (!R.length) { list.innerHTML = '<p class="zo-empty">' + (V.q ? '找不到符合的冒險者' : V.tab === 'friends' ? (V.onlyOn ? '現在沒有好友在線' : '還沒有好友，可以在「全部在線」按「加好友」') : V.tab === 'class' ? '同班同學都不在線' : '現在沒有其他冒險者在線') + '</p>'; return; }
     list.innerHTML = R.map(function (p) {
       return '<div class="zo-row' + (p.me ? ' me' : '') + (p.on ? '' : ' off') + '" data-sid="' + esc(p.sid) + '">' + av(p.ch) +
-        '<span class="zo-nm"><b>' + esc(p.name) + '</b><small>' + (p.title ? '「' + esc(p.title) + '」' : '') + (p.cls ? esc(p.cls) + '・' : '') + '星語 ID ' + esc(p.sid) + '</small></span>' +
+        '<span class="zo-nm"><b>' + esc(p.name) + '</b><small>' + (p.title ? (window.ZT ? ZT.tag(p.title) + ' ' : '「' + esc(p.title) + '」') : '') + (p.cls ? esc(p.cls) + '・' : '') + '星語 ID ' + esc(p.sid) + '</small></span>' +
         '<span class="zo-lv">Lv.' + (+p.lv || 1) + '</span>' + stTag(p.st || 'on') +
         '<span class="zo-acts">' + (p.me || staff ? '' : relTxt(p)) + btns(p, staff) + '</span></div>';
     }).join('');
@@ -224,7 +224,7 @@
       '<button type="button" class="zo-b ghost" disabled title="合作冒險即將開放">🚩 合作冒險</button></div>' +
       '<div class="zo-cacts sm"><button type="button" class="zo-b ghost danger" data-act="block" data-sid="' + s + '">封鎖</button><button type="button" class="zo-b ghost danger" data-act="report" data-sid="' + s + '">檢舉</button></div>';
     pop.innerHTML = '<div class="zo-card" data-sid="' + s + '"><button type="button" class="zo-x" data-act="pop-x" aria-label="關閉">×</button><div class="zo-big"><img src="' + esc(x.img) + '" alt=""></div><h4>' + esc(p.name) + '</h4>' +
-      (p.title ? '<p class="zo-ttl">👑 ' + esc(p.title) + '</p>' : '') + '<p>Lv.' + (+p.lv || 1) + (p.cls ? '・' + esc(p.cls) : '') + '・星語 ID ' + esc(p.sid) + '</p><p>' + stTag(p.st || 'on') + (p.me || staff ? '' : '　' + relTxt(p)) + '</p>' +
+      (p.title ? '<p class="zo-ttl">' + (window.ZT ? ZT.tag(p.title) : '👑 ' + esc(p.title)) + '</p>' : '') + '<p>Lv.' + (+p.lv || 1) + (p.cls ? '・' + esc(p.cls) : '') + '・星語 ID ' + esc(p.sid) + '</p><p>' + stTag(p.st || 'on') + (p.me || staff ? '' : '　' + relTxt(p)) + '</p>' +
       '<p class="zo-priv">只顯示公開的角色資料；帳號、成績、貨幣和背包不會給其他玩家看到</p>' + acts + '</div>';
     pop.hidden = false;
   }

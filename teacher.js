@@ -7,31 +7,37 @@
   'use strict';
   var PKEY = 'zodiac_cloud_preview';
   var REWARD = { starCoin: '金幣', starGem: '星鑽', wishTicket: '星願券', starShard: '星辰碎片' };
-  var REWARD_IC = { starCoin: 'assets/cg/icon-coin.png', starGem: 'assets/cg/icon-diamond.png', wishTicket: 'assets/cg/icon-ticket.png', starShard: 'assets/cg/ic-crystal2.png' };
+  var REWARD_IC = { starCoin: 'assets/cg/icon-coin.png', starGem: 'assets/mail/gem.webp', wishTicket: 'assets/cg/icon-ticket.png', starShard: 'assets/cg/ic-crystal2.png' };
   var SHOP_HEAD = [['tab', '分頁'], ['item', '道具'], ['n', '數量'], ['price', '價格'], ['cur', '貨幣'], ['was', '原價'], ['limit', '限購'], ['max', '上限'], ['tag', '標籤'], ['start', '開始'], ['end', '結束'], ['on', '上架']];
 
   var GM = !!window.ZGM;                       // gm.html：獨立的 GM 管理中心
   var GKEY = 'zodiac_gm_session';
   var ROLES = { super: '超級GM', teacher: '教師', art: '美術管理員', player: '一般玩家' };
   var PERMS = { // 和 GAS 的 PERMS 一樣（真正的檢查在後端）
-    super: ['dash', 'players', 'playerDelete', 'shop', 'content', 'study', 'learn', 'images', 'layout', 'mail', 'news', 'staff', 'logs', 'backup', 'settings'],
-    teacher: ['dash', 'players', 'study', 'learn', 'mail', 'news', 'logs'],
+    super: ['dash', 'players', 'playerDelete', 'shop', 'content', 'study', 'learn', 'images', 'layout', 'mail', 'news', 'staff', 'logs', 'backup', 'settings', 'support'],
+    teacher: ['dash', 'players', 'study', 'learn', 'mail', 'news', 'logs', 'support'],
     art: ['dash', 'images', 'layout']
   };
   var CFGP = ['content', 'study', 'images', 'layout'];
-  var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
-  var ACT_PERM = { exchangeAdmin:'shop', exchangePublish:'shop', adminList: ['shop', 'mail', 'news'], adminSaveItems: 'shop', adminSendMail: 'mail', adminSaveNews: 'news', adminStats: 'dash',
+  var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
+  var ACT_PERM = { adminTitles: ['players', 'content'], adminTitleSave: 'content', adminTitleGrant: ['players', 'content'], adminTitleRevoke: ['players', 'content'], adminTitleHolders: ['players', 'content'], adminTower: ['content', 'players'], adminTowerSet: ['content', 'players'], exchangeAdmin:'shop', exchangePublish:'shop', adminList: ['shop', 'mail', 'news'], adminSaveItems: 'shop', adminSendMail: 'mail', adminSaveNews: 'news', adminStats: 'dash',
     adminPlayers: 'players', adminPlayer: 'players', adminSavePlayer: 'players', adminResetPassword: 'players', adminDeletePlayer: 'playerDelete',
     adminStaff: 'staff', adminSetRole: 'staff', adminCreateStaff: 'staff', adminLogs: 'logs',
-    adminBackup: 'backup', adminBackups: 'backup', adminBackupInfo: 'backup', adminRestore: 'backup', adminSettings: 'settings', adminSaveSettings: 'settings',
+    adminBackup: 'backup', adminBackups: 'backup', adminDs: 'backup', adminBackupInfo: 'backup', adminRestore: 'backup', adminSettings: 'settings', adminSaveSettings: 'settings',
     adminCfgGet: CFGP, adminCfgSave: CFGP, adminCfgPublish: CFGP, adminCfgHist: CFGP, adminLearn: 'learn', adminImgList: 'images', adminImgUpload: 'images', adminImgDelete: 'images',
     adminRank: 'players', adminRankReview: 'players', adminRankSet: 'players',
     adminSocial: 'players', adminSocialSet: 'players', adminSocialMute: 'players', adminReportDo: 'players', adminFriendCut: 'players',
     adminMarket: 'players', adminMarketSet: 'players', adminMarketDown: 'players', adminMarketBan: 'players', adminMarketStall: 'players', adminMarketBag: 'players',
     adminBroadcasts: 'news', adminBroadcast: 'news', adminBroadcastCancel: 'news', gmStatus: 'dash', adminOnline: 'players',
-    adminEconomy: 'players', adminLedger: 'players', adminWalletAdj: 'players', adminWalletUndo: 'players', adminGrant: 'mail', adminGrants: ['mail', 'players'] };
-  var TAB_PERM = { exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', images: 'images', layout: 'layout' };
-  function canTab(t) { return can(TAB_PERM[t] || t); }
+    adminEconomy: 'players', adminLedger: 'players', adminWalletAdj: 'players', adminWalletUndo: 'players', adminGrant: 'mail', adminGrants: ['mail', 'players'],
+    adminXw: 'players', adminTk: 'support', adminTkGet: 'support', adminTkReply: 'support', adminTkSet: 'support',
+    adminClass: 'learn', adminAsgSave: 'learn', adminAsgDel: 'learn', adminAsgConfirm: 'learn', adminStudent: 'learn', adminCmt: 'learn', adminClsSet: 'learn', adminTeachCls: 'staff',
+    adminReadList: ['learn', 'content'], adminReadSave: ['learn', 'content'], adminReadDel: ['learn', 'content'], adminReadCover: ['learn', 'content'], adminReadStats: 'learn' };
+  var TAB_PERM = { xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
+  function canTab(t) { if (t === 'rwd' && isT()) return false; return can(TAB_PERM[t] || t); } // 排行榜獎勵會影響全部玩家：只有超級GM
+  function isT() { return myRole() === 'teacher'; } // 教師的後台資料只有自己負責的班級（伺服器端過濾）
+  function ALLW(s) { return isT() ? '我負責班級的全部學生' : (s || '全部玩家'); }
+  function SRV(s) { return isT() ? '班上' : (s || '全服'); }
 
   function url() { return (window.ZODIAC_CLOUD && window.ZODIAC_CLOUD.url) || ''; }
   function A() { return window.ASTRA; }
@@ -47,6 +53,9 @@
   function can(p) { return (PERMS[myRole()] || []).indexOf(p) >= 0; }
   function pvRole(u) { return u === 'teacher' ? 'super' : (localStorage.getItem('zodiac_role_' + u) || 'player'); }
   function day(s, end) { if (!s) return null; var d = new Date(String(s).replace(/\//g, '-')); if (isNaN(d)) return null; if (end) d.setHours(23, 59, 59, 999); else d.setHours(0, 0, 0, 0); return d; }
+  function pvSc(d, u) { return pvRole(u) === 'super' ? null : ((d.tcls || {})[u] || []); } // 本機預覽：教師負責的班級（null＝全部）
+  function nwFor(n, c) { return !n.cls || !n.cls.length || n.to !== 'cls' ? true : !!c && n.cls.indexOf(c) >= 0; } // 全服公告，或發給這個班級的
+  function nwIn(sc, n) { return sc === null || (n.to === 'cls' && (n.cls || []).length > 0 && n.cls.every(function (c) { return sc.indexOf(c) >= 0; })); }
   function inRange(x) { var now = new Date(), a = day(x.start), b = day(x.end, true); return !(a && now < a) && !(b && now > b); }
   function mailFor(m, u) { return (m.to === '*' || (Array.isArray(m.to) ? m.to : String(m.to || '').split(/[,，\s]+/)).indexOf(u) >= 0) && inRange(m); }
   function dstr(iso) { var d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -74,25 +83,40 @@
       if (!have) return fail('只有管理員帳號可以使用');
       if (need && ![].concat(need).some(function (p) { return have.indexOf(p) >= 0; })) return fail('你的身分（' + ROLES[pvRole(b.username)] + '）不能使用這個功能');
     }
+    var tkr = pvTk(d, b); if (tkr) return tkr; // GM 聯絡中心（本機預覽）
+    if (/^(asg|cmtRead$|admin(Class|AsgSave|AsgDel|AsgConfirm|Student|Cmt|ClsSet|TeachCls|ReadList|ReadSave|ReadDel|ReadCover|ReadStats|ReadCh|ReadChSave|ReadChDel|ReadChPay|ReadNotes|ReadNoteDo|ReadEv|ReadEvSave)$)/.test(b.action)) return window.ZC ? ZC.local(b) : fail('讀不到班級任務（classroom.js），請重新整理頁面'); // 班級任務（本機預覽）
+    if (/^(title|adminTitle)/.test(b.action) && window.ZT) return ZT.local(b, d, pvSave); // 星語稱號殿堂（本機預覽）
     var us, nm, w0;
     switch (b.action) {
       case 'ping': var r0 = pvRole(b.username); return { success: true, mode: 'preview', role: b.username ? r0 : '', teacher: !!PERMS[r0] };
-      case 'inbox': return { success: true, mails: d.mails.filter(function (m) { return mailFor(m, b.username); }), news: d.news.filter(inRange), got: Object.keys((d.got || {})[b.username] || {}) };
+      case 'inbox': var dl0 = ((d.del || {})[b.username]) || {}; return { success: true, mails: d.mails.filter(function (m) { return mailFor(m, b.username) && !dl0[m.id]; }), news: d.news.filter(function (n) { return inRange(n) && (PERMS[pvRole(b.username)] || nwFor(n, (d.clsOf || {})[b.username] || '')); }), got: Object.keys((d.got || {})[b.username] || {}), bc: d.bcLog || [] };
+      case 'mailDel': // 玩家刪除自己的信：獎勵沒領的不能刪；只記在自己的刪除名單，不影響其他玩家，也不扣已領的獎勵
+        d.del = d.del || {}; var dl = d.del[b.username] = d.del[b.username] || {}, gg = (d.got || {})[b.username] || {}, gone = [];
+        (b.ids || []).forEach(function (id) { var m = d.mails.find(function (x) { return x.id === id; }); if (!m || dl[id] || !mailFor(m, b.username)) return; if ((m.rewards || []).length && !gg[id]) return; dl[id] = new Date().toISOString(); gone.push(id); });
+        if (!gone.length) return fail('沒有可以刪除的信件（獎勵還沒領取的信不能刪）');
+        pvSave(d); return { success: true, deleted: gone };
       case 'claim': // 領取紀錄：每封信每人只能領一次
         d.got = d.got || {}; var g = d.got[b.username] = d.got[b.username] || {}, done = [], rws = [];
         (b.ids || []).forEach(function (id) { var m = d.mails.find(function (x) { return x.id === id; }); if (!m || g[id] || !mailFor(m, b.username) || !(m.rewards || []).length) return; g[id] = 1; done.push(id); rws = rws.concat(m.rewards); });
         if (!done.length) return fail('沒有可以領取的獎勵（可能已經領過了）');
         pvSave(d); return { success: true, claimed: done, rewards: rws };
-      case 'adminList': return { success: true, items: d.items, mails: d.mails, news: d.news };
+      case 'adminList': var lsc = pvSc(d, b.username), lc = {};
+        if (lsc) lsc.forEach(function (c) { lc[c] = 1; }); else { Object.keys(d.clsOf || {}).forEach(function (k) { if (d.clsOf[k]) lc[d.clsOf[k]] = 1; }); Object.keys(d.tcls || {}).forEach(function (k) { d.tcls[k].forEach(function (c) { lc[c] = 1; }); }); }
+        return { success: true, items: d.items, mails: d.mails, scoped: !!lsc, cls: Object.keys(lc).sort(),
+          news: d.news.filter(function (n) { return !lsc || n.to !== 'cls' || (n.cls || []).some(function (c) { return lsc.indexOf(c) >= 0; }); }).map(function (n) { return Object.assign({}, n, { edit: nwIn(lsc, n) }); }) };
       case 'adminSaveItems':
         var bi = d.items || defaults(); d.items = b.items;
         pvLog(d, b, '修改商店商品', '星願商店', b.reason, { 商品數: bi.length, 商品: bi }, { 商品數: b.items.length, 商品: b.items }); pvSave(d); return { success: true };
       case 'adminSendMail': var m = Object.assign({}, b.mail, { id: uid(), at: new Date().toISOString(), from: b.username }); d.mails.unshift(m);
         pvLog(d, b, '寄出訊息', m.to === '*' ? '全部玩家' : [].concat(m.to).join(','), b.reason, '', m); pvSave(d); return { success: true, mail: m };
-      case 'adminSaveNews': var n = Object.assign({}, b.news, { id: b.news.id || uid(), at: new Date().toISOString() }); d.news = [n].concat(d.news.filter(function (x) { return x.id !== n.id; }));
+      case 'adminSaveNews': var nsc = pvSc(d, b.username), ncl = [].concat(b.news.cls || []).filter(String);
+        if (nsc) { if (!nsc.length) return fail('你還沒有負責的班級，請超級GM 先設定'); if (!ncl.length) ncl = nsc.slice(); if (ncl.some(function (c) { return nsc.indexOf(c) < 0; })) return fail('只能發給你負責的班級'); }
+        if (b.news.to === 'cls' && !ncl.length) return fail('請選擇班級');
+        var n = Object.assign({}, b.news, { id: b.news.id || uid(), at: new Date().toISOString(), to: nsc || b.news.to === 'cls' ? 'cls' : '*', cls: nsc || b.news.to === 'cls' ? ncl : [], by: b.username, edit: true }); d.news = [n].concat(d.news.filter(function (x) { return x.id !== n.id; }));
         pvLog(d, b, '發布公告', n.title, b.reason, '', n); pvSave(d); return { success: true, news: n };
       case 'adminDelete':
         var old = (d[b.kind] || []).find(function (x) { return x.id === b.id; });
+        if (b.kind === 'news' && old && !nwIn(pvSc(d, b.username), old)) return fail('這則公告不是只發給你負責的班級，只有超級GM 可以刪除');
         d[b.kind] = (d[b.kind] || []).filter(function (x) { return x.id !== b.id; });
         pvLog(d, b, b.kind === 'mails' ? '收回訊息' : '刪除公告', old ? old.title : b.id, b.reason, old || '', ''); pvSave(d); return { success: true };
       case 'adminStats':
@@ -156,6 +180,9 @@
         });
       case 'adminLogs': return { success: true, logs: d.logs };
       case 'adminBackups': return { success: true, backups: d.backups, auto: false };
+      case 'adminXw': return fail('本機預覽模式沒有跨站世界：部署 GAS（含「星語跨站世界.gs」）後，在正式的 GM 管理中心查看');
+      case 'xwMine': return { success: true, preview: true, worlds: { math: '數學世界' }, urls: { math: 'https://sindy1687.github.io/math-palaying/' }, list: [] };
+      case 'adminDs': return fail('本機預覽模式沒有 Google 雲端硬碟：部署 GAS（含「星語雲端資料庫.gs」）後，在正式的 GM 管理中心測試');
       case 'adminBackup':
         var snap = { app: '星語魔法學院', at: new Date().toISOString(), by: b.username, kind: 'manual', sheets: { items: d.items, mails: d.mails, news: d.news, settings: d.settings }, saves: {}, wallets: {} };
         Object.keys(pvUsers()).forEach(function (x) { snap.saves[x] = { data: pvData(x) }; snap.wallets[x] = lj(localStorage.getItem('zodiac_wallet_' + x)); });
@@ -177,6 +204,19 @@
           pvLog(d, b, '從備份還原玩家', nm, b.reason, '', { 備份時間: sn.at }); pvSave(d); return { success: true };
         }
         return fail('請選擇要還原的項目');
+      case 'adminTower': // 本機預覽：從這台電腦的玩家存檔讀試煉塔進度
+        var twl = [];
+        Object.keys(localStorage).forEach(function (k) {
+          var mm = /^zodiac_cg_prog_(.+)$/.exec(k); if (!mm) return;
+          try { var pg = JSON.parse(localStorage.getItem(k)) || {}, bt = Math.max(0, Math.min(100, +pg.tower || 0)); if (!bt && !pg.towerGot) return; twl.push({ name: mm[1], best: bt, got: Object.keys(pg.towerGot || {}).length, coin: 0, gem: 0, at: '', titles: [[10, '星光挑戰者'], [30, '元素征服者'], [50, '星塔守護者'], [70, '星辰支配者'], [90, '神域征服者'], [100, '星辰試煉之王']].filter(function (t) { return t[0] <= bt; }).map(function (t) { return t[1]; }) }); } catch (e) { }
+        });
+        twl.sort(function (a, c) { return c.best - a.best; });
+        return { success: true, list: twl };
+      case 'adminTowerSet':
+        var twk = 'zodiac_cg_prog_' + String(b.name || ''), twp; try { twp = JSON.parse(localStorage.getItem(twk)); } catch (e) { twp = null; }
+        if (!twp) return fail('找不到這個玩家的存檔');
+        var twn = Math.round(+b.best); if (!(twn >= 0 && twn <= 100)) return fail('樓層要在 0～100 之間');
+        twp.tower = twn; localStorage.setItem(twk, JSON.stringify(twp)); return { success: true, best: twn };
       case 'adminCfgGet': var cg = d.cfg || {}; return { success: true, draft: cg.draft || null, pub: cg.pub || { ver: 0 }, hist: (cg.hist || []).map(function (h) { return { id: h.id, name: h.name, at: h.at, size: JSON.stringify(h.data).length }; }) };
       case 'adminCfgSave': d.cfg = d.cfg || {}; d.cfg.draft = Object.assign({}, pvStudy(b.username) ? pvMerge(d.cfg.draft || d.cfg.pub, b.draft, b.username) : b.draft, { savedAt: new Date().toISOString(), savedBy: b.username }); pvSave(d); return { success: true, draft: d.cfg.draft };
       case 'adminImgList': return { success: true, images: (d.imgs || []).slice() };
@@ -280,7 +320,7 @@
   /* =====================================================================
      玩家：信箱 ＋ 公告
      ===================================================================== */
-  var box = { mails: [], news: [], bc: [], got: {}, tab: 'mail', sel: null, loaded: false, err: '', busy: false };
+  var box = { mails: [], news: [], bc: [], got: {}, tab: 'mail', sel: null, loaded: false, err: '', busy: false, chk: {}, cfGo: null };
   function stKey() { return 'zodiac_mail_' + user(); }
   function st() { var s; try { s = JSON.parse(localStorage.getItem(stKey()) || 'null'); } catch (e) { } s = s || {}; s.read = s.read || {}; s.seen = s.seen || {}; s.bcs = s.bcs || {}; return s; }
   function stSave(s) { try { localStorage.setItem(stKey(), JSON.stringify(s)); } catch (e) { } }
@@ -303,10 +343,13 @@
     var u = user(); if (!u) { box.mails = []; box.news = []; box.bc = []; box.got = {}; badge(); return Promise.resolve(); }
     return call('inbox').then(function (j) {
       if (user() !== u) return;
+      var keep = el('mbOv') && !el('mbOv').hidden && box.loaded ? box.mails.map(function (m) { return m.id; }) : null; // 信箱開著時維持目前順序，新信放最上面，不會一直跳
       box.mails = (j.mails || []).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       box.news = (j.news || []).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       box.bc = j.bc || [];
       box.got = {}; (j.got || []).forEach(function (id) { box.got[id] = 1; });
+      if (keep) box.mails.sort(function (a, b) { var ia = keep.indexOf(a.id), ib = keep.indexOf(b.id); return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib); }); else sortMails();
+      Object.keys(box.chk || {}).forEach(function (id) { if (!box.mails.some(function (m) { return m.id === id; })) delete box.chk[id]; });
       box.loaded = true; box.err = ''; badge(); popNews();
       if (el('mbOv') && !el('mbOv').hidden) paint();
     }).catch(function (e) { box.err = e.message; badge(); if (el('mbOv') && !el('mbOv').hidden) paint(); });
@@ -316,69 +359,153 @@
     if (!n || (el('mbOv') && !el('mbOv').hidden)) return;
     openBox('news', n.id);
   }
+  /* 信箱畫面（紫金魔法學院＋羊皮紙書信）：信件可勾選、全選、一鍵領取、刪除已領取、單封刪除；
+     獎勵還沒領的信不能刪；刪除記在雲端「信件刪除」表（只影響自己，GM 仍看得到寄送、領取、刪除紀錄）；公告與系統通知不能刪，可以全部標為已讀 */
+  var MB_IMG = 'assets/mail/';
+  function hasRw(m) { return !!(m && m.rewards && m.rewards.length); }
+  function canDel(m) { return !!m && (!hasRw(m) || !!box.got[m.id]); }
+  function isRank(m) { return /排行/.test((m.title || '') + (m.fromName || '')); }
+  function sortMails() { // 未領取獎勵 → 未讀 → 新到舊
+    var s = st();
+    box.mails.sort(function (a, b) {
+      var ka = (hasRw(a) && !box.got[a.id] ? 0 : 2) + (s.read[a.id] ? 1 : 0), kb = (hasRw(b) && !box.got[b.id] ? 0 : 2) + (s.read[b.id] ? 1 : 0);
+      return ka - kb || String(b.at).localeCompare(String(a.at));
+    });
+  }
   function ensureBox() {
     if (el('mbOv')) return;
     var d = document.createElement('div'); d.id = 'mbOv'; d.className = 'mb-ov'; d.hidden = true;
-    d.innerHTML = '<div class="mb-box"><button class="mb-x" aria-label="關閉">✕</button><h3>📮 星語信箱</h3>' +
-      '<div class="mb-tabs"><button data-t="mail">✉️ 信件</button><button data-t="news">📢 公告</button><button data-t="sys">🔔 系統</button></div>' +
-      '<div class="mb-main"><div class="mb-list"></div><div class="mb-view"></div></div></div>';
+    d.innerHTML = '<div class="mb-box mb2" role="dialog" aria-label="星語信箱"><header class="mb-hd"><img class="mb-hdic" src="' + MB_IMG + 'envelope.webp" alt=""><h3>星語信箱</h3>' +
+      '<span class="mb-sky" aria-hidden="true"></span><button class="mb-x" aria-label="關閉">✕</button></header>' +
+      '<div class="mb-tabs"><button data-t="mail"></button><button data-t="news"></button><button data-t="sys"></button></div>' +
+      '<div class="mb-frame"><div class="mb-tools"></div><div class="mb-main"><div class="mb-lcol"><div class="mb-list"></div><div class="mb-foot"></div></div><div class="mb-view"></div></div></div>' +
+      '<div class="mb-cf" hidden></div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (e) {
       if (e.target === d || e.target.closest('.mb-x')) return closeBox();
-      var t = e.target.closest('[data-t]'); if (t) { box.tab = t.dataset.t; box.sel = null; return paint(); }
+      if (e.target.closest('.mb-cf-no')) return cfClose();
+      if (e.target.closest('.mb-cf-ok')) { var f = box.cfGo; cfClose(); if (f) f(); return; }
+      if (e.target.closest('.mb-cf')) return;
+      var t = e.target.closest('[data-t]'); if (t) { box.tab = t.dataset.t; box.sel = null; box.chk = {}; return paint(); }
+      if (e.target.closest('.mb-ck')) return; // 勾選框由 change 事件處理
       var it = e.target.closest('[data-id]'); if (it) { box.sel = it.dataset.id; return paint(); }
       if (e.target.closest('.mb-claim')) return claim(box.sel);
       if (e.target.closest('.mb-all')) return claimAll();
+      if (e.target.closest('.mb-delone')) return delAsk([box.sel]);
+      if (e.target.closest('.mb-delsel')) return delAsk(Object.keys(box.chk));
+      if (e.target.closest('.mb-delgot')) return delAsk(box.mails.filter(function (m) { return hasRw(m) && box.got[m.id]; }).map(function (m) { return m.id; }), true);
+      if (e.target.closest('.mb-readall')) return readAll();
     });
-    d.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.fx; if (k && window.ZBroadcast) window.ZBroadcast.setPref(k, e.target.checked); });
+    d.addEventListener('keydown', function (e) { var it = e.target.closest && e.target.closest('.mb-it[data-id]'); if (it && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('.mb-ck')) { e.preventDefault(); box.sel = it.dataset.id; paint(); } });
+    d.addEventListener('change', function (e) {
+      var k = e.target.dataset && e.target.dataset.fx; if (k && window.ZBroadcast) return window.ZBroadcast.setPref(k, e.target.checked);
+      if (e.target.dataset.ck) { if (e.target.checked) box.chk[e.target.dataset.ck] = 1; else delete box.chk[e.target.dataset.ck]; return paint(); }
+      if (e.target.hasAttribute('data-ckall')) { box.chk = {}; if (e.target.checked) box.mails.forEach(function (m) { if (canDel(m)) box.chk[m.id] = 1; }); return paint(); }
+    });
   }
-  function openBox(tab, id) { ensureBox(); box.tab = tab || box.tab; box.sel = id || null; el('mbOv').hidden = false; paint(); refresh(); }
+  function openBox(tab, id) { ensureBox(); box.tab = tab || box.tab; box.sel = id || null; box.chk = {}; cfClose(); sortMails(); el('mbOv').hidden = false; paint(); refresh(); }
   function closeBox() { if (el('mbOv')) el('mbOv').hidden = true; badge(); }
+  function cfClose() { var c = el('mbOv') && el('mbOv').querySelector('.mb-cf'); if (c) { c.hidden = true; c.innerHTML = ''; } box.cfGo = null; }
+  function delAsk(ids, gotOnly) { // 刪除確認視窗
+    ids = ids.filter(function (id) { return canDel(box.mails.find(function (m) { return m.id === id; })); });
+    if (!ids.length) return toast(gotOnly ? '沒有已領取的信件可以刪除' : '獎勵還沒領取的信件不能刪除');
+    var c = el('mbOv').querySelector('.mb-cf');
+    c.innerHTML = '<div class="mb-cfbox" role="alertdialog" aria-labelledby="mbCfT"><img src="' + MB_IMG + 'envelope.webp" alt=""><h4 id="mbCfT">確認刪除信件</h4>' +
+      '<p>確定要刪除' + (ids.length > 1 ? '這 ' + ids.length + ' 封' : '這封') + (gotOnly ? '已領取的' : '') + '信件嗎？</p><small>刪除後無法復原，已領取的獎勵不受影響。</small>' +
+      '<div class="mb-cfbtn"><button class="mb-cf-no">取消</button><button class="mb-cf-ok">確認刪除</button></div></div>';
+    c.hidden = false; box.cfGo = function () { delMails(ids); };
+    c.querySelector('.mb-cf-no').focus();
+  }
+  function delMails(ids) {
+    if (box.busy) return; box.busy = true; paint();
+    call('mailDel', { ids: ids }).then(function (j) {
+      var gone = {}; (j.deleted || ids).forEach(function (id) { gone[id] = 1; delete box.chk[id]; });
+      box.mails = box.mails.filter(function (m) { return !gone[m.id]; });
+      if (gone[box.sel]) box.sel = null;
+      toast('🗑 已刪除 ' + Object.keys(gone).length + ' 封信件');
+    }).catch(function (e) { toast('⚠️ ' + e.message); return refresh(); })
+      .then(function () { box.busy = false; paint(); });
+  }
+  function readAll() {
+    var s = st();
+    if (box.tab === 'news') box.news.forEach(function (n) { s.seen[n.id] = 1; });
+    else if (box.tab === 'sys') box.bc.forEach(function (x) { s.bcs[x.id] = 1; });
+    else box.mails.forEach(function (m) { s.read[m.id] = 1; });
+    stSave(s); paint(); toast('✓ 已全部標為已讀');
+  }
+  function tabCount(t, s) {
+    return t === 'mail' ? box.mails.filter(function (m) { return !s.read[m.id] || (hasRw(m) && !box.got[m.id]); }).length : t === 'sys' ? bcUnread(s) : box.news.filter(function (x) { return !s.seen[x.id]; }).length;
+  }
   function paint() {
     var ov = el('mbOv'); if (!ov) return;
-    var s = st(), sys = box.tab === 'sys', list = box.tab === 'mail' ? box.mails : sys ? box.bc : box.news;
+    var s = st(), tab = box.tab, sys = tab === 'sys', mail = tab === 'mail', list = mail ? box.mails : sys ? box.bc : box.news;
+    box.chk = box.chk || {};
     ov.querySelectorAll('.mb-tabs button').forEach(function (b) {
-      var t = b.dataset.t, n = t === 'mail' ? box.mails.filter(function (m) { return !s.read[m.id] || (m.rewards && m.rewards.length && !box.got[m.id]); }).length : t === 'sys' ? bcUnread(s) : box.news.filter(function (x) { return !s.seen[x.id]; }).length;
-      b.className = box.tab === t ? 'on' : ''; b.innerHTML = (t === 'mail' ? '✉️ 信件' : t === 'sys' ? '🔔 系統' : '📢 公告') + (n ? '<i>' + n + '</i>' : '');
+      var t = b.dataset.t, n = tabCount(t, s);
+      b.className = tab === t ? 'on' : ''; b.innerHTML = '<span class="ti ti-' + t + '" aria-hidden="true"></span>' + (t === 'mail' ? '信件' : t === 'sys' ? '系統' : '公告') + (n ? '<i>' + n + '</i>' : '');
     });
-    if (sys) return paintSys(ov, s, list);
+    var nChk = Object.keys(box.chk).length, delAble = box.mails.filter(canDel), gotN = box.mails.filter(function (m) { return hasRw(m) && box.got[m.id]; }).length;
+    var canAll = box.mails.some(function (m) { return hasRw(m) && !box.got[m.id]; });
+    ov.querySelector('.mb-tools').innerHTML = mail ?
+      '<label class="mb-ckall"><input type="checkbox" data-ckall' + (delAble.length && nChk === delAble.length ? ' checked' : '') + (delAble.length ? '' : ' disabled') + '> 全選</label><i class="mb-sep"></i>' +
+      '<button class="mb-tb mb-all"' + (canAll && !box.busy ? '' : ' disabled') + '><span class="tic dl"></span>一鍵領取</button><i class="mb-sep"></i>' +
+      '<button class="mb-tb mb-delgot"' + (gotN && !box.busy ? '' : ' disabled') + '><span class="tic tr"></span>刪除已領取</button>' +
+      (nChk ? '<button class="mb-tb red mb-delsel"' + (box.busy ? ' disabled' : '') + '><span class="tic tr"></span>刪除選取（' + nChk + '）</button>' : '') :
+      '<button class="mb-tb mb-readall"' + (tabCount(tab, s) ? '' : ' disabled') + '>✓ 全部標為已讀</button><span class="mb-tip">' + (sys ? '系統通知保留最近 30 天' : '全服公告不能刪除，可以標記為已讀') + '</span>';
     if (!box.sel && list.length) box.sel = list[0].id;
     var cur = list.find(function (x) { return x.id === box.sel; });
-    if (cur) { if (box.tab === 'mail') s.read[cur.id] = 1; else s.seen[cur.id] = 1; stSave(s); }
-    var canAll = box.tab === 'mail' && box.mails.some(function (m) { return m.rewards && m.rewards.length && !box.got[m.id]; });
-    ov.querySelector('.mb-list').innerHTML = (list.length ? list.map(function (x) {
-      var newish = box.tab === 'mail' ? !s.read[x.id] : !s.seen[x.id], gift = box.tab === 'mail' && x.rewards && x.rewards.length;
-      return '<button class="mb-it' + (x.id === box.sel ? ' on' : '') + (newish ? ' new' : '') + (box.tab === 'mail' && /^星辰管理者/.test(x.fromName || '') ? ' gm' : '') + '" data-id="' + esc(x.id) + '">' +
-        '<span class="ic">' + (box.tab === 'news' ? (x.pop ? '⭐' : '📢') : gift ? (box.got[x.id] ? '📭' : '🎁') : '✉️') + '</span>' +
-        '<span class="tx"><b>' + esc(x.title || '(無標題)') + '</b><small>' + dstr(x.at) + '</small></span></button>';
-    }).join('') : '<p class="mb-empty">' + (box.err ? '⚠️ ' + esc(box.err) : box.loaded ? (box.tab === 'mail' ? '目前沒有信件' : '目前沒有公告') : '讀取中…') + '</p>') +
-      (canAll ? '<button class="mb-all">🎁 全部領取</button>' : '');
-    var v = ov.querySelector('.mb-view');
-    if (!cur) { v.innerHTML = '<div class="mb-none">📭</div>'; badge(); return; }
-    var got = !!box.got[cur.id], rw = box.tab === 'mail' && cur.rewards && cur.rewards.length;
-    v.innerHTML = '<h4>' + esc(cur.title || '(無標題)') + '</h4><small class="mb-meta">' + (box.tab === 'mail' ? '來自 ' + (/^星辰管理者/.test(cur.fromName || '') ? gmFrom(cur.fromName) : esc(cur.fromName || '老師')) + '・' : '') + dstr(cur.at) +
-      (cur.end ? '・期限到 ' + esc(cur.end) : '') + '</small><div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
-      (rw ? '<div class="mb-gift"><b>附件獎勵</b><div>' + rwHtml(cur.rewards) + '</div><button class="mb-claim"' + (got ? ' disabled>已領取' : box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button></div>' : '');
-    badge();
-  }
-  function paintSys(ov, s, list) { // 系統頻道：GM 降臨、世界廣播的紀錄（最近 30 天）
-    if (!box.sel && list.length) box.sel = list[0].id;
-    var cur = list.find(function (x) { return x.id === box.sel; }), Zb = window.ZBroadcast;
-    if (cur) { s.bcs[cur.id] = 1; stSave(s); }
+    if (cur) { if (mail) s.read[cur.id] = 1; else if (sys) s.bcs[cur.id] = 1; else s.seen[cur.id] = 1; stSave(s); }
+    var Zb = window.ZBroadcast;
     ov.querySelector('.mb-list').innerHTML = list.length ? list.map(function (x) {
-      return '<button class="mb-it' + (x.id === box.sel ? ' on' : '') + (!s.bcs[x.id] && !/^gm_/.test(x.kind) ? ' new' : '') + ' gm" data-id="' + esc(x.id) + '">' +
-        '<span class="ic">' + (Zb ? Zb.icon(x.kind) : '📡') + '</span><span class="tx"><b>' + esc(x.title || '(無標題)') + '</b><small>' + dstr(x.at) + '</small></span></button>';
-    }).join('') : '<p class="mb-empty">' + (box.loaded ? '目前沒有系統通知' : '讀取中…') + '</p>';
-    var fx = bcFx(), set = '<div class="mb-bcset"><b>🔔 通知設定（只影響這台裝置）</b><label><input type="checkbox" data-fx="anim"' + (fx.anim ? ' checked' : '') + '> 魔法動畫特效</label>' +
-      '<label><input type="checkbox" data-fx="sound"' + (fx.sound ? ' checked' : '') + '> 提示音效</label></div>';
-    ov.querySelector('.mb-view').innerHTML = (cur ? '<h4>' + esc(cur.title || '(無標題)') + '</h4><small class="mb-meta">' + (cur.gm ? '來自 ' + gmFrom('星辰管理者・' + cur.gm) + '・' : '') + dstr(cur.at) + '</small>' +
-      '<div class="mb-bcbody c-' + esc(cur.color || 'purple') + '"><b>' + (Zb ? Zb.icon(cur.kind) : '') + ' ' + esc(cur.title) + '</b>' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
-      (cur.rw ? '<p class="tc-tip">🎁 這則廣播的獎勵在「✉️ 信件」領取</p>' : '') : '<div class="mb-none">🔔</div>') + set;
+      var on = x.id === box.sel, newish = mail ? !s.read[x.id] : sys ? (!s.bcs[x.id] && !/^gm_/.test(x.kind)) : !s.seen[x.id], st0 = '', ic;
+      if (mail) {
+        st0 = hasRw(x) ? (box.got[x.id] ? '<em class="mb-st got">已領取</em>' : '<em class="mb-st gift">待領取</em>') : newish ? '<em class="mb-st new">未讀</em>' : '<em class="mb-st read">已讀</em>';
+        ic = '<img class="ic" src="' + MB_IMG + 'envelope.webp" alt="">';
+      } else if (sys) { ic = '<span class="ic nb sb k-' + esc(String(x.kind || 'msg').replace(/[^a-z_]/g, '')) + '">' + (Zb ? Zb.icon(x.kind) : '📡') + '</span>'; st0 = newish ? '<em class="mb-st new">未讀</em>' : /^gm_/.test(x.kind) ? '<em class="mb-st gmk">GM</em>' : '<em class="mb-st read">已讀</em>'; }
+      else { ic = '<span class="ic nb' + (x.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>'; st0 = newish ? '<em class="mb-st new">未讀</em>' : '<em class="mb-st read">已讀</em>'; }
+      return '<div class="mb-it' + (on ? ' on' : '') + (newish ? ' new' : '') + '" data-id="' + esc(x.id) + '" role="button" tabindex="0" aria-current="' + on + '">' +
+        (mail ? '<label class="mb-ck" title="' + (canDel(x) ? '勾選' : '獎勵還沒領取，不能刪除') + '"><input type="checkbox" data-ck="' + esc(x.id) + '"' + (box.chk[x.id] ? ' checked' : '') + (canDel(x) ? '' : ' disabled') + ' aria-label="勾選：' + esc(x.title || '') + '"></label>' : '') +
+        ic + '<span class="tx"><b>' + (sys && x.rw ? '<em class="mb-pin gift">獎勵</em>' : '') + (!mail && !sys && x.pop ? '<em class="mb-pin">重要</em>' : '') + (mail && isRank(x) ? '<img class="tro" src="' + MB_IMG + 'trophy.webp" alt="">' : '') + esc(x.title || '(無標題)') + '</b><small>' + dstr(x.at) + '</small></span>' + st0 + '</div>';
+    }).join('') : '<p class="mb-empty"><img src="' + MB_IMG + 'envelope.webp" alt="">' + (box.err ? '⚠️ ' + esc(box.err) : box.loaded ? (mail ? '目前沒有信件' : sys ? '目前沒有系統通知' : '目前沒有公告') : '讀取中…') + '</p>';
+    ov.querySelector('.mb-foot').innerHTML = '<span class="fe" aria-hidden="true"></span>共 ' + list.length + (mail ? ' 封信件' : sys ? ' 則通知' : ' 則公告');
+    var v = ov.querySelector('.mb-view');
+    if (sys) { paintSysView(v, cur); badge(); return; }
+    if (!cur) { v.innerHTML = '<div class="mb-none"><img src="' + MB_IMG + 'envelope.webp" alt=""><p>點左邊的信件來閱讀</p></div>'; badge(); return; }
+    if (!mail) { paintNewsView(v, cur); badge(); return; }
+    var got = !!box.got[cur.id], rw = mail && hasRw(cur), gm = /^星辰管理者/.test(cur.fromName || '');
+    v.innerHTML = '<div class="mb-paper"><h4>' + (mail && isRank(cur) ? '<img class="tro" src="' + MB_IMG + 'trophy.webp" alt="">' : '') + esc(cur.title || '(無標題)') + '</h4>' +
+      '<small class="mb-meta">' + (mail ? '來自 ' + (gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師')) + '・' : '') + dstr(cur.at) + (cur.end ? '・期限到 ' + esc(cur.end) : '') + '</small>' +
+      '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
+      (rw ? '<div class="mb-gift"><b>✦ 附件獎勵</b><div class="mb-grow"><div class="mb-gl">' + rwHtml(cur.rewards) + '</div><i class="mb-gsep"></i>' +
+        (got ? '<span class="mb-done"><img src="' + MB_IMG + 'check.webp" alt="">已領取</span>' : '<button class="mb-claim"' + (box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button>') + '</div>' +
+        (got ? '<small class="mb-gnote">獎勵已存入背包／錢包</small>' : '<small class="mb-gnote">領取後才能刪除這封信</small>') + '</div>' : '') +
+      (mail ? '<div class="mb-vf"><button class="mb-delone"' + (canDel(cur) && !box.busy ? '' : ' disabled title="獎勵還沒領取，不能刪除"') + '><span class="tic tr"></span>刪除信件</button></div>' : '') + '</div>';
     badge();
   }
-  /* 領取：先把錢包同步到雲端，再由雲端確認沒領過、把貨幣加進雲端錢包；道具在本機發放 */
+  function paintNewsView(v, cur) { // 公告：羊皮紙＋活動期間（全服公告不能刪除，打開就算已讀）
+    var td = new Date(), today = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0') + '-' + String(td.getDate()).padStart(2, '0');
+    var st1 = cur.start && today < cur.start ? ['soon', '即將開始'] : cur.end && today > cur.end ? ['over', '已結束'] : ['on', '進行中'];
+    v.innerHTML = '<div class="mb-paper"><h4><span class="nb big' + (cur.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>' + esc(cur.title || '(無標題)') + '</h4>' +
+      '<small class="mb-meta">來自 星語魔法學院・' + dstr(cur.at) + (cur.pop ? '　<em class="mb-pin">重要公告</em>' : '') + '</small>' +
+      '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
+      (cur.start || cur.end ? '<div class="mb-gift mb-period"><b>✦ 活動期間</b><div class="mb-grow"><span class="mb-rw"><span class="cal" aria-hidden="true"></span>' + esc((cur.start || '即日起').replace(/-/g, '/')) + ' ～ ' + esc((cur.end || '另行通知').replace(/-/g, '/')) + '</span><i class="mb-gsep"></i><span class="mb-pst ' + st1[0] + '">' + st1[1] + '</span></div></div>' : '') +
+      '<div class="mb-vf"><span class="mb-readmark"><img src="' + MB_IMG + 'check.webp" alt="">已讀・全服公告不能刪除</span></div></div>';
+  }
+  var SYS_KIND = { gm_on: 'GM 上線', gm_off: 'GM 離線', gm_st: 'GM 狀態', maint: '系統維護', msg: '世界廣播', notice: '公告', reward: '獎勵發送', event: '活動', shop: '商店', summon: '召喚', guild: '公會', boss: '魔王', task: '任務' };
+  function paintSysView(v, cur) { // 系統頻道：GM 降臨、世界廣播的紀錄（最近 30 天）＋本機通知設定
+    var Zb = window.ZBroadcast, fx = bcFx(), k = cur ? String(cur.kind || 'msg').replace(/[^a-z_]/g, '') : '';
+    var set = '<div class="mb-gift mb-bcset2"><b>✦ 通知設定<small>只影響這台裝置</small></b><div class="mb-sw">' +
+      '<label><input type="checkbox" data-fx="anim"' + (fx.anim ? ' checked' : '') + '><span class="tg"></span>魔法動畫特效</label>' +
+      '<label><input type="checkbox" data-fx="sound"' + (fx.sound ? ' checked' : '') + '><span class="tg"></span>提示音效</label></div></div>';
+    v.innerHTML = '<div class="mb-paper">' + (cur ? '<h4><span class="nb big sb k-' + k + '">' + (Zb ? Zb.icon(cur.kind) : '📡') + '</span>' + esc(cur.title || '(無標題)') + '</h4>' +
+      '<small class="mb-meta">' + (cur.gm ? '來自 ' + gmFrom('星辰管理者・' + cur.gm) : '來自 星語魔法學院') + '・' + dstr(cur.at) + '　<em class="mb-kind">' + esc(SYS_KIND[k] || '系統通知') + '</em></small>' +
+      '<div class="mb-bcbody c-' + esc(cur.color || 'purple') + '">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
+      (cur.rw ? '<p class="mb-rwtip"><img src="' + MB_IMG + 'envelope.webp" alt="">這則廣播的獎勵已經寄到「信件」，記得去領取喔！</p>' : '') :
+      '<div class="mb-none"><img src="' + MB_IMG + 'envelope.webp" alt=""><p>目前沒有系統通知</p></div>') + set + '</div>';
+  }
+  /* 領取：先把錢包同步到雲端，再由雲端確認沒領過、把貨幣加進雲端錢包；道具在本機發放（box.busy 防止連點重複領取） */
   function claimIds(ids) {
-    ids = ids.filter(function (id) { var m = box.mails.find(function (x) { return x.id === id; }); return m && m.rewards && m.rewards.length && !box.got[id]; });
+    ids = ids.filter(function (id) { var m = box.mails.find(function (x) { return x.id === id; }); return hasRw(m) && !box.got[id]; });
     if (!ids.length || box.busy) return;
     box.busy = true; paint();
     var c = A().cloud, cloud = !!(c && c.on);
@@ -405,9 +532,9 @@
   var tc = { tab: 'dash', prefill: null, items: [], mails: [], news: [], rw: [], dirty: false, loaded: false };
   var NAV = [ // [分頁, 圖示, 名稱, 還沒做的話：第幾階段]
     ['總覽', [['dash', '📊', '儀表板'], ['online', '🟢', '在線監控']]],
-    ['玩家', [['players', '👥', '玩家管理'], ['mail', '✉️', '郵件與獎勵'], ['news', '📢', '公告管理'], ['broadcast', '📡', '世界廣播'], ['econ', '💰', '貨幣管理'], ['rank', '🏆', '排行榜'], ['rwd', '🎁', '排行榜獎勵'], ['social', '💬', '社交管理'], ['market', '🏪', '交易所管理']]],
-    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['battle', '⚔️', '戰鬥設定']]],
-    ['學習', [['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['learn', '📈', '學習紀錄']]],
+    ['玩家', [['players', '👥', '玩家管理'], ['xw', '🌐', '跨站世界'], ['tk', '📮', '客服回報'], ['mail', '✉️', '郵件與獎勵'], ['news', '📢', '公告管理'], ['broadcast', '📡', '世界廣播'], ['econ', '💰', '貨幣管理'], ['rank', '🏆', '排行榜'], ['titles', '🎖️', '稱號管理'], ['rwd', '🎁', '排行榜獎勵'], ['social', '💬', '社交管理'], ['market', '🏪', '交易所管理']]],
+    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['battle', '⚔️', '戰鬥設定']]],
+    ['學習', [['cls', '🏫', '班級學習管理'], ['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['read', '📚', '閱讀管理'], ['learn', '📈', '學習紀錄']]],
     ['美術', [['images', '🖼️', '圖片管理'], ['layout', '📐', '版面管理']]],
     ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定']]]
   ];
@@ -434,11 +561,12 @@
     if (tab !== 'players') pl.cur = null;
     tc.tab = tab; tcPaint();
   }
-  function openTc() {
+  function openTc(tab) {
+    tab = typeof tab === 'string' ? tab : '';
     if (!GM) { // 遊戲裡：開啟獨立的 GM 管理中心（帶著目前的登入）
       if (!isTeacher()) return toast('只有管理員帳號可以使用');
       var s = session(); localStorage.setItem(GKEY, JSON.stringify({ username: s.username, token: s.token, role: pvRole(s.username) }));
-      var w = window.open('gm.html', 'zodiac_gm'); if (!w) location.href = 'gm.html';
+      var w = window.open('gm.html' + (tab ? '#' + tab : ''), 'zodiac_gm'); if (!w) location.href = 'gm.html' + (tab ? '#' + tab : '');
       return;
     }
     ensureTc(); el('tcOv').hidden = false; tc.dirty = false; tc.loaded = false;
@@ -451,6 +579,7 @@
         return '<button type="button" data-tab="' + x[0] + '"' + (x[3] ? ' data-stage="' + x[3] + '" data-name="' + x[2] + '" class="soon"' : '') + '><span>' + x[1] + '</span>' + x[2] + (x[3] ? '<i>第' + x[3] + '階段</i>' : '') + '</button>';
       }).join('');
     }).join('');
+    if (GM && location.hash === '#tk' && canTab('tk')) tc.tab = 'tk'; // 首頁「客服回報」按鈕直接開這一頁
     if (!canTab(tc.tab)) tc.tab = 'dash';
     tcPaint();
   }
@@ -460,7 +589,7 @@
     tcBody('<p class="tc-wait">讀取中…</p>');
     call('adminList').then(function (j) {
       tc.items = Array.isArray(j.items) && j.items.length ? j.items.map(normRow) : defaults();
-      tc.mails = j.mails || []; tc.news = j.news || []; tc.loaded = true; fn();
+      tc.mails = j.mails || []; tc.news = j.news || []; tc.ncls = j.cls || []; tc.nsc = !!j.scoped; tc.loaded = true; fn();
     }).catch(function (e) { tcBody('<p class="tc-err">⚠️ 讀取失敗：' + esc(e.message) + '</p>'); });
   }
   function defaults() { return ((window.WISH_SHOP && WISH_SHOP.items) || []).map(normRow); }
@@ -484,9 +613,9 @@
     ov.querySelectorAll('.gm-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tc.tab); });
     ov.querySelector('.gm-title').textContent = navName(tc.tab);
     var P = { exchange: function(){ window.CurrencyExchange.admin(el('tcOv').querySelector('.tc-body')); }, dash: paintDash, players: paintPlayers, shop: paintShop, mail: paintMail, news: paintNews, staff: paintStaff, logs: paintLogs, backup: paintBackup, settings: paintSettings,
-      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
+      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
     if (/^(shop|mail|news)$/.test(tc.tab)) needList(P[tc.tab]);
-    else if (/^(cards|items|summon|stages|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
+    else if (/^(cards|items|summon|stages|tower|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
     else if (tc.tab === 'learn') { if (!cf.base) cf.base = window.CG && CG.baseData ? CG.baseData() : {}; P.learn(); }
     else P[tc.tab]();
   }
@@ -564,7 +693,7 @@
   }
   function paintMail() {
     tcBody('<div class="tc-cols"><form class="tc-form" autocomplete="off"><h4>✉️ 寄出新訊息</h4>' +
-      '<label>收件人</label><div class="tc-to"><label><input type="radio" name="to" value="*" checked> 全部玩家</label><label><input type="radio" name="to" value="some"> 指定帳號</label></div>' +
+      '<label>收件人</label><div class="tc-to"><label><input type="radio" name="to" value="*" checked> ' + ALLW() + '</label><label><input type="radio" name="to" value="some"> 指定帳號</label></div>' +
       '<input name="who" placeholder="帳號，用逗號或空白分開，例如：amy, ben" disabled>' +
       '<label>標題</label><input name="title" maxlength="40" placeholder="例如：聖誕節禮物" required>' +
       '<label>內容</label><textarea name="body" rows="4" maxlength="500" placeholder="想對玩家說的話…"></textarea>' +
@@ -594,7 +723,7 @@
       if (!f.elements.title.value.trim()) return toast('請輸入標題');
       var rewards = tc.rw.map(function (r) { return { k: r.k, n: parseInt(r.n, 10) || 0 }; }).filter(function (r) { return r.n > 0; });
       var mail = { to: who, title: f.elements.title.value.trim(), body: f.body.value.trim(), rewards: rewards, end: f.end.value || '', fromName: '老師' };
-      if (!confirm('寄給「' + (who === '*' ? '全部玩家' : who.join(', ')) + '」？' + (rewards.length ? '\n附件：' + rewards.map(function (r) { return rwName(r.k) + ' ×' + r.n; }).join('、') : ''))) return;
+      if (!confirm('寄給「' + (who === '*' ? ALLW() : who.join(', ')) + '」？' + (rewards.length ? '\n附件：' + rewards.map(function (r) { return rwName(r.k) + ' ×' + r.n; }).join('、') : ''))) return;
       var b = f.querySelector('.send'); b.disabled = true;
       call('adminSendMail', { mail: mail }).then(function (j) { tc.mails.unshift(j.mail || mail); toast('📮 訊息已寄出'); paintMail(); })
         .catch(function (e2) { toast('⚠️ 寄出失敗：' + e2.message); b.disabled = false; });
@@ -618,19 +747,26 @@
       '<label>標題</label><input name="title" maxlength="40" placeholder="例如：星座挑戰賽開跑！" required>' +
       '<label>內容</label><textarea name="body" rows="6" maxlength="1000" placeholder="公告內容…"></textarea>' +
       '<div class="tc-2"><div><label>開始日期（可不填）</label><input name="start" type="date"></div><div><label>結束日期（可不填）</label><input name="end" type="date"></div></div>' +
+      '<label>發布對象</label><div class="tc-to">' + (tc.nsc ? '' : '<label><input type="radio" name="nto" value="*" checked> 全部玩家</label>') +
+        '<label><input type="radio" name="nto" value="cls"' + (tc.nsc ? ' checked' : '') + '> ' + (tc.nsc ? '我負責的班級' : '指定班級') + '</label></div>' +
+      '<div class="tc-ncls"' + (tc.nsc ? '' : ' hidden') + '>' + ((tc.ncls || []).length ? (tc.ncls || []).map(function (c) { return '<label class="tc-chk"><input type="checkbox" name="ncls" value="' + esc(c) + '"' + (tc.nsc ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('') : '<p class="tc-tip">' + (tc.nsc ? '你還沒有負責的班級，請超級GM 到「班級學習管理 → 教師班級」設定' : '還沒有任何班級') + '</p>') + '</div>' +
       '<label class="tc-chk"><input type="checkbox" name="pop" checked> 玩家登入時自動跳出（每人只跳一次）</label>' +
       '<button class="tc-btn send">📢 發布</button></form>' +
       '<div class="tc-sent"><h4>公告列表</h4>' + (tc.news.length ? tc.news.map(function (n) {
         var live = inRange(n);
-        return '<div class="tc-card' + (live ? '' : ' off') + '"><div><b>' + (n.pop ? '⭐ ' : '') + esc(n.title) + '</b><small>' + (live ? '顯示中' : '不在顯示期間') + '・' + (n.start || '即日起') + ' ～ ' + (n.end || '不限') + '</small>' +
-          (n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</div><button class="tc-del" data-kind="news" data-id="' + esc(n.id) + '">刪除</button></div>';
+        var who = n.to === 'cls' && (n.cls || []).length ? '🏫 ' + n.cls.join('、') : '🌐 全部玩家';
+        return '<div class="tc-card' + (live ? '' : ' off') + '"><div><b>' + (n.pop ? '⭐ ' : '') + esc(n.title) + '</b><small>' + esc(who) + '・' + (live ? '顯示中' : '不在顯示期間') + '・' + (n.start || '即日起') + ' ～ ' + (n.end || '不限') + '</small>' +
+          (n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</div>' + (n.edit === false ? '<small class="tc-tip">只有超級GM 可以刪除</small>' : '<button class="tc-del" data-kind="news" data-id="' + esc(n.id) + '">刪除</button>') + '</div>';
       }).join('') : '<p class="tc-tip">還沒有公告</p>') + '</div></div>');
-    var f = el('tcOv').querySelector('.tc-form');
+    var f = el('tcOv').querySelector('.tc-form'), nbox = f.querySelector('.tc-ncls');
+    f.querySelectorAll('[name=nto]').forEach(function (r) { r.onchange = function () { nbox.hidden = r.value !== 'cls' || !r.checked; }; });
     f.onsubmit = function (e) {
       e.preventDefault();
       if (!f.elements.title.value.trim()) return toast('請輸入標題');
       if (f.start.value && f.end.value && f.end.value < f.start.value) return toast('結束日期不能早於開始日期');
-      var news = { title: f.elements.title.value.trim(), body: f.body.value.trim(), start: f.start.value || '', end: f.end.value || '', pop: f.pop.checked };
+      var nto = (f.querySelector('[name=nto]:checked') || {}).value || '*', ncls = [].map.call(f.querySelectorAll('[name=ncls]:checked'), function (x) { return x.value; });
+      if (nto === 'cls' && !ncls.length) return toast('請選擇班級');
+      var news = { title: f.elements.title.value.trim(), body: f.body.value.trim(), start: f.start.value || '', end: f.end.value || '', pop: f.pop.checked, to: nto, cls: nto === 'cls' ? ncls : [] };
       var b = f.querySelector('.send'); b.disabled = true;
       call('adminSaveNews', { news: news }).then(function (j) { tc.news.unshift(j.news || news); toast('📢 公告已發布'); paintNews(); })
         .catch(function (e2) { toast('⚠️ 發布失敗：' + e2.message); b.disabled = false; });
@@ -647,7 +783,7 @@
       tcBody((j.settings && j.settings.maint ? '<div class="gm-alert">🛠 維護模式開啟中：一般玩家目前不能登入。' + (can('settings') ? '<a href="#" data-go="settings">前往系統設定</a>' : '') + '</div>' : '') +
         '<div class="gm-kpis">' + kpi('👥', '玩家總數', s.players) + kpi('🌅', '今日登入', s.loginToday) + kpi('🔥', '7 天內活躍', s.active7) +
         kpi('🆕', '今日新註冊', s.newToday) + kpi('💾', '今日有存檔', s.savedToday) + kpi('🎁', url() ? '今日領獎' : '領獎次數', s.claimsToday) + (s.txToday != null ? kpi('🛒', '今日購買與召喚', s.txToday) : '') + '</div>' +
-        '<div class="gm-row2"><section class="tc-sec"><h5>💰 全體玩家持有貨幣</h5><div class="gm-chips">' +
+        '<div class="gm-row2"><section class="tc-sec"><h5>💰 ' + ALLW('全體玩家') + '持有貨幣</h5><div class="gm-chips">' +
         [['starCoin', '金幣'], ['starGem', '星鑽'], ['wishTicket', '星願券'], ['starShard', '星辰碎片']].map(function (x) { return '<span><img src="' + REWARD_IC[x[0]] + '" alt="">' + x[1] + '<b>' + fmt(w[x[0]]) + '</b></span>'; }).join('') + '</div></section>' +
         '<section class="tc-sec"><h5>📢 內容</h5><p class="gm-line">顯示中的公告 <b>' + fmt(s.liveNews) + '</b> 則・已寄出訊息 <b>' + fmt(s.mails) + '</b> 封</p>' +
         '<p class="gm-line">💾 最近一次備份：' + (lb ? '<b>' + tstr(lb.at) + '</b>' : '<b>還沒有備份</b>') + (can('backup') ? '　<a href="#" data-go="backup">前往備份</a>' : '') + '</p></section></div>' +
@@ -808,17 +944,17 @@
   }
 
   /* ----- 備份與還原 ----- */
-  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function bytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; } // 備份大小（位元組）；不要叫 kb：圖片管理另有一個 kb()（單位是 KB），同名會被蓋掉
   function paintBackup() {
     tcBody('<p class="tc-wait">讀取中…</p>');
     call('adminBackups').then(function (j) {
       var L = j.backups || [];
       tcBody('<div class="tc-bar"><button class="tc-btn mk">💾 立即備份</button><span class="tc-tip">' + (url() ? '自動備份：' + (j.auto ? '✅ 每天凌晨 3 點（保留最近 30 份）' : '未開啟，可以在「系統設定」開啟') : '本機預覽模式：最多保留 5 份，存在這個瀏覽器') + '</span></div>' +
         '<p class="tc-tip">備份內容：商店商品、訊息、公告、錢包、領取紀錄、系統設定，以及每位玩家的存檔（不含密碼）。還原時只會還原你選的那一項，不會把其他玩家的進度倒回去。</p>' +
-        '<div class="gm-restore" hidden></div>' +
+        '<div class="gm-restore" hidden></div><div class="gm-ds"></div>' +
         '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>備份時間</th><th>種類</th><th>檔案</th><th>大小</th><th></th></tr></thead><tbody>' +
         (L.length ? L.map(function (x) {
-          return '<tr><td><b>' + tstr(x.at) + '</b></td><td>' + (x.kind === 'auto' ? '🕒 自動' : '✋ 手動') + '</td><td>' + esc(x.name) + '</td><td>' + kb(x.size) + '</td><td class="gm-ops">' +
+          return '<tr><td><b>' + tstr(x.at) + '</b></td><td>' + (x.kind === 'auto' ? '🕒 自動' : '✋ 手動') + '</td><td>' + esc(x.name) + '</td><td>' + bytes(x.size) + '</td><td class="gm-ops">' +
             (x.url ? '<a class="tc-btn ghost gm-sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">開啟檔案</a>' : '<button class="tc-btn ghost gm-sm" data-dl="' + esc(x.id) + '" data-name="' + esc(x.name) + '">⬇ 匯出 JSON</button>') +
             '<button class="tc-btn ghost gm-sm" data-rs="' + esc(x.id) + '">↺ 還原…</button></td></tr>';
         }).join('') : '<tr><td colspan="5" class="tc-tip" style="text-align:center;padding:30px">還沒有備份，按「立即備份」建立第一份</td></tr>') + '</tbody></table></div>');
@@ -834,7 +970,154 @@
         };
       });
       body.querySelectorAll('[data-rs]').forEach(function (b) { b.onclick = function () { restoreForm(b.dataset.rs, L.find(function (x) { return x.id === b.dataset.rs; })); }; });
+      dsPanel(body.querySelector('.gm-ds'));
     }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); });
+  }
+  /* 星語雲端資料庫（第一階段：Google Drive JSON 儲存層，和試算表並行、還沒切換）：只有超級GM 看得到 */
+  function dsPanel(box, res) {
+    if (!box) return;
+    var head = '<h5>🗄️ 星語雲端資料庫<small>第二階段：把試算表的資料複製到 Google Drive 並逐筆比對；第三階段：排行榜定時計算、每日備份與還原。遊戲仍然讀試算表，試算表和原本的玩家存檔都不會被刪除或修改</small></h5>';
+    box.innerHTML = '<section class="tc-sec gm-dsb">' + head + '<p class="tc-wait">讀取狀態中…</p></section>';
+    call('adminDs', { op: 'status' }).then(function (j) {
+      var last = j.last ? (j.last.ok ? '✅ 全部通過' : '⚠️ 有項目沒通過') + '（' + tstr(j.last.at) + '・' + esc(j.last.by || '') + '・' + j.last.ms + ' 毫秒）' : '還沒有測試過';
+      var rows = res ? '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th></th><th>測試項目</th><th>時間</th><th>說明</th></tr></thead><tbody>' + res.steps.map(function (s) { return '<tr><td>' + (s.ok ? '✅' : '❌') + '</td><td>' + esc(s.name) + '</td><td>' + s.ms + ' 毫秒</td><td><small>' + esc(s.note || '') + '</small></td></tr>'; }).join('') + '</tbody></table></div><p class="tc-tip">' + (res.ok ? '✅ ' : '⚠️ ') + '通過 ' + res.pass + ' / ' + res.steps.length + ' 項，共 ' + res.ms + ' 毫秒。測試用的是一個測試帳號，結束後已經刪除，不會碰到真的玩家資料。</p>' : '';
+      var M = j.mig, C = j.chk, running = M && !M.end, crun = C && !C.end;
+      var nameList = function (L, f) { return '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>帳號</th><th>' + f + '</th></tr></thead><tbody>' + L.map(function (x) { return '<tr><td>' + esc(x.n) + '</td><td><small>' + esc(x.w ? x.w.join('；') : x.m) + '</small></td></tr>'; }).join('') + '</tbody></table></div>'; };
+      var migTxt = !M ? '還沒有開始' : running ? '⏳ 進行中 ' + M.i + ' / ' + M.total + ' 位（成功 ' + M.ok + '、失敗 ' + M.fail.length + '）' : '✅ 完成（' + tstr(M.end) + '・' + esc(M.by) + '）：' + M.total + ' 位，成功 ' + M.ok + '，失敗 ' + M.fail.length;
+      var chkTxt = !C ? '還沒有比對過' : crun ? '⏳ 比對中 ' + C.i + ' / ' + C.total + ' 位' : (C.bad.length || C.fail.length ? '⚠️ ' : '✅ ') + tstr(C.end) + '：' + C.total + ' 位，一致 ' + C.ok + '，不一致 ' + (C.badN || C.bad.length) + '，失敗 ' + C.fail.length + (C.extra.length ? '，雲端多出 ' + C.extra.length + ' 個帳號（試算表裡已經沒有）' : '');
+      var mir = j.mirror ? '🟢 開啟中' : '⚪ 關閉';
+      var P3 = j.p3, BK = P3 && P3.bak, brun = BK && !BK.end, p3 = ''; // 第三階段
+      if (j.ready && j.mirror !== undefined && !P3) p3 = '<h6>🗓 第三階段：排行榜定時計算、每日備份與還原</h6><p class="tc-tip">⚠️ 雲端後台還沒有更新到第三階段。請把最新的「星語雲端資料庫.gs」和「星語魔法學院雲端.gs」整份貼進 Apps Script，再按「部署 → 管理部署作業 → 編輯（鉛筆）→ 版本：新版本 → 部署」。' + (j.err3 ? '（' + esc(j.err3) + '）' : '') + '</p>';
+      if (j.ready && P3) {
+        var rk = P3.rank, bl = P3.bakLast;
+        p3 = '<h6>🗓 第三階段：排行榜定時計算、每日備份與還原</h6>' +
+          '<p class="gm-line">排行榜定時計算：<b>' + (P3.rankOn ? '🟢 每 10 分鐘' : '⚪ 關閉（玩家查詢時即時計算）') + '</b>　最近一次：<b>' + (rk ? tstr(rk.at) + '・最多 ' + rk.n + ' 位・' + rk.kb + ' KB・' + rk.ms + ' 毫秒' : '還沒有') + '</b></p>' +
+          '<p class="gm-line">雲端資料庫每日備份：<b>' + (P3.bakOn ? '🟢 每天清晨 4 點（保留最近 ' + P3.keep + ' 份）' : '⚪ 關閉') + '</b>　' + (brun ? '<b>⏳ 備份中 ' + BK.i + ' / ' + BK.total + ' 位（' + tstr(BK.start) + ' 開始）</b>' : '最近一次：<b>' + (bl ? tstr(bl.at) + '・' + esc(bl.name) + '・' + bl.players + ' 位' + (bl.fail ? '・⚠️ ' + bl.fail + ' 位失敗' : '') : '還沒有') + '</b>') + '</p>' +
+          '<div class="tc-bar"><button class="tc-btn ghost" data-p3="rank" data-on="' + (P3.rankOn ? '0' : '1') + '">' + (P3.rankOn ? '⏸ 關閉排行榜定時計算' : '▶️ 打開排行榜定時計算') + '</button>' +
+          '<button class="tc-btn ghost" data-p3="rankNow">🏆 立即計算排行榜</button>' +
+          '<button class="tc-btn ghost" data-p3="bak" data-on="' + (P3.bakOn ? '0' : '1') + '">' + (P3.bakOn ? '⏸ 關閉每日備份' : '▶️ 打開每日備份') + '</button>' +
+          '<button class="tc-btn ghost" data-bk="1">' + (brun ? '▶️ 繼續備份' : '💾 立即備份雲端資料庫') + '</button>' +
+          '<button class="tc-btn ghost" data-p3="list">📂 備份清單與還原</button></div>' +
+          '<div class="gm-p3list"></div>' +
+          '<p class="tc-tip">排行榜定時計算：每 10 分鐘先把 4 個榜的總榜、週榜、月榜算好，玩家看排行榜時直接讀，比較快；老師分班、審核或玩家改公開設定時會馬上改回即時計算，不會看到錯的名次。' +
+          '每日備份：把每位玩家在雲端資料庫的所有文件壓縮存到「星語雲端資料庫/備份」（只有擁有者看得到）。還原一次只還原一位玩家，還原前會先把他現在的資料另存一份「還原前_帳號_日期.json」，備份裡沒有的文件不會被刪除。' +
+          '目前遊戲仍然讀試算表，所以還原只會改雲端資料庫；試算表和原本的玩家存檔不受影響。玩家存檔現在只上傳有變動的部分（後台更新後自動生效）。</p>';
+      }
+      var mirErr = j.mirErr ? '<p class="tc-tip">⚠️ 同步寫入失敗過 ' + j.mirErr.c + ' 次（最近一次：' + tstr(j.mirErr.at) + '・' + esc(j.mirErr.n) + '・' + esc(j.mirErr.m) + '）。遊戲不受影響，請執行逐筆比對，再重新同步不一致的玩家。</p>' : '';
+      box.innerHTML = '<section class="tc-sec gm-dsb">' + head +
+        '<p class="gm-line">狀態：<b>' + (j.ready ? '✅ 已建立' : '還沒有建立') + '</b>' + (j.ready ? '　隱私：<b>' + (j.private ? '🔒 只有擁有者看得到' : '⚠️ 這些有開放分享，請到雲端硬碟改回「限制」：' + esc((j.notPrivate || []).join('、'))) + '</b>　玩家資料夾：<b>' + j.players + '</b> 個' + (j.gone ? '（另有 ' + j.gone + ' 個已刪除帳號的資料保留著）' : '') : '') + '</p>' +
+        '<p class="gm-line">開放給玩家：<b>' + (j.open ? '已開放' : '還沒有（遊戲仍然讀試算表）') + '</b>　最近一次自我測試：<b>' + last + '</b></p>' +
+        '<div class="tc-bar"><button class="tc-btn ghost" data-ds="init">' + (j.ready ? '🔍 檢查資料夾' : '📁 建立雲端資料庫') + '</button><button class="tc-btn ghost" data-ds="selftest">🧪 執行自我測試</button>' + (j.url ? '<a class="tc-btn ghost" href="' + esc(j.url) + '" target="_blank" rel="noopener">開啟資料夾</a>' : '') + '</div>' + rows +
+        (j.ready && j.mirror === undefined ? '<h6>🚚 第二階段：搬移資料</h6><p class="tc-tip">⚠️ 雲端後台還是第一階段的版本，所以還不能搬移。請把最新的「星語雲端資料庫.gs」和「星語魔法學院雲端.gs」整份貼進 Apps Script，再按「部署 → 管理部署作業 → 編輯（鉛筆）→ 版本：新版本 → 部署」。只按儲存不會更新正在運作的網頁應用程式。</p>' : '') +
+        (j.ready && j.mirror !== undefined ? '<h6>🚚 第二階段：搬移資料</h6>' +
+          '<p class="gm-line">搬移：<b>' + migTxt + '</b>' + (M && M.snap ? '　唯讀備份：<a href="' + esc(M.snap.url) + '" target="_blank" rel="noopener">' + esc(M.snap.name) + '</a>' : '') + '</p>' +
+          '<p class="gm-line">同步寫入：<b>' + mir + '</b>　逐筆比對：<b>' + chkTxt + '</b></p>' + mirErr +
+          '<p class="gm-line gm-dsprog" hidden></p>' +
+          '<div class="tc-bar">' + (running ? '<button class="tc-btn" data-dj="mig">▶️ 繼續搬移</button>' : '<button class="tc-btn" data-dj="mig">' + (M ? '🔁 重新搬移全部' : '🚚 開始搬移') + '</button>') +
+          '<button class="tc-btn ghost" data-dj="chk"' + (M ? '' : ' disabled') + '>' + (crun ? '▶️ 繼續比對' : '🔎 逐筆比對') + '</button>' +
+          (C && C.bad.length ? '<button class="tc-btn ghost" data-dre="1">🔁 重新同步不一致的玩家（' + (C.badN || C.bad.length) + ' 位）</button>' : '') +
+          (M ? '<button class="tc-btn ghost" data-dmir="' + (j.mirror ? '0' : '1') + '">' + (j.mirror ? '⏸ 關閉同步寫入' : '▶️ 打開同步寫入') + '</button>' : '') + '</div>' +
+          (M && M.fail.length ? '<p class="tc-tip">搬移失敗的帳號（可以按「重新同步」再試）：</p>' + nameList(M.fail, '原因') : '') +
+          (C && C.fail.length ? '<p class="tc-tip">比對時發生錯誤的帳號：</p>' + nameList(C.fail, '原因') : '') +
+          (C && C.bad.length ? '<p class="tc-tip">和試算表不一樣的地方' + (C.badN ? '（只列前 ' + C.bad.length + ' 位）' : '') + '：</p>' + nameList(C.bad, '不一樣的資料') : '') +
+          (C && C.extra.length ? '<p class="tc-tip">雲端資料庫有、試算表已經沒有的帳號（不會自動刪除）：' + C.extra.map(esc).join('、') + '</p>' : '') +
+          '<p class="tc-tip">按「開始搬移」會先把整份試算表複製一份唯讀備份到「星語雲端資料庫/備份」，打開同步寫入，再一位一位把帳號資料、錢包、存檔、學習紀錄、帳號紀錄和資源紀錄複製到每位玩家的 UID 資料夾（每批約 50 秒，畫面會自動接著做，請不要關掉這一頁；關掉了再按「繼續搬移」就好）。' +
+          '同步寫入打開後，玩家存檔、錢包和資源紀錄寫進試算表時，也會同時寫一份到雲端資料庫。學習紀錄和帳號紀錄這一階段還是搬移當下的副本：搬移後有新紀錄的玩家，比對時會列出「學習紀錄：○○」，按重新同步就會補上。之後的階段才會改成遊戲直接讀寫雲端資料庫。</p>' : '') + p3 + '</section>';
+      box.querySelectorAll('[data-ds]').forEach(function (b) {
+        b.onclick = function () {
+          var op = b.dataset.ds; b.disabled = true; b.textContent = op === 'init' ? '處理中…' : '測試中…（大約 10～30 秒）';
+          call('adminDs', { op: op }).then(function (r) { toast(op === 'init' ? '✅ 雲端資料庫已建立／檢查完成' : r.ok ? '✅ 自我測試全部通過' : '⚠️ 自我測試有項目沒通過'); dsPanel(box, op === 'selftest' ? r : res); })
+            .catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box, res); });
+        };
+      });
+      var prog = box.querySelector('.gm-dsprog'), busy = function () { box.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); prog.hidden = false; };
+      var loop = function (stepOp, first, what) { // 一批一批做，直到完成（離開這一頁就停）
+        busy(); prog.textContent = '⏳ ' + what + '中，第一批大約 1 分鐘…';
+        var go = function (p) {
+          p.then(function (r) {
+            var J = r.job; prog.textContent = '⏳ ' + what + '中 ' + J.i + ' / ' + J.total + ' 位…（請不要關掉這一頁）';
+            if (J.end || !document.body.contains(box)) { toast(J.end ? '✅ ' + what + '完成' : what + '暫停，回到這一頁按「繼續」'); dsPanel(box); return; }
+            go(call('adminDs', { op: stepOp }));
+          }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+        };
+        go(first);
+      };
+      box.querySelectorAll('[data-dj]').forEach(function (b) {
+        b.onclick = function () {
+          var mig = b.dataset.dj === 'mig', cont = mig ? running : crun;
+          if (mig && !cont && !confirm((M ? '重新搬移全部玩家？\n\n' : '開始搬移？\n\n') + '會先把整份試算表複製一份唯讀備份，打開同步寫入，再把每位玩家的資料複製到雲端資料庫（沒有變動的文件不會重寫）。\n試算表和原本的玩家存檔都不會被修改或刪除。\n\n搬移時請不要關掉這一頁。')) return;
+          loop(mig ? 'migStep' : 'chkStep', call('adminDs', { op: cont ? (mig ? 'migStep' : 'chkStep') : (mig ? 'migStart' : 'chkStart'), force: mig && !!M }), mig ? '搬移' : '比對');
+        };
+      });
+      var re = box.querySelector('[data-dre]');
+      if (re) re.onclick = function () { // 30 位一批重新同步
+        var names = C.bad.map(function (x) { return x.n; }), done = 0, fail = [];
+        busy();
+        var next = function () {
+          if (!names.length || !document.body.contains(box)) { toast((fail.length ? '⚠️ ' : '✅ ') + '重新同步 ' + done + ' 位' + (fail.length ? '，' + fail.length + ' 位失敗：' + fail.map(function (x) { return x.n + '（' + x.m + '）'; }).join('、') : '') + '；可以再執行一次逐筆比對確認'); dsPanel(box); return; }
+          prog.textContent = '⏳ 重新同步中，已完成 ' + done + ' 位，還有 ' + names.length + ' 位…';
+          call('adminDs', { op: 'resync', names: names.splice(0, 30) }).then(function (r) { done += r.ok.length; fail = fail.concat(r.fail); next(); }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+        };
+        next();
+      };
+      box.querySelectorAll('[data-p3]').forEach(function (b) {
+        b.onclick = function () {
+          var k = b.dataset.p3, on = b.dataset.on === '1';
+          if (k === 'list') return p3List(box.querySelector('.gm-p3list'));
+          if ((k === 'rank' || k === 'bak') && !on && !confirm(k === 'rank' ? '關閉排行榜定時計算？\n\n關閉後玩家看排行榜時會改回即時計算。' : '關閉雲端資料庫每日備份？\n\n已經做好的備份不會被刪除。')) return;
+          busy();
+          call('adminDs', k === 'rankNow' ? { op: 'rankNow' } : { op: k === 'rank' ? 'rankTrig' : 'bakTrig', on: on }).then(function (r) {
+            toast(k === 'rankNow' ? '✅ 排行榜已重新計算（' + r.info.ms + ' 毫秒）' : (on ? '✅ 已打開' : '已關閉') + (k === 'rank' ? '排行榜定時計算' : '每日備份')); dsPanel(box);
+          }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+        };
+      });
+      var bk = box.querySelector('[data-bk]');
+      if (bk) bk.onclick = function () {
+        if (!brun && !confirm('立即備份雲端資料庫？\n\n會把每位玩家在雲端資料庫的文件壓縮存一份到「星語雲端資料庫/備份」，不會修改任何資料。\n備份時請不要關掉這一頁（關掉了再按「繼續備份」就好）。')) return;
+        loop('bakStep', call('adminDs', { op: brun ? 'bakStep' : 'bakStart' }), '備份');
+      };
+      var mb = box.querySelector('[data-dmir]');
+      if (mb) mb.onclick = function () {
+        var on = mb.dataset.dmir === '1';
+        if (!on && !confirm('關閉同步寫入？\n\n關閉後玩家的存檔、錢包只會寫進試算表，雲端資料庫會慢慢和試算表不一樣；之後打開時請再執行逐筆比對並重新同步。')) return;
+        busy(); call('adminDs', { op: 'mirror', on: on }).then(function () { toast(on ? '✅ 已打開同步寫入，建議接著執行逐筆比對' : '已關閉同步寫入'); dsPanel(box); }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+      };
+    }).catch(function (e) { box.innerHTML = '<section class="tc-sec gm-dsb">' + head + '<p class="tc-tip">' + esc(e.message) + '</p></section>'; });
+  }
+  function p3List(box) { // 雲端資料庫備份清單：預覽、還原一位玩家
+    if (!box) return;
+    box.innerHTML = '<p class="tc-wait">讀取備份清單…</p>';
+    call('adminDs', { op: 'bakList' }).then(function (j) {
+      var L = j.list || [];
+      box.innerHTML = !L.length ? '<p class="tc-tip">還沒有雲端資料庫備份。</p>' : '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>備份</th><th>時間</th><th>玩家</th><th>大小</th><th></th></tr></thead><tbody>' + L.map(function (x) {
+        return '<tr><td><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a></td><td>' + tstr(x.at) + (x.by ? '・' + esc(x.by) : '') + '</td><td>' + (x.done ? x.players + ' 位' + (x.fail ? '（⚠️ ' + x.fail + ' 位失敗）' : '') : '⏳ 沒有完成') + '</td><td>' + bytes(x.size) + '</td><td>' + (x.done ? '<button class="tc-btn ghost" data-bid="' + esc(x.id) + '">↺ 還原一位玩家</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div><div class="gm-p3rs"></div>';
+      box.querySelectorAll('[data-bid]').forEach(function (b) {
+        b.onclick = function () {
+          var x = L.filter(function (y) { return y.id === b.dataset.bid; })[0], rs = box.querySelector('.gm-p3rs');
+          rs.innerHTML = '<form class="tc-form"><h4>↺ 從「' + esc(x.name) + '」還原一位玩家</h4><label>帳號 <input name="who" required maxlength="16" autocomplete="off"></label> <button class="tc-btn ghost" type="button" data-peek="1">🔍 先看看備份內容</button><div class="gm-p3peek"></div>' +
+            '<label>還原原因 <input name="why" required maxlength="200" placeholder="例如：玩家資料錯亂，還原到昨天"></label><div class="tc-bar"><button class="tc-btn" type="submit">↺ 還原</button></div>' +
+            '<p class="tc-tip">只會改雲端資料庫裡這位玩家的文件；還原前會先另存一份他現在的資料。目前遊戲仍然讀試算表，所以玩家在遊戲裡看到的不會改變。</p></form>';
+          var f = rs.querySelector('form'), who = function () { return f.who.value.trim(); };
+          rs.querySelector('[data-peek]').onclick = function () {
+            var pk = rs.querySelector('.gm-p3peek'); if (!who()) return toast('請先輸入帳號');
+            pk.innerHTML = '<p class="tc-wait">讀取中…</p>';
+            call('adminDs', { op: 'bakPeek', id: x.id, name: who() }).then(function (r) {
+              var br = function (o) { return o ? '第 ' + o.v + ' 版・' + tstr(o.at) + '・' + o.kb + ' KB' : '（沒有）'; };
+              pk.innerHTML = (r.gone ? '<p class="tc-tip">這個帳號在備份時已經被刪除（' + tstr(r.gone) + '）。</p>' : '') + '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>文件</th><th>備份裡（' + tstr(r.at) + '）</th><th>現在</th></tr></thead><tbody>' + r.docs.map(function (d) { return '<tr><td>' + esc(d.doc) + '</td><td><small>' + br(d.bak) + '</small></td><td><small>' + br(d.now) + '</small></td></tr>'; }).join('') + '</tbody></table></div>';
+            }).catch(function (e) { pk.innerHTML = '<p class="tc-tip">⚠️ ' + esc(e.message) + '</p>'; });
+          };
+          f.onsubmit = function (ev) {
+            ev.preventDefault();
+            if (!confirm('把「' + who() + '」在雲端資料庫的資料還原成「' + x.name + '」的內容？\n\n還原前會先另存一份他現在的資料。')) return;
+            var sb = f.querySelector('[type=submit]'); sb.disabled = true; sb.textContent = '還原中…';
+            call('adminDs', { op: 'bakRestore', id: x.id, name: who(), reason: f.why.value.trim() }).then(function (r) {
+              toast('✅ 已還原 ' + r.docs.length + ' 份文件；還原前的資料另存在「' + r.safe + '」'); rs.innerHTML = '';
+            }).catch(function (e) { toast('⚠️ ' + e.message); sb.disabled = false; sb.textContent = '↺ 還原'; });
+          };
+        };
+      });
+    }).catch(function (e) { box.innerHTML = '<p class="tc-tip">⚠️ ' + esc(e.message) + '</p>'; });
   }
   function restoreForm(id, info) {
     var box = el('tcOv').querySelector('.gm-restore'); box.hidden = false; box.innerHTML = '<p class="tc-wait">讀取備份內容…</p>';
@@ -905,14 +1188,14 @@
      ===================================================================== */
   var RAR_ZH = { N: '基礎', R: '進階', SR: '精良', SSR: '傳說' }, RARS = ['N', 'R', 'SR', 'SSR'];
   var cf = { base: null, draft: null, pub: null, hist: [], loaded: false, dirty: false, sel: {}, q: '', el: '', rar: '', st: '', sort: 'id' };
-  function cfNorm(c) { c = c ? JSON.parse(JSON.stringify(c)) : {}; c.cards = c.cards || {}; c.added = c.added || []; c.items = c.items || {}; c.summon = c.summon || {}; c.battle = c.battle || {}; c.stages = c.stages || {}; c.monsters = c.monsters || {}; c.words = c.words || {}; c.quiz = c.quiz || {}; c.images = c.images || {}; c.layout = c.layout || {}; return c; }
+  function cfNorm(c) { c = c ? JSON.parse(JSON.stringify(c)) : {}; c.cards = c.cards || {}; c.added = c.added || []; c.items = c.items || {}; c.summon = c.summon || {}; c.battle = c.battle || {}; c.stages = c.stages || {}; c.monsters = c.monsters || {}; c.tower = c.tower || {}; c.words = c.words || {}; c.quiz = c.quiz || {}; c.images = c.images || {}; c.layout = c.layout || {}; return c; }
   function cfFlat(c) {
     var o = {}; c = c || {};
     ['cards', 'items'].forEach(function (sec) { Object.keys(c[sec] || {}).forEach(function (id) { Object.keys(c[sec][id]).forEach(function (f) { o[sec + '.' + id + '.' + f] = c[sec][id][f]; }); }); });
     (c.added || []).forEach(function (a) { Object.keys(a).forEach(function (f) { if (f !== 'id') o['added.' + a.id + '.' + f] = a[f]; }); });
     var s = c.summon || {};
     Object.keys(s).forEach(function (k) { if (s[k] && typeof s[k] === 'object') Object.keys(s[k]).forEach(function (r) { o['summon.' + k + '.' + r] = s[k][r]; }); else o['summon.' + k] = s[k]; });
-    ['battle', 'stages', 'monsters', 'words', 'quiz', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
+    ['battle', 'stages', 'monsters', 'tower', 'words', 'quiz', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
     Object.keys((c.images || {}).replace || {}).forEach(function (p) { o['images.replace.' + p] = c.images.replace[p]; });
     return o;
   }
@@ -1261,6 +1544,355 @@
     cfBind(paintStages);
     body.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { stg.sub = b.dataset.sub; paintStages(); }; });
     if (stg.sub === 'forest') bindForest(body); else if (skey) bindStory(body, skey); else if (stg.sub === 'isles') bindIsles(body); else if (stg.sub === 'wq') bindWqCh(body); else bindMons(body);
+  }
+
+  /* ----- 稱號管理：新增／修改稱號、指定／批次／預約發放、回收、持有人、發放紀錄 ----- */
+  var ttg = { sub: 'list', cat: 'all', j: null, edit: null, hold: null, holdList: null, q: '' };
+  var TTG_COND = [['gm', 'GM 手動發放'], ['create', '完成角色創建'], ['ok', '累積答對題數'], ['a20', '20 題以上首答 90% 次數'], ['p20', '20 題以上全對次數'], ['streak', '連續學習天數'], ['days', '累積學習天數'],
+    ['clear', '冒險通關數'], ['forest', '森林主線關卡數'], ['c5', '5 Combo 次數'], ['combo', '單回合最高 Combo'], ['isle', '完成 10 關的星域數'], ['isles', '星域通關總數'], ['tower', '星座試煉塔樓層'],
+    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
+  var TTG_EXP = [['forever', '永久'], ['week', '7 天（週榜）'], ['month', '至下次月榜結算'], ['days', '指定天數']];
+  function ttgDefs() { return window.ZT ? ZT.mergeDefs((ttg.j || {}).custom || {}) : {}; }
+  function ttgList() { var d = ttgDefs(); return Object.keys(d).map(function (k) { return d[k]; }).sort(function (a, b) { return a.ord - b.ord; }); }
+  function ttgLoad(fn) { call('adminTitles').then(function (j) { ttg.j = j; fn(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); }); }
+  function paintTitles() {
+    if (!window.ZT) return tcBody('<p class="tc-err">⚠️ 讀不到稱號系統（titles.js），請重新整理頁面</p>');
+    if (!ttg.j) { tcBody('<p class="tc-wait">讀取稱號資料中…</p>'); return ttgLoad(paintTitles); }
+    var subs = [['list', '🎖️ 稱號列表'], ['grant', '🎁 發放稱號'], ['log', '📜 發放紀錄']];
+    var h = ttg.sub === 'list' ? (ttg.edit ? ttgEditHtml() : ttg.hold ? ttgHoldHtml() : ttgListHtml()) : ttg.sub === 'grant' ? ttgGrantHtml() : ttgLogHtml();
+    tcBody('<div class="gm-subtabs">' + subs.map(function (x) { return '<button type="button" data-sub="' + x[0] + '" class="' + (ttg.sub === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
+      '<button type="button" class="tc-btn ghost gm-sm" data-reload style="margin-left:auto">↻ 重新整理</button></div>' + h);
+    var body = el('tcOv').querySelector('.tc-body');
+    body.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { ttg.sub = b.dataset.sub; ttg.edit = null; ttg.hold = null; paintTitles(); }; });
+    body.querySelector('[data-reload]').onclick = function () { ttg.j = null; ttg.holdList = null; paintTitles(); };
+    if (ttg.sub === 'list') { if (ttg.edit) ttgBindEdit(body); else if (ttg.hold) ttgBindHold(body); else ttgBindList(body); }
+    else if (ttg.sub === 'grant') ttgBindGrant(body);
+  }
+  function ttgTag(d) { return '<span class="zt-tag zr-' + esc(d.rar) + (d.fx ? ' fx' : '') + ' lg">✦ ' + esc(d.name || '稱號名稱') + ' ✦</span>'; }
+  function ttgCondTxt(c) { var m = TTG_COND.filter(function (x) { return x[0] === c[0]; })[0]; return (m ? m[1] : c[0]) + (/^(gm|create|role|rank)$/.test(c[0]) ? (c[0] === 'role' || c[0] === 'rank' ? '：' + c[1] : '') : ' ≥ ' + (+c[1]).toLocaleString()); }
+  function ttgExpTxt(e) { return e === 'week' ? '7 天' : e === 'month' ? '至下次月榜結算' : +e > 0 ? e + ' 天' : '永久'; }
+  function ttgListHtml() {
+    var L = ttgList().filter(function (d) { return ttg.cat === 'all' || d.cat === ttg.cat; }), cnt = ttg.j.counts || {};
+    return '<section class="tc-sec"><h5>🎖️ 稱號列表<small>共 ' + ttgList().length + ' 個；只有玩家佩戴中的稱號能力才生效，不影響抽卡機率與考試判定；GM／教師稱號不會給任何權限</small></h5>' +
+      '<div class="tc-bar">' + ZT.CATS.map(function (c) { return '<button type="button" class="tc-btn ghost gm-sm' + (ttg.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
+      (can('content') ? '<button type="button" class="tc-btn" data-new style="margin-left:auto">＋ 新增稱號</button>' : '') + '</div>' +
+      '<div class="tc-table-wrap"><table class="tc-table gm-tt"><thead><tr><th></th><th>稱號</th><th>稀有度</th><th>分類</th><th>取得條件</th><th>專屬能力</th><th>期限</th><th>持有</th><th>狀態</th><th></th></tr></thead><tbody>' +
+      L.map(function (d) {
+        return '<tr data-id="' + esc(d.id) + '" class="' + (d.on === false ? 'off' : '') + '"><td class="gm-ttbd">' + ZT.badge(d) + '</td><td>' + ZT.tag(d.name) + '<br><small>' + esc(d.desc) + '</small></td>' +
+          '<td>' + (d.rar === 'LTD' ? '限定' : d.rar) + '</td><td>' + (ZT.CAT_ZH[d.cat] || d.cat) + '</td><td><small>' + esc(ttgCondTxt(d.cond)) + '</small></td><td><small class="gm-ttab' + (d.abOn === false ? ' off' : '') + '">' + ttgAbTxt(d) + '</small></td><td><small>' + ttgExpTxt(d.exp) + '</small></td>' +
+          '<td>' + (cnt[d.id] || 0) + '</td><td><small>' + (d.on === false ? '停用' : '啟用') + (d.hidden ? '・隱藏' : '') + (d.custom ? '・自訂' : '') + '</small></td>' +
+          '<td class="gm-nw">' + (can('content') ? '<button class="tc-btn ghost gm-sm" data-edit>編輯</button> ' : '') + '<button class="tc-btn ghost gm-sm" data-hold>持有人</button></td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+  }
+  function ttgBindList(body) {
+    body.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { ttg.cat = b.dataset.cat; paintTitles(); }; });
+    var nb = body.querySelector('[data-new]'); if (nb) nb.onclick = function () { ttg.edit = { id: '', d: { name: '', cat: 'special', rar: 'SR', icon: '🏅', desc: '', cond: ['gm', 0], exp: 'forever', on: true, hidden: false, fx: false, ab: [] } }; paintTitles(); };
+    body.querySelectorAll('tr[data-id]').forEach(function (tr) {
+      var id = tr.dataset.id, d = ttgDefs()[id];
+      var e = tr.querySelector('[data-edit]'); if (e) e.onclick = function () { var c = JSON.parse(JSON.stringify(d)); c.ab = ZT.abOf(c); ttg.edit = { id: id, d: c }; paintTitles(); };
+      tr.querySelector('[data-hold]').onclick = function () { ttg.hold = id; ttg.holdList = null; paintTitles(); };
+    });
+  }
+  function ttgEditHtml() {
+    var d = ttg.edit.d, ex = /^(forever|week|month)$/.test(String(d.exp)) ? d.exp : 'days', sel = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (String(v) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
+    var sys = /^(rank|role)$/.test(d.cond[0]);
+    return '<section class="tc-sec"><h5>' + (ttg.edit.id ? '✏️ 修改稱號' : '＋ 新增稱號') + (ttg.edit.id ? '<small>id：' + esc(ttg.edit.id) + '</small>' : '') + '</h5>' +
+      '<div class="gm-ttform"><div class="gm-ttf">' +
+      '<label>稱號名稱<input data-k="name" maxlength="12" value="' + esc(d.name) + '" placeholder="最多 12 個字"></label>' +
+      '<label>分類<select data-k="cat">' + sel(ZT.CATS.slice(1), d.cat) + '</select></label>' +
+      '<label>稀有度<select data-k="rar">' + sel([['N', 'N 普通・銀白'], ['R', 'R 稀有・藍晶'], ['SR', 'SR 史詩・紫金'], ['SSR', 'SSR 傳說・黃金'], ['LTD', '限定・幻彩']], d.rar) + '</select></label>' +
+      '<label>圖示（表情符號）<input data-k="icon" maxlength="4" value="' + esc(d.icon) + '"></label>' +
+      '<label>取得方式<select data-k="ctype"' + (sys ? ' disabled' : '') + '>' + sel(TTG_COND.filter(function (x) { return sys || !/^(rank|role)$/.test(x[0]); }), d.cond[0]) + '</select></label>' +
+      (/^(gm|create|rank|role)$/.test(d.cond[0]) ? '' : '<label>達成數量<input data-k="cn" type="number" min="1" max="10000000" value="' + (+d.cond[1] || 1) + '"></label>') +
+      '<label>有效期限<select data-k="exp">' + sel(TTG_EXP, ex) + '</select></label>' +
+      (ex === 'days' ? '<label>天數<input data-k="days" type="number" min="1" max="3650" value="' + (+d.exp || 30) + '"></label>' : '') +
+      '<label class="wide">取得條件及說明<input data-k="desc" maxlength="80" value="' + esc(d.desc) + '"></label>' +
+      '<label class="wide">自訂徽章圖片網址（選填，https:// 或 assets/ 開頭；可先到「圖片管理」上傳）<input data-k="img" value="' + esc(d.img || '') + '"></label>' +
+      '<label class="ck"><input type="checkbox" data-k="on"' + (d.on !== false ? ' checked' : '') + '> 啟用</label>' +
+      '<label class="ck"><input type="checkbox" data-k="hidden"' + (d.hidden ? ' checked' : '') + '> 隱藏稱號（取得後才顯示）</label>' +
+      '<label class="ck"><input type="checkbox" data-k="fx"' + (d.fx ? ' checked' : '') + '> 啟用特殊光效</label>' +
+      '</div><div class="gm-ttpv"><small>外觀即時預覽</small>' + ZT.badge(d, true) + '<div>' + ttgTag(d) + '</div><p>' + (ZT.CAT_ZH[d.cat] || '') + '・' + ttgExpTxt(d.exp) + '</p><p><small>' + esc(d.desc || '取得條件及說明') + '</small></p></div></div>' +
+      ttgAbHtml(d) +
+      '<div class="tc-bar"><button class="tc-btn ghost" data-back>← 返回列表</button><button class="tc-btn" data-save>💾 儲存稱號</button></div></section>';
+  }
+  /* 稱號能力設定：勾選能力、填加成數值、轉珠能力可指定生效範圍；儲存後同步給全部玩家（雲端會再檢查數值範圍） */
+  var TTG_ABG = [['b', '⚔️ 轉珠戰鬥'], ['x', '📘 經驗'], ['c', '🪙 金幣'], ['w', '🗡️ 單字冒險'], ['k', '🃏 卡片養成']];
+  function ttgAbTxt(d) { var L = ZT.abLines(ZT.abOf(d)); return L.length ? L.map(function (l) { return esc(l.t); }).join('<br>') : '—'; }
+  function ttgAbPv(d) {
+    var L = ZT.abLines(ZT.abClean(d.ab || []));
+    return '<small>設定預覽</small>' + (d.abOn === false ? '<p class="gm-abpv-off">能力已停用（玩家佩戴也不會生效）</p>' : '') +
+      (L.length ? '<ul>' + L.map(function (l) { return '<li>' + esc(l.t) + (l.later ? '<em>' + esc(l.later) + '</em>' : '') + '</li>'; }).join('') + '</ul>' : '<p>沒有能力加成</p>');
+  }
+  function ttgAbHtml(d) {
+    var have = {}; (d.ab || []).forEach(function (a) { if (!have[a.k]) have[a.k] = a; });
+    var others = ttgList().filter(function (x) { return x.id !== ttg.edit.id && ZT.abOf(x).length; });
+    return '<div class="gm-ab"><div class="gm-abh"><h6>⚔️ 稱號能力</h6><label class="ck"><input type="checkbox" data-abon' + (d.abOn !== false ? ' checked' : '') + '> 啟用稱號能力</label>' +
+      '<span class="gm-abcp"><select data-abfrom><option value="">從其他稱號複製能力…</option>' + others.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '</select><button type="button" class="tc-btn ghost gm-sm" data-abcopy>複製</button></span></div>' +
+      '<p class="gm-abtip">百分比上限 30%、轉珠時間上限 3 秒。金幣加成不作用於 GM 補發、交易、貨幣兌換及排行榜固定獎勵；稱號不提供星鑽、星願券或抽卡機率加成。</p>' +
+      '<div class="gm-abwrap"><div class="gm-abgrid">' + TTG_ABG.map(function (g) {
+        return '<fieldset><legend>' + g[1] + '</legend>' + ZT.AB_ORDER.filter(function (k) { return ZT.AB[k][1] === g[0]; }).map(function (k) {
+          var a = have[k], on = !!a, unit = k === 'time' ? '秒' : '%';
+          return '<div class="gm-abr' + (on ? ' on' : '') + '" data-abk="' + k + '"><label class="ck"><input type="checkbox" data-abck' + (on ? ' checked' : '') + '> ' + esc(ZT.AB[k][0]) + (k === 'evoCost' || k === 'cut' ? '（減少）' : '') + '</label>' +
+            '<span><input type="number" data-abv min="' + (k === 'time' ? 0.1 : 1) + '" max="' + (k === 'time' ? 3 : 30) + '" step="' + (k === 'time' ? 0.1 : 1) + '" value="' + (a ? a.v : (k === 'time' ? 0.5 : 5)) + '">' + unit + '</span>' +
+            (g[0] === 'b' ? '<select data-abs>' + Object.keys(ZT.AB_SCOPE).map(function (sc) { return '<option value="' + sc + '"' + ((a && a.s || 'all') === sc ? ' selected' : '') + '>' + ZT.AB_SCOPE[sc] + '</option>'; }).join('') + '</select>' : '') +
+            (k === 'combo' ? '<span>達成<input type="number" data-abn min="2" max="20" value="' + (a && a.n || 5) + '">Combo</span>' : '') +
+            (ZT.AB_LATER[k] ? '<em>' + esc(ZT.AB_LATER[k]) + '</em>' : '') + '</div>';
+        }).join('') + '</fieldset>';
+      }).join('') + '</div><div class="gm-abpv">' + ttgAbPv(d) + '</div></div></div>';
+  }
+  function ttgBindAb(body, d) {
+    var read = function () {
+      d.ab = [];
+      body.querySelectorAll('.gm-abr').forEach(function (r) {
+        var on = r.querySelector('[data-abck]').checked; r.classList.toggle('on', on); if (!on) return;
+        var a = { k: r.dataset.abk, v: +r.querySelector('[data-abv]').value }, sc = r.querySelector('[data-abs]'), n = r.querySelector('[data-abn]');
+        if (sc && sc.value !== 'all') a.s = sc.value; if (n) a.n = +n.value;
+        d.ab.push(a);
+      });
+      d.abOn = body.querySelector('[data-abon]').checked;
+      body.querySelector('.gm-abpv').innerHTML = ttgAbPv(d);
+    };
+    body.querySelectorAll('.gm-ab input, .gm-ab select:not([data-abfrom])').forEach(function (x) { x.addEventListener(x.type === 'number' ? 'input' : 'change', read); });
+    body.querySelector('[data-abcopy]').onclick = function () {
+      var id = body.querySelector('[data-abfrom]').value, src = ttgDefs()[id]; if (!src) return toast('請先選擇要複製的稱號');
+      d.ab = JSON.parse(JSON.stringify(ZT.abOf(src))); toast('已複製「' + src.name + '」的能力設定，記得按儲存'); paintTitles();
+    };
+  }
+  function ttgBindEdit(body) {
+    var d = ttg.edit.d;
+    body.querySelectorAll('[data-k]').forEach(function (inp) {
+      inp.addEventListener(inp.type === 'checkbox' || inp.tagName === 'SELECT' ? 'change' : 'input', function () {
+        var k = inp.dataset.k, v = inp.type === 'checkbox' ? inp.checked : inp.value, re = false;
+        if (k === 'ctype') { d.cond = [v, /^(gm|create)$/.test(v) ? 0 : +d.cond[1] || 1]; re = true; }
+        else if (k === 'cn') d.cond = [d.cond[0], Math.max(1, parseInt(v, 10) || 1)];
+        else if (k === 'exp') { d.exp = v === 'days' ? 30 : v; re = true; }
+        else if (k === 'days') d.exp = Math.max(1, Math.min(3650, parseInt(v, 10) || 1));
+        else { d[k] = v; re = k === 'rar' || k === 'fx' || k === 'cat'; }
+        if (re) paintTitles(); else { var pv = body.querySelector('.gm-ttpv'); if (pv) pv.innerHTML = '<small>外觀即時預覽</small>' + ZT.badge(d, true) + '<div>' + ttgTag(d) + '</div><p>' + (ZT.CAT_ZH[d.cat] || '') + '・' + ttgExpTxt(d.exp) + '</p><p><small>' + esc(d.desc || '取得條件及說明') + '</small></p>'; }
+      });
+    });
+    ttgBindAb(body, d);
+    body.querySelector('[data-back]').onclick = function () { ttg.edit = null; paintTitles(); };
+    body.querySelector('[data-save]').onclick = function () {
+      if (!String(d.name || '').trim()) return toast('⚠️ 請填寫稱號名稱');
+      var bad = (d.ab || []).filter(function (a) { var m = a.k === 'time' ? 3 : 30; return !(a.v > 0 && a.v <= m); });
+      if (bad.length) return toast('⚠️ 「' + ZT.AB[bad[0].k][0] + '」的數值要在 ' + (bad[0].k === 'time' ? '0.1～3 秒' : '1～30%') + ' 之間');
+      var why = prompt('請輸入' + (ttg.edit.id ? '修改' : '新增') + '原因（會寫進操作紀錄）：'); if (why == null) return; if (!why.trim()) return toast('請填寫原因');
+      call('adminTitleSave', { id: ttg.edit.id, def: d, reason: why.trim() }).then(function (j) { ttg.j.custom = j.custom; ttg.edit = null; toast('✅ 稱號已儲存，玩家下次同步時套用'); paintTitles(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+    };
+  }
+  function ttgHoldHtml() {
+    var d = ttgDefs()[ttg.hold];
+    if (!ttg.holdList) return '<p class="tc-wait">讀取持有人中…</p>';
+    var ST = { 有效: '有效', 預約: '預約中', 回收: '已回收', 到期: '已到期', ok: '有效', sched: '預約中', gone: '已收回' };
+    return '<section class="tc-sec"><h5>' + ZT.tag(d ? d.name : ttg.hold) + ' 的持有人<small>共 ' + ttg.holdList.length + ' 筆</small></h5>' +
+      '<table class="tc-table gm-tt"><thead><tr><th>玩家</th><th>取得時間</th><th>到期</th><th>來源</th><th>狀態</th><th></th></tr></thead><tbody>' +
+      (ttg.holdList.length ? ttg.holdList.map(function (r) { var live = r.st === '有效' || r.st === '預約' || r.st === 'ok' || r.st === 'sched'; return '<tr data-name="' + esc(r.name) + '"><td>' + esc(r.name) + '</td><td><small>' + esc(tstr(r.at)) + '</small></td><td><small>' + (r.exp ? esc(tstr(r.exp)) : '永久') + '</small></td><td>' + esc(r.src) + '</td><td>' + (ST[r.st] || r.st) + '</td><td>' + (live ? '<button class="tc-btn ghost gm-sm" data-rv>回收</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc-tip">還沒有玩家取得</td></tr>') +
+      '</tbody></table><div class="tc-bar"><button class="tc-btn ghost" data-back>← 返回列表</button></div></section>';
+  }
+  function ttgBindHold(body) {
+    if (!ttg.holdList) { call('adminTitleHolders', { id: ttg.hold }).then(function (j) { ttg.holdList = j.list || []; if (tc.tab === 'titles') paintTitles(); }).catch(function (e) { toast('⚠️ ' + e.message); }); return; }
+    body.querySelector('[data-back]').onclick = function () { ttg.hold = null; paintTitles(); };
+    body.querySelectorAll('[data-rv]').forEach(function (b) {
+      b.onclick = function () {
+        var name = b.closest('tr').dataset.name, why = prompt('回收 ' + name + ' 的這個稱號？\n請輸入原因（會寫進紀錄）：'); if (why == null) return; if (!why.trim()) return toast('請填寫原因');
+        call('adminTitleRevoke', { name: name, id: ttg.hold, reason: why.trim() }).then(function () { toast('已回收'); ttg.holdList = null; ttg.j = null; paintTitles(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+      };
+    });
+  }
+  function ttgGrantHtml() {
+    var L = ttgList().filter(function (d) { return d.on !== false && !/^(rank|role)$/.test(d.cond[0]); }), cls = {}; (ttg.j.players || []).forEach(function (p) { if (p.cls) cls[p.cls] = 1; });
+    return '<section class="tc-sec"><h5>🎁 發放稱號<small>同一稱號不會重複發放；玩家已經有的只會延長期限</small></h5>' +
+      '<div class="gm-ttform"><div class="gm-ttf">' +
+      '<label class="wide">稱號<select data-g="id">' + L.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '（' + (d.rar === 'LTD' ? '限定' : d.rar) + '・' + (ZT.CAT_ZH[d.cat] || '') + '）</option>'; }).join('') + '</select></label>' +
+      '<label>發放對象<select data-g="to"><option value="users">指定玩家</option><option value="cls">班級</option><option value="all">' + ALLW() + '</option></select></label>' +
+      '<label class="wide gm-ttu">玩家帳號（用逗號或空白分開）<input data-g="names" list="ttgUsers" placeholder="例如：stu1, stu2"><datalist id="ttgUsers">' + (ttg.j.players || []).map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join('') + '</datalist></label>' +
+      '<label class="wide gm-ttc" hidden>班級<select data-g="cls" multiple size="4">' + Object.keys(cls).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+      '<label>有效期限<select data-g="exp"><option value="">依稱號設定</option><option value="forever">永久</option><option value="7">7 天</option><option value="30">30 天</option><option value="month">至下次月榜結算</option></select></label>' +
+      '<label>預約發放時間（留空＝立即）<input data-g="at" type="datetime-local"></label>' +
+      '<label class="wide">發放原因<input data-g="why" maxlength="100" placeholder="例如：協助同學、聖誕活動完成"></label>' +
+      '</div></div><div class="tc-bar"><button class="tc-btn" data-grant>🎁 發放</button><span class="tc-tip">發放與回收都會記錄玩家、時間、原因及操作者</span></div></section>';
+  }
+  function ttgBindGrant(body) {
+    var q = function (k) { return body.querySelector('[data-g=' + k + ']'); };
+    q('to').onchange = function () { body.querySelector('.gm-ttu').hidden = q('to').value !== 'users'; body.querySelector('.gm-ttc').hidden = q('to').value !== 'cls'; };
+    body.querySelector('[data-grant]').onclick = function () {
+      var to = q('to').value, data = { id: q('id').value, reason: q('why').value.trim() };
+      if (!data.reason) return toast('⚠️ 請填寫發放原因');
+      if (to === 'all') data.to = '*';
+      else if (to === 'cls') { data.cls = [].filter.call(q('cls').options, function (o) { return o.selected; }).map(function (o) { return o.value; }); if (!data.cls.length) return toast('⚠️ 請選擇班級'); }
+      else { data.to = q('names').value.split(/[,，\s]+/).filter(Boolean); if (!data.to.length) return toast('⚠️ 請填寫玩家帳號'); }
+      var ex = q('exp').value; if (ex) data.exp = ex === 'forever' ? 0 : ex === 'month' ? 'month' : +ex;
+      if (q('at').value) data.at = new Date(q('at').value).toISOString();
+      var d = ttgDefs()[data.id], who = to === 'all' ? ALLW() : to === 'cls' ? '班級：' + data.cls.join('、') : data.to.join('、');
+      if (!confirm('把稱號「' + d.name + '」發給 ' + who + '？' + (data.at ? '\n預約時間：' + q('at').value.replace('T', ' ') : ''))) return;
+      call('adminTitleGrant', data).then(function (j) { toast('✅ ' + (j.sched ? '已預約發放' : '已發放給 ' + j.n + ' 位玩家') + (j.skip ? '（' + j.skip + ' 位已經有了）' : '')); ttg.j = null; paintTitles(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+    };
+  }
+  function ttgLogHtml() {
+    var L = (ttg.j.log || []);
+    return '<section class="tc-sec"><h5>📜 發放紀錄<small>最近 200 筆：自動解鎖、排行榜結算、GM 發放、回收、到期</small></h5><div class="tc-table-wrap"><table class="tc-table gm-tt"><thead><tr><th>時間</th><th>玩家</th><th>稱號</th><th>動作</th><th>來源</th><th>原因</th><th>操作者</th></tr></thead><tbody>' +
+      (L.length ? L.map(function (r) { return '<tr><td><small>' + esc(tstr(r.at)) + '</small></td><td>' + esc(r.name) + '</td><td>' + esc(r.t) + '</td><td>' + esc(r.act) + '</td><td>' + esc(r.src) + '</td><td><small>' + esc(r.why) + '</small></td><td>' + esc(r.by) + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="tc-tip">還沒有紀錄</td></tr>') +
+      '</tbody></table></div></section>';
+  }
+
+  /* ----- 星座試煉塔管理：樓層開關、敵人數值、戰力門檻、波數與技能、首通／重複獎勵、稱號與限定卡、玩家紀錄與排行榜 ----- */
+  var twg = { sub: 'floors', th: 0, open: {}, list: null, q: '' };
+  var TWG_RK = [['normal', '一般層'], ['elite', '菁英試煉（每 5 層）'], ['boss', 'BOSS（每 10 層）'], ['f50', '50F 特別獎勵'], ['f100', '100F 終極獎勵']];
+  var TWG_CUR = ['金幣', '星鑽', '星願券', '星辰碎片'];
+  function twgBase() { return window.CG && CG.towerBase ? CG.towerBase() : null; }
+  function twgT() { cf.draft.tower = cf.draft.tower || {}; return cf.draft.tower; }
+  function twgFl(n) { var t = twgT(); t.floors = t.floors || {}; return t.floors[n] = t.floors[n] || {}; }
+  function twgTidy(n) { var t = twgT(); if (t.floors && t.floors[n] && !Object.keys(t.floors[n]).length) delete t.floors[n]; if (t.floors && !Object.keys(t.floors).length) delete t.floors; }
+  function twgTypeRw(B, k, which) { var t = twgT(); return ((t[which] || {})[k]) || B[which][k]; } // 樓層沒有自己設定時用的類型預設
+  function paintTower() {
+    var B = twgBase();
+    if (!B) return tcBody('<p class="tc-err">⚠️ 讀不到遊戲的試煉塔資料，請重新整理頁面</p>');
+    var subs = [['floors', '🏯 樓層設定'], ['rewards', '🎁 獎勵設定'], ['records', '👥 玩家紀錄與排行榜']];
+    var h = twg.sub === 'floors' ? twgFloorsHtml(B) : twg.sub === 'rewards' ? twgRwHtml(B) : twgRecHtml();
+    tcBody((twg.sub === 'records' ? '' : cfBar()) + '<div class="gm-subtabs">' + subs.map(function (x) { return '<button type="button" data-sub="' + x[0] + '" class="' + (twg.sub === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + h);
+    var body = el('tcOv').querySelector('.tc-body');
+    if (twg.sub !== 'records') cfBind(paintTower);
+    body.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { twg.sub = b.dataset.sub; paintTower(); }; });
+    if (twg.sub === 'floors') twgBindFloors(body, B); else if (twg.sub === 'rewards') twgBindRw(body, B); else twgBindRec(body);
+  }
+  function twgRwInputs(cls, v, ph) { return v.map(function (x, i) { return '<label class="gm-twc"><small>' + TWG_CUR[i] + '</small><input data-' + cls + '="' + i + '" type="number" min="0" max="10000000" value="' + (x == null ? '' : x) + '" placeholder="' + (ph ? ph[i] : '') + '" class="w-n"></label>'; }).join(''); }
+  function twgFloorsHtml(B) {
+    var ov = twgT().floors || {}, th = B.themes[twg.th];
+    return '<section class="tc-sec"><h5>🏯 樓層設定<small>每頁 10 層；留空＝使用遊戲預設（灰字），改過的欄位會標成紫色</small></h5>' +
+      '<p class="tc-tip">所有獎勵與通關進度由雲端驗證：玩家必須依序通關，同一層首通獎勵只發一次。關閉的樓層玩家無法挑戰，也不能領獎。</p>' +
+      '<div class="gm-subtabs gm-twth">' + B.themes.map(function (t, i) { var n = 0; for (var k = i * 10 + 1; k <= i * 10 + 10; k++) if (ov[k]) n++; return '<button type="button" data-th="' + i + '" class="' + (twg.th === i ? 'on' : '') + '">' + (i * 10 + 1) + '–' + (i * 10 + 10) + 'F ' + esc(t[0]) + (n ? ' <b class="gm-pend">' + n + '</b>' : '') + '</button>'; }).join('') + '</div>' +
+      '<p class="tc-tip">本頁魔王：<b>' + esc(th[1]) + '</b>（推薦戰力 ' + th[2].toLocaleString() + '）</p>' +
+      '<table class="tc-table gm-stg gm-tw"><thead><tr><th>樓層</th><th>類型</th><th>開放</th><th>生命 %</th><th>攻擊 %</th><th>防禦<br><small>減傷 %</small></th><th>最低戰力</th><th>推薦戰力</th><th>波數</th><th>獎勵・技能・稱號</th><th></th></tr></thead><tbody>' +
+      B.floors.slice(twg.th * 10, twg.th * 10 + 10).map(function (f) {
+        var o = ov[f.n] || {}, m = function (k) { return k in o ? ' gm-mod' : ''; }, open = !!twg.open[f.n];
+        var rw = o.rw || twgTypeRw(B, f.rk, 'rw'), ttl = o.title || f.title;
+        var row = '<tr data-n="' + f.n + '" class="' + (o.off ? 'off' : '') + '"><td><b>' + f.n + 'F</b></td><td><small>' + esc(f.kind) + (f.foe ? '<br>' + esc(f.foe) : '') + '</small></td>' +
+          '<td><input type="checkbox" data-f="on"' + (o.off ? '' : ' checked') + ' title="取消勾選＝暫停開放"></td>' +
+          '<td><input data-f="hp" type="number" min="10" max="1000" value="' + (o.hp || '') + '" placeholder="100" class="w-n' + m('hp') + '"></td>' +
+          '<td><input data-f="atk" type="number" min="10" max="1000" value="' + (o.atk || '') + '" placeholder="100" class="w-n' + m('atk') + '"></td>' +
+          '<td><input data-f="def" type="number" min="0" max="80" value="' + (o.def || '') + '" placeholder="0" class="w-n' + m('def') + '"></td>' +
+          '<td><input data-f="min" type="number" min="1" max="99999999" value="' + (o.min || '') + '" placeholder="' + f.min + '" class="w-n' + m('min') + '"></td>' +
+          '<td><input data-f="rec" type="number" min="1" max="99999999" value="' + (o.rec || '') + '" placeholder="' + f.rec + '" class="w-n' + m('rec') + '"></td>' +
+          '<td><input data-f="waves" type="number" min="1" max="12" value="' + (o.waves || '') + '" placeholder="' + f.waves + '" class="w-n' + m('waves') + '"></td>' +
+          '<td class="gm-mobs"><small class="' + (o.rw || o.rep ? 'gm-modt' : '') + '">首通 ' + rw.map(function (x, i) { return x ? TWG_CUR[i] + ' ' + x.toLocaleString() : ''; }).filter(Boolean).join('、') + '</small><br>' +
+            '<small class="' + (o.skills ? 'gm-modt' : '') + '">技能：' + esc((o.skills || f.skills).join('、') || '無') + '</small>' + (ttl || o.card ? '<br><small class="' + (o.title || o.card ? 'gm-modt' : '') + '">' + (ttl ? '🏆 ' + esc(ttl) : '') + (o.card ? ' 🎴 卡片 #' + o.card : '') + '</small>' : '') + '</td>' +
+          '<td class="gm-nw"><button class="tc-btn ghost gm-sm" data-more>' + (open ? '收起' : '詳細') + '</button>' + (Object.keys(o).length ? ' <button class="tc-btn ghost gm-sm" data-rs title="這一層改回預設">↺</button>' : '') + '</td></tr>';
+        if (open) row += '<tr class="gm-twmore" data-n="' + f.n + '"><td colspan="11">' +
+          '<div class="gm-twrow"><b>首通獎勵</b>' + twgRwInputs('rw', o.rw || [null, null, null, null], twgTypeRw(B, f.rk, 'rw')) + '</div>' +
+          '<div class="gm-twrow"><b>重複通關</b>' + twgRwInputs('rep', o.rep || [null, null, null, null], twgTypeRw(B, f.rk, 'rep')) + '</div>' +
+          '<div class="gm-twrow"><b>魔物技能</b>' + B.skills.map(function (s) { return '<label class="gm-twsk"><input type="checkbox" data-sk="' + esc(s) + '"' + ((o.skills || f.skills).indexOf(s) >= 0 ? ' checked' : '') + '>' + esc(s) + '</label>'; }).join('') + (o.skills ? ' <button class="tc-btn ghost gm-sm" data-skrs>↺ 技能用預設</button>' : '') + '</div>' +
+          '<div class="gm-twrow"><b>限定獎勵</b><label class="gm-twc"><small>稱號（首通取得）</small><input data-f="title" maxlength="12" value="' + esc(o.title || '') + '" placeholder="' + esc(f.title || '無') + '"></label>' +
+            '<label class="gm-twc"><small>限定卡片編號</small><input data-f="card" type="number" min="1" max="99999" value="' + (o.card || '') + '" placeholder="無" class="w-n"></label>' + twgCardName(o.card) + '</div>' +
+          '</td></tr>';
+        return row;
+      }).join('') + '</tbody></table></section>';
+  }
+  function twgCardName(id) { var c = id && (cf.base.cards || []).filter(function (x) { return x.id === id; })[0]; return id ? '<small class="tc-tip">' + (c ? '🎴 ' + esc(c.zh) : '⚠️ 找不到這張卡') + '</small>' : ''; }
+  function twgBindFloors(body, B) {
+    body.querySelectorAll('[data-th]').forEach(function (b) { b.onclick = function () { twg.th = +b.dataset.th; paintTower(); }; });
+    body.querySelectorAll('tr[data-n]').forEach(function (tr) {
+      var n = +tr.dataset.n, f = B.floors[n - 1], done = function () { twgTidy(n); cfTouch(); paintTower(); };
+      tr.querySelectorAll('[data-f]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var k = inp.dataset.f, o = twgFl(n);
+          if (k === 'on') { if (inp.checked) delete o.off; else o.off = true; return done(); }
+          if (k === 'title') { var t = inp.value.replace(/[<>]/g, '').trim().slice(0, 12); if (t && t !== f.title) o.title = t; else delete o.title; return done(); }
+          var v = inp.value.trim(), x = parseInt(v, 10), lo = +inp.min, hi = +inp.max;
+          if (v === '') { delete o[k]; return done(); }
+          if (!(x >= lo && x <= hi)) { toast('⚠️ 請輸入 ' + lo + '～' + hi); return paintTower(); }
+          if ((k === 'hp' || k === 'atk') && x === 100 || k === 'def' && x === 0 || k === 'min' && x === f.min || k === 'rec' && x === f.rec || k === 'waves' && x === f.waves) delete o[k]; else o[k] = x;
+          if (o.min && o.rec && o.min > o.rec) toast('⚠️ 最低戰力比推薦戰力高，遊戲會把最低戰力降到推薦戰力');
+          done();
+        });
+      });
+      ['rw', 'rep'].forEach(function (w) {
+        var ins = tr.querySelectorAll('[data-' + w + ']'); if (!ins.length) return;
+        ins.forEach(function (inp) {
+          inp.addEventListener('change', function () {
+            var o = twgFl(n), vals = [].map.call(ins, function (q) { return q.value.trim(); });
+            if (vals.every(function (v) { return v === ''; })) { delete o[w]; return done(); }
+            var def = twgTypeRw(B, f.rk, w), arr = vals.map(function (v, i) { return v === '' ? def[i] : parseInt(v, 10); });
+            if (arr.some(function (x) { return !(x >= 0 && x <= 10000000); })) { toast('⚠️ 獎勵數量要在 0～10,000,000 之間'); return paintTower(); }
+            o[w] = arr; done();
+          });
+        });
+      });
+      tr.querySelectorAll('[data-sk]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var o = twgFl(n), list = [].filter.call(tr.querySelectorAll('[data-sk]'), function (q) { return q.checked; }).map(function (q) { return q.dataset.sk; });
+          if (list.length > 8) { toast('⚠️ 一層最多 8 個技能'); return paintTower(); }
+          if (same(list, f.skills)) delete o.skills; else o.skills = list; done();
+        });
+      });
+      var sr = tr.querySelector('[data-skrs]'); if (sr) sr.onclick = function () { delete twgFl(n).skills; done(); };
+      var mo = tr.querySelector('[data-more]'); if (mo) mo.onclick = function () { twg.open[n] = !twg.open[n]; paintTower(); };
+      var rs = tr.querySelector('[data-rs]'); if (rs) rs.onclick = function () { if (!confirm(n + 'F 的設定全部改回預設？')) return; delete (twgT().floors || {})[n]; done(); };
+    });
+  }
+  function twgRwHtml(B) {
+    var t = twgT();
+    return '<section class="tc-sec"><h5>🎁 各類樓層的獎勵<small>樓層自己有設定時以樓層為準；50F、100F 取代 BOSS 獎勵，不疊加</small></h5>' +
+      '<p class="tc-tip">首通獎勵由雲端發放到玩家錢包，同一層只發一次；重複通關獎勵每次通關都會發（建議只給金幣）。留空＝遊戲預設（灰字）。</p>' +
+      '<table class="tc-table gm-tw"><thead><tr><th>樓層類型</th><th>首通獎勵</th><th>重複通關獎勵</th><th></th></tr></thead><tbody>' +
+      TWG_RK.map(function (r) {
+        var fw = (t.rw || {})[r[0]], rp = (t.rep || {})[r[0]];
+        return '<tr data-rk="' + r[0] + '"><td><b>' + r[1] + '</b></td><td class="gm-nw' + (fw ? ' gm-mod' : '') + '">' + twgRwInputs('rw', fw || [null, null, null, null], B.rw[r[0]]) + '</td>' +
+          '<td class="gm-nw' + (rp ? ' gm-mod' : '') + '">' + twgRwInputs('rep', rp || [null, null, null, null], B.rep[r[0]]) + '</td>' +
+          '<td>' + (fw || rp ? '<button class="tc-btn ghost gm-sm" data-rs>↺</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<h5>🏆 稱號</h5><p class="tc-tip">預設稱號：10F 星光挑戰者、30F 元素征服者、50F 星塔守護者、70F 星辰支配者、90F 神域征服者、100F 星辰試煉之王。要改名或在其他樓層加限定稱號，請到「樓層設定」→「詳細」。</p></section>';
+  }
+  function twgBindRw(body, B) {
+    body.querySelectorAll('tr[data-rk]').forEach(function (tr) {
+      var k = tr.dataset.rk, t = twgT();
+      ['rw', 'rep'].forEach(function (w) {
+        var ins = tr.querySelectorAll('[data-' + w + ']');
+        ins.forEach(function (inp) {
+          inp.addEventListener('change', function () {
+            var vals = [].map.call(ins, function (q) { return q.value.trim(); }), def = B[w][k];
+            t[w] = t[w] || {};
+            if (vals.every(function (v) { return v === ''; })) delete t[w][k];
+            else {
+              var arr = vals.map(function (v, i) { return v === '' ? def[i] : parseInt(v, 10); });
+              if (arr.some(function (x) { return !(x >= 0 && x <= 10000000); })) { toast('⚠️ 獎勵數量要在 0～10,000,000 之間'); return paintTower(); }
+              if (same(arr, def)) delete t[w][k]; else t[w][k] = arr;
+            }
+            if (!Object.keys(t[w]).length) delete t[w];
+            cfTouch(); paintTower();
+          });
+        });
+      });
+      var rs = tr.querySelector('[data-rs]'); if (rs) rs.onclick = function () { if (t.rw) delete t.rw[k]; if (t.rep) delete t.rep[k]; ['rw', 'rep'].forEach(function (w) { if (t[w] && !Object.keys(t[w]).length) delete t[w]; }); cfTouch(); paintTower(); };
+    });
+  }
+  function twgRecHtml() {
+    if (!twg.list) return '<p class="tc-wait">讀取試煉塔紀錄中…</p>';
+    var q = twg.q.trim().toLowerCase(), list = twg.list.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; });
+    return '<section class="tc-sec"><h5>👥 玩家紀錄與排行榜<small>依最高樓層排名；同樓層先到達者在前</small></h5>' +
+      '<div class="tc-bar"><input class="gm-twq" placeholder="🔍 搜尋玩家帳號" value="' + esc(twg.q) + '"><button class="tc-btn ghost gm-sm" data-reload>↻ 重新整理</button><span class="tc-tip">共 ' + twg.list.length + ' 位玩家挑戰過試煉塔</span></div>' +
+      '<table class="tc-table gm-tw"><thead><tr><th>排名</th><th>玩家</th><th>最高樓層</th><th>目前稱號</th><th>首通層數</th><th>首通領取（金幣／星鑽）</th><th>到達時間</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.map(function (r) {
+        var rk = twg.list.indexOf(r) + 1;
+        return '<tr data-name="' + esc(r.name) + '"><td><b>' + (rk <= 3 ? ['🥇', '🥈', '🥉'][rk - 1] : rk) + '</b></td><td>' + esc(r.name) + '</td><td><b>' + r.best + 'F</b></td><td>' + esc((r.titles || []).slice(-1)[0] || '—') + '</td>' +
+          '<td>' + r.got + '</td><td>' + (r.coin || 0).toLocaleString() + '／' + (r.gem || 0).toLocaleString() + '</td><td><small>' + esc(tstr(r.at)) + '</small></td>' +
+          '<td><button class="tc-btn ghost gm-sm" data-set>修改最高樓層</button></td></tr>';
+      }).join('') : '<tr><td colspan="8" class="tc-tip">還沒有紀錄</td></tr>') + '</tbody></table>' +
+      '<p class="tc-tip">修改最高樓層只會改變解鎖進度；玩家已領過的首通獎勵仍記錄為已領，不會重複發放。每次修改都會寫進操作紀錄。</p></section>';
+  }
+  function twgBindRec(body) {
+    if (!twg.list) { call('adminTower').then(function (j) { twg.list = j.list || []; if (tc.tab === 'tower' && twg.sub === 'records') paintTower(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); }); return; }
+    var qi = body.querySelector('.gm-twq'); if (qi) qi.oninput = function () { twg.q = qi.value; var p = qi.selectionStart; paintTower(); var n = el('tcOv').querySelector('.gm-twq'); n.focus(); n.setSelectionRange(p, p); };
+    var rl = body.querySelector('[data-reload]'); if (rl) rl.onclick = function () { twg.list = null; paintTower(); };
+    body.querySelectorAll('[data-set]').forEach(function (b) {
+      b.onclick = function () {
+        var name = b.closest('tr').dataset.name, r = twg.list.filter(function (x) { return x.name === name; })[0];
+        var v = prompt(name + ' 目前最高 ' + r.best + 'F。\n要改成第幾層？（0～100）', r.best); if (v == null) return;
+        var n = parseInt(v, 10); if (!(n >= 0 && n <= 100)) return toast('⚠️ 請輸入 0～100');
+        var why = prompt('請輸入修改原因（會寫進操作紀錄）：'); if (why == null) return; if (!why.trim()) return toast('請填寫修改原因');
+        call('adminTowerSet', { name: name, best: n, reason: why.trim() }).then(function () { toast('✅ 已把 ' + name + ' 的最高樓層改成 ' + n + 'F'); twg.list = null; paintTower(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+      };
+    });
   }
 
   /* 森林主線 */
@@ -1920,6 +2552,357 @@
     body.querySelectorAll('[data-sort]').forEach(function (b) { b.onclick = function () { lr.sort = b.dataset.sort; paintLearn(); }; });
     body.querySelectorAll('tr[data-p] [data-det]').forEach(function (b) { b.onclick = function () { learnDetail(b.closest('tr').dataset.p); }; });
   }
+  /* ----- 班級學習管理（我的學習第五階段）：班級總覽、班級任務、學生紀錄、評語、分班、教師班級 -----
+     教師只看得到自己負責班級的學生（雲端驗證）；超級GM 看全部，並設定每位教師負責哪些班級 */
+  var cr = { j: null, err: '', sub: 'over', cls: '', q: '', edit: null, aid: '', det: '', dj: null, pick: {}, wsel: {}, wq: '', wsrc: 'term' };
+  var CR_KIND = { quiz: '📝 單字測驗', learn: '📖 單字練習', pron: '🎤 發音練習', read: '📚 閱讀探索' };
+  function crIds(a) { return a.kind === 'read' ? a.ids.length + ' 篇閱讀' : a.ids.length + ' 個單字'; }
+  function paintRead() { // 學習 → 閱讀管理（reading-admin.js）
+    if (!window.ZReadAdmin) return tcBody('<p class="tc-err">⚠️ 讀不到閱讀管理（reading-admin.js），請重新整理頁面</p>');
+    ZReadAdmin.paint(null, { call: call, toast: toast, esc: esc, kpi: kpi, csvDown: csvDown, tstr: tstr, isT: isT, can: can,
+      body: function () { return el('tcOv').querySelector('.tc-body'); },
+      dirty: function (v) { if (v === undefined) return tc.dirty; tc.dirty = !!v; },
+      assign: function (ids, title) { tc.dirty = false; crNew({ title: title, kind: 'read', ids: ids, src: '閱讀探索', to: { cls: cr.cls ? [cr.cls] : [], users: [] } }, true); tc.tab = 'cls'; tcPaint(); } });
+  }
+  function crReadPick(a) { // 閱讀任務：選篇章（內建教材＋GM／教師上架的文章）
+    if (!cr.rl) { if (!cr.rlw && window.ZReadAdmin) { cr.rlw = 1; ZReadAdmin.pickList(function (l) { cr.rl = l; cr.rlw = 0; if (tc.tab === 'cls' && cr.edit) paintCls(); }); } return '<h6>① 閱讀篇章</h6><p class="tc-wait">讀取閱讀篇章中…</p>'; }
+    var q = (cr.rq || '').toLowerCase(), LVN = { 1: '初階', 2: '基礎', 3: '中階', 4: '進階', 5: '大師' }, by = {};
+    cr.rl.forEach(function (x) { by[x.id] = x; });
+    var L = cr.rl.filter(function (x) { return a.ids.indexOf(x.id) < 0 && (!q || (x.zt + ' ' + x.t + ' ' + x.src).toLowerCase().indexOf(q) >= 0); }).slice(0, q ? 30 : 12);
+    return '<h6>① 閱讀篇章 <small>已選 ' + a.ids.length + ' 篇（最多 20 篇）；學生要在派任務之後把每一篇讀完（完成閱讀挑戰）</small></h6>' +
+      '<div class="tc-bar"><input class="gm-mq" data-crrq placeholder="🔍 用標題找篇章（內建 Unit、老師的文章）" value="' + esc(cr.rq || '') + '"><span class="tc-tip">新增或修改文章：學習 → 📚 閱讀管理</span></div>' +
+      '<div class="cr-chips add">' + L.map(function (x) { return '<button type="button" data-cradr="' + esc(x.id) + '">＋ ' + esc(x.zt) + ' <small>' + esc(LVN[x.lv] || '') + '・' + esc(x.src) + '</small></button>'; }).join('') + (L.length ? '' : '<span class="tc-tip">沒有其他符合的篇章</span>') + '</div>' +
+      '<div class="cr-chips">' + a.ids.map(function (id) { var x = by[id]; return '<button type="button" data-crrmw="' + esc(id) + '" title="移除">📖 ' + esc(x ? x.zt : id + '（已下架）') + (x ? ' <small>' + esc(x.src) + '</small>' : '') + ' ✕</button>'; }).join('') + (a.ids.length ? '' : '<span class="tc-tip">還沒有選篇章</span>') + '</div>';
+  }
+  var CR_ST = { todo: ['未開始', ''], doing: ['進行中', 'b'], fix: ['待訂正', 'w'], wait: ['等老師確認', 'w'], done: ['已完成', 'g'], late: ['已過期', 'r'] };
+  var CR_TERMS = ['三上', '三下', '四上', '四下', '五上', '五下', '六上', '六下', '七上', '七下', '八上', '八下', '九上'];
+  function crWords() { return (window.WORDBANK || []).filter(function (w) { return !w.off; }); } // 遊戲載入時已經套用 GM 發布的教材修改
+  function crW(id) { var w = (window.WORDBANK || []).filter(function (x) { return x.id === id; })[0]; return w ? { en: w.en, zh: zhOf6(w) } : { en: id, zh: '' }; }
+  function crLoad() { return call('adminClass', {}).then(function (j) { cr.j = j; cr.err = ''; if (cr.cls && j.my.classes.indexOf(cr.cls) < 0) cr.cls = ''; }).catch(function (e) { cr.err = e.message; }); }
+  function crStu() { return cr.j.students.filter(function (s) { return !cr.cls || s.cls === cr.cls; }); }
+  function crFor(a, s) { return a.to.users.indexOf(s.name) >= 0 || (!!s.cls && a.to.cls.indexOf(s.cls) >= 0); }
+  function crRes(id, name) { return cr.j.res.filter(function (r) { return r.id === id && r.name === name; })[0] || null; }
+  function crSt(a, r) { var s = r && r.st ? r.st : 'todo'; return s !== 'done' && s !== 'wait' && a.due && cr.j.day > a.due ? 'late' : s; }
+  function crTag(s) { var x = CR_ST[s] || CR_ST.todo; return '<span class="cr-st ' + x[1] + '">' + x[0] + '</span>'; }
+  function crSum(s) { // 一位學生的任務進度、首答率、狀態
+    var my = cr.j.asgs.filter(function (a) { return crFor(a, s); }), done = 0, late = 0, fs = [], wait = 0, started = 0;
+    my.forEach(function (a) { var r = crRes(a.id, s.name), st = crSt(a, r); if (st === 'done') done++; if (st === 'late') late++; if (st === 'wait') wait++; if (st !== 'todo' && st !== 'late') started++; if (r && r.first !== null && r.first !== undefined && r.first !== '') fs.push(+r.first); });
+    var first = fs.length ? Math.round(fs.reduce(function (x, y) { return x + y; }, 0) / fs.length) : null, ex = cr.j.extra[s.name] || {};
+    var lab = !my.length ? ['沒有任務', ''] : done === my.length ? ['已完成', 'g'] : late ? ['需要加強', 'r'] : first !== null && first < 70 ? ['需要加強', 'r'] : !started && !done ? ['未開始', ''] : ['進度正常', 'b'];
+    return { n: my.length, done: done, late: late, wait: wait, first: first, lab: lab, crs: ex.crs, study: ex.study };
+  }
+  function crUnitName(id) {
+    var m;
+    if ((m = /^b(\d+)-(\d+)$/.exec(id))) return '基礎級 ' + m[1] + '・第 ' + m[2] + ' 單元';
+    if ((m = /^g(\d+)-(\d+)$/.exec(id))) return '成長級 ' + m[1] + '・第 ' + m[2] + ' 單元';
+    if ((m = /^a-(\d+)$/.exec(id))) return '進階級・第 ' + m[1] + ' 單元';
+    if ((m = /^s-(.+)-(\d+)$/.exec(id))) return m[1] + '・Lesson ' + m[2];
+    if ((m = /^f-(\d+)$/.exec(id))) return '單字冒險・第 ' + m[1] + ' 關';
+    return id;
+  }
+  function paintCls() {
+    if (!cr.j) {
+      tcBody(cr.err ? '<p class="tc-err">⚠️ ' + esc(cr.err) + '</p><p><button class="tc-btn ghost gm-sm" data-crre>↻ 重新讀取</button></p>' : '<p class="tc-wait">讀取班級資料中…</p>');
+      if (cr.err) { el('tcOv').querySelector('[data-crre]').onclick = function () { cr.err = ''; paintCls(); }; return; }
+      crLoad().then(function () { if (tc.tab === 'cls') paintCls(); }); return;
+    }
+    var my = cr.j.my, subs = [['over', '📊 班級總覽'], ['asg', '📝 班級任務'], ['stu', '🧑‍🎓 學生分班']].concat(my.staff ? [['tcls', '🔐 教師班級']] : []);
+    var h = cr.det ? crDetHtml() : cr.sub === 'asg' ? (cr.edit ? crEditHtml() : cr.aid ? crAsgResHtml() : crAsgListHtml()) : cr.sub === 'stu' ? crStuHtml() : cr.sub === 'tcls' ? crTclsHtml() : crOverHtml();
+    var noCls = !my.all && !my.classes.length;
+    tcBody('<div class="gm-subtabs">' + subs.map(function (x) { return '<button type="button" data-crsub="' + x[0] + '" class="' + (cr.sub === x[0] && !cr.det ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
+      '<label class="cr-clsel">班級 <select class="gm-mw" data-crcls><option value="">' + (my.all ? '全部班級' : '我負責的全部班級') + '</option>' + my.classes.map(function (c) { return '<option' + (cr.cls === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+      '<button type="button" class="tc-btn ghost gm-sm" data-crre style="margin-left:auto">↻ 重新整理</button></div>' +
+      (noCls ? '<p class="tc-err">你還沒有負責的班級。請超級GM 到「班級學習管理 → 🔐 教師班級」設定你負責哪些班級，設定後才看得到學生。</p>' : '') +
+      h);
+    var body = el('tcOv').querySelector('.tc-body');
+    body.querySelectorAll('[data-crsub]').forEach(function (b) { b.onclick = function () { cr.sub = b.dataset.crsub; cr.det = ''; cr.edit = null; cr.aid = ''; paintCls(); }; });
+    body.querySelector('[data-crcls]').onchange = function () { cr.cls = this.value; paintCls(); };
+    body.querySelector('[data-crre]').onclick = function () { cr.j = null; cr.dj = null; paintCls(); };
+    body.querySelectorAll('[data-crdet]').forEach(function (b) { b.onclick = function () { cr.det = b.dataset.crdet; cr.dj = null; paintCls(); }; });
+    if (cr.det) return crDetBind(body);
+    if (cr.sub === 'over') crOverBind(body);
+    else if (cr.sub === 'asg') { if (cr.edit) crEditBind(body); else if (cr.aid) crAsgResBind(body); else crAsgListBind(body); }
+    else if (cr.sub === 'stu') crStuBind(body);
+    else if (cr.sub === 'tcls') crTclsBind(body);
+  }
+  /* 班級總覽 */
+  function crOverRows() {
+    var q = cr.q.toLowerCase();
+    return crStu().filter(function (s) { return !q || (s.name + ' ' + s.cn + ' ' + s.cls).toLowerCase().indexOf(q) >= 0; }).map(function (s) { return { s: s, x: crSum(s) }; });
+  }
+  function crOverHtml() {
+    var R = crOverRows(), st = crStu(), act = 0, pct = [], wait = 0, bad = {};
+    st.forEach(function (s) { var x = crSum(s); if (x.study && x.study.sec > 0) act++; if (x.n) pct.push(x.done / x.n); wait += x.wait; });
+    var names = {}; st.forEach(function (s) { names[s.name] = 1; });
+    cr.j.res.forEach(function (r) { if (!names[r.name]) return; (r.wrong || []).forEach(function (id) { var b = bad[id] = bad[id] || { id: id, n: 0 }; b.n++; }); });
+    var top = Object.keys(bad).map(function (k) { return bad[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 15);
+    return '<div class="gm-kpis">' + kpi('🧑‍🎓', '學生', st.length) + kpi('🔥', '最近 7 天有學習', act) + kpi('📋', '平均任務完成率', pct.length ? Math.round(pct.reduce(function (a, b) { return a + b; }, 0) / pct.length * 100) + '%' : '—') + kpi('⏳', '等老師確認', wait) + '</div>' +
+      '<div class="cr-cols"><section class="tc-sec"><h5>🏫 班級學習管理中心<small>點學生名字看所有學習成果、寫評語</small></h5>' +
+      '<div class="tc-bar"><input class="gm-mq" data-crq placeholder="🔍 搜尋學生、班級" value="' + esc(cr.q) + '"><button class="tc-btn ghost gm-sm" data-crcsv>⬇ 匯出 CSV</button></div>' +
+      '<table class="tc-table cr-tbl"><thead><tr><th>學生</th><th>班級</th><th>任務進度</th><th>首答率</th><th>課程通過</th><th>7 天學習</th><th>狀態</th></tr></thead><tbody>' +
+      R.map(function (o) {
+        var s = o.s, x = o.x, p = x.n ? Math.round(x.done / x.n * 100) : 0;
+        return '<tr><td><button type="button" class="cr-nm" data-crdet="' + esc(s.name) + '">' + esc(s.cn || s.name) + '</button>' + (s.cn ? '<br><small>' + esc(s.name) + '</small>' : '') + '</td><td>' + esc(s.cls || '（未分班）') + '</td>' +
+          '<td>' + (x.n ? x.done + ' / ' + x.n + '<div class="gm-lbar"><i style="width:' + p + '%"></i></div>' : '<small>—</small>') + (x.wait ? '<br><small class="cr-w">' + x.wait + ' 個等確認</small>' : '') + '</td>' +
+          '<td>' + (x.first === null ? '—' : x.first + '%') + '</td><td>' + (x.crs ? x.crs.pass + ' <small>/ ' + x.crs.units + ' 單元</small>' : '—') + '</td><td>' + (x.study ? Math.round(x.study.sec / 60) + ' 分' : '—') + '</td><td><span class="cr-st ' + x.lab[1] + '">' + x.lab[0] + '</span></td></tr>';
+      }).join('') + (R.length ? '' : '<tr><td colspan="7" class="tc-tip">' + (cr.j.students.length ? '找不到符合的學生' : '還沒有學生。請先到「🧑‍🎓 學生分班」把學生分到班級') + '</td></tr>') + '</tbody></table>' +
+      '<p class="tc-tip">首答率＝每個任務第一次作答的平均分數。狀態：有任務過期沒完成，或首答率低於 70% 顯示「需要加強」。</p></section>' +
+      '<section class="tc-sec"><h5>😵 全班常見錯題<small>班級任務測驗答錯的學生人數</small></h5>' +
+      (top.length ? '<table class="tc-table"><thead><tr><th>單字</th><th>中文</th><th>答錯的人</th></tr></thead><tbody>' + top.map(function (t) { var w = crW(t.id); return '<tr><td><b>' + esc(w.en) + '</b></td><td>' + esc(w.zh) + '</td><td>' + t.n + ' 人</td></tr>'; }).join('') + '</tbody></table>' +
+        '<p><button type="button" class="tc-btn gm-sm" data-crtop>🔁 把這些字派成全班訂正任務</button></p>' : '<p class="tc-tip">還沒有任務測驗的錯題</p>') + '</section></div>';
+  }
+  function crOverBind(body) {
+    var q = body.querySelector('[data-crq]'); q.oninput = function () { cr.q = q.value; clearTimeout(cr.t); cr.t = setTimeout(function () { paintCls(); var n = el('tcOv').querySelector('[data-crq]'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+    body.querySelector('[data-crcsv]').onclick = function () {
+      csvDown('班級學習' + (cr.cls ? '_' + cr.cls : ''), [['帳號', '角色', '班級', '任務完成', '任務總數', '等老師確認', '過期未完成', '首答率', '課程通過單元', '課程作答單元', '最近7天學習分鐘', '狀態']].concat(crOverRows().map(function (o) {
+        var x = o.x; return [o.s.name, o.s.cn, o.s.cls, x.done, x.n, x.wait, x.late, x.first === null ? '' : x.first + '%', x.crs ? x.crs.pass : 0, x.crs ? x.crs.units : 0, x.study ? Math.round(x.study.sec / 60) : 0, x.lab[0]];
+      })));
+    };
+    var tp = body.querySelector('[data-crtop]'); if (tp) tp.onclick = function () {
+      var names = {}; crStu().forEach(function (s) { names[s.name] = 1; }); var bad = {};
+      cr.j.res.forEach(function (r) { if (names[r.name]) (r.wrong || []).forEach(function (id) { bad[id] = (bad[id] || 0) + 1; }); });
+      var ids = Object.keys(bad).sort(function (a, b) { return bad[b] - bad[a]; }).slice(0, 20);
+      crNew({ title: '全班錯題訂正' + (cr.cls ? '（' + cr.cls + '）' : ''), kind: 'quiz', ids: ids, src: '全班常見錯題', fix: true, to: { cls: cr.cls ? [cr.cls] : cr.j.my.classes.slice(0, 1), users: [] } });
+    };
+  }
+  /* 班級任務列表 */
+  function crAsgs() { return cr.j.asgs.filter(function (a) { return !cr.cls || a.to.cls.indexOf(cr.cls) >= 0 || a.to.users.some(function (n) { return cr.j.students.some(function (s) { return s.name === n && s.cls === cr.cls; }); }); }).sort(function (a, b) { return b.at - a.at; }); }
+  function crTargets(a) { return cr.j.students.filter(function (s) { return crFor(a, s); }); }
+  function crAsgListHtml() {
+    var L = crAsgs();
+    return '<section class="tc-sec"><h5>📝 班級任務<small>老師指定的作業會自動出現在學生的「我的學習 → 班級任務」</small></h5><div class="tc-bar"><button class="tc-btn" data-cradd>＋ 新增任務</button><span class="tc-tip">測驗任務：學生通過後由雲端改分並自動發獎勵；練習／發音任務：學生做完後要老師確認才發獎勵</span></div>' +
+      '<table class="tc-table cr-tbl"><thead><tr><th>任務</th><th>種類</th><th>對象</th><th>繳交期限</th><th>完成</th><th>獎勵</th><th></th></tr></thead><tbody>' +
+      L.map(function (a) {
+        var T = crTargets(a), d = 0, w = 0; T.forEach(function (s) { var st = crSt(a, crRes(a.id, s.name)); if (st === 'done') d++; if (st === 'wait') w++; });
+        return '<tr><td><b>' + esc(a.title) + '</b><br><small>' + crIds(a) + (a.src ? '・' + esc(a.src) : '') + (a.kind === 'quiz' ? '・' + a.n + ' 題・' + a.pass + ' 分通過' + (a.tries ? '・限考 ' + a.tries + ' 次' : '') + (a.fix ? '・要訂正' : '') : '') + '</small></td><td>' + CR_KIND[a.kind] + '</td>' +
+          '<td><small>' + esc(a.to.cls.join('、')) + (a.to.cls.length && a.to.users.length ? '、' : '') + (a.to.users.length ? a.to.users.length + ' 位學生' : '') + '</small></td><td>' + (a.due ? esc(a.due.slice(5).replace('-', '/')) + (cr.j.day > a.due ? ' <small class="cr-r">已截止</small>' : '') : '不限') + '</td>' +
+          '<td>' + d + ' / ' + T.length + '<div class="gm-lbar"><i style="width:' + (T.length ? Math.round(d / T.length * 100) : 0) + '%"></i></div>' + (w ? '<small class="cr-w">' + w + ' 位等確認</small>' : '') + '</td>' +
+          '<td><small>' + (a.rw[0] ? '🪙' + a.rw[0] : '') + (a.rw[1] ? ' 💎' + a.rw[1] : '') + (a.rw[0] || a.rw[1] ? '' : '—') + '</small></td>' +
+          '<td class="cr-acts"><button class="tc-btn ghost gm-sm" data-crres="' + a.id + '">成績</button>' + (a.mine ? '<button class="tc-btn ghost gm-sm" data-credit="' + a.id + '">編輯</button><button class="tc-btn ghost gm-sm" data-crdel="' + a.id + '">刪除</button>' : '<small>（' + esc(a.by) + ' 建立）</small>') + '</td></tr>';
+      }).join('') + (L.length ? '' : '<tr><td colspan="7" class="tc-tip">還沒有班級任務，按「＋ 新增任務」指定第一個作業</td></tr>') + '</tbody></table></section>';
+  }
+  function crAsgListBind(body) {
+    body.querySelector('[data-cradd]').onclick = function () { crNew({ to: { cls: cr.cls ? [cr.cls] : [], users: [] } }); };
+    body.querySelectorAll('[data-crres]').forEach(function (b) { b.onclick = function () { cr.aid = b.dataset.crres; cr.pick = {}; paintCls(); }; });
+    body.querySelectorAll('[data-credit]').forEach(function (b) { b.onclick = function () { var a = cr.j.asgs.filter(function (x) { return x.id === b.dataset.credit; })[0]; cr.edit = JSON.parse(JSON.stringify(a)); cr.wsel = {}; paintCls(); }; });
+    body.querySelectorAll('[data-crdel]').forEach(function (b) {
+      b.onclick = function () {
+        var a = cr.j.asgs.filter(function (x) { return x.id === b.dataset.crdel; })[0]; if (!confirm('確定要刪除「' + a.title + '」嗎？學生的成績紀錄會保留，但學生不會再看到這個任務。')) return;
+        call('adminAsgDel', { id: a.id }).then(function () { toast('已刪除任務'); cr.j = null; paintCls(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+      };
+    });
+  }
+  /* 新增／編輯任務 */
+  function crNew(o, np) { cr.sub = 'asg'; cr.rl = null; cr.rq = ''; cr.det = ''; cr.aid = ''; cr.wsel = {}; cr.edit = Object.assign({ title: '', kind: 'quiz', note: '', ids: [], src: '', n: 20, min: 15, pass: 80, tries: 0, fix: false, due: '', rw: [200, 0], to: { cls: [], users: [] } }, o || {}); if (!np) paintCls(); }
+  function crSrcOpts() {
+    var W = crWords(), terms = CR_TERMS.filter(function (t) { return W.some(function (w) { return w.term === t; }); }), st = (window.STAGES || []);
+    var lv = []; for (var i = 1; i <= 8; i++) lv.push(['b' + i, '基礎級 ' + i, 'elem', (i - 1) * 50 + 1, i * 50]);
+    for (i = 1; i <= 10; i++) lv.push(['g' + i, '成長級 ' + i, 'junior', (i - 1) * 60 + 1, i * 60]); lv.push(['a', '進階級', 'junior', 601, 800]);
+    return { terms: terms, stages: st, lv: lv };
+  }
+  function crSrcIds(v) { // 選單字範圍 → 單字編號
+    var W = crWords(), m;
+    if ((m = /^t:(.+):(\d+)$/.exec(v))) return W.filter(function (w) { return w.term === m[1] && String(w.lesson) === m[2]; }).map(function (w) { return w.id; });
+    if ((m = /^t:(.+)$/.exec(v))) return W.filter(function (w) { return w.term === m[1]; }).map(function (w) { return w.id; });
+    if ((m = /^s:(\d+)$/.exec(v))) { var s = (window.STAGES || []).filter(function (x) { return String(x.stage) === m[1]; })[0]; return s ? s.words.slice() : []; }
+    if ((m = /^l:(\w+)$/.exec(v))) { var L = crSrcOpts().lv.filter(function (x) { return x[0] === m[1]; })[0]; return L ? W.filter(function (w) { return w.lv === L[2] && w.n >= L[3] && w.n <= L[4]; }).sort(function (a, b) { return a.n - b.n; }).map(function (w) { return w.id; }) : []; }
+    return [];
+  }
+  function crEditHtml() {
+    var a = cr.edit, O = crSrcOpts(), W = crWords(), my = cr.j.my, q = cr.wq.toLowerCase(), isQ = a.kind === 'quiz', isR = a.kind === 'read';
+    var lessons = {}; W.forEach(function (w) { if (w.term) (lessons[w.term] = lessons[w.term] || {})[w.lesson] = 1; });
+    var found = q.length >= 1 ? W.filter(function (w) { return a.ids.indexOf(w.id) < 0 && (w.en.toLowerCase().indexOf(q) === 0 || zhOf6(w).indexOf(cr.wq) >= 0); }).slice(0, 24) : [];
+    var stu = cr.j.students.filter(function (s) { return !cr.cls || s.cls === cr.cls; });
+    var num = function (k, lab, L, unit) { return '<label>' + lab + '<input class="gm-mq" type="number" data-crf="' + k + '" min="' + L[0] + '" max="' + L[1] + '" value="' + esc(a[k]) + '">' + (unit || '') + '</label>'; };
+    return '<section class="tc-sec cr-edit"><h5>' + (a.id ? '✏️ 編輯任務' : '＋ 新增班級任務') + '<small>學生在「我的學習 → 班級任務」看得到</small></h5>' +
+      '<div class="cr-f2"><label>任務名稱<input class="gm-mq" data-crf="title" maxlength="40" value="' + esc(a.title) + '" placeholder="例如：Lesson 4 單字測驗"></label>' +
+      '<label>種類<select class="gm-mq" data-crf="kind">' + Object.keys(CR_KIND).map(function (k) { return '<option value="' + k + '"' + (a.kind === k ? ' selected' : '') + '>' + CR_KIND[k] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="cr-full">給學生的說明（可以不填）<input class="gm-mq" data-crf="note" maxlength="200" value="' + esc(a.note) + '" placeholder="例如：先翻卡複習，再參加測驗"></label>' +
+      (isR ? crReadPick(a) :
+      '<h6>① 單字範圍 <small>已選 ' + a.ids.length + ' 個（最多 60 個）</small></h6>' +
+      '<div class="tc-bar"><select class="gm-mq" data-crsrc><option value="">從教材加入…</option>' +
+      '<optgroup label="學校課程">' + O.terms.map(function (t) { return '<option value="t:' + t + '">' + t + '（整個學期）</option>' + Object.keys(lessons[t] || {}).sort(function (x, y) { return x - y; }).map(function (l) { return '<option value="t:' + t + ':' + l + '">　' + t + '・Lesson ' + l + '</option>'; }).join(''); }).join('') + '</optgroup>' +
+      '<optgroup label="英文能力認證">' + O.lv.map(function (l) { return '<option value="l:' + l[0] + '">' + l[1] + '（' + (l[2] === 'elem' ? '國小' : '國中') + '第 ' + l[3] + '–' + l[4] + ' 個字）</option>'; }).join('') + '</optgroup>' +
+      '<optgroup label="單字冒險關卡">' + O.stages.map(function (s) { return '<option value="s:' + s.stage + '">第 ' + s.stage + ' 關</option>'; }).join('') + '</optgroup></select>' +
+      '<input class="gm-mq" data-crwq placeholder="🔍 用英文或中文找單字加入" value="' + esc(cr.wq) + '"><button class="tc-btn ghost gm-sm" data-crclr>清除全部</button></div>' +
+      (found.length ? '<div class="cr-chips add">' + found.map(function (w) { return '<button type="button" data-cradw="' + w.id + '">＋ ' + esc(w.en) + ' <small>' + esc(zhOf6(w)) + '</small></button>'; }).join('') + '</div>' : '') +
+      '<div class="cr-chips">' + a.ids.map(function (id) { var w = crW(id); return '<button type="button" data-crrmw="' + id + '" title="移除">' + esc(w.en) + ' <small>' + esc(w.zh) + '</small> ✕</button>'; }).join('') + (a.ids.length ? '' : '<span class="tc-tip">還沒有選單字</span>') + '</div>') +
+      '<h6>② 規則</h6><div class="cr-f4">' + (isQ ? num('n', '題數', [5, 50]) + num('min', '作答時間（分鐘）', [3, 60]) + num('pass', '通過分數', [50, 100]) + num('tries', '可以考幾次（0＝不限）', [0, 10]) : '') +
+      '<label>繳交期限<input class="gm-mq" type="date" data-crf="due" value="' + esc(a.due) + '"></label></div>' +
+      (isQ ? '<label class="cr-chk"><input type="checkbox" data-crf="fix"' + (a.fix ? ' checked' : '') + '> 需要訂正：答錯的單字要先練習訂正，才能重考或完成任務</label>' : '<p class="tc-tip">' + (isR ? '學生把指定的篇章全部讀完就算做完（雲端用閱讀紀錄確認）；' : '學生把全部單字' + (a.kind === 'pron' ? '跟讀' : '練習') + '一次就算做完；') + (a.kind === 'pron' ? '瀏覽器的語音辨識只能大致判斷，' : '') + '有設定獎勵的話要老師在「成績」確認後才會發放。</p>') +
+      '<h6>③ 對象</h6><div class="cr-chips">' + my.classes.map(function (c) { var on = a.to.cls.indexOf(c) >= 0; return '<label class="cr-ck' + (on ? ' on' : '') + '"><input type="checkbox" data-crtc="' + esc(c) + '"' + (on ? ' checked' : '') + '> 🏫 ' + esc(c) + '（全班）</label>'; }).join('') + (my.classes.length ? '' : '<span class="tc-tip">沒有班級</span>') + '</div>' +
+      '<details class="cr-det"' + (a.to.users.length ? ' open' : '') + '><summary>指定個別學生（' + a.to.users.length + ' 位）' + (cr.cls ? '：只列出「' + esc(cr.cls) + '」' : '') + '</summary><div class="cr-chips">' + stu.map(function (s) { var on = a.to.users.indexOf(s.name) >= 0; return '<label class="cr-ck' + (on ? ' on' : '') + '"><input type="checkbox" data-crtu="' + esc(s.name) + '"' + (on ? ' checked' : '') + '> ' + esc(s.cn || s.name) + ' <small>' + esc(s.cls || '未分班') + '</small></label>'; }).join('') + '</div></details>' +
+      '<h6>④ 完成後的遊戲獎勵 <small>' + (isQ ? '學生完成任務時由雲端自動發放，只發一次' : '老師確認後才發放，只發一次') + '</small></h6><div class="cr-f4"><label>🪙 金幣（0–2000）<input class="gm-mq" type="number" data-crrw="0" min="0" max="2000" value="' + a.rw[0] + '"></label><label>💎 星鑽（0–30）<input class="gm-mq" type="number" data-crrw="1" min="0" max="30" value="' + a.rw[1] + '"></label></div>' +
+      '<div class="tc-bar"><button class="tc-btn" data-crsave>💾 ' + (a.id ? '儲存修改' : '建立任務') + '</button><button class="tc-btn ghost" data-crcancel>取消</button></div></section>';
+  }
+  function crEditBind(body) {
+    var a = cr.edit, keep = function () { tc.dirty = true; };
+    body.querySelectorAll('[data-crf]').forEach(function (i) {
+      var k = i.dataset.crf; i.addEventListener(i.tagName === 'SELECT' || i.type === 'checkbox' ? 'change' : 'input', function () { var was = a[k]; a[k] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? +i.value : i.value; keep(); if (k === 'kind') { if ((was === 'read') !== (a.kind === 'read')) { a.ids = []; a.src = ''; } paintCls(); } });
+    });
+    body.querySelectorAll('[data-crrw]').forEach(function (i) { i.oninput = function () { a.rw[+i.dataset.crrw] = +i.value || 0; keep(); }; });
+    var rq = body.querySelector('[data-crrq]'); if (rq) rq.oninput = function () { cr.rq = rq.value; clearTimeout(cr.t); cr.t = setTimeout(function () { paintCls(); var n = el('tcOv').querySelector('[data-crrq]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+    body.querySelectorAll('[data-cradr]').forEach(function (b) { b.onclick = function () { if (a.ids.length >= 20) return toast('一個閱讀任務最多 20 篇'); a.ids.push(b.dataset.cradr); if (!a.title) a.title = '閱讀：' + b.textContent.replace(/^＋\s*/, '').split(' ')[0]; keep(); paintCls(); }; });
+    var srcSel = body.querySelector('[data-crsrc]'); if (srcSel) srcSel.onchange = function () {
+      var add = crSrcIds(this.value), lab = this.options[this.selectedIndex].text.trim(), n0 = a.ids.length;
+      add.forEach(function (id) { if (a.ids.indexOf(id) < 0 && a.ids.length < 60) a.ids.push(id); });
+      if (!a.src) a.src = lab.replace(/（.*）/, ''); if (!a.title) a.title = a.src + ' ' + (a.kind === 'quiz' ? '單字測驗' : a.kind === 'pron' ? '發音練習' : '單字練習');
+      if (add.length > 60 - n0) toast('一個任務最多 60 個字，只加入前面的 ' + (a.ids.length - n0) + ' 個');
+      keep(); paintCls();
+    };
+    var wq = body.querySelector('[data-crwq]'); if (wq) wq.oninput = function () { cr.wq = wq.value; clearTimeout(cr.t); cr.t = setTimeout(function () { paintCls(); var n = el('tcOv').querySelector('[data-crwq]'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+    var clr = body.querySelector('[data-crclr]'); if (clr) clr.onclick = function () { a.ids = []; a.src = ''; keep(); paintCls(); };
+    body.querySelectorAll('[data-cradw]').forEach(function (b) { b.onclick = function () { if (a.ids.length >= 60) return toast('一個任務最多 60 個字'); a.ids.push(b.dataset.cradw); keep(); paintCls(); }; });
+    body.querySelectorAll('[data-crrmw]').forEach(function (b) { b.onclick = function () { a.ids.splice(a.ids.indexOf(b.dataset.crrmw), 1); keep(); paintCls(); }; });
+    body.querySelectorAll('[data-crtc]').forEach(function (i) { i.onchange = function () { var c = i.dataset.crtc, p = a.to.cls.indexOf(c); if (i.checked && p < 0) a.to.cls.push(c); if (!i.checked && p >= 0) a.to.cls.splice(p, 1); keep(); paintCls(); }; });
+    body.querySelectorAll('[data-crtu]').forEach(function (i) { i.onchange = function () { var c = i.dataset.crtu, p = a.to.users.indexOf(c); if (i.checked && p < 0) a.to.users.push(c); if (!i.checked && p >= 0) a.to.users.splice(p, 1); keep(); paintCls(); }; });
+    body.querySelector('[data-crcancel]').onclick = function () { if (tc.dirty && !confirm('還沒儲存，確定要取消嗎？')) return; tc.dirty = false; cr.edit = null; paintCls(); };
+    body.querySelector('[data-crsave]').onclick = function () {
+      var b = this; if (a.due && a.due < cr.j.day && !confirm('繳交期限已經過了，學生會看到「已過期」。確定要儲存嗎？')) return;
+      b.disabled = true;
+      call('adminAsgSave', { id: a.id || '', a: { title: a.title, kind: a.kind, note: a.note, src: a.src, ids: a.ids, n: a.n, min: a.min, pass: a.pass, tries: a.tries, fix: a.fix, due: a.due, rw: a.rw, to: a.to } })
+        .then(function () { toast(a.id ? '已儲存任務' : '已建立任務，學生登入後就會看到'); tc.dirty = false; cr.edit = null; cr.j = null; paintCls(); })
+        .catch(function (e) { b.disabled = false; toast('⚠️ ' + e.message); });
+    };
+  }
+  /* 一個任務的成績 */
+  function crAsgResHtml() {
+    var a = cr.j.asgs.filter(function (x) { return x.id === cr.aid; })[0]; if (!a) { cr.aid = ''; return crAsgListHtml(); }
+    var T = crTargets(a).filter(function (s) { return !cr.cls || s.cls === cr.cls; }), bad = {}, isQ = a.kind === 'quiz';
+    T.forEach(function (s) { var r = crRes(a.id, s.name); (r && r.wrong || []).forEach(function (id) { bad[id] = (bad[id] || 0) + 1; }); });
+    var top = Object.keys(bad).sort(function (x, y) { return bad[y] - bad[x]; }).slice(0, 12), waits = T.filter(function (s) { return crSt(a, crRes(a.id, s.name)) === 'wait'; });
+    return '<section class="tc-sec"><h5><button type="button" class="tc-btn ghost gm-sm" data-crback>← 任務列表</button> ' + esc(a.title) + '<small>' + CR_KIND[a.kind] + '・' + crIds(a) + (a.due ? '・期限 ' + esc(a.due) : '') + '</small></h5>' +
+      (waits.length ? '<div class="tc-bar cr-wbar"><b>⏳ ' + waits.length + ' 位學生做完了，等你確認</b><button class="tc-btn gm-sm" data-crok>✅ 確認勾選的學生並發獎勵</button><button class="tc-btn ghost gm-sm" data-crbk>↩ 退回重做</button><button class="tc-btn ghost gm-sm" data-crall>全選等確認的學生</button></div>' : '') +
+      '<div class="tc-bar"><button class="tc-btn ghost gm-sm" data-crrcsv>⬇ 匯出成績 CSV</button></div>' +
+      '<table class="tc-table cr-tbl"><thead><tr><th></th><th>學生</th><th>班級</th><th>狀態</th><th>' + (isQ ? '作答次數' : '完成次數') + '</th><th>' + (isQ ? '首次成績' : '首次') + '</th><th>最高分</th><th>' + (isQ ? '歷次成績' : '練習回報') + '</th><th>' + (isQ ? '答錯的字' : '') + '</th></tr></thead><tbody>' +
+      T.map(function (s) {
+        var r = crRes(a.id, s.name), st = crSt(a, r), rep = r && r.rep;
+        return '<tr><td>' + (st === 'wait' ? '<input type="checkbox" data-crpk="' + esc(s.name) + '"' + (cr.pick[s.name] ? ' checked' : '') + '>' : '') + '</td><td><button type="button" class="cr-nm" data-crdet="' + esc(s.name) + '">' + esc(s.cn || s.name) + '</button></td><td>' + esc(s.cls) + '</td><td>' + crTag(st) + (r && r.paid ? ' <small title="獎勵已發">🎁</small>' : '') + '</td>' +
+          '<td>' + (r ? r.n : 0) + (isQ && a.tries ? ' <small>/ ' + a.tries + '</small>' : '') + '</td><td>' + (r && r.first !== null && r.first !== undefined && r.first !== '' ? r.first : '—') + '</td><td>' + (r && r.n ? r.best : '—') + '</td>' +
+          '<td><small>' + (isQ ? (r && r.h || []).map(function (h) { return h[0]; }).join('、') : rep ? (a.kind === 'read' ? '讀完 ' + rep.n + ' 篇・平均 ' + rep.avg + ' 分・三星 ' + rep.ok + ' 篇・' : a.kind === 'pron' ? '平均 ' + rep.avg + ' 分・' : '答對 ' + rep.ok + ' / ' + rep.n + '・') + Math.round(rep.sec / 60) + ' 分鐘' : '') + '</small></td>' +
+          '<td><small>' + (isQ ? (r && r.wrong || []).map(function (id) { return esc(crW(id).en); }).join('、') : '') + '</small></td></tr>';
+      }).join('') + (T.length ? '' : '<tr><td colspan="9" class="tc-tip">這個任務沒有指定到學生</td></tr>') + '</tbody></table>' +
+      (top.length ? '<h6>這個任務最常答錯的字</h6><div class="cr-chips">' + top.map(function (id) { var w = crW(id); return '<span>' + esc(w.en) + ' <small>' + esc(w.zh) + '・' + bad[id] + ' 人</small></span>'; }).join('') + '</div>' : '') + '</section>';
+  }
+  function crAsgResBind(body) {
+    var a = cr.j.asgs.filter(function (x) { return x.id === cr.aid; })[0];
+    body.querySelector('[data-crback]').onclick = function () { cr.aid = ''; paintCls(); };
+    body.querySelectorAll('[data-crpk]').forEach(function (i) { i.onchange = function () { cr.pick[i.dataset.crpk] = i.checked; }; });
+    var all = body.querySelector('[data-crall]'); if (all) all.onclick = function () { body.querySelectorAll('[data-crpk]').forEach(function (i) { i.checked = true; cr.pick[i.dataset.crpk] = true; }); };
+    var go = function (back) {
+      var names = Object.keys(cr.pick).filter(function (k) { return cr.pick[k]; }); if (!names.length) return toast('請先勾選學生');
+      if (!confirm(back ? '退回 ' + names.length + ' 位學生，請他們重做一次？' : '確認 ' + names.length + ' 位學生完成任務' + (a.rw[0] || a.rw[1] ? '，並發給每人 ' + (a.rw[0] ? '金幣 ' + a.rw[0] : '') + (a.rw[1] ? ' 星鑽 ' + a.rw[1] : '') : '') + '？')) return;
+      call('adminAsgConfirm', { id: a.id, names: names, back: back }).then(function (j) { toast((back ? '已退回 ' : '已確認 ') + j.names.length + ' 位學生'); cr.pick = {}; cr.j = null; paintCls(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+    };
+    var ok = body.querySelector('[data-crok]'); if (ok) ok.onclick = function () { go(false); };
+    var bk = body.querySelector('[data-crbk]'); if (bk) bk.onclick = function () { go(true); };
+    body.querySelector('[data-crrcsv]').onclick = function () {
+      csvDown('任務成績_' + a.title, [['帳號', '角色', '班級', '狀態', '次數', '首次成績', '最高分', '歷次成績', '答錯的字', '獎勵已發']].concat(crTargets(a).map(function (s) {
+        var r = crRes(a.id, s.name); return [s.name, s.cn, s.cls, (CR_ST[crSt(a, r)] || CR_ST.todo)[0], r ? r.n : 0, r && r.first !== null && r.first !== undefined ? r.first : '', r && r.n ? r.best : '', (r && r.h || []).map(function (h) { return h[0]; }).join(' '), (r && r.wrong || []).map(function (id) { return crW(id).en; }).join(' '), r && r.paid ? '是' : ''];
+      })));
+    };
+  }
+  /* 學生的所有學習成果 */
+  function crDetHtml() {
+    var s = cr.j.students.filter(function (x) { return x.name === cr.det; })[0] || { name: cr.det, cn: '', cls: '' };
+    if (!cr.dj) {
+      call('adminStudent', { name: cr.det }).then(function (j) { cr.dj = j; if (tc.tab === 'cls' && cr.det === j.name) paintCls(); }).catch(function (e) { toast('⚠️ ' + e.message); cr.det = ''; paintCls(); });
+      return '<p class="tc-wait">讀取 ' + esc(s.cn || s.name) + ' 的學習紀錄中…</p>';
+    }
+    var j = cr.dj, U = Object.keys(j.crs || {}).sort(), x = crSum(s);
+    return '<div class="tc-bar"><button type="button" class="tc-btn ghost gm-sm" data-crdback>← 回上一頁</button><h4 class="cr-who">🧑‍🎓 ' + esc(s.cn || s.name) + ' <small>' + esc(s.name) + '・' + esc(j.cls || '未分班') + '</small></h4></div>' +
+      '<div class="gm-kpis">' + kpi('📋', '任務完成', x.n ? x.done + ' / ' + x.n : '—') + kpi('🎯', '首答率', x.first === null ? '—' : x.first + '%') + kpi('📚', '課程通過單元', U.filter(function (k) { return j.crs[k].score >= 80; }).length) + kpi('⏱️', '最近 14 天學習（分鐘）', j.study ? Math.round(j.study.sec / 60) : '—') + '</div>' +
+      '<div class="cr-cols"><div>' +
+      '<section class="tc-sec"><h5>📝 班級任務成績</h5>' + (j.asg.length ? '<table class="tc-table"><thead><tr><th>任務</th><th>狀態</th><th>次數</th><th>首次</th><th>最高</th><th>歷次</th></tr></thead><tbody>' + j.asg.map(function (r) {
+        var a = cr.j.asgs.filter(function (y) { return y.id === r.id; })[0]; return '<tr><td>' + esc(r.title) + (r.on ? '' : ' <small>（已刪除）</small>') + '<br><small>' + (CR_KIND[r.kind] || '') + '</small></td><td>' + crTag(a ? crSt(a, r) : r.st) + '</td><td>' + r.n + '</td><td>' + (r.first === null || r.first === undefined || r.first === '' ? '—' : r.first) + '</td><td>' + (r.n ? r.best : '—') + '</td><td><small>' + (r.h || []).map(function (h) { return h[0]; }).join('、') + '</small></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="tc-tip">還沒有任務成績</p>') + '</section>' +
+      crReadHtml(j.read) + crPronHtml(j.pron) + crXwHtml(j.xw) +
+      '<section class="tc-sec"><h5>📚 課程正式測驗<small>「我的課程」各單元的最高分</small></h5>' + (U.length ? '<table class="tc-table"><thead><tr><th>單元</th><th>最高分</th><th>評等</th><th>作答次數</th></tr></thead><tbody>' + U.map(function (k) { var b = j.crs[k]; return '<tr><td>' + esc(crUnitName(k)) + '</td><td>' + b.score + '</td><td>' + esc(b.grade || '') + '</td><td>' + (b.n || 0) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="tc-tip">還沒有參加過課程正式測驗</p>') + '</section></div><div>' +
+      '<section class="tc-sec"><h5>😵 最常答錯的單字<small>勾選後可以派成個人訂正任務</small></h5>' + (j.weak.length ? '<div class="cr-chips">' + j.weak.slice(0, 30).map(function (w) { var l = crW(w.id); return '<label class="cr-ck' + (cr.wsel[w.id] ? ' on' : '') + '"><input type="checkbox" data-crws="' + w.id + '"' + (cr.wsel[w.id] ? ' checked' : '') + '> ' + esc(l.en) + ' <small>' + esc(l.zh) + '・錯 ' + w.bad + ' 次</small></label>'; }).join('') + '</div><p><button class="tc-btn gm-sm" data-crwfix>🔁 派成個人訂正任務</button> <button class="tc-btn ghost gm-sm" data-crwall>全選前 20 個</button></p>' : '<p class="tc-tip">還沒有答錯的紀錄</p>') + '</section>' +
+      '<section class="tc-sec"><h5>💬 學習建議（評語）<small>學生會在「我的學習 → 班級任務」看到</small></h5><textarea class="gm-mq cr-cmt" maxlength="300" rows="3" placeholder="例如：這週拼字進步很多！記得每天複習錯題本。"></textarea><p><button class="tc-btn gm-sm" data-crcmt>送出評語</button></p>' +
+      (j.cmts.length ? '<ul class="cr-cl">' + j.cmts.map(function (c) { return '<li><small>' + dstr(new Date(c.at).toISOString()) + '・' + esc(c.by) + (c.read ? '・學生已讀' : '・未讀') + '</small><p>' + esc(c.text) + '</p></li>'; }).join('') + '</ul>' : '') + '</section></div></div>';
+  }
+  function crXwHtml(L) { // 學習紀錄：其他世界（數學世界）的學習摘要；L 是 null 代表雲端還沒有裝跨站世界
+    if (!L) return '';
+    if (!L.length) return '<section class="tc-sec"><h5>🌐 其他世界</h5><p class="tc-tip">這位學生還沒有綁定數學世界（學生在數學世界點葉子幣就能綁定星語帳號）</p></section>';
+    return L.map(function (x) {
+      var s = x.sum;
+      return '<section class="tc-sec"><h5>🌐 ' + esc(x.wn) + '<small>角色「' + esc(x.wname || '—') + '」・' + tstr(x.at) + ' 綁定・最後同步 ' + tstr(x.last) + '</small></h5>' +
+        (s ? '<div class="gm-kpis">' + kpi('⭐', '星星', s.st) + kpi('🏁', '過關數', s.cl) + kpi('✨', '經驗值', s.xp) + kpi('🏅', '徽章', s.bd) + '</div><p class="tc-tip">' + (s.g ? s.g + ' 年級・' : '') + '數學世界在 ' + tstr(new Date(s.t).toISOString()) + ' 送來的摘要；詳細的作答紀錄請到數學世界的教師頁查看。</p>'
+          : '<p class="tc-tip">還沒有收到這個世界的學習摘要（學生下次在數學世界同步時就會送來）</p>') + '</section>';
+    }).join('');
+  }
+  function crPronHtml(R) { // 學習紀錄：發音練習（只有辨識結果，沒有錄音）
+    if (!R) return '<section class="tc-sec"><h5>🎙️ 發音練習</h5><p class="tc-tip">還沒有發音練習紀錄</p></section>';
+    var mx = Math.max(5, Math.max.apply(null, R.days.map(function (d) { return d.n; }).concat([0])));
+    return '<section class="tc-sec"><h5>🎙️ 發音練習<small>練過 ' + R.n + ' 個單字・辨識成功 ' + R.ok + ' 個・需要加強 ' + R.wn + ' 個' + (R.sent ? '・句子 ' + R.sent + ' 句' : '') + (R.last ? '・最近練習 ' + esc(R.last.slice(5).replace('-', '/')) : '') + '</small></h5>' +
+      (R.days.length ? '<div class="cr-pbar" role="img" aria-label="最近練習次數">' + R.days.map(function (d) { return '<span title="' + esc(d.d) + '：練習 ' + d.n + ' 次（' + d.u + ' 個不同的字）"><i style="height:' + Math.round(d.n / mx * 100) + '%"></i><em>' + esc(d.d.slice(5).replace('-', '/')) + '</em></span>'; }).join('') + '</div>' : '') +
+      (R.weak.length ? '<h6>需要加強的發音（瀏覽器語音辨識沒有完整聽懂的字）</h6><div class="cr-chips">' + R.weak.map(function (id) { var l = crW(id); return '<span class="cr-ck">' + esc(l.en) + ' <small>' + esc(l.zh) + '</small></span>'; }).join('') + '</div>' : '') +
+      '<p class="tc-tip">語音辨識結果只代表瀏覽器聽懂了多少，不等於專業的發音評分；學生的錄音不會上傳或保存。</p></section>';
+  }
+  function crReadHtml(R) { // 學習紀錄：閱讀探索（閱讀時間、正確率、錯題）
+    if (!R) return '';
+    var nm = function (id) { return window.ZReadAdmin ? ZReadAdmin.name(id) : id; }, wr = [];
+    R.list.forEach(function (x) { (x.w || []).forEach(function (q) { if (wr.length < 12) wr.push('<li>' + esc(q.q) + ' <small>' + esc(nm(x.id)) + '</small></li>'); }); });
+    return '<section class="tc-sec"><h5>📖 閱讀探索<small>魔法圖書館：讀完 ' + R.done + ' 篇・⭐ ' + R.stars + '・閱讀 ' + Math.round(R.sec / 60) + ' 分鐘' + (R.avg === null ? '' : '・平均正確率 ' + R.avg + '%') + (R.streak ? '・連續閱讀 ' + R.streak + ' 天' : '') + (R.al ? '・🎤 課文朗讀 ' + R.al + ' 篇' : '') + (R.rv && R.rv.days ? '・🧠 智慧複習 ' + R.rv.days + ' 天（' + R.rv.n + ' 題）' : '') + '</small></h5>' + (R.ab && window.ZReadAdmin && ZReadAdmin.abHtml ? ZReadAdmin.abHtml(R.ab) : '') +
+      (R.list.length ? '<table class="tc-table"><thead><tr><th>時間</th><th>篇章</th><th>分數</th><th>星數</th><th>用時</th><th>答錯</th></tr></thead><tbody>' + R.list.slice(0, 10).map(function (x) {
+        return '<tr><td>' + tstr(new Date(x.at).toISOString()) + '</td><td>' + esc(nm(x.id)) + '</td><td>' + x.sc + '</td><td>' + '★'.repeat(Math.max(1, Math.min(3, x.s))) + '</td><td>' + Math.max(1, Math.round(x.sec / 60)) + ' 分</td><td>' + (x.w || []).length + ' 題</td></tr>';
+      }).join('') + '</tbody></table>' + (wr.length ? '<h6>最近答錯的閱讀題目</h6><ul class="cr-cl">' + wr.join('') + '</ul>' : '') : '<p class="tc-tip">還沒有閱讀紀錄</p>') + '</section>';
+  }
+  function crDetBind(body) {
+    var b0 = body.querySelector('[data-crdback]'); if (b0) b0.onclick = function () { cr.det = ''; cr.dj = null; paintCls(); };
+    if (!cr.dj) return;
+    body.querySelectorAll('[data-crws]').forEach(function (i) { i.onchange = function () { cr.wsel[i.dataset.crws] = i.checked; i.parentNode.classList.toggle('on', i.checked); }; });
+    var wa = body.querySelector('[data-crwall]'); if (wa) wa.onclick = function () { cr.dj.weak.slice(0, 20).forEach(function (w) { cr.wsel[w.id] = true; }); paintCls(); };
+    var wf = body.querySelector('[data-crwfix]'); if (wf) wf.onclick = function () {
+      var ids = Object.keys(cr.wsel).filter(function (k) { return cr.wsel[k]; }); if (ids.length < 3) return toast('請至少勾選 3 個字');
+      var s = cr.j.students.filter(function (x) { return x.name === cr.det; })[0] || {};
+      crNew({ title: '錯題訂正：' + (s.cn || cr.det), kind: 'quiz', ids: ids, src: '個人錯題', n: Math.max(5, Math.min(20, ids.length * 2)), fix: true, to: { cls: [], users: [cr.det] } });
+    };
+    var cb = body.querySelector('[data-crcmt]'); if (cb) cb.onclick = function () {
+      var t = body.querySelector('.cr-cmt').value.trim(); if (!t) return toast('請輸入評語');
+      cb.disabled = true; call('adminCmt', { name: cr.det, text: t }).then(function () { toast('已送出評語'); cr.dj = null; paintCls(); }).catch(function (e) { cb.disabled = false; toast('⚠️ ' + e.message); });
+    };
+  }
+  /* 學生分班 */
+  function crStuHtml() {
+    var my = cr.j.my, q = cr.q.toLowerCase(), L = cr.j.students.filter(function (s) { return (!cr.cls || s.cls === cr.cls) && (!q || (s.name + ' ' + s.cn + ' ' + s.cls).toLowerCase().indexOf(q) >= 0); });
+    return '<section class="tc-sec"><h5>🧑‍🎓 學生分班<small>' + (my.all ? '超級GM 可以把任何學生分到任何班級' : '你只能在自己負責的班級之間調整學生') + '</small></h5>' +
+      '<div class="tc-bar"><input class="gm-mq" data-crq2 placeholder="🔍 搜尋學生" value="' + esc(cr.q) + '">' +
+      (my.all ? '<input class="gm-mq" data-crto list="crClsList" placeholder="班級名稱，例如：五年甲班" maxlength="20"><datalist id="crClsList">' + my.classes.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>'
+        : '<select class="gm-mq" data-crto>' + my.classes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>') +
+      '<button class="tc-btn gm-sm" data-crmv>把勾選的學生分到這個班級</button>' + (my.all ? '<button class="tc-btn ghost gm-sm" data-crun>取消分班</button>' : '') + '</div>' +
+      '<table class="tc-table cr-tbl"><thead><tr><th><input type="checkbox" data-crsa></th><th>學生</th><th>帳號</th><th>班級</th></tr></thead><tbody>' + L.map(function (s) { return '<tr><td><input type="checkbox" data-crsp="' + esc(s.name) + '"></td><td>' + esc(s.cn || '—') + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls || '（未分班）') + '</td></tr>'; }).join('') +
+      (L.length ? '' : '<tr><td colspan="4" class="tc-tip">沒有學生</td></tr>') + '</tbody></table>' + (cr.j.local ? '<p class="tc-tip">本機預覽模式只列出在這台電腦註冊過的帳號。</p>' : '<p class="tc-tip">班級也會顯示在排行榜、好友名單等地方（和「排行榜」頁設定的班級是同一個）。</p>') + '</section>';
+  }
+  function crStuBind(body) {
+    var q = body.querySelector('[data-crq2]'); q.oninput = function () { cr.q = q.value; clearTimeout(cr.t); cr.t = setTimeout(function () { paintCls(); var n = el('tcOv').querySelector('[data-crq2]'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+    body.querySelector('[data-crsa]').onchange = function () { var on = this.checked; body.querySelectorAll('[data-crsp]').forEach(function (i) { i.checked = on; }); };
+    var mv = function (cls) {
+      var names = Array.prototype.map.call(body.querySelectorAll('[data-crsp]:checked'), function (i) { return i.dataset.crsp; }); if (!names.length) return toast('請先勾選學生');
+      if (cls === null) { cls = body.querySelector('[data-crto]').value.trim(); if (!cls) return toast('請輸入班級名稱'); }
+      call('adminClsSet', { names: names, cls: cls }).then(function (j) { toast('已設定 ' + j.names.length + ' 位學生' + (cls ? '到「' + cls + '」' : '為未分班')); cr.j = null; paintCls(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+    };
+    body.querySelector('[data-crmv]').onclick = function () { mv(null); };
+    var un = body.querySelector('[data-crun]'); if (un) un.onclick = function () { mv(''); };
+  }
+  /* 教師班級（超級GM） */
+  function crTclsHtml() {
+    var t = cr.j.tcls || { map: {}, teachers: [] };
+    return '<section class="tc-sec"><h5>🔐 教師負責的班級<small>教師只看得到、只能管理這裡設定的班級學生（雲端驗證，不能自己修改）</small></h5>' +
+      (t.teachers.length ? '<table class="tc-table cr-tbl"><thead><tr><th>教師帳號</th><th>負責的班級（用逗號分開）</th><th></th></tr></thead><tbody>' + t.teachers.map(function (n) {
+        return '<tr><td><b>' + esc(n) + '</b></td><td><input class="gm-mq" data-crtv="' + esc(n) + '" list="crClsList2" value="' + esc((t.map[n] || []).join(', ')) + '" placeholder="例如：五年甲班, 五年乙班"></td><td><button class="tc-btn gm-sm" data-crts="' + esc(n) + '">儲存</button></td></tr>';
+      }).join('') + '</tbody></table><datalist id="crClsList2">' + cr.j.my.classes.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' : '<p class="tc-tip">還沒有教師帳號。到「系統 → 帳號權限」建立身分為「教師」的帳號後，再回來設定負責的班級。</p>') +
+      '<p class="tc-tip">超級GM 不用設定，可以看到全部班級。教師帳號沒有設定班級時，看不到任何學生。</p></section>';
+  }
+  function crTclsBind(body) {
+    body.querySelectorAll('[data-crts]').forEach(function (b) {
+      b.onclick = function () {
+        var n = b.dataset.crts, v = body.querySelector('[data-crtv="' + n + '"]').value.split(/[,，、]/).map(function (x) { return x.trim(); }).filter(String);
+        call('adminTeachCls', { name: n, cls: v }).then(function (j) { toast('已設定 ' + n + ' 負責：' + (j.cls.join('、') || '（沒有班級）')); cr.j = null; paintCls(); }).catch(function (e) { toast('⚠️ ' + e.message); });
+      };
+    });
+  }
   /* ----- 貨幣管理（玩家資源、批量發放、資源紀錄、經濟儀表板） ----- */
   var ec = { tab: 'players', j: null, err: '', q: '', cls: '', sort: 'name', desc: false, led: null, ledName: '', ledK: '', ledDays: 7, grants: null, to: 'all', pick: {}, pcls: {}, rw: [{ k: 'starCoin', n: 1000 }], title: '', body: '', reason: '' };
   var EC_KEYS = ['starCoin', 'starGem', 'wishTicket', 'starShard'];
@@ -2060,7 +3043,7 @@
 
   /* 批量發放 */
   function ecGrantHtml() {
-    var T = [['all', '全體玩家（' + ec.j.players.length + ' 人）'], ['online', '目前在線（' + ec.j.online + ' 人）'], ['cls', '指定班級'], ['users', '指定玩家'], ['guild', '指定公會（公會開放後）'], ['task', '完成指定學習任務的玩家（之後提供）']];
+    var T = [['all', ALLW('全體玩家') + '（' + ec.j.players.length + ' 人）'], ['online', '目前在線（' + ec.j.online + ' 人）'], ['cls', '指定班級'], ['users', '指定玩家'], ['guild', '指定公會（公會開放後）'], ['task', '完成指定學習任務的玩家（之後提供）']];
     if (!ec.grants) call('adminGrants', {}).then(function (j) { ec.grants = j.list; if (tc.tab === 'econ' && ec.tab === 'grant') paintEcon(); }).catch(function () { ec.grants = []; });
     var to = '<div class="ec-to">' + T.map(function (t) {
       var off = t[0] === 'guild' || t[0] === 'task';
@@ -2103,7 +3086,7 @@
       var rw = ec.rw.filter(function (r) { return r.n > 0; }); if (!rw.length) return toast('請設定獎勵數量');
       var list = ec.to === 'cls' ? Object.keys(ec.pcls) : ec.to === 'users' ? Object.keys(ec.pick) : [];
       if ((ec.to === 'cls' || ec.to === 'users') && !list.length) return toast(ec.to === 'cls' ? '請選擇班級' : '請選擇玩家');
-      var who = { all: '全體玩家', online: '目前在線的玩家', cls: '班級：' + list.join('、'), users: list.length + ' 位玩家' }[ec.to];
+      var who = { all: ALLW('全體玩家'), online: '目前在線的玩家', cls: '班級：' + list.join('、'), users: list.length + ' 位玩家' }[ec.to];
       if (!confirm('確定發放給 ' + who + '？\n' + rw.map(function (r) { return ecName(r.k) + ' ×' + fmt(r.n); }).join('、'))) return;
       var btn = this; btn.disabled = true;
       call('adminGrant', { grant: { target: ec.to, list: list, rewards: rw, title: ec.title, body: ec.body || ecGiftText() }, reason: ec.reason }).then(function (j) {
@@ -2146,7 +3129,7 @@
         : '<tr><td colspan="5" class="tc-tip">還沒有紀錄</td></tr>';
     };
     var shopName = function (w) { var p = String(w).split('｜'); return p[0] + '・' + ecName(p[1] || '') + (p[2] ? ' ×' + p[2] : ''); };
-    return '<div class="gm-kpis">' + EC_KEYS.map(function (k) { return kpi(EC_IC[k], '全服' + REWARD[k], j.totals[k] || 0); }).join('') + kpi('🃏', '全服卡牌（' + j.cards.players + ' 人）', j.cards.total) + kpi('🤝', '今日交易所成交', j.market.today + ' 筆') + '</div>' +
+    return '<div class="gm-kpis">' + EC_KEYS.map(function (k) { return kpi(EC_IC[k], SRV() + REWARD[k], j.totals[k] || 0); }).join('') + kpi('🃏', SRV() + '卡牌（' + j.cards.players + ' 人）', j.cards.total) + kpi('🤝', '今日交易所成交', j.market.today + ' 筆') + '</div>' +
       '<div class="tc-cols"><section class="tc-sec"><h5>📅 今日產出與消耗</h5><table class="tc-table"><thead><tr><th>資源</th><th>產出</th><th>消耗</th><th>淨變化</th></tr></thead><tbody>' +
       EC_KEYS.map(function (k) { var x = t[k] || { plus: 0, minus: 0 }; return '<tr><td>' + REWARD[k] + '</td><td class="ec-num ec-up">+' + fmt(x.plus) + '</td><td class="ec-num ec-dn">−' + fmt(x.minus) + '</td><td class="ec-num">' + fmt(x.plus - x.minus) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h5>🤝 交易所</h5><p>今天 ' + j.market.today + ' 筆（' + fmt(j.market.todayTotal) + ' 金幣）・最近 7 天 ' + j.market.week + ' 筆（' + fmt(j.market.weekTotal) + ' 金幣，手續費 ' + fmt(j.market.fee) + '）</p></section>' +
@@ -2180,7 +3163,7 @@
     var pk = s.peak && s.peak.n ? s.peak.n + ' 人' : '—', pd = s.peakDay && s.peakDay.n ? s.peakDay.n + ' 人' : '—';
     var PL = j.players.filter(function (p) { return (!onm.only || p.st !== 'off') && (!onm.cls || (p.cls || '（未分班）') === onm.cls) && (!onm.q || (p.name + ' ' + p.charName + ' ' + p.cls).toLowerCase().indexOf(onm.q.toLowerCase()) >= 0); });
     var maxOn = Math.max.apply(null, [1].concat(j.classes.map(function (c) { return c.total; })));
-    tcBody('<div class="gm-kpis">' + kpi('🟢', '全服在線', s.on) + kpi('👥', '註冊玩家', s.reg) + kpi('📅', '今日登入', s.login) +
+    tcBody('<div class="gm-kpis">' + kpi('🟢', SRV() + '在線', s.on) + kpi('👥', isT() ? '班上學生' : '註冊玩家', s.reg) + kpi('📅', '今日登入', s.login) +
       kpi('🏔️', '歷史最高在線', pk) + kpi('📈', '今天最高在線', pd) +
       kpi('📖', '英文學習中', s.study) + kpi('⚔️', '冒險中', s.battle) + kpi('🛍️', '商店購物中', s.shop) + kpi('💤', '暫時離開', s.away) + '</div>' +
       '<div class="tc-bar"><span class="tc-tip">' + (s.peak && s.peak.at ? '歷史最高 ' + s.peak.n + ' 人在 ' + tstr(s.peak.at) + '・' : '') + '每 15 秒自動更新（最後更新 ' + new Date().toTimeString().slice(0, 8) + '）・心跳每 ' + j.beat + ' 秒・超過 ' + j.off + ' 秒沒心跳算離線・同一帳號多個分頁只算 1 人・管理員和隱身的 GM 不算在內</span>' +
@@ -2629,6 +3612,217 @@
     });
     body.querySelectorAll('[data-see]').forEach(function (b) { b.onclick = function () { reportDetail(b.closest('tr').dataset.id, reload); }; });
   }
+  /* ----- GM 聯絡中心：客服回報管理 ----- */
+  var TK_CATS = { game: '🎮 遊戲異常', card: '🃏 卡片問題', cur: '💎 貨幣問題', reward: '🎁 獎勵問題', learn: '📚 學習問題', account: '👤 帳號問題', report: '🛡️ 玩家檢舉', idea: '💡 遊戲建議', other: '✉️ 其他問題' };
+  var TK_ST = ['待處理', '處理中', '已回覆', '已完成'];
+  var TK_STC = { '待處理': 'tk-s0', '處理中': 'tk-s1', '已回覆': 'tk-s2', '已完成': 'tk-s3' };
+  var tk = { j: null, st: '', cat: '', cls: '', q: '', star: false, from: '', to: '' };
+  function tkTag(st) { return '<span class="gm-tag tk-st ' + (TK_STC[st] || '') + '">' + esc(st) + '</span>'; }
+  /* 本機預覽：回報單存在 zodiac_cloud_preview.tickets（和雲端版相同的規則） */
+  function pvTkCn(u) { var c = lj(localStorage.getItem('zodiac_character_' + u)) || {}; return c.name || ''; }
+  function pvTkPub(x, gmView) {
+    var o = { id: x.id, at: x.at, up: x.up, cat: x.cat, catName: TK_CATS[x.cat], title: x.title, st: x.st, unread: gmView ? x.gu : x.pu, result: x.result || '' };
+    if (gmView) { o.name = x.name; o.cn = x.cn; o.cls = x.cls || ''; o.gm = x.gm || ''; o.star = !!x.star; o.pu = x.pu; }
+    o.msgs = (x.msgs || []).map(function (m) { return { id: m.id, at: m.at, role: m.role, who: m.role === 'player' ? (gmView ? m.disp || m.from : '我') : m.role === 'gm' ? 'GM・' + (m.disp || '星辰管理者') : '系統通知', text: m.text, img: !!m.img }; });
+    return o;
+  }
+  function pvTk(d, b) {
+    var A0 = b.action; if (!/^(tk|adminTk)/.test(A0)) return null;
+    d.tickets = d.tickets || [];
+    var T = d.tickets, u = b.username, isGm = !!PERMS[pvRole(u)], now = Date.now();
+    var find = function (id) { return T.filter(function (x) { return x.id === String(id || ''); })[0]; };
+    var txt = function (x, n, min, msg) { var t = String(x == null ? '' : x).replace(/[<>]/g, '').slice(0, n).trim(); if (t.length < min) throw new Error(msg); return t; };
+    var msg = function (x, from, role, text, img, disp) { x.msgs = x.msgs || []; x.msgs.push({ id: uid(), at: now, from: from, role: role, text: text, img: img || '', disp: disp || '' }); };
+    try {
+      if (/^tk/.test(A0) && A0 !== 'tkImg' && A0 !== 'tkBadge' && isGm) return fail('管理員帳號請到「GM 管理中心 → 客服回報」處理回報');
+      if (/^adminTk/.test(A0) && !isGm) return fail('只有管理員帳號可以使用');
+      var x;
+      switch (A0) {
+        case 'tkNew':
+          if (!TK_CATS[b.cat]) return fail('請選擇問題類型');
+          var title = txt(b.title, 40, 2, '請填寫問題標題（至少 2 個字）'), text = txt(b.text, 1000, 5, '請描述遇到的問題（至少 5 個字）');
+          var mine = T.filter(function (y) { return y.name === u; });
+          if (mine.filter(function (y) { return y.st !== '已完成'; }).length >= 5) return fail('你還有 5 張回報還沒處理完，請先等 GM 回覆，或在「我的回報」補充說明');
+          var dd = new Date(), day = String(dd.getFullYear()).slice(2) + String(dd.getMonth() + 1).padStart(2, '0') + String(dd.getDate()).padStart(2, '0');
+          var id = 'GM' + day + '-' + String(T.filter(function (y) { return y.id.indexOf('GM' + day) === 0; }).length + 1).padStart(3, '0');
+          x = { id: id, at: now, up: now, name: u, cn: pvTkCn(u), cat: b.cat, title: title, st: '待處理', gm: '', star: false, pu: 0, gu: 1, result: '', cls: '', msgs: [] };
+          msg(x, u, 'player', text, b.img, x.cn); T.unshift(x); pvSave(d); return { success: true, id: id };
+        case 'tkMine':
+          return { success: true, list: T.filter(function (y) { return y.name === u; }).sort(function (p, q) { return q.up - p.up; }).map(function (y) { return pvTkPub(y, false); }), cats: TK_CATS, gms: [] };
+        case 'tkReply':
+          x = find(b.id); if (!x || x.name !== u) return fail('找不到這張回報單');
+          msg(x, u, 'player', txt(b.text, 1000, 1, '請輸入要補充的內容'), b.img, x.cn); x.gu++; x.up = now; if (x.st === '已回覆' || x.st === '已完成') x.st = '待處理';
+          pvSave(d); return { success: true };
+        case 'tkRead': x = find(b.id); if (!x || x.name !== u) return fail('找不到這張回報單'); x.pu = 0; pvSave(d); return { success: true };
+        case 'tkBadge': return { success: true, tk: isGm ? { gm: T.filter(function (y) { return y.st === '待處理' || (y.gu && y.st !== '已完成'); }).length } : { n: T.filter(function (y) { return y.name === u; }).reduce(function (s, y) { return s + (y.pu || 0); }, 0) } };
+        case 'tkImg':
+          var hit = null; T.forEach(function (y) { (y.msgs || []).forEach(function (m) { if (m.id === b.mid) hit = { x: y, m: m }; }); });
+          if (!hit || !hit.m.img) return fail('找不到這張截圖');
+          if (hit.x.name !== u && !isGm) return fail('你不能查看這張截圖');
+          return { success: true, src: hit.m.img };
+        case 'adminTk':
+          var cnt = {}; TK_ST.forEach(function (s) { cnt[s] = 0; }); T.forEach(function (y) { cnt[y.st]++; });
+          return { success: true, list: T.slice().sort(function (p, q) { return q.up - p.up; }).map(function (y) { var o = pvTkPub(y, true); delete o.msgs; return o; }), counts: cnt, cats: TK_CATS, sts: TK_ST };
+        case 'adminTkGet':
+          x = find(b.id); if (!x) return fail('找不到這張回報單');
+          x.gu = 0; pvSave(d);
+          return { success: true, ticket: pvTkPub(x, true), logs: d.logs.filter(function (l) { return l.target === x.name; }).slice(0, 15).map(function (l) { return { at: l.at, by: l.by, act: l.act, reason: l.reason }; }), wallet: lj(localStorage.getItem('zodiac_wallet_' + x.name)), me: u };
+        case 'adminTkReply':
+          x = find(b.id); if (!x) return fail('找不到這張回報單');
+          var rt = txt(b.text, 1000, 1, '請輸入回覆內容'), st = ['處理中', '已回覆', '已完成'].indexOf(b.st) >= 0 ? b.st : '已回覆', bf = { 狀態: x.st, 負責GM: x.gm };
+          msg(x, u, 'gm', rt, '', u); x.pu++; x.gu = 0; x.st = st; x.up = now; if (!x.gm) x.gm = u;
+          if (st === '已完成' && b.result) x.result = String(b.result).slice(0, 300);
+          pvLog(d, b, '回覆客服回報', x.name, x.id + '・' + x.title, bf, { 狀態: x.st, 回覆: rt.slice(0, 300) }); pvSave(d); return { success: true };
+        case 'adminTkSet':
+          x = find(b.id); if (!x) return fail('找不到這張回報單');
+          var bf2 = { 狀態: x.st, 重要: !!x.star, 處理結果: x.result, 負責GM: x.gm };
+          if (b.star !== undefined) x.star = !!b.star;
+          if (b.result !== undefined) x.result = String(b.result).slice(0, 300).trim();
+          if (b.assign !== undefined) x.gm = b.assign === 'me' ? u : '';
+          if (b.st !== undefined && TK_ST.indexOf(b.st) >= 0 && b.st !== x.st) {
+            x.st = b.st;
+            if (x.st === '已完成') { msg(x, u, 'sys', '✅ 這個問題已經處理完成' + (x.result ? '：' + x.result : '') + '。如果還有問題，可以直接在這裡補充，GM 會再幫你看看。'); x.pu++; }
+            if (!x.gm) x.gm = u;
+          }
+          x.up = now; pvLog(d, b, '更新客服回報', x.name, x.id + '・' + x.title, bf2, { 狀態: x.st, 重要: x.star, 處理結果: x.result, 負責GM: x.gm }); pvSave(d); return { success: true };
+      }
+    } catch (e) { return fail(e.message); }
+    return null;
+  }
+  /* ----- 跨站世界：星語帳號和其他世界（目前是數學世界）的綁定、各世界的學習摘要 ----- */
+  var xw = { j: null, st: 'on', cls: '', q: '' };
+  function xwSumTxt(s) { // 數學世界送來的學習摘要
+    if (!s) return '<small class="tc-tip">還沒有收到</small>';
+    return '⭐ ' + fmt(s.st) + '・過關 ' + fmt(s.cl) + '・經驗 ' + fmt(s.xp) + (s.bd ? '・徽章 ' + fmt(s.bd) : '') + (s.g ? '<br><small>' + s.g + ' 年級・' + tstr(new Date(s.t).toISOString()) + ' 更新</small>' : '<br><small>' + tstr(new Date(s.t).toISOString()) + ' 更新</small>');
+  }
+  function paintXw() {
+    if (!xw.j) {
+      tcBody('<p class="tc-wait">讀取跨站綁定中…</p>');
+      return call('adminXw').then(function (j) { xw.j = j; if (tc.tab === 'xw') paintXw(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); });
+    }
+    var j = xw.j, q = xw.q.trim().toLowerCase(), cls = {}, day = Date.now() - 864e5, on = 0, off = 0, fresh = 0;
+    j.list.forEach(function (x) { if (x.cls) cls[x.cls] = 1; if (x.off) off++; else { on++; if (new Date(x.last).getTime() > day) fresh++; } });
+    var L = j.list.filter(function (x) { return (xw.st === 'all' || (xw.st === 'off') === !!x.off) && (!xw.cls || x.cls === xw.cls) && (!q || (x.name + ' ' + x.cn + ' ' + x.wname).toLowerCase().indexOf(q) >= 0); });
+    var opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    tcBody('<div class="gm-kpis">' + kpi('🔗', '綁定中', on) + kpi('🟢', '24 小時內有同步', fresh) + kpi('✂️', '已解除', off) + '</div>' +
+      '<div class="tc-bar"><select class="gm-mq xw-f" data-f="st">' + opt('on', '綁定中', xw.st) + opt('off', '已解除', xw.st) + opt('all', '全部', xw.st) + '</select>' +
+      '<select class="gm-mq xw-f" data-f="cls">' + opt('', j.scoped ? '我負責的全部班級' : '全部班級', xw.cls) + Object.keys(cls).sort().map(function (k) { return opt(k, k, xw.cls); }).join('') + '</select>' +
+      '<input class="gm-mq xw-q" placeholder="🔍 搜尋帳號或角色名稱" value="' + esc(xw.q) + '"><button class="tc-btn ghost xw-re">↻ 重新整理</button></div>' +
+      '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>星語玩家</th><th>班級</th><th>世界</th><th>那個世界的角色</th><th>學習摘要</th><th>綁定時間</th><th>最後同步</th><th>換裝置登入</th><th>狀態</th>' + (j.sup ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      (L.length ? L.map(function (x) {
+        return '<tr><td><b>' + esc(x.cn || x.name) + '</b><br><small>' + esc(x.name) + '</small></td><td>' + esc(x.cls || '—') + '</td><td>' + esc((j.worlds || {})[x.world] || x.world) + '</td><td>' + esc(x.wname || '—') + '</td>' +
+          '<td>' + xwSumTxt(x.sum) + '</td><td>' + tstr(x.at) + '</td><td>' + tstr(x.last) + '</td><td>' + (x.code ? '<span class="gm-tag ok">可以</span>' : '<span class="gm-tag">還沒有登入碼</span>') + '</td>' +
+          '<td>' + (x.off ? '<span class="gm-tag warn" title="' + esc(x.offWhy) + '">已解除</span>' : '<span class="gm-tag ok">綁定中</span>') + '</td>' +
+          (j.sup ? '<td>' + (x.off ? '' : '<button class="tc-btn ghost gm-sm" data-xwcut="' + esc(x.name) + '" data-w="' + esc(x.world) + '">解除綁定</button>') + '</td>' : '') + '</tr>';
+      }).join('') : '<tr><td colspan="' + (j.sup ? 10 : 9) + '" class="tc-tip" style="text-align:center;padding:30px">' + (j.list.length ? '沒有符合條件的綁定' : '還沒有學生綁定其他世界') + '</td></tr>') + '</tbody></table></div>' +
+      '<p class="tc-tip">學生在數學世界點葉子幣、輸入星語帳號密碼完成綁定；綁定後葉子幣＝星語金幣（同一個餘額）。學習摘要由數學世界的雲端在同步時送來，只用來顯示，不會換成任何獎勵。' +
+      (j.sup ? '解除綁定後，學生在數學世界還沒轉過來的葉子幣會留在數學世界，重新綁定同一個帳號時補送；已經帶入過的葉子幣不會再帶入一次。解除要寫原因，會記在「操作紀錄」。' : '只有超級GM 可以解除綁定。') + (j.scoped ? '教師只看得到自己負責班級的學生。' : '') + '</p>');
+    var body = el('tcOv').querySelector('.tc-body');
+    body.querySelectorAll('.xw-f').forEach(function (s) { s.onchange = function () { xw[s.dataset.f] = s.value; paintXw(); }; });
+    body.querySelector('.xw-re').onclick = function () { xw.j = null; paintXw(); };
+    var sq = body.querySelector('.xw-q'); sq.oninput = function () { xw.q = sq.value; clearTimeout(xw.t); xw.t = setTimeout(function () { paintXw(); var n = el('tcOv').querySelector('.xw-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+    body.querySelectorAll('[data-xwcut]').forEach(function (b) {
+      b.onclick = function () {
+        var name = b.dataset.xwcut, why = prompt('解除「' + name + '」和' + ((j.worlds || {})[b.dataset.w] || b.dataset.w) + '的綁定？\n解除後兩邊的葉子幣／金幣會分開，學生可以重新綁定。\n請輸入原因（會寫進操作紀錄）：');
+        if (why == null) return; if (!why.trim()) return toast('請填寫原因');
+        b.disabled = true;
+        call('adminXw', { op: 'unlink', name: name, world: b.dataset.w, reason: why.trim() }).then(function () { toast('✅ 已解除綁定'); xw.j = null; paintXw(); }).catch(function (e) { b.disabled = false; toast('⚠️ ' + e.message); });
+      };
+    });
+  }
+  function paintTk() {
+    if (!tk.j) {
+      tcBody('<p class="tc-wait">讀取客服回報中…</p>');
+      return call('adminTk').then(function (j) { tk.j = j; paintTk(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); });
+    }
+    var j = tk.j, q = tk.q.trim().toLowerCase(), cls = {};
+    j.list.forEach(function (x) { if (x.cls) cls[x.cls] = 1; });
+    var from = tk.from ? new Date(tk.from + 'T00:00:00').getTime() : 0, to = tk.to ? new Date(tk.to + 'T23:59:59').getTime() : 0;
+    var L = j.list.filter(function (x) {
+      return (!tk.st || x.st === tk.st) && (!tk.cat || x.cat === tk.cat) && (!tk.cls || x.cls === tk.cls) && (!tk.star || x.star) &&
+        (!from || x.at >= from) && (!to || x.at <= to) && (!q || (x.id + ' ' + x.name + ' ' + x.cn + ' ' + x.title).toLowerCase().indexOf(q) >= 0);
+    });
+    var c = j.counts || {}, opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    tcBody('<div class="gm-kpis tk-kpis">' + TK_ST.map(function (s, i) {
+      return '<button type="button" class="gm-kpi tk-kpi ' + TK_STC[s] + (tk.st === s ? ' on' : '') + '" data-kst="' + s + '"><span>' + ['📥', '🔧', '💬', '✅'][i] + '</span><b>' + fmt(c[s] || 0) + '</b><small>' + s + '</small></button>';
+    }).join('') + '</div>' +
+      '<div class="tc-bar tk-bar"><select class="gm-mq tk-f" data-f="st">' + opt('', '全部狀態', tk.st) + TK_ST.map(function (s) { return opt(s, s, tk.st); }).join('') + '</select>' +
+      '<select class="gm-mq tk-f" data-f="cat">' + opt('', '全部類型', tk.cat) + Object.keys(TK_CATS).map(function (k) { return opt(k, TK_CATS[k], tk.cat); }).join('') + '</select>' +
+      '<select class="gm-mq tk-f" data-f="cls">' + opt('', '全部班級', tk.cls) + Object.keys(cls).sort().map(function (k) { return opt(k, k, tk.cls); }).join('') + '</select>' +
+      '<label class="tk-date">從<input type="date" class="gm-mw tk-f" data-f="from" value="' + esc(tk.from) + '"></label><label class="tk-date">到<input type="date" class="gm-mw tk-f" data-f="to" value="' + esc(tk.to) + '"></label>' +
+      '<label class="gm-ck tk-starf"><input type="checkbox" class="tk-star"' + (tk.star ? ' checked' : '') + '> ⭐ 只看重要</label>' +
+      '<input class="gm-mq tk-q" placeholder="🔍 搜尋玩家、標題或編號" value="' + esc(tk.q) + '"><button class="tc-btn ghost tk-re">↻ 重新整理</button></div>' +
+      '<div class="tc-table-wrap"><table class="tc-table tk-table"><thead><tr><th>⭐</th><th>編號</th><th>玩家</th><th>班級</th><th>類型</th><th>標題</th><th>狀態</th><th>負責 GM</th><th>更新時間</th></tr></thead><tbody>' +
+      (L.length ? L.map(function (x) {
+        return '<tr class="tc-click' + (x.unread ? ' tk-unread' : '') + '" data-id="' + esc(x.id) + '"><td>' + (x.star ? '⭐' : '') + '</td><td><code>' + esc(x.id) + '</code></td><td><b>' + esc(x.cn || x.name) + '</b><br><small>' + esc(x.name) + '</small></td>' +
+          '<td>' + esc(x.cls || '—') + '</td><td>' + esc(x.catName || '') + '</td><td>' + esc(x.title) + (x.unread ? ' <em class="tk-new">' + x.unread + ' 則新訊息</em>' : '') + '</td><td>' + tkTag(x.st) + '</td><td>' + esc(x.gm || '—') + '</td><td>' + tstr(x.up) + '</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="tc-tip" style="text-align:center;padding:30px">' + (j.list.length ? '沒有符合條件的回報' : '還沒有玩家送出回報 🎉') + '</td></tr>') + '</tbody></table></div>' +
+      '<p class="tc-tip">玩家從首頁「聯絡 GM」送出回報。回覆或改成「已完成」後，玩家首頁會出現紅點和通知。所有回覆、狀態修改都會記在「操作紀錄」。</p>');
+    var body = el('tcOv').querySelector('.tc-body'), re = function () { tk.j = null; paintTk(); };
+    body.querySelectorAll('[data-kst]').forEach(function (b) { b.onclick = function () { tk.st = tk.st === b.dataset.kst ? '' : b.dataset.kst; paintTk(); }; });
+    body.querySelectorAll('.tk-f').forEach(function (s) { s.onchange = function () { tk[s.dataset.f] = s.value; paintTk(); }; });
+    body.querySelector('.tk-star').onchange = function () { tk.star = this.checked; paintTk(); };
+    body.querySelector('.tk-re').onclick = re;
+    var sq = body.querySelector('.tk-q'); sq.oninput = function () { tk.q = sq.value; clearTimeout(tk.t); tk.t = setTimeout(function () { paintTk(); var n = el('tcOv').querySelector('.tk-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+    body.querySelector('tbody').addEventListener('click', function (e) { var tr = e.target.closest('[data-id]'); if (tr) tkDetail(tr.dataset.id, re); });
+  }
+  function tkDetail(id, reload) {
+    var m = gmModal('<p class="tc-wait">讀取回報內容…</p>', 'tk-box');
+    var box = m.querySelector('.gm-mbox'), dirty = false;
+    var shut = function () { m.remove(); if (dirty) reload(); };
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.gm-mx')) { e.stopImmediatePropagation(); shut(); } }, true);
+    function load() {
+      call('adminTkGet', { id: id }).then(function (j) { dirty = true; paint(j); }).catch(function (e) { box.innerHTML = '<button type="button" class="gm-mx">✕</button><p class="tc-err">⚠️ ' + esc(e.message) + '</p>'; });
+    }
+    function paint(j) {
+      var x = j.ticket, w = j.wallet || {};
+      box.innerHTML = '<button type="button" class="gm-mx">✕</button>' +
+        '<h3>📮 ' + esc(x.title) + ' ' + tkTag(x.st) + (x.star ? ' ⭐' : '') + '</h3>' +
+        '<p class="tc-tip"><code>' + esc(x.id) + '</code>・' + esc(x.catName || '') + '・玩家 <b>' + esc(x.cn || x.name) + '</b>（' + esc(x.name) + (x.cls ? '・' + esc(x.cls) : '') + '）・建立 ' + tstr(x.at) + '・負責 GM：' + esc(x.gm || '尚未指派') + '</p>' +
+        '<div class="tk-cols"><div>' +
+        '<div class="gm-chat tk-chat">' + x.msgs.map(function (y) {
+          return '<div class="' + (y.role === 'player' ? 'w' : y.role === 'gm' ? 'b' : 's') + '"><small>' + esc(y.who) + '・' + tstr(y.at) + '</small><span>' + esc(y.text).replace(/\n/g, '<br>') +
+            (y.img ? '<br><button type="button" class="tc-btn ghost gm-sm tk-img" data-mid="' + esc(y.id) + '">📷 查看截圖</button>' : '') + '</span></div>';
+        }).join('') + '</div>' +
+        '<label class="gm-lb">回覆玩家</label><textarea class="gm-mq tk-text" rows="4" maxlength="1000" placeholder="寫給玩家的回覆（玩家看得到）"></textarea>' +
+        '<div class="tc-bar"><label class="tk-inl">回覆後狀態<select class="gm-mw tk-rst"><option>已回覆</option><option>處理中</option><option>已完成</option></select></label>' +
+        '<input class="gm-mq tk-rres" maxlength="300" placeholder="處理結果（改成已完成時記錄，玩家看得到）" hidden><button class="tc-btn tk-send">✉️ 送出回覆</button></div>' +
+        '</div><aside class="tk-side">' +
+        '<section class="tc-sec"><h5>🛠 處理</h5>' +
+        '<label class="gm-lb">狀態</label><select class="gm-mq tk-st2">' + TK_ST.map(function (s) { return '<option' + (s === x.st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+        '<label class="gm-lb">處理結果（內部紀錄；改成已完成時會告訴玩家）</label><textarea class="gm-mq tk-res" rows="3" maxlength="300">' + esc(x.result || '') + '</textarea>' +
+        '<label class="gm-ck"><input type="checkbox" class="tk-star2"' + (x.star ? ' checked' : '') + '> ⭐ 標記為重要問題</label>' +
+        '<div class="tc-bar"><button class="tc-btn tk-save">💾 儲存</button>' + (x.gm === j.me ? '' : '<button class="tc-btn ghost tk-me">🙋 指派給我</button>') + '</div></section>' +
+        '<section class="tc-sec"><h5>👤 玩家資料</h5><p class="tc-tip">金幣 ' + fmt(w.starCoin) + '・星鑽 ' + fmt(w.starGem) + '・星願券 ' + fmt(w.wishTicket) + '・碎片 ' + fmt(w.starShard) + '</p>' +
+        (can('players') ? '<button class="tc-btn ghost gm-sm tk-pl">查看卡片、道具、貨幣／補發</button> ' : '') + (can('players') ? '<button class="tc-btn ghost gm-sm tk-led">💰 資源紀錄</button>' : '') +
+        '<h6 class="tk-h6">最近對這位玩家的 GM 操作<small>補發前先確認，避免重複</small></h6>' +
+        (j.logs.length ? '<ul class="tk-logs">' + j.logs.map(function (l) { return '<li><b>' + esc(l.act) + '</b><small>' + tstr(l.at) + '・' + esc(l.by) + '</small>' + (l.reason ? '<span>' + esc(l.reason) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="tc-tip">還沒有紀錄</p>') +
+        '</section></aside></div>';
+      var ch = box.querySelector('.tk-chat'); ch.scrollTop = ch.scrollHeight;
+      var rst = box.querySelector('.tk-rst'), rres = box.querySelector('.tk-rres');
+      rst.onchange = function () { rres.hidden = rst.value !== '已完成'; };
+      box.querySelectorAll('.tk-img').forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true; b.textContent = '讀取中…';
+          call('tkImg', { mid: b.dataset.mid }).then(function (r) { var im = document.createElement('img'); im.className = 'tk-pic'; im.src = r.src; im.alt = '玩家附加的截圖'; im.onclick = function () { var wv = window.open(); if (wv) wv.document.write('<img src="' + r.src + '" style="max-width:100%">'); }; b.replaceWith(im); })
+            .catch(function (e) { b.disabled = false; b.textContent = '📷 查看截圖'; alert(e.message); });
+        };
+      });
+      box.querySelector('.tk-send').onclick = function () {
+        var t = box.querySelector('.tk-text').value.trim(); if (!t) return alert('請輸入回覆內容');
+        this.disabled = true;
+        call('adminTkReply', { id: id, text: t, st: rst.value, result: rres.value }).then(function () { toast('已回覆玩家'); load(); }).catch(function (e) { alert(e.message); load(); });
+      };
+      box.querySelector('.tk-save').onclick = function () {
+        this.disabled = true;
+        call('adminTkSet', { id: id, st: box.querySelector('.tk-st2').value, result: box.querySelector('.tk-res').value, star: box.querySelector('.tk-star2').checked }).then(function () { toast('已儲存'); load(); }).catch(function (e) { alert(e.message); load(); });
+      };
+      var meB = box.querySelector('.tk-me'); if (meB) meB.onclick = function () { call('adminTkSet', { id: id, assign: 'me' }).then(function () { toast('已指派給你'); load(); }).catch(function (e) { alert(e.message); }); };
+      var plB = box.querySelector('.tk-pl'); if (plB) plB.onclick = function () { shut(); go('players'); openPlayer(x.name); };
+      var ledB = box.querySelector('.tk-led'); if (ledB) ledB.onclick = function () { shut(); ec.ledName = x.name; ec.led = null; ec.tab = 'ledger'; go('econ'); };
+    }
+    load();
+  }
   /* ----- 星辰交易所管理 ----- */
   var mk = { j: null, q: '', lf: 'open', tq: '' };
   function mkName(k) { if (k === 'ex') return '角色專屬素材（全部）'; if (/^dup_/.test(k)) return '重複卡・' + k.slice(4) + '（全部）'; var it = window.CG && CG.mktItem && CG.mktItem(k); return it ? it.zh : k; }
@@ -2664,7 +3858,7 @@
     }
     var j = bcs.j, f = bcs.f = bcs.f || bcForm0(), now = Date.now(), canRw = can('mail');
     var stTag = function (s) { return '<span class="gm-tag' + (s === '預約中' ? ' ok' : s === '已取消' ? ' warn' : '') + '">' + esc(s) + '</span>'; };
-    var toTxt = function (t) { if (t === '*') return '全服'; var m = String(t).match(/^(cls|u):(.*)$/); return m ? (m[1] === 'cls' ? '班級：' : '玩家：') + m[2].split(',').join('、') : t; };
+    var toTxt = function (t) { if (t === '*') return SRV(); var m = String(t).match(/^(cls|u):(.*)$/); return m ? (m[1] === 'cls' ? '班級：' : '玩家：') + m[2].split(',').join('、') : t; };
     var kindTxt = function (k) { var t = BC_TPL.filter(function (x) { return x[0] === k; })[0]; return t ? t[1] + ' ' + t[2] : k === 'gm_on' ? '👑 GM 上線' : k === 'gm_off' ? '🌙 GM 離線' : k === 'gm_st' ? '👑 GM 狀態' : k === 'maint' ? '🛠 維護通知' : k; };
     var today = j.list.filter(function (x) { return x.st === '已發送' && new Date(x.send).toDateString() === new Date().toDateString(); }).length;
     tcBody('<div class="gm-kpis">' + kpi((GM_ST.filter(function (x) { return x[0] === j.me.st; })[0] || ['', '👑'])[1], '我的 GM 狀態', (GM_ST.filter(function (x) { return x[0] === j.me.st; })[0] || ['', '', j.me.st])[2]) + kpi('✨', '在線的 GM', j.gms.filter(function (g) { return g.online; }).length) + kpi('⏰', '預約中', j.list.filter(function (x) { return x.st === '預約中'; }).length) + kpi('📡', '今天發送', today) + '</div>' +
@@ -2679,7 +3873,7 @@
       '<div class="bc-tpls">' + BC_TPL.map(function (t) { return '<button type="button" class="tc-btn ghost gm-sm' + (f.kind === t[0] ? ' on' : '') + '" data-tpl="' + t[0] + '">' + t[1] + ' ' + t[2] + '</button>'; }).join('') + '</div>' +
       '<label class="gm-lb">標題（最多 40 字）<input class="gm-mq bc-f" data-f="title" maxlength="40" value="' + esc(f.title) + '"></label>' +
       '<label class="gm-lb">內容（最多 300 字）<textarea class="gm-mq bc-f" data-f="body" maxlength="300" rows="3">' + esc(f.body) + '</textarea></label>' +
-      '<div class="gm-lb">發送對象<div class="bc-row">' + [['all', '全服'], ['cls', '指定班級'], ['users', '指定玩家'], ['guild', '公會（尚未開放）']].map(function (t) {
+      '<div class="gm-lb">發送對象<div class="bc-row">' + [['all', isT() ? '我負責的全部班級' : '全服'], ['cls', '指定班級'], ['users', '指定玩家'], ['guild', '公會（尚未開放）']].map(function (t) {
         return '<label class="gm-ck"><input type="radio" name="bcTo" value="' + t[0] + '"' + (f.target === t[0] ? ' checked' : '') + (t[0] === 'guild' ? ' disabled' : '') + '> ' + t[1] + '</label>'; }).join('') + '</div>' +
       (f.target === 'cls' ? '<div class="bc-pick">' + (j.classes.length ? j.classes.map(function (c) { return '<label class="gm-ck"><input type="checkbox" data-pick="' + esc(c) + '"' + (f.list.indexOf(c) >= 0 ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('') : '<span class="tc-tip">還沒有設定班級（到「排行榜」設定）</span>') + '</div>' : '') +
       (f.target === 'users' ? '<div class="bc-pick bc-users">' + j.players.map(function (p) { return '<label class="gm-ck"><input type="checkbox" data-pick="' + esc(p.name) + '"' + (f.list.indexOf(p.name) >= 0 ? ' checked' : '') + '> ' + esc(p.name) + (p.charName ? '<small>（' + esc(p.charName) + '）</small>' : '') + '</label>'; }).join('') + '</div>' : '') + '</div>' +
@@ -2717,7 +3911,7 @@
       if ((f.target === 'cls' || f.target === 'users') && !f.list.length) return alert(f.target === 'cls' ? '請選擇班級' : '請選擇玩家');
       if (f.when === 'at' && !f.at) return alert('請選擇預約時間');
       var rws = f.rw.map(function (r) { return { k: r.k, n: parseInt(r.n, 10) || 0 }; }).filter(function (r) { return r.n > 0; });
-      var who = f.target === 'all' ? '全服玩家' : f.list.join('、'), when = f.when === 'at' ? '在 ' + f.at.replace('T', ' ') + ' ' : '現在';
+      var who = f.target === 'all' ? ALLW('全服玩家') : f.list.join('、'), when = f.when === 'at' ? '在 ' + f.at.replace('T', ' ') + ' ' : '現在';
       if (!confirm(when + '發送廣播給 ' + who + '？\n\n' + o.title + (rws.length ? '\n（附加獎勵 ' + rws.length + ' 項）' : ''))) return;
       call('adminBroadcast', { bc: { kind: f.kind, title: o.title, body: o.body, target: f.target, list: f.list, color: f.color, secs: f.secs, sound: f.sound, fx: f.fx, keep: f.keep, rewards: rws, at: f.when === 'at' ? new Date(f.at).toISOString() : '' } })
         .then(function (r) { toast(r.scheduled ? '⏰ 已預約廣播' : '📡 已發送廣播，玩家約 1 分鐘內會看到'); bcs.f = null; reload(); }).catch(function (e) { alert(e.message); });
@@ -3234,6 +4428,7 @@
   });
 
   window.ZTeacher = { open: openTc, call: call };
+  if (GM) window.addEventListener('hashchange', function () { if (location.hash === '#tk' && el('tcOv') && !el('tcOv').hidden && canTab('tk')) go('tk'); });
   window.ZInbox = { open: function (t) { openBox(t || 'mail'); }, counts: function () { // 通知中心用
     if (!box.loaded || !user()) return null; var s = st();
     return { mail: box.mails.filter(function (m) { return !s.read[m.id] || (m.rewards && m.rewards.length && !box.got[m.id]); }).length, news: box.news.filter(function (n) { return !s.seen[n.id]; }).length, sys: bcUnread(s), total: box.mails.length };

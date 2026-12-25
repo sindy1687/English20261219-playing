@@ -1,0 +1,3526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <script src="js/stars.js"></script>
+  <meta charset="UTF-8" />
+  <title>英文文章練習 - Article Practice</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="responsive_enhanced.css">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    /* 禁用右鍵選單和複製功能 */
+    body {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    
+    /* 允許輸入框可以選取 */
+    input, textarea {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+    
+    /* 防止水平滾動 */
+    html {
+      overflow-x: hidden;
+    }
+    
+    /* 確保所有元素都在視窗範圍內 */
+    * {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    /* 改善英文字體 */
+    body {
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    }
+
+    /* 英文文章內容使用更好的字體 */
+    .article-content {
+      font-family: 'Georgia', 'Times New Roman', 'Segoe UI', 'Roboto', serif;
+      line-height: 2.2;
+      font-size: 1.1rem;
+      letter-spacing: 1.2px;
+      word-spacing: 2px;
+    }
+
+    /* 英文標題使用清晰字體 */
+    .article-title {
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+    }
+
+    /* 練習問題使用易讀字體 */
+    .practice-input p {
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      line-height: 1.6;
+    }
+
+    /* 詞彙單字高亮樣式 */
+    .vocabulary-word {
+      background: linear-gradient(120deg, #ffd700 0%, #ffed4e 100%);
+      color: #333;
+      font-weight: bold;
+      padding: 0px 2px;
+      border-radius: 2px;
+      border: 1px solid #ffb300;
+      box-shadow: 0 1px 2px rgba(255, 179, 0, 0.3);
+      cursor: help;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline;
+      margin: 0 1px;
+      letter-spacing: 0.2px;
+    }
+
+    .vocabulary-word:hover {
+      background: linear-gradient(120deg, #ffed4e 0%, #ffd700 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(255, 179, 0, 0.4);
+    }
+
+    /* 詞彙單字工具提示樣式 */
+    .vocabulary-word::after {
+      content: attr(title);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .vocabulary-word:hover::after {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* 選擇題選項使用清晰字體 */
+    .quiz-option {
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    
+    /* === 背景：星空與漸層 === */
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+      color: #fff;
+      background: linear-gradient(to bottom, #020111 0%, #000010 100%);
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* 星星粒子 */
+    #starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* 主要容器 */
+    #container {
+      position: relative;
+      z-index: 1;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      background: rgba(10, 20, 40, 0.7);
+      border-radius: 16px;
+      box-shadow: 0 0 32px #00ffff44, 0 0 80px #a259ff22 inset;
+      backdrop-filter: blur(8px);
+    }
+
+    /* 返回首頁按鈕 */
+    .home-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: linear-gradient(90deg, #00ffff 0%, #a259ff 100%);
+      color: #000;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 8px;
+      box-shadow: 0 0 16px #00ffff;
+      text-decoration: none;
+      z-index: 2;
+      transition: transform 0.2s, box-shadow 0.2s;
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    }
+    .home-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 32px #00ffff;
+    }
+
+    /* 標題 */
+    h1 {
+      text-align: center;
+      color: #00ffff;
+      margin-bottom: 30px;
+      font-size: 2.5rem;
+      text-shadow: 0 0 12px #00ffff, 0 0 32px #a259ff;
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    }
+
+    /* 模式選擇區域 */
+    .mode-selection {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .mode-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #00ffff;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+    }
+
+    .mode-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 255, 255, 0.3);
+      border-color: #ffd700;
+    }
+
+    .mode-card h3 {
+      color: #ffd700;
+      margin-bottom: 10px;
+      font-size: 1.3rem;
+    }
+
+    .mode-card p {
+      color: #b8c7e0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* 文章練習區域 */
+    .article-section {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .article-section.active {
+      display: block;
+    }
+
+    .article-content {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid #00ffff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      line-height: 1.8;
+      font-size: 1.1rem;
+    }
+
+    .article-title {
+      color: #ffd700;
+      font-size: 1.4rem;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    /* 練習輸入區域 */
+    .practice-input {
+      margin-top: 20px;
+    }
+
+    .practice-input textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 15px;
+      background: rgba(10, 20, 40, 0.8);
+      border: 2px solid #00ffff;
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      letter-spacing: 0.3px;
+      resize: vertical;
+    }
+
+    .practice-input textarea:focus {
+      outline: none;
+      border-color: #ffd700;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    }
+
+    /* 按鈕樣式 */
+    .btn {
+      background: linear-gradient(135deg, #00ffff 0%, #a259ff 100%);
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+      margin: 5px;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(0, 255, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+      color: #000;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ff4757 100%);
+      color: #fff;
+    }
+
+    /* 遊戲關卡入口 */
+    .game-entrance {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(255, 215, 0, 0.1);
+      border: 2px solid #ffd700;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .game-entrance h3 {
+      color: #ffd700;
+      margin-bottom: 15px;
+      font-size: 1.4rem;
+    }
+
+    .game-entrance p {
+      color: #b8c7e0;
+      margin-bottom: 20px;
+    }
+
+    /* 關卡選擇樣式 */
+    .level-selection h3 {
+      color: #00ffff;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .level-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #00ffff;
+      border-radius: 12px;
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+      position: relative;
+    }
+
+    .level-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 255, 255, 0.3);
+      border-color: #ffd700;
+    }
+
+    .level-card h4 {
+      color: #ffd700;
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .level-card p {
+      color: #b8c7e0;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+      line-height: 1.4;
+    }
+
+    .level-status {
+      color: #00ff00;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    /* 關卡內容樣式 */
+    .level-content {
+      margin-top: 20px;
+    }
+
+    .level-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border: 1px solid #00ffff;
+    }
+
+    .level-header h3 {
+      color: #ffd700;
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .level-progress {
+      color: #00ffff;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+
+    /* 關卡選擇樣式 */
+    .level-selection h3 {
+      color: #00ffff;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .level-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #00ffff;
+      border-radius: 12px;
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+      position: relative;
+    }
+
+    .level-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 255, 255, 0.3);
+      border-color: #ffd700;
+    }
+
+    /* 關卡狀態樣式 */
+    .level-card.locked {
+      opacity: 0.6;
+      border-color: #666;
+      cursor: not-allowed;
+    }
+    
+    .level-card.locked:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: #666;
+    }
+    
+    .level-card.locked .level-status {
+      color: #ff6b6b;
+    }
+    
+    .level-card.unlocked {
+      border-color: #00ffff;
+    }
+    
+    .level-card.unlocked .level-status {
+      color: #00ff00;
+    }
+
+    .level-card.has-key {
+      border-color: #ffd700;
+      background: rgba(255, 215, 0, 0.1);
+    }
+
+    .level-card.has-key .level-status {
+      color: #ffd700;
+    }
+
+    .level-card.completed {
+      border-color: #ffd700;
+      background: rgba(255, 215, 0, 0.1);
+    }
+    
+    .level-card.completed .level-status {
+      color: #ffd700;
+    }
+    
+    /* 通關徽章樣式 */
+    .completion-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: linear-gradient(45deg, #ffd700, #ffed4e);
+      color: #000;
+      font-weight: bold;
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(255, 215, 0, 0.5);
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .level-status {
+      color: #00ff00;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    /* 關卡內容樣式 */
+    .level-content {
+      margin-top: 20px;
+    }
+
+    .level-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border: 1px solid #00ffff;
+    }
+
+    .level-header h3 {
+      color: #ffd700;
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .level-progress {
+      color: #00ffff;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+
+    /* 選擇題樣式 */
+    .quiz-question {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid #00ffff;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .quiz-question h5 {
+      color: #ffd700;
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-option {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid #00ffff;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .quiz-option:hover {
+      background: rgba(0, 255, 255, 0.2);
+      border-color: #ffd700;
+    }
+
+    .quiz-option.selected {
+      background: rgba(255, 215, 0, 0.3);
+      border-color: #ffd700;
+    }
+
+    .quiz-option.correct {
+      background: rgba(0, 255, 0, 0.3);
+      border-color: #00ff00;
+    }
+
+    .quiz-option.incorrect {
+      background: rgba(255, 0, 0, 0.3);
+      border-color: #ff0000;
+    }
+
+    .quiz-option input[type="radio"] {
+      margin-right: 10px;
+    }
+
+    /* 問題進度樣式 */
+    .question-progress {
+      text-align: center;
+      color: #00ffff;
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin: 10px 0;
+    }
+
+    /* 進度顯示 */
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ffff, #ffd700);
+      transition: width 0.3s ease;
+    }
+
+    /* 星星顯示樣式 */
+    .stars-display {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: rgba(10, 20, 40, 0.6);
+      padding: 6px 12px;
+      border-radius: 10px;
+      color: #ffd700;
+      font-weight: bold;
+      box-shadow: 0 0 12px #ffd700, 0 0 32px #00ffff;
+      border: 2px solid #00ffff;
+      font-size: 1.1rem;
+      backdrop-filter: blur(1px);
+      z-index: 1000;
+    }
+
+    .stars-display span {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 0 0 10px #ffd700;
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    }
+
+
+
+    /* 響應式設計 */
+    @media (max-width: 768px) {
+      #container {
+        margin: 20px auto;
+        padding: 20px;
+      }
+      
+      h1 {
+        font-size: 2rem;
+      }
+      
+      .mode-selection {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星星背景 -->
+  <div id="starfield"></div>
+
+  <!-- 返回首頁按鈕 -->
+  <a href="index.html" class="home-btn">🏠 首頁</a>
+
+  <div id="container">
+    <h1>📚 英文文章練習</h1>
+    
+    <!-- 星星顯示 -->
+    <div class="stars-display">
+      <span id="totalStarsCount">⭐ 0</span>
+    </div>
+    
+    <!-- 模式選擇 -->
+    <div class="mode-selection">
+      <div class="mode-card" onclick="selectMode('reading')">
+        <h3>📖 閱讀練習</h3>
+        <p>閱讀英文文章並回答問題，提升理解能力</p>
+      </div>
+    </div>
+
+    <!-- 閱讀練習區域 -->
+    <div id="reading-section" class="article-section">
+      <!-- 關卡選擇 -->
+      <div class="level-selection" id="reading-level-selection">
+        <h3>📚 選擇閱讀關卡</h3>
+        <div style="text-align: center; margin-bottom: 15px;">
+          <button class="btn btn-secondary" onclick="showCurrentLevelProgress()">📊 查看當前關卡進度</button>
+          <div style="margin-top: 10px; color: #ffd700; font-weight: bold;">
+            <span id="completion-summary">通關進度：0/40</span>
+          </div>
+        </div>
+        <div class="level-grid" id="level-grid">
+          <!-- 關卡會動態載入 -->
+        </div>
+      </div>
+
+      <!-- 關卡內容 -->
+      <div class="level-content" id="reading-level-content" style="display: none;">
+        <div class="level-header">
+          <button class="btn btn-secondary" onclick="backToLevelSelection()">← 返回關卡選擇</button>
+          <h3 id="current-level-title">關卡標題</h3>
+          <div class="level-progress">
+            <span id="current-level-number">1</span> / <span id="total-levels">1</span>
+            <span id="level-completion-status" style="margin-left: 10px; color: #ffd700; font-weight: bold;"></span>
+          </div>
+        </div>
+
+        <div class="article-content" id="current-article">
+          <!-- 文章內容會動態載入 -->
+        </div>
+        <div style="text-align: center; margin-top: 15px;">
+          <button class="btn btn-secondary" onclick="playArticleAudio()" id="play-article-btn">
+            🔊 播放文章發音
+          </button>
+        </div>
+        
+        <div class="practice-input">
+          <h4>📝 練習問題：</h4>
+          <div id="current-question">
+            <!-- 當前問題會動態載入 -->
+          </div>
+          <div class="question-progress">
+            <span id="current-question-number">1</span> / <span id="total-questions">3</span>
+          </div>
+          <textarea id="reading-answer" placeholder="請在這裡寫下你的答案..."></textarea>
+          <button class="btn" onclick="checkReadingAnswer()" id="submit-answer-btn">✅ 提交答案</button>
+          <button class="btn btn-secondary" onclick="nextQuestion()" id="next-question-btn" style="display: none;">➡️ 下一題</button>
+          <div id="answer-feedback" style="margin-top: 10px; color: #ffd700; font-weight: bold;"></div>
+          
+          <h4 style="margin-top: 20px;">🎯 閱讀測驗：</h4>
+          <div id="current-quiz">
+            <!-- 選擇題會動態載入 -->
+          </div>
+          <button class="btn" onclick="checkQuiz()">✅ 檢查測驗</button>
+        </div>
+      </div>
+    </div>
+    <!-- 功能按鈕區域 -->
+    <div style="text-align: center; margin-top: 30px;">
+      <button class="btn btn-secondary" onclick="location.href='index.html'">🏠 返回首頁</button>
+    </div>
+  </div>
+
+  <script src="js/articleData.js"></script>
+  <script src="js/item_database.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/starRewardSystem.js"></script>
+  <script src="js/sound.js"></script>
+  <script>
+    // 星星背景效果
+    function createStars() {
+      const starfield = document.getElementById('starfield');
+      for (let i = 0; i < 100; i++) {
+        const star = document.createElement('div');
+        star.style.position = 'absolute';
+        star.style.width = '2px';
+        star.style.height = '2px';
+        star.style.background = 'white';
+        star.style.borderRadius = '50%';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animation = `twinkle ${Math.random() * 3 + 2}s infinite`;
+        starfield.appendChild(star);
+      }
+    }
+
+    // 當前模式
+    let currentMode = '';
+    let currentReadingLevel = 1;
+    let currentQuestionIndex = 0;
+    let progress = 0;
+    let completedExercises = [];
+    let completedReadingLevels = [];
+
+
+    // 初始化語音系統
+    function initSpeechSynthesis() {
+      if ('speechSynthesis' in window) {
+        // 等待語音列表載入
+        speechSynthesis.onvoiceschanged = function() {
+          const voices = speechSynthesis.getVoices();
+          console.log('可用的語音：', voices.map(v => `${v.name} (${v.lang})`));
+        };
+        
+        // 立即嘗試獲取語音列表
+        const voices = speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          console.log('語音系統已初始化');
+        }
+      }
+    }
+
+    // 禁用右鍵選單
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      return false;
+    });
+    
+    // 禁用鍵盤快捷鍵複製
+    document.addEventListener('keydown', function(e) {
+      // 禁用 Ctrl+C, Ctrl+A, Ctrl+X, Ctrl+V
+      if (e.ctrlKey && (e.key === 'c' || e.key === 'a' || e.key === 'x' || e.key === 'v')) {
+        // 允許在輸入框中使用這些快捷鍵
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+          return true;
+        }
+        e.preventDefault();
+        return false;
+      }
+    });
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', function() {
+      createStars();
+      loadProgress();
+      loadReadingLevels(); // 載入閱讀關卡
+      
+      // 初始化音效系統
+      if (typeof SoundSystem !== 'undefined') {
+        SoundSystem.init();
+      }
+      
+      // 初始化語音系統
+      initSpeechSynthesis();
+      
+      // 初始化星星系統顯示
+      updateStarsDisplay();
+      
+      // 為所有按鈕添加點擊音效
+      if (typeof SoundSystem !== 'undefined') {
+        SoundSystem.addClickSoundToElements(document.querySelectorAll('button'));
+      }
+      
+      // 定期更新星星顯示（每5秒）
+      setInterval(updateStarsDisplay, 5000);
+      
+      // 延遲更新星星顯示，確保DOM完全載入
+      setTimeout(updateStarsDisplay, 100);
+      
+      // 為答案輸入框添加 Enter 鍵事件
+      setupAnswerInputEvents();
+      
+      // 檢查閱讀關卡成就
+      setTimeout(checkReadingAchievements, 2000);
+      
+      // 延遲測試語音品質，確保語音列表已加載
+      setTimeout(() => {
+        if ('speechSynthesis' in window) {
+          const voices = speechSynthesis.getVoices();
+          if (voices.length > 0) {
+            console.log('=== 語音系統初始化完成 ===');
+            console.log(`找到 ${voices.length} 個可用語音`);
+            
+            // 顯示最佳語音信息
+            const bestVoice = voices.find(voice => 
+              voice.name.includes('Samantha') && voice.lang === 'en-US'
+            ) || voices.find(voice => 
+              voice.name.includes('Google') && voice.name.includes('Female') && voice.lang === 'en-US'
+            ) || voices.find(voice => 
+              voice.lang === 'en-US' && voice.name.includes('Female')
+            ) || voices.find(voice => voice.lang === 'en-US');
+            
+            if (bestVoice) {
+              const quality = getVoiceQuality(bestVoice);
+              console.log(`🎯 最佳語音：${bestVoice.name} - ${quality}`);
+            }
+            
+            // 提供測試命令
+            console.log('💡 在控制台輸入 testVoiceQuality() 可以測試語音品質');
+          }
+        }
+      }, 2000);
+    });
+    
+    // 設置答案輸入框的 Enter 鍵事件
+    function setupAnswerInputEvents() {
+      // 為閱讀練習答案輸入框添加 Enter 鍵事件
+      const readingAnswerInput = document.getElementById('reading-answer');
+      if (readingAnswerInput) {
+        readingAnswerInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault(); // 防止換行
+            checkReadingAnswer();
+          }
+        });
+      }
+      
+      // 為遊戲模式答案輸入框添加 Enter 鍵事件
+      const gameReadingAnswerInput = document.getElementById('game-reading-answer');
+      if (gameReadingAnswerInput) {
+        gameReadingAnswerInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault(); // 防止換行
+            checkGameReadingAnswer();
+          }
+        });
+      }
+    }
+    
+    // 更新星星顯示
+    function updateStarsDisplay() {
+      const starsCount = document.getElementById('totalStarsCount');
+      if (starsCount) {
+        const stars = parseInt(localStorage.getItem('totalStars') || '0');
+        starsCount.textContent = `⭐ ${stars}`;
+        console.log('⭐ 星星數已更新:', stars);
+      }
+      
+      // 如果StarRewardSystem可用，也調用它
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.updateStarsDisplay();
+      }
+      
+      // 重新載入關卡列表以更新解鎖狀態
+      // 檢查是否在閱讀模式或尚未選擇模式
+      if (currentMode === 'reading' || !currentMode) {
+        loadReadingLevels();
+      }
+    }
+
+    // 取得文章練習關卡鑰匙 ID
+    function getArticleLevelKeyId(levelNumber) {
+      return `reading_key_stage_${levelNumber}`;
+    }
+
+    // 載入閱讀關卡
+    function loadReadingLevels() {
+      const levelGrid = document.getElementById('level-grid');
+      const totalLevels = document.getElementById('total-levels');
+
+      // 更新總關卡數
+      totalLevels.textContent = articleLevels.length;
+
+      // 計算通關統計
+      const completedCount = completedReadingLevels.length;
+      const completionSummary = document.getElementById('completion-summary');
+      if (completionSummary) {
+        completionSummary.textContent = `通關進度：${completedCount}/${articleLevels.length}`;
+      }
+
+      // 生成關卡卡片
+      levelGrid.innerHTML = articleLevels.map((level, index) => {
+        const levelNumber = index + 1;
+        const isUnlocked = index === 0 || localStorage.getItem(`level_${levelNumber}_unlocked`) === 'true'; // 第一關默認解鎖
+        const isCompleted = completedReadingLevels.includes(levelNumber);
+        const keyId = getArticleLevelKeyId(levelNumber);
+        const keyCount = (typeof getItemCount === 'function') ? getItemCount(keyId) : 0;
+
+        let statusText = '';
+        let statusClass = '';
+        let cardClick = '';
+        let extraHtml = '';
+
+        if (isCompleted) {
+          statusText = '✅ 已通關';
+          statusClass = 'completed';
+          cardClick = `selectReadingLevel(${levelNumber})`;
+        } else if (isUnlocked) {
+          statusText = '🔓 已解鎖';
+          statusClass = 'unlocked';
+          cardClick = `selectReadingLevel(${levelNumber})`;
+        } else if (keyCount > 0) {
+          statusText = '🔑 持有鑰匙';
+          statusClass = 'has-key';
+          extraHtml = `<button class="btn" style="margin-top: 10px; width: 100%; font-size: 0.85rem;" type="button" onclick="event.stopPropagation(); useKeyToUnlock(${levelNumber})">🔑 使用鑰匙解鎖</button>`;
+        } else {
+          statusText = '🔒 未解鎖';
+          statusClass = 'locked';
+          extraHtml = `
+            <div style="margin-top: 10px; color: #ff6b6b; font-size: 0.85rem; font-weight: bold;">需要 🔑 文章第 ${levelNumber} 關鑰匙</div>
+            <div style="font-size: 0.8rem; color: #b8c7e0; margin-top: 4px;">目前持有：0</div>
+            <button class="btn btn-secondary" style="margin-top: 10px; width: 100%; font-size: 0.85rem;" type="button" onclick="event.stopPropagation(); location.href='shop.html'">🛒 前往商城</button>
+          `;
+        }
+
+        return `
+          <div class="level-card ${statusClass}" ${cardClick ? `onclick="${cardClick}"` : ''}>
+            <h4>${levelNumber}. ${level.title}</h4>
+            <p>${level.difficulty} - ${level.category}</p>
+            <div class="level-status ${statusClass}">${statusText}</div>
+            ${(!isUnlocked ? `<div style="font-size: 0.85rem; color: #ffd700; margin-top: 6px; font-weight: bold;">持有：${keyCount}</div>` : '')}
+            ${extraHtml}
+            ${isCompleted ? '<div class="completion-badge">🏆 通關</div>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 使用鑰匙解鎖關卡
+    function useKeyToUnlock(levelNumber) {
+      const keyId = getArticleLevelKeyId(levelNumber);
+
+      // 已解鎖不再重複扣
+      if (localStorage.getItem(`level_${levelNumber}_unlocked`) === 'true') {
+        alert(`第 ${levelNumber} 關已經解鎖`);
+        return;
+      }
+
+      // 檢查是否有鑰匙
+      const keyCount = (typeof getItemCount === 'function') ? getItemCount(keyId) : 0;
+      if (keyCount < 1) {
+        alert(`你還沒有文章第 ${levelNumber} 關鑰匙。\n\n請前往商城購買。`);
+        return;
+      }
+
+      // 確認使用鑰匙
+      const confirmed = confirm(`🔑 確定要使用 1 把「文章第 ${levelNumber} 關鑰匙」解鎖第 ${levelNumber} 關嗎？\n\n使用後鑰匙將會消耗。`);
+      if (!confirmed) return;
+
+      // 先扣除鑰匙
+      let removed = false;
+      if (typeof removeItem === 'function') {
+        removed = removeItem(keyId, 1);
+      } else {
+        // 備用方案：直接操作 localStorage
+        const keyRaw = parseInt(localStorage.getItem(keyId) || '0');
+        if (keyRaw > 0) {
+          localStorage.setItem(keyId, (keyRaw - 1).toString());
+          removed = true;
+        }
+      }
+
+      if (!removed) {
+        console.error('扣除鑰匙失敗');
+        alert('使用鑰匙失敗，請重試。');
+        return;
+      }
+
+      // 再標記解鎖
+      localStorage.setItem(`level_${levelNumber}_unlocked`, 'true');
+
+      // 顯示成功訊息
+      alert(`✅ 第 ${levelNumber} 關解鎖成功！`);
+
+      // 記錄關卡解鎖
+      recordLevelUnlock();
+
+      // 更新顯示
+      loadReadingLevels();
+    }
+
+    // 解鎖關卡（星星解鎖已全面停用）
+    function unlockLevel(levelNumber, cost) {
+      alert('⚠️ 文章練習關卡現在只能使用對應關卡鑰匙解鎖，\n請前往商城購買「文章第 ' + levelNumber + ' 關鑰匙」。');
+    }
+    
+
+
+    // 選擇模式
+    function selectMode(mode) {
+      currentMode = mode;
+      
+      // 隱藏所有區域
+      document.querySelectorAll('.article-section').forEach(section => {
+        section.classList.remove('active');
+      });
+      
+      // 顯示選中的區域
+      const selectedSection = document.getElementById(mode + '-section');
+      if (selectedSection) {
+        selectedSection.classList.add('active');
+      }
+      
+      // 如果是閱讀模式，顯示關卡選擇
+      if (mode === 'reading') {
+        document.getElementById('reading-level-selection').style.display = 'block';
+        document.getElementById('reading-level-content').style.display = 'none';
+      }
+      
+
+      
+      // 更新進度
+      updateProgress();
+    }
+
+    // 選擇閱讀關卡
+    function selectReadingLevel(level) {
+      currentReadingLevel = level;
+      const levelData = articleLevels[level - 1];
+      
+      // 隱藏關卡選擇，顯示關卡內容
+      document.getElementById('reading-level-selection').style.display = 'none';
+      document.getElementById('reading-level-content').style.display = 'block';
+      
+      // 更新關卡標題和進度
+      document.getElementById('current-level-title').textContent = levelData.title;
+      document.getElementById('current-level-number').textContent = level;
+      
+      // 更新通關狀態
+      const completionStatus = document.getElementById('level-completion-status');
+      if (completedReadingLevels.includes(level)) {
+        completionStatus.textContent = '✅ 已通關';
+        completionStatus.style.color = '#ffd700';
+      } else {
+        completionStatus.textContent = '';
+      }
+      
+      // 記錄關卡開始時間
+      recordLevelStart(level);
+      
+      // 載入文章內容
+      const articleDiv = document.getElementById('current-article');
+      const highlightedContent = highlightVocabularyWords(levelData.article.content, levelData.vocabulary);
+      articleDiv.innerHTML = `
+        <div class="article-title">${levelData.article.title}</div>
+        <p>${highlightedContent}</p>
+      `;
+      
+      // 重置發音按鈕狀態
+      const playBtn = document.getElementById('play-article-btn');
+      if (playBtn) {
+        playBtn.textContent = '🔊 播放文章發音';
+        playBtn.onclick = playArticleAudio;
+      }
+      
+      // 重置問題索引
+      currentQuestionIndex = 0;
+      
+      // 載入第一個問題
+      loadCurrentQuestion();
+      
+      // 載入選擇題測驗
+      const quizDiv = document.getElementById('current-quiz');
+      if (levelData.quiz) {
+        quizDiv.innerHTML = levelData.quiz.map((quiz, index) => `
+          <div class="quiz-question">
+            <h5>${index + 1}. ${quiz.question}</h5>
+            <div class="quiz-options">
+              ${quiz.options.map((option, optIndex) => `
+                <label class="quiz-option" onclick="selectQuizOption(${index}, ${optIndex})">
+                  <input type="radio" name="quiz${index}" value="${optIndex}">
+                  ${String.fromCharCode(65 + optIndex)}) ${option}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+        
+        // 重新啟用測驗提交按鈕
+        const quizSubmitBtn = document.querySelector('button[onclick="checkQuiz()"]');
+        if (quizSubmitBtn) {
+          quizSubmitBtn.disabled = false;
+          quizSubmitBtn.textContent = '✅ 檢查測驗';
+        }
+      } else {
+        quizDiv.innerHTML = '<p>此關卡暫無測驗題目</p>';
+      }
+      
+      // 清空答案輸入框
+      document.getElementById('reading-answer').value = '';
+      
+      // 重新設置 Enter 鍵事件
+      setupAnswerInputEvents();
+    }
+
+    // 返回關卡選擇
+    function backToLevelSelection() {
+      document.getElementById('reading-level-selection').style.display = 'block';
+      document.getElementById('reading-level-content').style.display = 'none';
+    }
+
+    // 下一關
+    function nextReadingLevel() {
+      if (currentReadingLevel < articleLevels.length) {
+        selectReadingLevel(currentReadingLevel + 1);
+      } else {
+        alert('🎉 恭喜！你已完成所有閱讀關卡！');
+        backToLevelSelection();
+      }
+    }
+
+    // 高亮詞彙單字
+    function highlightVocabularyWords(content, vocabulary) {
+      if (!vocabulary || vocabulary.length === 0) {
+        return content;
+      }
+      
+      let highlightedContent = content;
+      
+      // 為每個詞彙單字添加高亮樣式
+      vocabulary.forEach(item => {
+        const word = item.word;
+        const meaning = item.meaning;
+        
+        // 使用正則表達式來匹配單字（考慮大小寫和詞形變化）
+        const regex = new RegExp(`\\b${word}\\b`, 'gi');
+        
+        // 替換為帶有高亮樣式的單字
+        highlightedContent = highlightedContent.replace(regex, 
+          `<span class="vocabulary-word" title="${meaning}">${word}</span>`
+        );
+      });
+      
+      return highlightedContent;
+    }
+
+    // 檢查閱讀答案
+    function checkReadingAnswer() {
+      const answerInput = document.getElementById('reading-answer');
+      const submitBtn = document.getElementById('submit-answer-btn');
+      const feedbackDiv = document.getElementById('answer-feedback');
+      const answer = answerInput.value.trim();
+      if (answer.length > 0) {
+        const levelData = articleLevels[currentReadingLevel - 1];
+        const correctAnswer = levelData.answers[currentQuestionIndex];
+        // ... existing code ...
+        let matchCount = 0;
+        const answerWords = answer.toLowerCase().split(' ');
+        const correctWords = correctAnswer.toLowerCase().split(' ');
+        correctWords.forEach(word => {
+          if (answerWords.includes(word)) {
+            matchCount++;
+          }
+        });
+        const isCorrect = matchCount / correctWords.length >= 0.6;
+        recordAnswer(currentReadingLevel, currentQuestionIndex, isCorrect);
+        
+        // 記錄詞彙問題答對情況
+        if (isCorrect) {
+          recordVocabCorrect();
+        checkReadingAchievements();
+        }
+        
+        // 鎖定輸入框與提交按鈕
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+        // 顯示正確答案
+        feedbackDiv.innerHTML = `正確答案：<span style='color:#fff;'>${correctAnswer}</span>`;
+        if (isCorrect) {
+          // ... existing code ...
+          if (typeof StarRewardSystem !== 'undefined') {
+            StarRewardSystem.addStars(5);
+          } else {
+            const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+            const newStars = currentStars + 5;
+            window.StarSystem.setTotalStars(newStars.toString());
+          }
+          updateStarsDisplay();
+          playSound('correct');
+          showStarReward(5);
+          checkLevelCompletion(currentReadingLevel);
+          if (currentQuestionIndex === levelData.questions.length - 1) {
+            if (!completedReadingLevels.includes(currentReadingLevel)) {
+              completedReadingLevels.push(currentReadingLevel);
+              localStorage.setItem(`level_${currentReadingLevel}_completed`, 'true');
+              if (typeof StarRewardSystem !== 'undefined') {
+                StarRewardSystem.addStars(5);
+              } else {
+                const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+                const newStars = currentStars + 5;
+                window.StarSystem.setTotalStars(newStars.toString());
+              }
+              updateStarsDisplay();
+              playSound('complete');
+            }
+            markExerciseComplete('reading');
+          } else {
+            document.getElementById('next-question-btn').style.display = 'inline-block';
+          }
+        } else {
+          playSound('wrong');
+          // 答錯也顯示下一題按鈕
+          if (currentQuestionIndex < levelData.questions.length - 1) {
+            document.getElementById('next-question-btn').style.display = 'inline-block';
+          }
+        }
+      } else {
+        alert('請先寫下你的答案！');
+      }
+    }
+
+    // 記錄答題結果
+    function recordAnswer(level, questionIndex, isCorrect) {
+      const key = `level_${level}_answers`;
+      let answers = JSON.parse(localStorage.getItem(key) || '{}');
+      
+      answers[questionIndex] = isCorrect;
+      localStorage.setItem(key, JSON.stringify(answers));
+    }
+    
+    // 檢查關卡完成度
+    function checkLevelCompletion(level) {
+      const key = `level_${level}_answers`;
+      const answers = JSON.parse(localStorage.getItem(key) || '{}');
+      const levelData = articleLevels[level - 1];
+      const totalQuestions = levelData.questions.length;
+      
+      // 計算正確答案數量
+      let correctCount = 0;
+      for (let i = 0; i < totalQuestions; i++) {
+        if (answers[i] === true) {
+          correctCount++;
+        }
+      }
+      
+      const practiceAccuracy = (correctCount / totalQuestions) * 100;
+      
+      // 檢查測驗成績
+      const quizKey = `level_${level}_quiz_score`;
+      const quizScore = parseInt(localStorage.getItem(quizKey) || '0');
+      
+      // 只有練習和測驗都達到80%才能通關
+      if (practiceAccuracy >= 80 && quizScore >= 80 && !completedReadingLevels.includes(level)) {
+        completedReadingLevels.push(level);
+        
+        // 標記關卡為已完成
+        localStorage.setItem(`level_${level}_completed`, 'true');
+        
+        // 更新完成的閱讀關卡列表
+        localStorage.setItem('completedReadingLevels', JSON.stringify(completedReadingLevels));
+        
+        // 檢查是否為滿分（練習和測驗都100%）
+        if (practiceAccuracy === 100 && quizScore === 100) {
+          const perfectScores = JSON.parse(localStorage.getItem('readingPerfectScores') || '[]');
+          if (!perfectScores.includes(level)) {
+            perfectScores.push(level);
+            localStorage.setItem('readingPerfectScores', JSON.stringify(perfectScores));
+          }
+        }
+        
+        // 檢查快速完成（10分鐘內）
+        const levelStartTime = localStorage.getItem(`level_${level}_start_time`);
+        if (levelStartTime) {
+          const completionTime = Date.now() - parseInt(levelStartTime);
+          const timeInMinutes = completionTime / (1000 * 60);
+          if (timeInMinutes <= 10) {
+            const fastCompletions = JSON.parse(localStorage.getItem('readingFastCompletions') || '[]');
+            if (!fastCompletions.includes(level)) {
+              fastCompletions.push(level);
+              localStorage.setItem('readingFastCompletions', JSON.stringify(fastCompletions));
+            }
+          }
+        }
+        
+        // 更新連續閱讀天數
+        updateReadingStreak();
+        
+        // 關卡完成獎勵 - 隨機給予10-100顆星星
+        const starsEarned = Math.floor(Math.random() * 91) + 10; // 10-100顆星星
+        
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(starsEarned);
+        } else {
+          // 備用星星系統
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          const newStars = currentStars + starsEarned;
+          window.StarSystem.setTotalStars(newStars.toString());
+        }
+        
+        // 立即更新星星顯示
+        updateStarsDisplay();
+        
+        // 顯示星星獎勵動畫
+        showStarReward(starsEarned);
+        
+        // 播放完成音效
+        playSound('complete');
+        
+        // 顯示通關獎勵訊息
+        alert(`🎉 恭喜通關！\n\n⭐ 獲得 ${starsEarned} 顆星星獎勵！\n\n繼續挑戰其他關卡吧！`);
+        
+        // 檢查成就
+        checkReadingAchievements();
+      }
+    }
+    
+    // 顯示關卡進度
+    function showLevelProgress(level) {
+      const key = `level_${level}_answers`;
+      const answers = JSON.parse(localStorage.getItem(key) || '{}');
+      const levelData = articleLevels[level - 1];
+      const totalQuestions = levelData.questions.length;
+      
+      // 計算練習正確答案數量
+      let correctCount = 0;
+      for (let i = 0; i < totalQuestions; i++) {
+        if (answers[i] === true) {
+          correctCount++;
+        }
+      }
+      
+      const practiceAccuracy = (correctCount / totalQuestions) * 100;
+      
+      // 獲取測驗成績
+      const quizKey = `level_${level}_quiz_score`;
+      const quizScore = parseInt(localStorage.getItem(quizKey) || '0');
+      
+      // 檢查是否已通關
+      const isCompleted = completedReadingLevels.includes(level);
+      
+      let statusMessage = '';
+      if (isCompleted) {
+        statusMessage = '🎉 已通關！';
+      } else if (practiceAccuracy >= 80 && quizScore >= 80) {
+        statusMessage = '🎉 已達到通關標準！';
+      } else {
+        statusMessage = '💪 繼續努力！';
+      }
+      
+      alert(`📊 第 ${level} 關進度：\n\n📝 練習部分：\n✅ 正確題數：${correctCount}/${totalQuestions}\n📈 正確率：${practiceAccuracy.toFixed(1)}%\n\n🎯 測驗部分：\n📈 正確率：${quizScore}%\n\n🎯 通關標準：練習和測驗都需達到80%\n\n${statusMessage}`);
+    }
+    
+    // 顯示當前關卡進度
+    function showCurrentLevelProgress() {
+      if (currentReadingLevel) {
+        showLevelProgress(currentReadingLevel);
+      } else {
+        alert('請先選擇一個關卡！');
+      }
+    }
+    
+    // 載入當前問題
+    function loadCurrentQuestion() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      const questionDiv = document.getElementById('current-question');
+      const questionNumber = document.getElementById('current-question-number');
+      const totalQuestions = document.getElementById('total-questions');
+      
+      // 更新問題進度
+      questionNumber.textContent = currentQuestionIndex + 1;
+      totalQuestions.textContent = levelData.questions.length;
+      
+      // 載入當前問題
+      questionDiv.innerHTML = `<p>${levelData.questions[currentQuestionIndex]}</p>`;
+      
+      // 清空答案輸入框並重新啟用
+      const answerInput = document.getElementById('reading-answer');
+      const submitBtn = document.getElementById('submit-answer-btn');
+      const feedbackDiv = document.getElementById('answer-feedback');
+      
+      answerInput.value = '';
+      answerInput.disabled = false;
+      submitBtn.disabled = false;
+      feedbackDiv.innerHTML = '';
+      
+      // 隱藏下一題按鈕
+      document.getElementById('next-question-btn').style.display = 'none';
+      
+      // 重新設置 Enter 鍵事件
+      setupAnswerInputEvents();
+    }
+
+    // 下一題
+    function nextQuestion() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      
+      if (currentQuestionIndex < levelData.questions.length - 1) {
+        currentQuestionIndex++;
+        loadCurrentQuestion();
+        
+        // 隱藏下一題按鈕
+        document.getElementById('next-question-btn').style.display = 'none';
+      } else {
+        // 可以選擇重新開始或進入下一關
+        if (confirm('是否要重新開始練習問題？')) {
+          currentQuestionIndex = 0;
+          loadCurrentQuestion();
+          // 隱藏下一題按鈕
+          document.getElementById('next-question-btn').style.display = 'none';
+        }
+      }
+    }
+
+    // 顯示閱讀答案
+    function showReadingAnswer() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      const currentAnswer = levelData.answers[currentQuestionIndex];
+      // 移除顯示答案的彈窗
+    }
+
+    // 選擇測驗選項
+    function selectQuizOption(questionIndex, optionIndex) {
+      const questionDiv = document.querySelectorAll('.quiz-question')[questionIndex];
+      const options = questionDiv.querySelectorAll('.quiz-option');
+      
+      // 移除所有選項的選中狀態
+      options.forEach(option => {
+        option.classList.remove('selected');
+        option.querySelector('input').checked = false;
+      });
+      
+      // 選中當前選項
+      options[optionIndex].classList.add('selected');
+      options[optionIndex].querySelector('input').checked = true;
+    }
+
+    // 檢查測驗答案
+    function checkQuiz() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData.quiz) {
+        return;
+      }
+
+      // 檢查是否已經提交過
+      const quizSubmitBtn = document.querySelector('button[onclick="checkQuiz()"]');
+      if (quizSubmitBtn.disabled) {
+        return; // 已經提交過，不再處理
+      }
+
+      let correctCount = 0;
+      const questionDivs = document.querySelectorAll('.quiz-question');
+      
+      levelData.quiz.forEach((quiz, index) => {
+        const selectedOption = questionDivs[index].querySelector('input:checked');
+        const options = questionDivs[index].querySelectorAll('.quiz-option');
+        
+        if (selectedOption) {
+          const selectedIndex = parseInt(selectedOption.value);
+          
+          // 移除之前的結果樣式
+          options.forEach(option => {
+            option.classList.remove('correct', 'incorrect');
+          });
+          
+          if (selectedIndex === quiz.correct) {
+            options[selectedIndex].classList.add('correct');
+            correctCount++;
+            // 記錄理解問題答對
+            recordComprehensionCorrect();
+        checkReadingAchievements();
+          } else {
+            options[selectedIndex].classList.add('incorrect');
+            options[quiz.correct].classList.add('correct');
+          }
+        }
+      });
+      
+      const score = Math.round((correctCount / levelData.quiz.length) * 100);
+      
+      // 計算測驗獎勵
+      let starsEarned = 0;
+      if (score >= 90) {
+        starsEarned = 5; // 90%以上：5星
+      } else if (score >= 80) {
+        starsEarned = 3; // 80%以上：3星
+      } else if (score >= 60) {
+        starsEarned = 1; // 60%以上：1星
+      }
+      
+      // 給予星星獎勵
+      if (starsEarned > 0) {
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(starsEarned);
+        } else {
+          // 備用星星系統
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          const newStars = currentStars + starsEarned;
+          window.StarSystem.setTotalStars(newStars.toString());
+        }
+        
+        // 立即更新星星顯示
+        updateStarsDisplay();
+        
+        // 顯示星星獎勵動畫
+        showStarReward(starsEarned);
+        
+        // 播放正確音效
+        playSound('correct');
+      }
+      
+      // 記錄測驗成績
+      const quizKey = `level_${currentReadingLevel}_quiz_score`;
+      localStorage.setItem(quizKey, score.toString());
+      
+      // 檢查是否達到通關標準（練習和測驗都80%）
+      checkLevelCompletion(currentReadingLevel);
+      
+      // 鎖定所有選項和提交按鈕
+      questionDivs.forEach(questionDiv => {
+        const options = questionDiv.querySelectorAll('input[type="radio"]');
+        options.forEach(option => {
+          option.disabled = true;
+        });
+      });
+      quizSubmitBtn.disabled = true;
+      quizSubmitBtn.textContent = '✅ 已提交';
+      
+      // 顯示測驗結果
+      let resultMessage = `🎯 測驗結果：${correctCount}/${levelData.quiz.length} 題正確 (${score}分)`;
+      if (starsEarned > 0) {
+        resultMessage += `\n\n⭐ 獲得 ${starsEarned} 顆星星獎勵！`;
+        if (score >= 90) {
+          resultMessage += '\n🎉 優秀表現！';
+        } else if (score >= 80) {
+          resultMessage += '\n🎉 良好表現！';
+        } else if (score >= 60) {
+          resultMessage += '\n🎉 及格表現！';
+        }
+      } else {
+        resultMessage += '\n\n💪 繼續努力，下次會更好！';
+      }
+      
+      alert(resultMessage);
+    }
+
+    // 播放文章發音
+    function playArticleAudio() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData) {
+        alert('請先選擇關卡！');
+        return;
+      }
+      
+      const articleTitle = levelData.article.title;
+      const articleContent = levelData.article.content;
+      
+      // 記錄使用發音功能
+      recordAudioUsage();
+      
+      // 移除音效提示，讓朗讀更安靜
+      // playSound('correct');
+      
+      // 顯示文章內容供閱讀
+      const fullText = `${articleTitle}\n\n${articleContent}`;
+      
+      // 使用瀏覽器的語音合成API（如果可用）
+      if ('speechSynthesis' in window) {
+        // 獲取可用的語音
+        const voices = speechSynthesis.getVoices();
+        
+        // 尋找最佳的美式英語語音，優先選擇高品質的自然語音
+        let selectedVoice = null;
+        
+        // 第一優先：Samantha（macOS 高品質美式英語女聲）
+        selectedVoice = voices.find(voice => 
+          voice.name.includes('Samantha') && voice.lang === 'en-US'
+        );
+        
+        // 第二優先：Google 美式英語女聲（通常音質較好）
+        if (!selectedVoice) {
+          selectedVoice = voices.find(voice => 
+            voice.lang === 'en-US' && 
+            voice.name.includes('Google') && 
+            voice.name.includes('Female')
+          );
+        }
+        
+        // 第三優先：Microsoft 美式英語女聲
+        if (!selectedVoice) {
+          selectedVoice = voices.find(voice => 
+            voice.lang === 'en-US' && 
+            voice.name.includes('Microsoft') && 
+            voice.name.includes('Female')
+          );
+        }
+        
+        // 第四優先：Alex（macOS 高品質美式英語男聲）
+        if (!selectedVoice) {
+          selectedVoice = voices.find(voice => 
+            voice.name.includes('Alex') && voice.lang === 'en-US'
+          );
+        }
+        
+        // 第五優先：任何美式英語女聲
+        if (!selectedVoice) {
+          selectedVoice = voices.find(voice => 
+            voice.lang === 'en-US' && 
+            voice.name.includes('Female')
+          );
+        }
+        
+        // 第六優先：任何美式英語語音
+        if (!selectedVoice) {
+          selectedVoice = voices.find(voice => 
+            voice.lang === 'en-US'
+          );
+        }
+        
+        // 如果還是沒有找到，使用第一個可用的語音
+        if (!selectedVoice && voices.length > 0) {
+          selectedVoice = voices[0];
+        }
+        
+        const utterance = new SpeechSynthesisUtterance(fullText);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.75; // 進一步降低速度，讓發音更清楚自然
+        utterance.pitch = 0.95; // 稍微降低音調，讓聲音更溫暖自然
+        utterance.volume = 0.85; // 調整音量，讓發音更柔和舒適
+        
+        // 如果找到了合適的語音，使用它
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+          console.log('使用語音：', selectedVoice.name, selectedVoice.lang);
+          
+          // 顯示語音品質信息
+          const voiceQuality = getVoiceQuality(selectedVoice);
+          if (voiceQuality) {
+            console.log('語音品質：', voiceQuality);
+          }
+        } else {
+          console.log('未找到合適的語音，使用默認語音');
+        }
+        
+        // 開始播放
+        speechSynthesis.speak(utterance);
+        
+        // 更新按鈕狀態
+        const playBtn = document.getElementById('play-article-btn');
+        if (playBtn) {
+          playBtn.textContent = '⏸️ 暫停發音';
+          playBtn.onclick = pauseArticleAudio;
+        }
+        
+        // 播放完成後恢復按鈕
+        utterance.onend = function() {
+          if (playBtn) {
+            playBtn.textContent = '🔊 播放文章發音';
+            playBtn.onclick = playArticleAudio;
+          }
+        };
+        
+        // 移除彈窗，只播放語音
+      } else {
+        // 如果瀏覽器不支持語音合成，靜默處理
+        console.log('瀏覽器不支持語音合成');
+      }
+    }
+    
+    // 測試語音品質
+    function testVoiceQuality() {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器不支持語音合成功能');
+        return;
+      }
+      
+      const voices = speechSynthesis.getVoices();
+      const testText = "Hello, this is a test of American English pronunciation quality.";
+      
+      // 顯示可用的語音列表
+      console.log('=== 可用的語音列表 ===');
+      voices.forEach((voice, index) => {
+        const quality = getVoiceQuality(voice);
+        console.log(`${index + 1}. ${voice.name} (${voice.lang}) - ${quality}`);
+      });
+      
+      // 測試最佳語音
+      const bestVoice = voices.find(voice => 
+        voice.name.includes('Samantha') && voice.lang === 'en-US'
+      ) || voices.find(voice => 
+        voice.name.includes('Google') && voice.name.includes('Female') && voice.lang === 'en-US'
+      ) || voices.find(voice => 
+        voice.lang === 'en-US' && voice.name.includes('Female')
+      ) || voices.find(voice => voice.lang === 'en-US');
+      
+      if (bestVoice) {
+        const utterance = new SpeechSynthesisUtterance(testText);
+        utterance.voice = bestVoice;
+        utterance.rate = 0.75;
+        utterance.pitch = 0.95;
+        utterance.volume = 0.85;
+        
+        const quality = getVoiceQuality(bestVoice);
+        console.log(`正在測試最佳語音：${bestVoice.name} - ${quality}`);
+        
+        speechSynthesis.speak(utterance);
+      }
+    }
+    
+    // 評估語音品質
+    function getVoiceQuality(voice) {
+      if (!voice) return null;
+      
+      const voiceName = voice.name.toLowerCase();
+      
+      // 高品質語音
+      if (voiceName.includes('samantha') || voiceName.includes('alex')) {
+        return '⭐ 高品質 macOS 語音';
+      }
+      
+      // Google 語音
+      if (voiceName.includes('google') && voiceName.includes('female')) {
+        return '⭐ 高品質 Google 語音';
+      }
+      
+      // Microsoft 語音
+      if (voiceName.includes('microsoft') && voiceName.includes('female')) {
+        return '⭐ 高品質 Microsoft 語音';
+      }
+      
+      // 一般美式英語語音
+      if (voice.lang === 'en-US' && voiceName.includes('female')) {
+        return '✅ 美式英語女聲';
+      }
+      
+      // 其他美式英語語音
+      if (voice.lang === 'en-US') {
+        return '✅ 美式英語語音';
+      }
+      
+      return '⚠️ 一般語音';
+    }
+    
+    // 暫停文章發音
+    function pauseArticleAudio() {
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel(); // 停止所有語音
+        
+        // 恢復按鈕狀態
+        const playBtn = document.getElementById('play-article-btn');
+        if (playBtn) {
+          playBtn.textContent = '🔊 播放文章發音';
+          playBtn.onclick = playArticleAudio;
+        }
+        
+        // 移除彈窗，靜默暫停
+      }
+    }
+
+
+
+
+
+    // 標記練習完成
+    function markExerciseComplete(exercise) {
+      if (!completedExercises.includes(exercise)) {
+        completedExercises.push(exercise);
+        localStorage.setItem('articlePracticeCount', String((Number(localStorage.getItem('articlePracticeCount')) || 0) + 1));
+        
+        // 計算進度：包含閱讀關卡完成度
+        let totalProgress = completedExercises.length;
+        if (exercise === 'reading' && completedReadingLevels.length > 0) {
+          totalProgress += completedReadingLevels.length * 0.5; // 每個閱讀關卡算0.5分
+        }
+        
+        progress = Math.min((totalProgress / 5) * 100, 100); // 最多5分（3個模式 + 4個閱讀關卡）
+        saveProgress();
+        updateProgress();
+      }
+    }
+
+    // 更新進度
+    function updateProgress() {
+      const progressFill = document.getElementById('progress-fill');
+      const progressText = document.getElementById('progress-text');
+      
+      if (progressFill) progressFill.style.width = progress + '%';
+      if (progressText) progressText.textContent = Math.round(progress) + '%';
+    }
+
+
+    
+    // 選擇遊戲
+    function selectGame(gameType) {
+      // 播放選擇音效
+      playSound('correct');
+      
+      // 關閉遊戲對話框
+      closeGameDialog();
+      
+      // 載入對應的遊戲內容
+      loadGameContent(gameType);
+    }
+    
+    // 載入遊戲內容
+    function loadGameContent(gameType) {
+      // 隱藏所有區域
+      document.querySelectorAll('.article-section').forEach(section => {
+        section.classList.remove('active');
+        section.style.display = 'none';
+      });
+      
+      // 隱藏模式選擇
+      document.querySelector('.mode-selection').style.display = 'none';
+      
+      // 顯示遊戲區域
+      const gameSection = document.getElementById('game-section');
+      if (gameSection) {
+        gameSection.style.display = 'block';
+        gameSection.classList.add('active');
+      }
+      
+      // 根據遊戲類型載入內容
+      switch(gameType) {
+        case 'reading':
+          loadReadingGame();
+          break;
+        case 'quiz':
+          loadQuizGame();
+          break;
+        case 'cards':
+          loadCardsGame();
+          break;
+        case 'gacha':
+          loadGachaGame();
+          break;
+      }
+    }
+    
+    // 載入閱讀練習遊戲
+    function loadReadingGame() {
+      const gameSection = document.getElementById('game-section');
+      const gameContent = gameSection.querySelector('.article-content');
+      
+      // 隨機選擇一個閱讀等級
+      const randomLevel = Math.floor(Math.random() * articleLevels.length) + 1;
+      currentReadingLevel = randomLevel;
+      
+      gameContent.innerHTML = `
+        <div class="game-header">
+          <button class="btn btn-secondary" onclick="backToArticlePractice()">← 返回練習</button>
+          <h2>📖 閱讀練習挑戰</h2>
+          <div class="game-stats">
+            <span id="reading-level">等級: ${randomLevel}</span>
+            <span id="reading-progress">進度: 0%</span>
+          </div>
+        </div>
+        <div class="reading-game-content">
+          <div class="article-content" id="game-article">
+            <!-- 文章內容會動態載入 -->
+          </div>
+          <div style="text-align: center; margin-top: 15px;">
+            <button class="btn btn-secondary" onclick="playGameArticleAudio()" id="play-game-article-btn">
+              🔊 播放文章發音
+            </button>
+          </div>
+          <div class="practice-input">
+            <h4>📝 練習問題：</h4>
+            <div id="game-current-question">
+              <!-- 當前問題會動態載入 -->
+            </div>
+            <div class="question-progress">
+              <span id="game-current-question-number">1</span> / <span id="game-total-questions">3</span>
+            </div>
+            <textarea id="game-reading-answer" placeholder="請在這裡寫下你的答案..."></textarea>
+            <button class="btn" onclick="checkGameReadingAnswer()">✅ 提交答案</button>
+            <button class="btn btn-secondary" onclick="nextGameQuestion()" id="game-next-question-btn" style="display: none;">➡️ 下一題</button>
+            
+            <h4 style="margin-top: 20px;">🎯 閱讀測驗：</h4>
+            <div id="game-current-quiz">
+              <!-- 選擇題會動態載入 -->
+            </div>
+            <button class="btn" onclick="checkGameQuiz()">✅ 檢查測驗</button>
+            <button class="btn btn-secondary" onclick="showGameQuizAnswer()">📖 顯示測驗答案</button>
+          </div>
+        </div>
+      `;
+      
+      // 載入文章內容
+      loadGameArticle();
+    }
+    
+    // 載入遊戲文章
+    function loadGameArticle() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData) return;
+      
+      // 載入文章內容
+      const articleDiv = document.getElementById('game-article');
+      const highlightedContent = highlightVocabularyWords(levelData.article.content, levelData.vocabulary);
+      articleDiv.innerHTML = `
+        <div class="article-title">${levelData.article.title}</div>
+        <div class="article-text">${highlightedContent}</div>
+      `;
+      
+      // 載入問題
+      loadGameQuestions();
+      
+      // 載入測驗
+      loadGameQuiz();
+    }
+    
+    // 載入遊戲問題
+    function loadGameQuestions() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.questions) return;
+      
+      currentQuestionIndex = 0;
+      totalQuestions = levelData.questions.length;
+      
+      // 更新問題進度
+      document.getElementById('game-current-question-number').textContent = '1';
+      document.getElementById('game-total-questions').textContent = totalQuestions;
+      
+      // 顯示第一個問題
+      showGameQuestion();
+    }
+    
+    // 顯示遊戲問題
+    function showGameQuestion() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.questions) return;
+      
+      const question = levelData.questions[currentQuestionIndex];
+      if (!question) return;
+      
+      const questionDiv = document.getElementById('game-current-question');
+      questionDiv.innerHTML = `
+        <p><strong>問題 ${currentQuestionIndex + 1}：</strong>${question.question}</p>
+      `;
+      
+      // 清空答案輸入框
+      document.getElementById('game-reading-answer').value = '';
+      
+      // 重新設置 Enter 鍵事件
+      setupAnswerInputEvents();
+    }
+    
+    // 載入遊戲測驗
+    function loadGameQuiz() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.quiz) return;
+      
+      const quizDiv = document.getElementById('game-current-quiz');
+      quizDiv.innerHTML = '';
+      
+      levelData.quiz.forEach((quizItem, index) => {
+        const quizElement = document.createElement('div');
+        quizElement.className = 'quiz-item';
+        quizElement.innerHTML = `
+          <p><strong>測驗 ${index + 1}：</strong>${quizItem.question}</p>
+          <div class="quiz-options">
+            ${quizItem.options.map((option, optionIndex) => `
+              <label>
+                <input type="radio" name="quiz-${index}" value="${optionIndex}">
+                ${option}
+              </label>
+            `).join('')}
+          </div>
+        `;
+        quizDiv.appendChild(quizElement);
+      });
+    }
+    
+    // 載入打字挑戰遊戲
+    function loadQuizGame() {
+      const gameSection = document.getElementById('game-section');
+      const gameContent = gameSection.querySelector('.article-content');
+      gameContent.innerHTML = `
+        <div class="game-header">
+          <button class="btn btn-secondary" onclick="backToArticlePractice()">← 返回練習</button>
+          <h2>🎯 打字挑戰</h2>
+          <div class="game-stats">
+            <span id="quiz-score">分數: 0</span>
+            <span id="quiz-time">時間: 60s</span>
+          </div>
+        </div>
+        <div class="quiz-game-content">
+          <div class="word-display" id="current-word">載入中...</div>
+          <input type="text" id="word-input" placeholder="請輸入單字..." autocomplete="off">
+          <div class="quiz-instructions">
+            <p>🎯 目標：快速準確地輸入顯示的英文單字</p>
+            <p>⏱️ 時間：60秒內輸入越多單字越好</p>
+            <p>⭐ 獎勵：正確輸入可獲得星星獎勵</p>
+          </div>
+          <button class="btn" onclick="startQuizGame()" id="start-quiz-btn">🚀 開始挑戰</button>
+        </div>
+      `;
+      
+      // 為輸入框添加事件監聽
+      const input = document.getElementById('word-input');
+      if (input) {
+        input.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+            checkQuizWord();
+          }
+        });
+      }
+    }
+    
+    // 載入卡片遊戲
+    function loadCardsGame() {
+      const gameSection = document.getElementById('game-section');
+      const gameContent = gameSection.querySelector('.article-content');
+      gameContent.innerHTML = `
+        <div class="game-header">
+          <button class="btn btn-secondary" onclick="backToArticlePractice()">← 返回練習</button>
+          <h2>🃏 卡片配對遊戲</h2>
+          <div class="game-stats">
+            <span id="cards-score">配對: 0</span>
+            <span id="cards-time">時間: 120s</span>
+          </div>
+        </div>
+        <div class="cards-game-content">
+          <div class="cards-grid" id="cards-grid">
+            <!-- 卡片會動態生成 -->
+          </div>
+          <div class="cards-instructions">
+            <p>🃏 目標：配對英文單字和中文意思</p>
+            <p>⏱️ 時間：120秒內完成配對</p>
+            <p>⭐ 獎勵：每對配對可獲得星星獎勵</p>
+          </div>
+          <button class="btn" onclick="startCardsGame()" id="start-cards-btn">🚀 開始遊戲</button>
+        </div>
+      `;
+    }
+    
+    // 載入抽卡遊戲
+    function loadGachaGame() {
+      const gameSection = document.getElementById('game-section');
+      const gameContent = gameSection.querySelector('.article-content');
+      gameContent.innerHTML = `
+        <div class="game-header">
+          <button class="btn btn-secondary" onclick="backToArticlePractice()">← 返回練習</button>
+          <h2>🎰 抽卡遊戲</h2>
+          <div class="game-stats">
+            <span id="gacha-stars">星星: ${localStorage.getItem('totalStars') || '0'}</span>
+            <span id="gacha-cards">卡片: 0</span>
+          </div>
+        </div>
+        <div class="gacha-game-content">
+          <div class="gacha-machine" id="gacha-machine">
+            <div class="gacha-display">🎰</div>
+            <div class="gacha-result" id="gacha-result"></div>
+          </div>
+          <div class="gacha-instructions">
+            <p>🎰 目標：使用星星抽取稀有英文單字卡片</p>
+            <p>⭐ 消耗：每次抽卡消耗5顆星星</p>
+            <p>🎁 獎勵：獲得稀有單字卡片</p>
+          </div>
+          <button class="btn" onclick="drawCard()" id="draw-card-btn">🎰 抽卡 (5⭐)</button>
+        </div>
+      `;
+    }
+    
+    // 返回文章練習
+    function backToArticlePractice() {
+      // 隱藏遊戲區域
+      const gameSection = document.getElementById('game-section');
+      if (gameSection) {
+        gameSection.style.display = 'none';
+        gameSection.classList.remove('active');
+      }
+      
+      // 顯示所有區域
+      document.querySelectorAll('.article-section').forEach(section => {
+        section.style.display = 'block';
+      });
+      
+      // 顯示模式選擇
+      document.querySelector('.mode-selection').style.display = 'grid';
+      
+      // 重置當前模式
+      currentMode = '';
+      
+      // 重置遊戲狀態
+      if (quizTimer) clearInterval(quizTimer);
+      if (cardsTimer) clearInterval(cardsTimer);
+      quizGameActive = false;
+      cardsGameActive = false;
+      
+      // 更新星星顯示
+      updateStarsDisplay();
+    }
+    
+
+    
+    // 開始打字挑戰遊戲
+    function startQuizGame() {
+      quizGameActive = true;
+      quizScore = 0;
+      quizTimeLeft = 60;
+      
+      // 生成單字列表（從文章資料中提取）
+      quizWords = generateQuizWords();
+      
+      // 顯示第一個單字
+      showNextQuizWord();
+      
+      // 開始計時
+      startQuizTimer();
+      
+      // 隱藏開始按鈕
+      document.getElementById('start-quiz-btn').style.display = 'none';
+      
+      // 聚焦輸入框
+      document.getElementById('word-input').focus();
+    }
+    
+    // 生成測驗單字
+    function generateQuizWords() {
+      const words = [];
+      
+      // 從文章資料中提取單字
+      articleLevels.forEach(level => {
+        if (level.vocabulary) {
+          level.vocabulary.forEach(vocab => {
+            words.push(vocab.word);
+          });
+        }
+      });
+      
+      // 如果沒有足夠的單字，添加一些基本單字
+      if (words.length < 20) {
+        const basicWords = ['hello', 'world', 'good', 'bad', 'big', 'small', 'happy', 'sad', 'fast', 'slow', 'hot', 'cold', 'new', 'old', 'young', 'beautiful', 'ugly', 'strong', 'weak', 'rich', 'poor'];
+        words.push(...basicWords);
+      }
+      
+      // 隨機打亂並返回前30個單字
+      return words.sort(() => Math.random() - 0.5).slice(0, 30);
+    }
+    
+    // 顯示下一個測驗單字
+    function showNextQuizWord() {
+      if (quizWords.length > 0) {
+        currentQuizWord = quizWords.shift();
+        document.getElementById('current-word').textContent = currentQuizWord;
+        document.getElementById('word-input').value = '';
+        document.getElementById('word-input').focus();
+      } else {
+        // 遊戲結束
+        endQuizGame();
+      }
+    }
+    
+    // 檢查測驗單字
+    function checkQuizWord() {
+      const input = document.getElementById('word-input');
+      const userInput = input.value.trim().toLowerCase();
+      const correctWord = currentQuizWord.toLowerCase();
+      
+      if (userInput === correctWord) {
+        // 正確
+        quizScore += 10;
+        playSound('correct');
+        
+        // 給予星星獎勵
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(1);
+        } else {
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          window.StarSystem.setTotalStars((currentStars + 1).toString());
+        }
+        
+        // 更新分數顯示
+        document.getElementById('quiz-score').textContent = `分數: ${quizScore}`;
+        
+        // 顯示正確動畫
+        document.getElementById('current-word').style.color = '#00ff00';
+        setTimeout(() => {
+          document.getElementById('current-word').style.color = '#ffd700';
+          showNextQuizWord();
+        }, 500);
+      } else {
+        // 錯誤
+        playSound('wrong');
+        document.getElementById('current-word').style.color = '#ff0000';
+        setTimeout(() => {
+          document.getElementById('current-word').style.color = '#ffd700';
+        }, 500);
+      }
+    }
+    
+    // 開始測驗計時器
+    function startQuizTimer() {
+      quizTimer = setInterval(() => {
+        quizTimeLeft--;
+        document.getElementById('quiz-time').textContent = `時間: ${quizTimeLeft}s`;
+        
+        if (quizTimeLeft <= 0) {
+          endQuizGame();
+        }
+      }, 1000);
+    }
+    
+    // 結束測驗遊戲
+    function endQuizGame() {
+      quizGameActive = false;
+      clearInterval(quizTimer);
+      
+      // 計算最終獎勵
+      const finalStars = Math.floor(quizScore / 10);
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.addStars(finalStars);
+      } else {
+        const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+        window.StarSystem.setTotalStars((currentStars + finalStars).toString());
+      }
+      
+      // 更新星星顯示
+      updateStarsDisplay();
+      
+      // 顯示結果
+      alert(`🎯 打字挑戰結束！\n\n分數：${quizScore}\n正確單字：${Math.floor(quizScore / 10)}個\n獲得星星：${finalStars}顆`);
+      
+      // 重新載入遊戲
+      setTimeout(() => {
+        loadQuizGame();
+      }, 1000);
+    }
+    
+    // 開始卡片遊戲
+    function startCardsGame() {
+      cardsGameActive = true;
+      cardsScore = 0;
+      cardsTimeLeft = 120;
+      matchedPairs = 0;
+      flippedCards = [];
+      
+      // 生成卡片
+      generateCards();
+      
+      // 開始計時
+      startCardsTimer();
+      
+      // 隱藏開始按鈕
+      document.getElementById('start-cards-btn').style.display = 'none';
+    }
+    
+    // 生成卡片
+    function generateCards() {
+      const cardsData = [
+        { word: 'hello', meaning: '你好' },
+        { word: 'world', meaning: '世界' },
+        { word: 'good', meaning: '好的' },
+        { word: 'bad', meaning: '壞的' },
+        { word: 'big', meaning: '大的' },
+        { word: 'small', meaning: '小的' }
+      ];
+      
+      // 創建卡片對
+      const cards = [];
+      cardsData.forEach(item => {
+        cards.push({ content: item.word, type: 'word', id: item.word });
+        cards.push({ content: item.meaning, type: 'meaning', id: item.word });
+      });
+      
+      // 隨機打亂
+      cards.sort(() => Math.random() - 0.5);
+      
+      // 生成HTML
+      const cardsGrid = document.getElementById('cards-grid');
+      cardsGrid.innerHTML = cards.map((card, index) => `
+        <div class="card" onclick="flipCard(${index})" data-index="${index}" data-id="${card.id}" data-type="${card.type}" data-content="${card.content}">
+          ?
+        </div>
+      `).join('');
+    }
+    
+    // 翻轉卡片
+    function flipCard(index) {
+      if (!cardsGameActive) return;
+      
+      const card = document.querySelector(`[data-index="${index}"]`);
+      if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      
+      // 翻轉卡片
+      card.classList.add('flipped');
+      card.textContent = card.dataset.content;
+      
+      flippedCards.push({ element: card, id: card.dataset.id, type: card.dataset.type });
+      
+      if (flippedCards.length === 2) {
+        // 檢查是否配對
+        setTimeout(() => {
+          checkCardMatch();
+        }, 500);
+      }
+    }
+    
+    // 檢查卡片配對
+    function checkCardMatch() {
+      const [card1, card2] = flippedCards;
+      
+      if (card1.id === card2.id && card1.type !== card2.type) {
+        // 配對成功
+        card1.element.classList.add('matched');
+        card2.element.classList.add('matched');
+        cardsScore += 10;
+        matchedPairs++;
+        
+        playSound('correct');
+        
+        // 給予星星獎勵
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(2);
+        } else {
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          window.StarSystem.setTotalStars((currentStars + 2).toString());
+        }
+        
+        document.getElementById('cards-score').textContent = `配對: ${matchedPairs}`;
+        
+        // 檢查是否完成所有配對
+        if (matchedPairs === 6) {
+          endCardsGame();
+        }
+      } else {
+        // 配對失敗，翻回卡片
+        setTimeout(() => {
+          card1.element.classList.remove('flipped');
+          card2.element.classList.remove('flipped');
+          card1.element.textContent = '?';
+          card2.element.textContent = '?';
+        }, 1000);
+      }
+      
+      flippedCards = [];
+    }
+    
+    // 開始卡片計時器
+    function startCardsTimer() {
+      cardsTimer = setInterval(() => {
+        cardsTimeLeft--;
+        document.getElementById('cards-time').textContent = `時間: ${cardsTimeLeft}s`;
+        
+        if (cardsTimeLeft <= 0) {
+          endCardsGame();
+        }
+      }, 1000);
+    }
+    
+    // 結束卡片遊戲
+    function endCardsGame() {
+      cardsGameActive = false;
+      clearInterval(cardsTimer);
+      
+      // 計算最終獎勵
+      const finalStars = matchedPairs * 2;
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.addStars(finalStars);
+      } else {
+        const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+        window.StarSystem.setTotalStars((currentStars + finalStars).toString());
+      }
+      
+      // 更新星星顯示
+      updateStarsDisplay();
+      
+      // 顯示結果
+      alert(`🃏 卡片遊戲結束！\n\n配對成功：${matchedPairs}對\n獲得星星：${finalStars}顆`);
+      
+      // 重新載入遊戲
+      setTimeout(() => {
+        loadCardsGame();
+      }, 1000);
+    }
+    
+    // 遊戲閱讀練習相關函數
+    function playGameArticleAudio() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData) return;
+      
+      const fullText = `${levelData.title}. ${levelData.content}`;
+      
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(fullText);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.75; // 進一步降低速度，讓發音更清楚自然
+        utterance.pitch = 0.95; // 稍微降低音調，讓聲音更溫暖自然
+        utterance.volume = 0.85; // 調整音量，讓發音更柔和舒適
+        
+        // 選擇最佳語音
+        const voices = speechSynthesis.getVoices();
+        let preferredVoice = null;
+        
+        // 第一優先：Samantha（macOS 高品質美式英語女聲）
+        preferredVoice = voices.find(voice => 
+          voice.name.includes('Samantha') && voice.lang === 'en-US'
+        );
+        
+        // 第二優先：Google 美式英語女聲
+        if (!preferredVoice) {
+          preferredVoice = voices.find(voice => 
+            voice.name.includes('Google US English Female') && voice.lang === 'en-US'
+          );
+        }
+        
+        // 第三優先：Microsoft 美式英語女聲
+        if (!preferredVoice) {
+          preferredVoice = voices.find(voice => 
+            voice.name.includes('Microsoft US English Female') && voice.lang === 'en-US'
+          );
+        }
+        
+        // 第四優先：Alex（macOS 高品質美式英語男聲）
+        if (!preferredVoice) {
+          preferredVoice = voices.find(voice => 
+            voice.name.includes('Alex') && voice.lang === 'en-US'
+          );
+        }
+        
+        // 第五優先：任何美式英語女聲
+        if (!preferredVoice) {
+          preferredVoice = voices.find(voice => 
+            voice.lang === 'en-US' && voice.name.includes('Female')
+          );
+        }
+        
+        // 第六優先：任何美式英語語音
+        if (!preferredVoice) {
+          preferredVoice = voices.find(voice => voice.lang === 'en-US');
+        }
+        
+        // 最後：使用第一個可用的語音
+        if (!preferredVoice && voices.length > 0) {
+          preferredVoice = voices[0];
+        }
+        
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+          
+          // 顯示語音品質信息
+          const voiceQuality = getVoiceQuality(preferredVoice);
+          if (voiceQuality) {
+            console.log('遊戲模式語音品質：', voiceQuality);
+          }
+        }
+        
+        // 更新按鈕狀態
+        const playBtn = document.getElementById('play-game-article-btn');
+        if (playBtn) {
+          playBtn.textContent = '⏸️ 暫停發音';
+          playBtn.onclick = pauseGameArticleAudio;
+        }
+        
+        speechSynthesis.speak(utterance);
+      } else {
+        console.log('瀏覽器不支持語音合成');
+      }
+    }
+    
+    function pauseGameArticleAudio() {
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        
+        // 更新按鈕狀態
+        const playBtn = document.getElementById('play-game-article-btn');
+        if (playBtn) {
+          playBtn.textContent = '🔊 播放文章發音';
+          playBtn.onclick = playGameArticleAudio;
+        }
+      }
+    }
+    
+    function checkGameReadingAnswer() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.questions) return;
+      
+      const question = levelData.questions[currentQuestionIndex];
+      if (!question) return;
+      
+      const userAnswer = document.getElementById('game-reading-answer').value.trim();
+      const correctAnswer = question.answer;
+      
+      // 檢查答案（60%關鍵字匹配）
+      const userWords = userAnswer.toLowerCase().split(/\s+/);
+      const correctWords = correctAnswer.toLowerCase().split(/\s+/);
+      const matchCount = userWords.filter(word => correctWords.includes(word)).length;
+      const matchPercentage = (matchCount / Math.max(userWords.length, correctWords.length)) * 100;
+      
+      if (matchPercentage >= 60) {
+        // 正確
+        playSound('correct');
+        
+        // 給予星星獎勵（翻譯練習固定5顆星星）
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(5);
+        } else {
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          window.StarSystem.setTotalStars((currentStars + 5).toString());
+        }
+        
+        // 如果不是最後一題，顯示下一題按鈕
+        const levelData = articleLevels[currentReadingLevel - 1];
+        if (currentQuestionIndex < levelData.questions.length - 1) {
+          document.getElementById('game-next-question-btn').style.display = 'inline-block';
+        }
+      } else {
+        // 錯誤
+        playSound('wrong');
+      }
+    }
+    
+    function showGameReadingAnswer() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.questions) return;
+      
+      const question = levelData.questions[currentQuestionIndex];
+      if (!question) return;
+      
+      alert(`📖 正確答案：\n\n${question.answer}`);
+    }
+    
+    function nextGameQuestion() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.questions) return;
+      
+      if (currentQuestionIndex < levelData.questions.length - 1) {
+        currentQuestionIndex++;
+        
+        // 更新問題進度
+        document.getElementById('game-current-question-number').textContent = currentQuestionIndex + 1;
+        
+        // 顯示下一個問題
+        showGameQuestion();
+        
+        // 隱藏下一題按鈕
+        document.getElementById('game-next-question-btn').style.display = 'none';
+      } else {
+        // 所有問題完成
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(5);
+        } else {
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          window.StarSystem.setTotalStars((currentStars + 5).toString());
+        }
+        
+        // 重置問題索引
+        currentQuestionIndex = 0;
+        
+        // 更新問題進度
+        document.getElementById('game-current-question-number').textContent = currentQuestionIndex + 1;
+        
+        // 顯示下一個問題
+        showGameQuestion();
+        
+        // 隱藏下一題按鈕
+        document.getElementById('game-next-question-btn').style.display = 'none';
+      }
+    }
+    
+    function checkGameQuiz() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.quiz) return;
+      
+      let correctCount = 0;
+      const totalQuestions = levelData.quiz.length;
+      
+      levelData.quiz.forEach((quizItem, index) => {
+        const selectedOption = document.querySelector(`input[name="quiz-${index}"]:checked`);
+        if (selectedOption && parseInt(selectedOption.value) === quizItem.correctAnswer) {
+          correctCount++;
+        }
+      });
+      
+      const score = (correctCount / totalQuestions) * 100;
+      
+      // 根據分數給予星星獎勵
+      let starsEarned = 0;
+      if (score >= 90) {
+        starsEarned = 5;
+      } else if (score >= 80) {
+        starsEarned = 3;
+      } else if (score >= 60) {
+        starsEarned = 1;
+      }
+      
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.addStars(starsEarned);
+      } else {
+        const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+        window.StarSystem.setTotalStars((currentStars + starsEarned).toString());
+      }
+      
+      // 更新星星顯示
+      updateStarsDisplay();
+    }
+    
+    function showGameQuizAnswer() {
+      const levelData = articleLevels[currentReadingLevel - 1];
+      if (!levelData || !levelData.quiz) return;
+      
+      let answerText = '📖 測驗答案：\n\n';
+      
+      levelData.quiz.forEach((quizItem, index) => {
+        const correctOption = quizItem.options[quizItem.correctAnswer];
+        answerText += `測驗 ${index + 1}：${correctOption}\n`;
+      });
+      
+      alert(answerText);
+    }
+    
+    function nextGameReadingLevel() {
+      // 隨機選擇下一個等級
+      const randomLevel = Math.floor(Math.random() * articleLevels.length) + 1;
+      currentReadingLevel = randomLevel;
+      
+      // 重新載入遊戲
+      loadReadingGame();
+    }
+    
+    // 抽卡
+    function drawCard() {
+      const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+      
+      if (currentStars < 5) {
+        alert('⭐ 星星不足！需要5顆星星才能抽卡。');
+        return;
+      }
+      
+      // 扣除星星
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.addStars(-5);
+      } else {
+        window.StarSystem.setTotalStars((currentStars - 5).toString());
+      }
+      
+      // 更新星星顯示
+      updateStarsDisplay();
+      
+      // 播放抽卡音效
+      playSound('correct');
+      
+      // 隨機選擇卡片
+      const cards = [
+        'hello - 你好',
+        'world - 世界',
+        'beautiful - 美麗的',
+        'amazing - 驚人的',
+        'wonderful - 美妙的',
+        'excellent - 優秀的',
+        'fantastic - 極好的',
+        'brilliant - 聰明的',
+        'perfect - 完美的',
+        'magnificent - 宏偉的'
+      ];
+      
+      const randomCard = cards[Math.floor(Math.random() * cards.length)];
+      
+      // 顯示抽卡結果
+      const resultDiv = document.getElementById('gacha-result');
+      resultDiv.innerHTML = `
+        <div style="color: #ffd700; font-size: 1.2rem; font-weight: bold;">
+          🎉 恭喜獲得稀有卡片！
+        </div>
+        <div style="color: #fff; font-size: 1rem; margin-top: 10px;">
+          ${randomCard}
+        </div>
+      `;
+      
+      // 更新卡片數量
+      const currentCards = parseInt(document.getElementById('gacha-cards').textContent.split(': ')[1]) + 1;
+      document.getElementById('gacha-cards').textContent = `卡片: ${currentCards}`;
+      
+      // 更新星星顯示
+      document.getElementById('gacha-stars').textContent = `星星: ${localStorage.getItem('totalStars') || '0'}`;
+    }
+    
+    // 關閉遊戲對話框
+    function closeGameDialog() {
+      const dialog = document.querySelector('div[style*="position: fixed"]');
+      if (dialog) {
+        document.body.removeChild(dialog);
+      }
+    }
+
+    // 返回選擇
+    function backToSelection() {
+      currentMode = '';
+      document.querySelectorAll('.article-section').forEach(section => {
+        section.classList.remove('active');
+      });
+    }
+
+    // 儲存進度
+    function saveProgress() {
+      localStorage.setItem('articlePracticeProgress', JSON.stringify({
+        progress: progress,
+        completedExercises: completedExercises,
+        completedReadingLevels: completedReadingLevels,
+
+      }));
+    }
+
+    // 載入進度
+    function loadProgress() {
+      const saved = localStorage.getItem('articlePracticeProgress');
+      if (saved) {
+        const data = JSON.parse(saved);
+        progress = data.progress || 0;
+        completedExercises = data.completedExercises || [];
+        completedReadingLevels = data.completedReadingLevels || [];
+
+        updateProgress();
+      }
+    }
+    
+    // 計算星星獎勵
+    function calculateStarReward(isCorrect, answerTime, consecutiveCount, questionType) {
+      if (!isCorrect) return 0;
+      
+      let baseReward = 1; // 基礎獎勵
+      
+      // 翻譯練習特殊獎勵：答對一題直接給5顆星星
+      if (questionType === 'translation') {
+        return 5; // 翻譯練習固定5顆星星
+      }
+      
+      // 時間獎勵：越快答對獎勵越多
+      if (answerTime <= 5) {
+        baseReward += 2; // 5秒內 +2星
+      } else if (answerTime <= 10) {
+        baseReward += 1; // 10秒內 +1星
+      }
+      
+      // 連擊獎勵：連續答對越多獎勵越多
+      if (consecutiveCount >= 5) {
+        baseReward += 3; // 5連擊 +3星
+      } else if (consecutiveCount >= 3) {
+        baseReward += 2; // 3連擊 +2星
+      } else if (consecutiveCount >= 2) {
+        baseReward += 1; // 2連擊 +1星
+      }
+      
+      // 問題類型獎勵
+      if (questionType === 'quiz') {
+        baseReward += 2; // 測驗題額外獎勵
+      }
+      
+      return baseReward;
+    }
+    
+    // 顯示星星獎勵動畫
+    function showStarReward(amount) {
+      const rewardDiv = document.createElement('div');
+      rewardDiv.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, rgba(255, 215, 0, 0.9), rgba(255, 170, 0, 0.9));
+        color: #000;
+        padding: 20px 30px;
+        border-radius: 15px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        z-index: 1000;
+        box-shadow: 0 0 30px #ffd700;
+        animation: starRewardPop 3s cubic-bezier(.4,2,.6,1) forwards;
+        font-family: 'Orbitron', 'Segoe UI', sans-serif;
+      `;
+      rewardDiv.innerHTML = `⭐ +${amount} 星星 ⭐`;
+      
+      // 添加動畫樣式
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes starRewardPop {
+          0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+          20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+          80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      document.body.appendChild(rewardDiv);
+      
+      // 3秒後移除
+      setTimeout(() => {
+        if (document.body.contains(rewardDiv)) {
+          document.body.removeChild(rewardDiv);
+        }
+      }, 3000);
+    }
+    
+    // 播放音效
+    function playSound(soundName) {
+      if (typeof SoundSystem !== 'undefined') {
+        SoundSystem.play(soundName);
+      }
+    }
+    
+    // 顯示統計信息
+    function showStatistics() {
+      const stats = {
+        completedReadingLevels: completedReadingLevels.length,
+        completedExercises: completedExercises.length,
+        totalProgress: Math.round(progress),
+        totalStars: parseInt(localStorage.getItem('totalStars') || '0'),
+        gameStats: gameStats
+      };
+      
+      const statsText = `
+📊 練習統計：
+
+📖 已完成閱讀關卡：${stats.completedReadingLevels} 個
+✅ 已完成練習模式：${stats.completedExercises} 個
+📈 總進度：${stats.totalProgress}%
+⭐ 總星星數：${stats.totalStars} 顆
+
+🎯 遊戲統計：
+✅ 正確答案：${stats.gameStats.correctAnswers} 個
+🎯 完美答案：${stats.gameStats.perfectAnswers} 個
+⏱️ 總用時：${Math.round(stats.gameStats.totalTimeUsed)} 秒
+      `;
+      
+      alert(statsText);
+    }
+    
+    // 重置進度
+    function resetProgress() {
+      if (confirm('確定要重置所有進度嗎？這將清除所有練習記錄！')) {
+        completedExercises = [];
+        completedReadingLevels = [];
+
+        progress = 0;
+        gameStats = {
+          correctAnswers: 0,
+          totalQuestions: 0,
+          consecutiveCorrect: 0,
+          startTime: Date.now(),
+          perfectAnswers: 0,
+          totalTimeUsed: 0
+        };
+        
+        localStorage.removeItem('articlePracticeProgress');
+        updateProgress();
+        
+        // 重新載入關卡
+        loadReadingLevels();
+        
+        alert('✅ 進度已重置！');
+      }
+    }
+    
+    // 音效開關
+    function toggleSound() {
+      if (typeof SoundSystem !== 'undefined') {
+        if (SoundSystem.bgm && SoundSystem.bgm.isPlaying) {
+          SoundSystem.bgm.pause();
+          alert('🔇 音效已關閉');
+        } else {
+          SoundSystem.bgm.play();
+          alert('🔊 音效已開啟');
+        }
+      } else {
+        alert('音效系統未載入');
+      }
+    }
+    
+    // 檢查答案並給予獎勵
+    function checkAnswerWithReward(isCorrect, answerTime, questionType) {
+      if (isCorrect) {
+        gameStats.correctAnswers++;
+        gameStats.consecutiveCorrect++;
+        gameStats.totalTimeUsed += answerTime;
+        
+        // 檢查是否為完美答案（5秒內答對）
+        if (answerTime <= 5) {
+          gameStats.perfectAnswers++;
+        }
+        
+        // 計算星星獎勵
+        const starsEarned = calculateStarReward(true, answerTime, gameStats.consecutiveCorrect, questionType);
+        
+        // 給予星星獎勵
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(starsEarned);
+        } else {
+          // 備用星星系統
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          const newStars = currentStars + starsEarned;
+          window.StarSystem.setTotalStars(newStars.toString());
+        }
+        
+        // 立即更新星星顯示
+        updateStarsDisplay();
+        
+        // 播放正確音效
+        playSound('correct');
+        
+        // 顯示星星獎勵動畫
+        showStarReward(starsEarned);
+        
+        return true;
+      } else {
+        gameStats.consecutiveCorrect = 0;
+        playSound('wrong');
+        return false;
+      }
+    }
+
+    // 星星閃爍動畫
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes twinkle {
+        0%, 100% { opacity: 0.3; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.2); }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    // 新增：成就檢查函數
+    function checkReadingAchievements() {
+      // 檢查閱讀關卡相關成就
+      const completedLevels = JSON.parse(localStorage.getItem('completedReadingLevels') || '[]');
+      const perfectScores = JSON.parse(localStorage.getItem('readingPerfectScores') || '[]');
+      const fastCompletions = JSON.parse(localStorage.getItem('readingFastCompletions') || '[]');
+      const streakDays = parseInt(localStorage.getItem('readingStreakDays') || '0');
+      const vocabCorrect = parseInt(localStorage.getItem('readingVocabCorrect') || '0');
+      const comprehensionCorrect = parseInt(localStorage.getItem('readingComprehensionCorrect') || '0');
+      const audioUsed = parseInt(localStorage.getItem('readingAudioUsed') || '0');
+      const levelsUnlocked = parseInt(localStorage.getItem('readingLevelsUnlocked') || '0');
+      
+      // 檢查各種成就並觸發成就系統
+      const achievements = [
+        { id: 'reading_beginner', requirement: 1, reward: 10, icon: '📖', name: '閱讀新手', description: '完成第一個閱讀關卡，開始閱讀學習之旅' },
+        { id: 'reading_regular', requirement: 5, reward: 25, icon: '📚', name: '閱讀常客', description: '完成5個閱讀關卡，展現閱讀熱情' },
+        { id: 'reading_expert', requirement: 10, reward: 50, icon: '🎓', name: '閱讀專家', description: '完成10個閱讀關卡，成為閱讀專家' },
+        { id: 'reading_master', requirement: 20, reward: 100, icon: '👑', name: '閱讀大師', description: '完成20個閱讀關卡，成為閱讀大師' },
+        { id: 'reading_legend', requirement: 30, reward: 200, icon: '🏆', name: '閱讀傳奇', description: '完成30個閱讀關卡，創造閱讀傳奇' },
+        { id: 'reading_perfect', requirement: 1, reward: 30, icon: '💯', name: '完美閱讀', description: '在閱讀關卡中獲得滿分（練習和測驗都100%）' },
+        { id: 'reading_speed', requirement: 5, reward: 25, icon: '⚡', name: '快速閱讀', description: '在5個閱讀關卡中平均時間少於10分鐘' },
+        { id: 'reading_streak', requirement: 7, reward: 40, icon: '🔥', name: '連續閱讀', description: '連續7天完成閱讀關卡' },
+        { id: 'reading_vocab', requirement: 100, reward: 60, icon: '📝', name: '詞彙閱讀', description: '在閱讀關卡中答對100個詞彙問題' },
+        { id: 'reading_comprehension', requirement: 50, reward: 80, icon: '🧠', name: '理解大師', description: '在閱讀測驗中答對50個理解問題' },
+        { id: 'reading_audio', requirement: 20, reward: 30, icon: '🔊', name: '聽力練習', description: '使用20次文章發音功能，提升聽力理解' },
+        { id: 'reading_unlock', requirement: 10, reward: 50, icon: '🔓', name: '關卡解鎖者', description: '使用鑰匙解鎖10個閱讀關卡' },
+        { id: 'reading_all', requirement: 1, reward: 300, icon: '🌟', name: '全關卡通關', description: '完成所有閱讀關卡，達到閱讀學習的巔峰' }
+      ];
+      
+      achievements.forEach(achievement => {
+        let isUnlocked = false;
+        
+        // 根據成就類型檢查是否解鎖
+        switch (achievement.id) {
+          case 'reading_beginner':
+          case 'reading_regular':
+          case 'reading_expert':
+          case 'reading_master':
+          case 'reading_legend':
+            isUnlocked = completedLevels.length >= achievement.requirement;
+            break;
+          case 'reading_perfect':
+            isUnlocked = perfectScores.length >= achievement.requirement;
+            break;
+          case 'reading_speed':
+            isUnlocked = fastCompletions.length >= achievement.requirement;
+            break;
+          case 'reading_streak':
+            isUnlocked = streakDays >= achievement.requirement;
+            break;
+          case 'reading_vocab':
+            isUnlocked = vocabCorrect >= achievement.requirement;
+            break;
+          case 'reading_comprehension':
+            isUnlocked = comprehensionCorrect >= achievement.requirement;
+            break;
+          case 'reading_audio':
+            isUnlocked = audioUsed >= achievement.requirement;
+            break;
+          case 'reading_unlock':
+            isUnlocked = levelsUnlocked >= achievement.requirement;
+            break;
+          case 'reading_all':
+            isUnlocked = completedLevels.length >= 40; // 假設總共有40個關卡
+            break;
+        }
+        
+        // 檢查是否已經領取過這個成就
+        const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+        if (isUnlocked && !claimedAchievements.includes(achievement.id)) {
+          // 觸發成就達成事件
+          if (typeof showAchievementModal === 'function') {
+            showAchievementModal(achievement, achievement.reward, parseInt(localStorage.getItem('totalStars') || '0'));
+          }
+        }
+      });
+    }
+    
+    // 新增：更新連續閱讀天數
+    function updateReadingStreak() {
+      const today = new Date().toDateString();
+      const lastReadingDate = localStorage.getItem('lastReadingDate');
+      const currentStreak = parseInt(localStorage.getItem('readingStreakDays') || '0');
+      
+      if (lastReadingDate === today) {
+        // 今天已經閱讀過了
+        return;
+      }
+      
+      if (lastReadingDate === new Date(Date.now() - 24 * 60 * 60 * 1000).toDateString()) {
+        // 昨天有閱讀，連續天數+1
+        localStorage.setItem('readingStreakDays', (currentStreak + 1).toString());
+      } else {
+        // 連續中斷，重置為1
+        localStorage.setItem('readingStreakDays', '1');
+      }
+      
+      localStorage.setItem('lastReadingDate', today);
+    }
+    
+    // 新增：記錄詞彙問題答對
+    function recordVocabCorrect() {
+      const current = parseInt(localStorage.getItem('readingVocabCorrect') || '0');
+      localStorage.setItem('readingVocabCorrect', (current + 1).toString());
+    }
+    
+    // 新增：記錄理解問題答對
+    function recordComprehensionCorrect() {
+      const current = parseInt(localStorage.getItem('readingComprehensionCorrect') || '0');
+      localStorage.setItem('readingComprehensionCorrect', (current + 1).toString());
+    }
+    
+    // 獲取成就資料的函數
+    function getAchievementData(achievementId) {
+      // 文章練習成就資料（與 achievement.html 保持一致）
+      const articleAchievements = {
+        'article_practice_3': { name: '文章練習新星', reward: 20, icon: '📝', description: '完成1篇英文文章練習，展現閱讀與寫作實力' },
+        'article_perfect_score': { name: '完美閱讀者', reward: 100, icon: '💯', description: '在文章練習中獲得滿分，展現卓越的閱讀能力' },
+        'article_level_1': { name: '文章練習初學者', reward: 30, icon: '📖', description: '通過第1個文章練習關卡，開始閱讀之旅' },
+        'article_level_2': { name: '文章練習進階者', reward: 50, icon: '📚', description: '通過第2個文章練習關卡，展現學習熱情' },
+        'article_level_3': { name: '文章練習專家', reward: 80, icon: '🎓', description: '通過第3個文章練習關卡，成為閱讀專家' },
+        'article_level_4': { name: '文章練習大師', reward: 120, icon: '👑', description: '通過第4個文章練習關卡，成為閱讀大師' },
+        'article_level_5': { name: '文章練習王者', reward: 150, icon: '🏆', description: '通過第5個文章練習關卡，成為閱讀王者' },
+        'article_level_6': { name: '文章練習傳奇', reward: 200, icon: '🌟', description: '通過第6個文章練習關卡，創造閱讀傳奇' },
+        'article_level_7': { name: '文章練習神話', reward: 250, icon: '💎', description: '通過第7個文章練習關卡，達到神話境界' },
+        'article_level_8': { name: '文章練習至尊', reward: 300, icon: '👑', description: '通過第8個文章練習關卡，成為閱讀至尊' },
+        'article_level_9': { name: '文章練習聖者', reward: 350, icon: '✨', description: '通過第9個文章練習關卡，成為閱讀聖者' },
+        'article_level_10': { name: '文章練習神靈', reward: 400, icon: '🔮', description: '通過第10個文章練習關卡，化身閱讀神靈' },
+        'article_level_11': { name: '文章練習星辰', reward: 450, icon: '⭐', description: '通過第11個文章練習關卡，如星辰般閃耀' },
+        'article_level_12': { name: '文章練習銀河', reward: 500, icon: '🌌', description: '通過第12個文章練習關卡，跨越銀河界限' },
+        'article_level_13': { name: '文章練習宇宙', reward: 550, icon: '🌍', description: '通過第13個文章練習關卡，探索宇宙奧秘' },
+        'article_level_14': { name: '文章練習時空', reward: 600, icon: '⏰', description: '通過第14個文章練習關卡，掌控時空之力' },
+        'article_level_15': { name: '文章練習維度', reward: 650, icon: '🔲', description: '通過第15個文章練習關卡，突破維度壁壘' },
+        'article_level_16': { name: '文章練習次元', reward: 700, icon: '🌀', description: '通過第16個文章練習關卡，穿梭次元之間' },
+        'article_level_17': { name: '文章練習虛空', reward: 750, icon: '⚫', description: '通過第17個文章練習關卡，征服虛空深淵' },
+        'article_level_18': { name: '文章練習混沌', reward: 800, icon: '🌪️', description: '通過第18個文章練習關卡，駕馭混沌之力' },
+        'article_level_19': { name: '文章練習秩序', reward: 850, icon: '⚖️', description: '通過第19個文章練習關卡，建立秩序法則' },
+        'article_level_20': { name: '文章練習平衡', reward: 900, icon: '⚖️', description: '通過第20個文章練習關卡，掌握平衡之道' },
+        'article_level_21': { name: '文章練習智慧', reward: 950, icon: '🧠', description: '通過第21個文章練習關卡，獲得無上智慧' },
+        'article_level_22': { name: '文章練習知識', reward: 1000, icon: '📚', description: '通過第22個文章練習關卡，積累浩瀚知識' },
+        'article_level_23': { name: '文章練習真理', reward: 1050, icon: '💡', description: '通過第23個文章練習關卡，領悟真理奧義' },
+        'article_level_24': { name: '文章練習啟示', reward: 1100, icon: '✨', description: '通過第24個文章練習關卡，獲得神聖啟示' },
+        'article_level_25': { name: '文章練習覺醒', reward: 1150, icon: '👁️', description: '通過第25個文章練習關卡，覺醒內在潛能' },
+        'article_level_26': { name: '文章練習超越', reward: 1200, icon: '🚀', description: '通過第26個文章練習關卡，超越自我極限' },
+        'article_level_27': { name: '文章練習昇華', reward: 1250, icon: '⬆️', description: '通過第27個文章練習關卡，靈魂得到昇華' },
+        'article_level_28': { name: '文章練習涅槃', reward: 1300, icon: '🔥', description: '通過第28個文章練習關卡，經歷涅槃重生' },
+        'article_level_29': { name: '文章練習永恆', reward: 1350, icon: '♾️', description: '通過第29個文章練習關卡，觸摸永恆之門' },
+        'article_level_30': { name: '文章練習不朽', reward: 1400, icon: '💎', description: '通過第30個文章練習關卡，成就不朽傳奇' },
+        'article_level_31': { name: '文章練習神話', reward: 1450, icon: '🏛️', description: '通過第31個文章練習關卡，書寫神話篇章' },
+        'article_level_32': { name: '文章練習傳說', reward: 1500, icon: '📖', description: '通過第32個文章練習關卡，成為傳說存在' },
+        'article_level_33': { name: '文章練習史詩', reward: 1550, icon: '📜', description: '通過第33個文章練習關卡，創造史詩篇章' },
+        'article_level_34': { name: '文章練習神聖', reward: 1600, icon: '👼', description: '通過第34個文章練習關卡，獲得神聖祝福' },
+        'article_level_35': { name: '文章練習天選', reward: 1650, icon: '👑', description: '通過第35個文章練習關卡，成為天選之人' },
+        'article_level_36': { name: '文章練習命運', reward: 1700, icon: '🎲', description: '通過第36個文章練習關卡，掌控命運之輪' },
+        'article_level_37': { name: '文章練習因果', reward: 1750, icon: '🔗', description: '通過第37個文章練習關卡，參透因果奧秘' },
+        'article_level_38': { name: '文章練習輪迴', reward: 1800, icon: '🔄', description: '通過第38個文章練習關卡，超脫輪迴束縛' },
+        'article_level_39': { name: '文章練習終極', reward: 1850, icon: '⚡', description: '通過第39個文章練習關卡，達到終極境界' },
+        'article_level_40': { name: '文章練習無上', reward: 2000, icon: '👑', description: '通過第40個文章練習關卡，成就無上至尊' }
+      };
+      
+      return articleAchievements[achievementId] || null;
+    }
+
+    // 檢查文章練習成就
+    function checkReadingAchievements() {
+      // 獲取各種統計數據
+      const completedLevels = completedReadingLevels.length;
+      const perfectScores = JSON.parse(localStorage.getItem('readingPerfectScores') || '[]').length;
+      const articlePracticeCount = parseInt(localStorage.getItem('articlePracticeCount') || '0');
+      
+      // 檢查文章練習新星成就
+      if (articlePracticeCount >= 1) {
+        const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+        if (!claimedAchievements.includes('article_practice_3')) {
+          const achievementData = getAchievementData('article_practice_3');
+          if (achievementData) {
+            showReadingAchievementNotification({
+              id: 'article_practice_3',
+              name: achievementData.name,
+              reward: achievementData.reward,
+              icon: achievementData.icon,
+              description: achievementData.description
+            });
+          }
+        }
+      }
+      
+      // 檢查滿分成就
+      if (perfectScores >= 1) {
+        const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+        if (!claimedAchievements.includes('article_perfect_score')) {
+          const achievementData = getAchievementData('article_perfect_score');
+          if (achievementData) {
+            showReadingAchievementNotification({
+              id: 'article_perfect_score',
+              name: achievementData.name,
+              reward: achievementData.reward,
+              icon: achievementData.icon,
+              description: achievementData.description
+            });
+          }
+        }
+      }
+      
+      // 檢查關卡通關成就（1-40關）
+      for (let i = 1; i <= 40; i++) {
+        if (completedReadingLevels.includes(i)) {
+          const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+          const achievementId = `article_level_${i}`;
+          
+          if (!claimedAchievements.includes(achievementId)) {
+            const achievementData = getAchievementData(achievementId);
+            if (achievementData) {
+              showReadingAchievementNotification({
+                id: achievementId,
+                name: achievementData.name,
+                reward: achievementData.reward,
+                icon: achievementData.icon,
+                description: achievementData.description
+              });
+            }
+          }
+        }
+      }
+    }
+    
+    // 顯示閱讀成就通知
+    function showReadingAchievementNotification(achievement) {
+      // 創建成就通知彈窗
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #000;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 30px #ffd700;
+        z-index: 10000;
+        text-align: center;
+        min-width: 300px;
+        animation: achievementPop 0.8s cubic-bezier(.68, -0.55, .27, 1.55);
+      `;
+      
+      notification.innerHTML = `
+        <div style="font-size: 2rem; margin-bottom: 10px;">${achievement.icon}</div>
+        <div style="font-size: 1.2rem; font-weight: bold; margin-bottom: 8px;">🏆 成就達成！</div>
+        <div style="font-size: 1.1rem; font-weight: bold; margin-bottom: 8px;">${achievement.name}</div>
+        <div style="font-size: 0.9rem; margin-bottom: 15px;">${achievement.description}</div>
+        <div style="font-size: 1rem; color: #ff6b6b; font-weight: bold;">獎勵：${achievement.reward} 顆星星</div>
+        <div style="margin-top: 15px;">
+          <button onclick="window.location.href='achievement.html'" style="
+            background: linear-gradient(135deg, #00ffff, #a259ff);
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-right: 10px;
+            cursor: pointer;
+          ">查看成就</button>
+          <button onclick="this.parentElement.parentElement.remove()" style="
+            background: #bbb;
+            color: #222;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+          ">關閉</button>
+        </div>
+      `;
+      
+      // 添加動畫樣式
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes achievementPop {
+          0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+          50% { transform: translate(-50%, -50%) scale(1.1); }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      // 添加到頁面
+      document.body.appendChild(notification);
+      
+      // 播放成就音效
+      playSound('correct');
+      
+      // 添加星星獎勵
+      if (typeof StarRewardSystem !== 'undefined') {
+        StarRewardSystem.addStars(achievement.reward);
+      } else {
+        const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+        const newStars = currentStars + achievement.reward;
+        window.StarSystem.setTotalStars(newStars.toString());
+      }
+      
+      // 記錄已領取的成就
+      const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+      if (!claimedAchievements.includes(achievement.id)) {
+        claimedAchievements.push(achievement.id);
+        localStorage.setItem('claimedAchievements', JSON.stringify(claimedAchievements));
+      }
+      
+      // 5秒後自動關閉
+      setTimeout(() => {
+        if (notification.parentElement) {
+          notification.remove();
+        }
+      }, 5000);
+    }
+    
+    // 新增：記錄使用發音功能
+    function recordAudioUsage() {
+      const current = parseInt(localStorage.getItem('readingAudioUsed') || '0');
+      localStorage.setItem('readingAudioUsed', (current + 1).toString());
+      checkReadingAchievements();
+    }
+    
+    // 新增：記錄關卡解鎖
+    function recordLevelUnlock() {
+      const current = parseInt(localStorage.getItem('readingLevelsUnlocked') || '0');
+      localStorage.setItem('readingLevelsUnlocked', (current + 1).toString());
+      checkReadingAchievements();
+    }
+    
+    // 新增：記錄關卡開始時間
+    function recordLevelStart(level) {
+      localStorage.setItem(`level_${level}_start_time`, Date.now().toString());
+    }
+    
+    // 觸發成就系統連動
+    function triggerAchievementSystem(level) {
+      // 檢查是否為首次通關
+      const completedLevels = JSON.parse(localStorage.getItem('completedReadingLevels') || '[]');
+      const isFirstTimeCompletion = !completedLevels.includes(level);
+      
+      if (isFirstTimeCompletion) {
+        // 記錄關卡完成
+        completedLevels.push(level);
+        localStorage.setItem('completedReadingLevels', JSON.stringify(completedLevels));
+        
+        // 檢查是否觸發成就
+        checkAchievementTriggers(level);
+        
+        // 顯示通關成就通知
+        showLevelCompletionAchievement(level);
+      }
+    }
+    
+    // 檢查成就觸發條件
+    function checkAchievementTriggers(level) {
+      const completedLevels = JSON.parse(localStorage.getItem('completedReadingLevels') || '[]');
+      const totalLevels = articleLevels.length;
+      
+      // 檢查各種成就觸發條件
+      const achievements = [
+        { id: 'reading_beginner', condition: completedLevels.length >= 1, reward: 10, icon: '📖', name: '閱讀新手', description: '完成第一個閱讀關卡，開始閱讀學習之旅' },
+        { id: 'reading_regular', condition: completedLevels.length >= 5, reward: 25, icon: '📚', name: '閱讀常客', description: '完成5個閱讀關卡，展現閱讀熱情' },
+        { id: 'reading_expert', condition: completedLevels.length >= 10, reward: 50, icon: '🎓', name: '閱讀專家', description: '完成10個閱讀關卡，成為閱讀專家' },
+        { id: 'reading_master', condition: completedLevels.length >= 20, reward: 100, icon: '👑', name: '閱讀大師', description: '完成20個閱讀關卡，成為閱讀大師' },
+        { id: 'reading_legend', condition: completedLevels.length >= 30, reward: 200, icon: '🏆', name: '閱讀傳奇', description: '完成30個閱讀關卡，創造閱讀傳奇' },
+        { id: 'reading_all', condition: completedLevels.length >= totalLevels, reward: 300, icon: '🌟', name: '全關卡通關', description: '完成所有閱讀關卡，達到閱讀學習的巔峰' }
+      ];
+      
+      // 檢查每個成就
+      achievements.forEach(achievement => {
+        if (achievement.condition) {
+          // 檢查是否已經領取過這個成就
+          const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+          if (!claimedAchievements.includes(achievement.id)) {
+            // 觸發成就達成
+            triggerAchievementUnlock(achievement);
+          }
+        }
+      });
+    }
+    
+    // 觸發成就解鎖
+    function triggerAchievementUnlock(achievement) {
+      // 記錄已領取的成就
+      const claimedAchievements = JSON.parse(localStorage.getItem('claimedAchievements') || '[]');
+      if (!claimedAchievements.includes(achievement.id)) {
+        claimedAchievements.push(achievement.id);
+        localStorage.setItem('claimedAchievements', JSON.stringify(claimedAchievements));
+        
+        // 給予成就獎勵
+        if (typeof StarRewardSystem !== 'undefined') {
+          StarRewardSystem.addStars(achievement.reward);
+        } else {
+          const currentStars = parseInt(localStorage.getItem('totalStars') || '0');
+          const newStars = currentStars + achievement.reward;
+          window.StarSystem.setTotalStars(newStars.toString());
+        }
+        
+        // 更新星星顯示
+        updateStarsDisplay();
+        
+        // 顯示成就通知
+        showAchievementNotification(achievement);
+      }
+    }
+    
+    // 顯示成就通知
+    function showAchievementNotification(achievement) {
+      // 創建成就通知彈窗
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #000;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 30px #ffd700;
+        z-index: 10000;
+        text-align: center;
+        min-width: 300px;
+        animation: achievementPop 0.8s cubic-bezier(.68, -0.55, .27, 1.55);
+      `;
+      
+      notification.innerHTML = `
+        <div style="font-size: 2rem; margin-bottom: 10px;">${achievement.icon}</div>
+        <div style="font-size: 1.2rem; font-weight: bold; margin-bottom: 8px;">🏆 成就達成！</div>
+        <div style="font-size: 1.1rem; font-weight: bold; margin-bottom: 8px;">${achievement.name}</div>
+        <div style="font-size: 0.9rem; margin-bottom: 15px;">${achievement.description}</div>
+        <div style="font-size: 1rem; color: #ff6b6b; font-weight: bold;">獎勵：${achievement.reward} 顆星星</div>
+        <div style="margin-top: 15px;">
+          <button onclick="window.location.href='achievement.html'" style="
+            background: linear-gradient(135deg, #00ffff, #a259ff);
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-right: 10px;
+            cursor: pointer;
+          ">查看成就</button>
+          <button onclick="this.parentElement.parentElement.remove()" style="
+            background: #bbb;
+            color: #222;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+          ">關閉</button>
+        </div>
+      `;
+      
+      document.body.appendChild(notification);
+      
+      // 播放成就音效
+      playSound('correct');
+      
+      // 5秒後自動移除
+      setTimeout(() => {
+        if (document.body.contains(notification)) {
+          document.body.removeChild(notification);
+        }
+      }, 5000);
+    }
+    
+    // 顯示關卡通關成就
+    function showLevelCompletionAchievement(level) {
+      const levelData = articleLevels[level - 1];
+      if (!levelData) return;
+      
+      // 創建通關通知
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, #00ffff, #a259ff);
+        color: #000;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 30px #00ffff;
+        z-index: 10000;
+        text-align: center;
+        min-width: 300px;
+        animation: levelCompletionPop 0.8s cubic-bezier(.68, -0.55, .27, 1.55);
+      `;
+      
+      notification.innerHTML = `
+        <div style="font-size: 2rem; margin-bottom: 10px;">🎉</div>
+        <div style="font-size: 1.2rem; font-weight: bold; margin-bottom: 8px;">關卡通關！</div>
+        <div style="font-size: 1.1rem; font-weight: bold; margin-bottom: 8px;">第 ${level} 關：${levelData.title}</div>
+        <div style="font-size: 0.9rem; margin-bottom: 15px;">恭喜完成此關卡！</div>
+        <div style="font-size: 1rem; color: #ff6b6b; font-weight: bold;">獎勵：10 顆星星</div>
+        <div style="margin-top: 15px;">
+          <button onclick="window.location.href='achievement.html'" style="
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-right: 10px;
+            cursor: pointer;
+          ">查看成就</button>
+          <button onclick="this.parentElement.parentElement.remove()" style="
+            background: #bbb;
+            color: #222;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+          ">關閉</button>
+        </div>
+      `;
+      
+      // 添加動畫樣式
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes levelCompletionPop {
+          0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+          20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+          80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      document.body.appendChild(notification);
+      
+      // 播放通關音效
+      playSound('complete');
+      
+      // 5秒後自動移除
+      setTimeout(() => {
+        if (document.body.contains(notification)) {
+          document.body.removeChild(notification);
+        }
+      }, 5000);
+    }
+    
+
+  </script>
+</body>
+</html> 

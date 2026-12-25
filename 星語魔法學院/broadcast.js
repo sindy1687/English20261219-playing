@@ -108,6 +108,7 @@
   }
   setInterval(paintGm, 4000);
 
+  Z.gms = function () { return gms.slice(); }; // GM 聯絡中心顯示「GM 線上」
   Z.icon = function (k) { return ICON[k] || '📡'; };
   Z.crown = CROWN;
   window.ZBroadcast = Z;

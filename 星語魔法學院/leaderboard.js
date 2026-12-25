@@ -136,7 +136,7 @@
         return '<button type="button" class="lb-card ' + pos + (x.me ? ' me' : '') + '" data-i="' + i + '">' +
           '<span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt="">' + avatar(x.ch, 'inped') +
           '<img class="lb-md" src="assets/cg/rank-medal-' + rn + '.png" alt=""><span class="lb-nm">' + esc(x.name) + '</span></span>' +
-          (x.title ? '<span class="lb-ttl">' + esc(x.title) + '</span>' : '') + (x.cls ? '<span class="lb-cls">' + esc(x.cls) + '</span>' : '') +
+          (x.title ? (window.ZT ? ZT.tag(x.title, 'lb-ttl') : '<span class="lb-ttl">' + esc(x.title) + '</span>') : '') + (x.cls ? '<span class="lb-cls">' + esc(x.cls) + '</span>' : '') +
           '<span class="lb-val">' + valHtml(x, st.cat, st.per) + '</span></button>';
       }).join('');
       $('.lb-list').innerHTML = ''; $('.lb-list').scrollTop = 0; more();
@@ -149,7 +149,7 @@
       var i = st.shown + k;
       return '<div class="lb-row' + (x.me ? ' me' : '') + (x.r <= 3 ? ' top' + x.r : '') + '" data-i="' + i + '" role="button" tabindex="0">' +
         '<span class="lb-no">' + (x.r <= 3 ? '<img class="lb-rm" src="assets/cg/rank-medal-' + x.r + '.png" alt="">' : x.r) + '</span>' + avatar(x.ch) +
-        '<span class="lb-who"><b>' + esc(x.name) + (x.me ? ' <em>（我）</em>' : '') + '</b>' + (x.title ? '<i class="lb-ttl">' + esc(x.title) + '</i>' : '') + '</span>' +
+        '<span class="lb-who"><b>' + esc(x.name) + (x.me ? ' <em>（我）</em>' : '') + '</b>' + (x.title ? (window.ZT ? ' ' + ZT.tag(x.title) : '<i class="lb-ttl">' + esc(x.title) + '</i>') : '') + '</span>' +
         '<span class="lb-cls">' + esc(x.cls || '') + '</span><span class="lb-val">' + valHtml(x, st.cat, st.per) + '</span></div>';
     }).join('');
     $('.lb-list').insertAdjacentHTML('beforeend', h); st.shown += PAGE;
@@ -176,7 +176,7 @@
     else if (!me.r) msg = st.cls === 'mine' && !me.cls ? '你還沒有分班' : '還沒有成績，快去挑戰吧！';
     else msg = gapText(me, st.cat, st.per);
     el.innerHTML = '<span class="lb-melab">我的排名</span><span class="lb-no">' + (me.r ? '#' + me.r : '—') + '</span>' + avatar(c ? c.id : '') +
-      '<span class="lb-who"><b>' + esc(nm) + (me.title ? ' <i class="lb-ttl">' + esc(me.title) + '</i>' : '') + '</b><small>' + esc(msg) + (me.cls ? '・' + esc(me.cls) : '') + '</small></span>' +
+      '<span class="lb-who"><b>' + esc(nm) + (me.title ? ' ' + (window.ZT ? ZT.tag(me.title) : '<i class="lb-ttl">' + esc(me.title) + '</i>') : '') + '</b><small>' + esc(msg) + (me.cls ? '・' + esc(me.cls) : '') + '</small></span>' +
       '<span class="lb-val">' + (me.v || me.r ? valHtml(me, st.cat, st.per) : '') + '</span>' +
       (me.staff ? '' : '<span class="lb-pubrow"><span>排行榜顯示我</span><button type="button" class="lb-pub' + (me.pub ? ' on' : '') + '" aria-pressed="' + !!me.pub + '"><i></i></button></span>');
   }
@@ -184,7 +184,7 @@
     var x = (st.list || [])[i]; if (!x) return;
     var p = $('.lb-prof');
     p.innerHTML = '<div class="lb-pbox"><button type="button" class="lb-pclose" aria-label="關閉">✕</button>' + avatar(x.ch, 'huge') +
-      '<h3>' + esc(x.name) + '</h3>' + (x.title ? '<span class="lb-ttl">' + esc(x.title) + '</span>' : '') +
+      '<h3>' + esc(x.name) + '</h3>' + (x.title ? (window.ZT ? ZT.tag(x.title, 'lb-ttl') : '<span class="lb-ttl">' + esc(x.title) + '</span>') : '') +
       '<p class="lb-pr">' + CATS.filter(function (c) { return c[0] === st.cat; })[0][1] + '・' + PERS.filter(function (q) { return q[0] === st.per; })[0][1] + ' 第 <b>' + x.r + '</b> 名' + (x.cls ? '・' + esc(x.cls) : '') + '</p>' +
       '<div class="lb-stats"><span>⭐<b>Lv.' + fmt(x.lv) + '</b>等級</span><span>🃏<b>' + fmt(x.cards) + '</b>卡片種類</span><span>🗺️<b>' + fmt(x.clear) + '</b>通關</span><span>⚡<b>' + fmt(x.combo) + '</b>最高連擊</span></div>' + (x.sid && !x.me && window.ZSocial ? '<button type="button" class="lb-addf" data-sid="' + esc(x.sid) + '">＋ 加為好友</button>' : '') + '</div>';
     p.hidden = false;

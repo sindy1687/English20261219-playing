@@ -48,6 +48,7 @@ function exchangeExecute(b){var u=auth(b);return withLock(function(){
   var ws=sheet('wallet'),s=exSheets();
   exAtomic([exUpdate(ws,old.row-1,walletRow(u.name,w,at)),exAppend(s.logs,[now,u.name,b.txid,b.route,b.quantity,cost,r.from,r.to,per.day,per.week,JSON.stringify(result)]),
     exAppend(sheet('ledg'),[new Date(now).toISOString(),u.name,r.from,-cost,'星辰貨幣兌換所',w[r.from],b.txid,'']),exAppend(sheet('ledg'),[new Date(now).toISOString(),u.name,r.to,b.quantity,'星辰貨幣兌換所',w[r.to],b.txid,''])]);
+  if(typeof dsMirror==='function'){var iso=new Date(now).toISOString(),lg=function(k,d){return {id:'imp|'+b.txid,at:iso,k:k,d:d,src:'星辰貨幣兌換所',b:w[k],tx:String(b.txid),note:'',imp:1};};dsMirror('wallet',u.name,{w:w,at:at});dsMirror('ledg',u.name,[lg(r.from,-cost),lg(r.to,b.quantity)]);} // 星語雲端資料庫：同步寫入（兌換直接寫試算表，沒有經過 putWallet／ledgAdd）
   var cache=txCache();if(cache)try{cache.put('wat_'+u.name,String(at),21600);}catch(e){}return result;
 });}
 function exValidate(c){

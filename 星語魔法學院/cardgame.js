@@ -896,7 +896,21 @@ function activeTeam() {
   if (Number.isInteger(idx) && S.teams[idx]) return teamHasMember(S.teams[idx]) ? S.teams[idx] : null;
   return (S.teams || []).find(teamHasMember);
 }
-function teamPower(t) { return t ? t.slots.reduce(function (n, u) { var c = u ? findInst(u) : null; return n + (c ? cardPower(c) : 0); }, 0) : 0; }
+/* 稱號能力（titles.js 的 ZT）：只有佩戴中的稱號生效；沒有載入稱號系統時一律不加成 */
+function ttBonus(keys, scope) { return window.ZT && ZT.bonus ? ZT.bonus(keys, scope) : 0; }
+function ttBoost(n, keys, scope) { return window.ZT && ZT.boost ? ZT.boost(n, keys, scope) : n; }
+function ttLock(on) { if (window.ZT && ZT.lock) ZT.lock(on); }
+/* 隊伍戰力：佩戴稱號的全隊攻擊／生命／回復加成（所有關卡適用的部分）也算進戰力 */
+function teamPower(t) {
+  if (!t) return 0;
+  var ta = ttBonus('atk'), th = ttBonus('hp'), tr = ttBonus('rec');
+  return t.slots.reduce(function (n, u) {
+    var c = u ? findInst(u) : null; if (!c) return n;
+    if (!ta && !th && !tr) return n + cardPower(c);
+    var s = instStats(c), d = cardDef(c.cid), k = d.pwrK != null ? d.pwrK : (BCFG.pwrK || [])[tierOf(d, c.stage)];
+    return n + Math.round((s.hp * (1 + th) * BCFG.pwrW[0] + s.atk * (1 + ta) * BCFG.pwrW[1] + s.rec * (1 + tr) * BCFG.pwrW[2]) * (k == null ? 1 : k));
+  }, 0);
+}
 /* 關卡戰力門檻：s[10] 最低戰力、s[11] 推薦戰力（0 或未填 = 依建議等級曲線自動計算；GM 可逐關覆寫） */
 function diffGateMult(d) { // 難度的戰力倍率：預設取敵人生命×攻擊倍率的平方根（困難約 2.1、地獄約 3.9、夢魘約 7.1）；GM 可用 BCFG.diffGate 指定
   d = d == null ? 1 : d;
@@ -944,8 +958,29 @@ function bindWallet(inv) {
   });
 }
 function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+/* ---------- 稱號用的累計數據（存在 S.prog.ts，跟存檔一起上傳；雲端依此判斷稱號條件） ----------
+   days：最近學習的日期；dn：累計學習天數；cs／ls：目前／最長連續天數；c5：5 Combo 以上的回合數；
+   a20：單次 20 題以上且首答正確率 90% 以上的次數；p20：單次 20 題以上全對的次數；evo：卡片進化次數；ssr：SSR 卡種類；pw：最高隊伍戰力 */
+function tsOf() { var t = S.prog.ts = S.prog.ts || {}; t.days = t.days || []; ['dn', 'cs', 'ls', 'c5', 'a20', 'p20', 'evo', 'ssr', 'pw'].forEach(function (k) { t[k] = +t[k] || 0; }); return t; }
+function tsDay() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function tsStudy() { // 完成今日任務的單字任務（答對 10 題）＝這天有完成學習任務
+  if (!S.prog) return; var t = tsOf(), day = tsDay(); if (t.days.indexOf(day) >= 0) return;
+  var y = new Date(); y.setDate(y.getDate() - 1); var yd = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+  t.cs = t.days.indexOf(yd) >= 0 ? t.cs + 1 : 1; t.ls = Math.max(t.ls, t.cs); t.dn++;
+  t.days.push(day); if (t.days.length > 40) t.days = t.days.slice(-40);
+  save();
+}
+function tsCards() { // SSR 卡種類數、最高隊伍戰力
+  if (!S.prog || !S.cards) return; var t = tsOf(), seen = {};
+  S.cards.forEach(function (c) { var d = cardDef(c.cid); if (d && d.rar === 'SSR') seen[c.cid] = 1; });
+  t.ssr = Object.keys(seen).length;
+  (S.teams || []).forEach(function (tm) { try { t.pw = Math.max(t.pw, teamPower(tm)); } catch (e) { } });
+}
+function tsAdd(k, n) { if (!S.prog) return; var t = tsOf(); t[k] += n || 1; }
+window.addEventListener('daily-task', function (e) { try { var st = e.detail && e.detail.state; if (st && st.word >= 10 && S.prog && S.user === A.user()) tsStudy(); } catch (x) { } });
 function save() {
   if (S.user && S.user !== A.user()) return; // 記憶體裡是別的帳號的資料：不要寫進目前帳號
+  try { tsCards(); } catch (e) { }
   ['cards', 'inv', 'teams', 'prog', 'support', 'words'].forEach(function (n) {
     try { localStorage.setItem(key(n), JSON.stringify(S[n])); } catch (e) { /* ignore */ }
   });
@@ -1027,13 +1062,17 @@ function render() {
   r.classList.toggle('pg-team', S.page === 'team');
   r.classList.toggle('pg-isles', S.page === 'isles' && !advIsle);
   r.classList.toggle('pg-imap', S.page === 'isles' && !!advIsle);
+  var wqb = S.page === 'wq' && r.querySelector('.wq2-body'), wqTop = wqb ? wqb.scrollTop : 0, wqSx = wqb && r.querySelector('.wq-scroll') ? r.querySelector('.wq-scroll').scrollLeft : -1;
   r.innerHTML = (fns[S.page] || pgMenu)();
+  if (wqb && r.querySelector('.wq2-body')) { r.querySelector('.wq2-body').scrollTop = wqTop; if (wqSx >= 0 && r.querySelector('.wq-scroll')) r.querySelector('.wq-scroll').scrollLeft = wqSx; }
   if (r.classList.contains('pg-menu')) fitHub();
   if (r.classList.contains('pg-team')) fitTeam();
   if (S.page === 'summon') fitSummon();
   if (S.page === 'dex') fitDex();
   if (S.page === 'isles' && !advIsle) fitIsles();
   if (S.page === 'isles' && advIsle) fitIsleMap();
+  if (S.page === 'tower') fitTower();
+  if (S.page === 'wq') WQ.fit(); // 先算好縮放再顯示，點寶箱、選關卡時畫面不會跳
   bind();
 }
 function bind() { /* page-specific listeners via onclick=CG.* */ }
@@ -1962,7 +2001,7 @@ CG.tierView = function (btn, cid, i, open) {
   ov.querySelector('.cv-art > img').src = faceOf(d, i);
   ov.querySelectorAll('.cv-tiers button').forEach(function (b) { b.classList.toggle('on', b === btn); });
 };
-CG.speak = function (t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; CardMusic.duck(true); Sfx.duck(true); u.onend = u.onerror = function () { CardMusic.duck(false); Sfx.duck(false); }; speechSynthesis.speak(u); } catch (e) { } };
+CG.speak = function (t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; if (window.ZVoice) ZVoice.apply(u); CardMusic.duck(true); Sfx.duck(true); u.onend = u.onerror = function () { CardMusic.duck(false); Sfx.duck(false); }; speechSynthesis.speak(u); } catch (e) { } };
 function closeInfo() { document.querySelectorAll('.ci-ov, .cg-modal').forEach(function (e) { e.remove(); }); }
 CG.lock = function (uid) { var c = findInst(uid); c.locked = !c.locked; save(); closeInfo(); render(); CG.cardInfo(c.cid, uid); };
 CG.toggleSupport = function (uid) {
@@ -2971,7 +3010,43 @@ var SsrShow = (function () {
       box.appendChild(f);
     }, 900);
   }
-  return { open: open, isOpen: function () { return !!cur; } };
+  /* 診斷模式：網址加 ?ssrdebug=1 開啟，在畫面下方列出錯誤與展示畫面狀態（一般玩家看不到） */
+  var DBG = /[?&]ssrdebug=1/.test(location.search);
+  function dlog(msg) {
+    if (!DBG) return;
+    var box = document.getElementById('ssxDbg');
+    if (!box) { box = document.createElement('pre'); box.id = 'ssxDbg'; box.style.cssText = 'position:fixed;left:4px;right:4px;bottom:4px;max-height:45vh;overflow:auto;z-index:2147483647;margin:0;padding:6px 8px;background:rgba(0,0,0,.88);color:#8f8;font:11px/1.35 monospace;white-space:pre-wrap;word-break:break-all;border-radius:6px'; document.body.appendChild(box); }
+    box.textContent += msg + '\n'; box.scrollTop = box.scrollHeight;
+  }
+  if (DBG) {
+    window.addEventListener('error', function (e) { dlog('ERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno); });
+    window.addEventListener('unhandledrejection', function (e) { dlog('REJ ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
+    setTimeout(function () { dlog('ssrdebug ON  ' + navigator.userAgent); }, 1500);
+  }
+  function probe(tag) { // 回報展示畫面目前的狀態
+    if (!DBG) return;
+    try {
+      var o = document.querySelector('.ssx');
+      if (!o) return dlog(tag + ': 沒有 .ssx 元素');
+      var r = o.getBoundingClientRect(), cs = getComputedStyle(o), stg = o.querySelector('.ssx-stage'), sr = stg.getBoundingClientRect(), sc = getComputedStyle(stg);
+      var hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      dlog(tag + ': cls=' + o.className + ' rect=' + [r.left, r.top, r.width, r.height].map(Math.round) + ' op=' + cs.opacity + ' vis=' + cs.visibility + ' disp=' + cs.display + ' z=' + cs.zIndex +
+        '\n  stage=' + [sr.left, sr.top, sr.width, sr.height].map(Math.round) + ' k=' + stg.style.getPropertyValue('--k') + ' tf=' + sc.transform +
+        '\n  center=' + (hit ? hit.tagName + '.' + hit.className + (hit.closest('.ssx') ? ' (在SSR畫面內)' : ' (不在SSR畫面內)') : 'null') + ' bg=' + (o.querySelector('.ssx-bg').complete ? 'loaded' : 'loading') + ' view=' + innerWidth + 'x' + innerHeight);
+    } catch (e) { dlog(tag + ' probe 失敗: ' + e.message); }
+  }
+  function safeOpen(g, o) {
+    dlog('open ' + (g && g.d ? g.d.zh + ' rar=' + g.d.rar : '?') + ' ios=' + IOS + ' instant=' + !!o.instant);
+    try { open(g, o); }
+    catch (e) { // 展示畫面出錯：記錄下來並接回原流程，不讓召喚卡住
+      dlog('EXC ' + e.message + '\n' + (e.stack || ''));
+      try { if (cur) close(cur.ov); else document.body.classList.remove('ssx-on'); } catch (e2) { }
+      if (o.onOk) o.onOk();
+      return;
+    }
+    probe('t+0'); setTimeout(function () { probe('t+1.5s'); }, 1500); setTimeout(function () { probe('t+4s'); }, 4000);
+  }
+  return { open: safeOpen, isOpen: function () { return !!cur; }, log: dlog };
 })();
 var Summon = (function () {
   var ov, stage, fx, got, multi, state, flipped, talkT, hlT, rec, curI = -1, showZh = true, timers = [], ssxDone = [], ssxSeen = 0, ssxBusy = false, dealt = true;
@@ -2999,6 +3074,7 @@ var Summon = (function () {
   function ssrTotal() { return got.filter(isSsrChar).length; }
   function pendingSsr() { for (var i = 0; i < got.length; i++) if (isSsrChar(got[i]) && !ssxDone[i]) return i; return -1; }
   function showSsr(i, instant, then) {
+    SsrShow.log('showSsr #' + i + ' multi=' + multi + ' state=' + state);
     ssxDone[i] = true; ssxSeen++; ssxBusy = true;
     SsrShow.open(got[i], { n: got.length, k: ssxSeen, total: ssrTotal(), instant: instant, onOk: function () { ssxBusy = false; then(); },
       onAgain: function () { var n = got.length; setState('completed'); close(); setTimeout(function () { CG.pull(n); }, 380); } });
@@ -3061,6 +3137,7 @@ var Summon = (function () {
   }
   /* ---------- 翻牌 ---------- */
   function flip(i, quick) {
+    if (got[i] && isSsrChar(got[i])) SsrShow.log('flip SSR #' + i + ' dealt=' + dealt + ' flipped=' + flipped[i] + ' state=' + state + ' quick=' + !!quick + ' done=' + !!ssxDone[i]);
     if (!dealt || flipped[i] || state === 'entering' || state === 'circle-activation') return Promise.resolve();
     if (isSsrChar(got[i]) && !quick && !ssxDone[i]) { // SSR 角色：先播放展示畫面，按「確定」後卡牌在原位翻開，接回原流程
       flipped[i] = true; if (!multi) setState('card-flipping');
@@ -3895,6 +3972,7 @@ function evoPlan(c, to) { // 屬性素材不足時用萬用進化素材補（1 �
   var evoL = Math.min(itemCnt('evo_l'), Math.ceil(lack / 3)); lack -= evoL * 3;
   var star = c.star || STAR_CAP[c.stage], starNeed = RAR_STAR_MAX[c.stage];
   var coin = 0; for (var s2 = c.stage; s2 < to; s2++) coin += 500 * (s2 + 1);
+  coin = Math.round(coin * (1 - Math.min(.5, ttBonus('evoCost')))); // 稱號：卡片進化金幣消耗減少
   return { to: to, need: need, exNeed: exNeed, mat: mat, evo: evo, evoL: evoL, okMat: lack <= 0, okEx: exCnt(c.cid) >= exNeed,
     okStar: star >= starNeed, starNeed: starNeed, coin: coin, okCoin: A.coin.get() >= coin };
 }
@@ -3910,6 +3988,11 @@ function evoApply(c, pl) { // 扣除素材並更新稀有度；等級、經驗�
   A.coin.add(-pl.coin);
   c.stage = pl.to; save();
 }
+/* 稱號殿堂的「佩戴後能力試算」：目前出戰隊伍的基礎數值（不含稱號）與普通難度的轉珠時間 */
+CG.titleBase = function () {
+  var t = activeTeam(); if (!t) return null; var s = teamStats(t);
+  return { atk: s.atk, hp: s.hp, rec: s.rec, time: (BCFG.diffTime && BCFG.diffTime[1]) || 8 };
+};
 CG.evoView = function (uid, to) { closeInfo(); pwUid = uid; fgTo = to || null; CG.go('evolve'); };
 CG.evoDo = function (uid, to) { pwUid = uid; fgTo = to || null; CG.fgEvolve(); };
 
@@ -3945,6 +4028,7 @@ function fgExpOf(k) { var cr = /^cry_(.+)$/.exec(k); if (cr) { var c = CRYSTALS.
 function fgSim(inst) {
   var st = instStats(inst), lv = inst.lv, xp = inst.xp, gain = 0;
   Object.keys(fgSel).forEach(function (k) { gain += fgExpOf(k) * (fgSel[k] || 0); });
+  gain = ttBoost(gain, 'enhExp'); // 稱號：卡片強化經驗
   xp += gain; while (lv < st.cap && xp >= XP_NEED(lv)) { xp -= XP_NEED(lv); lv++; }
   if (lv >= st.cap) xp = Math.min(xp, XP_NEED(lv));
   return { lv: lv, xp: xp, gain: gain, enh: Math.min(enhCap(inst), (inst.enh || 0) + (fgSel.enh || 0)), lim: Math.min(LIM_MAX, (inst.lim || 0) + (fgSel.lim || 0)) };
@@ -4155,7 +4239,7 @@ CG.fgEvolve = function () {
   if (!pl.okStar) return A.toast('需先升到 ' + pl.starNeed + ' 星才能進化');
   if (!pl.okMat || !pl.okEx) return A.toast('素材不足，可到關卡或商店取得');
   if (!pl.okCoin) return A.toast('金幣不足');
-  evoApply(inst, pl); fgTo = null;
+  evoApply(inst, pl); fgTo = null; tsAdd('evo');
   var done = function () { if (!fgAnim) return; fgAnim.t.forEach(clearTimeout); fgAnim = null; render(); A.toast(d.zh + ' 進化為 ' + STAGE_LBL[inst.stage] + '！'); CardVoice.say(d, 'evolve', null, false, tierOf(d, inst.stage)); };
   var stg = $('fgStage');
   fgAnim = { t: [] };
@@ -4885,7 +4969,7 @@ function mossTurn() {
 }
 function mossReward(stars) {
   var o = BT.opt, diff = o.diff != null ? o.diff : 1, normal = diff === 1 && !o.practice; // 只有普通難度（非練習）才算新手首通
-  var first = normal && !S.prog.mossClear && !(S.prog.forest||[])[0], coins = (first?500:200)+stars*100;
+  var first = normal && !S.prog.mossClear && !(S.prog.forest||[])[0], coins = ttBoost((first?500:200)+stars*100, 'clearCoin');
   var rewards = ['🪙+'+coins+'（含星級 +'+stars*100+'）'];
   A.coin.add(coins);
   if (first) rewards.push('首通 '+giveGift('exp_m',1),giveGift('enh',2));
@@ -4975,6 +5059,7 @@ function damageWave(amount, aoe) {
     if (u.skills.includes('第二形態') && !f.phase) {
       f.phase = 2; u.hp = u.max; u.atk = Math.round(u.atk*1.25); u.base = u.name;
       u.name = u.name.replace(/・覺醒$/, '') + '・覺醒'; $('cgMsg').textContent = u.name + ' · 第二形態';
+      twShift(f);
       if (u.skills.includes('第三形態')) { // 三型態魔王：二階追加冰凍與技能封鎖
         f.skills = f.skills.concat(['冰凍', '魔法封印'].filter(function (k) { return f.skills.indexOf(k) < 0; }));
         f.seal = Math.max(f.seal, 1);
@@ -4986,7 +5071,7 @@ function damageWave(amount, aoe) {
       u.name = u.name.replace(/・(覺醒|混沌)$/, '') + '・混沌'; $('cgMsg').textContent = u.name + ' · 最終形態！10 回合內擊敗！';
       if (!f.skills.includes('死限')) f.skills = f.skills.concat('死限');
       if (!f.skills.includes('狂暴')) f.skills = f.skills.concat('狂暴');
-      f.dead = 10;
+      f.dead = 10; twShift(f);
       Sfx.play('magic-circle'); return;
     }
     if (u.skills.includes('復活') && !u.revived) {
@@ -5397,16 +5482,177 @@ CG.isleBox = function (n) {
 };
 
 /* ---------- 試煉塔 / 素材關 ---------- */
-function pgTower() {
-  var fl = S.prog.tower;
-  return head('星座試煉塔（已達 ' + fl + ' 層）') + '<div class="cg-body"><div class="cg-panel"><div class="cg-stage-list" style="max-height:70vh;overflow:auto">' +
-    Array.from({ length: 100 }, function (_, i) {
-      var n = i + 1, locked = n > fl + 1;
-      return '<button class="cg-stage" ' + (locked ? 'disabled style="opacity:.4"' : 'onclick="CG.tower(' + n + ')"') + '><b>' + n + 'F</b> ' + (n % 10 === 0 ? '⚠ BOSS 層' : '試煉層') + '<span class="st">' + (n <= fl ? '✓' : '') + '</span></button>';
-    }).join('') + '</div></div></div>';
+/* ---------- 星座試煉塔：100 層、10 個主題，每頁 10 層 ----------
+   一般層 3 波；每 5 層菁英試煉 5 波；每 10 層 BOSS 7 波；50/70/90F 8 波；100F 終極魔王 10 波
+   首通獎勵與通關進度：雲端模式由雲端（towerClear）驗證、發放與記錄，不會重複領；本機模式記在存檔 */
+// [主題名, 第 10 層魔王, 魔王推薦戰力, 屬性（空白＝每層輪替）, 小怪, 菁英（第 5 層）, 魔王圖]
+var TW_TH = [
+  ['星光初階試煉', '星光守護者', 8000, 'light', ['史萊姆', '小蘑菇', '森林蜜蜂'], '石像怪', 'boss-tower-light'],
+  ['赤焰試煉', '赤焰魔龍', 15000, 'fire', ['熔岩史萊姆', '火掌仙人掌', '火元素精靈'], '熔岩巨像', 'boss-tower-fire'],
+  ['冰晶試煉', '極寒龍皇', 25000, 'water', ['雪史萊姆', '冰晶企鵝', '雪原飛狐'], '冰晶騎士', 'boss-tower-water'],
+  ['翡翠試煉', '森林巨神', 38000, 'wood', ['藤蔓怪', '樹精', '森林狼'], '遠古樹妖', 'boss-tower-wood'],
+  ['聖光試煉', '聖光天使', 55000, 'light', ['聖光元素', '飛行魔法書', '聖城騎士'], '聖城騎士長', 'boss-cas-queen'],
+  ['暗影試煉', '暗夜魔王', 75000, 'dark', ['暗影蝙蝠', '幽谷烏鴉', '南瓜妖'], '石像鬼王', 'boss-tower-dark'],
+  ['元素試煉', '五元素巨靈', 100000, '', ['火元素精靈', '水精靈', '藤蔓怪', '聖光元素', '暗影蝙蝠'], '魔導幻影', 'boss-dragon'],
+  ['星座試煉', '十二星座守護神融合體', 130000, 'light', ['星塵妖精', '星界傀儡', '天穹守護者'], '星界龍衛', 'boss-star-dragon'],
+  ['神域試煉', '星河創世神', 165000, 'light', ['聖域執事', '雲翼飛狐', '神殿守衛'], '神殿龍衛', 'boss-cas-queen'],
+  ['終焉試煉', '混沌星辰龍皇', 200000, 'dark', ['混沌魔影', '墮落聖騎', '深淵魔像'], '混沌魔將', 'boss-star-dragon']
+];
+TW_TH.forEach(function (t) { if (!WAVE_ART[t[1]]) WAVE_ART[t[1]] = t[6]; });
+// 樓層種類：[名稱, 波數, 預設技能]
+var TW_KIND = { normal: ['一般層', 3, []], elite: ['菁英試煉', 5, ['屬性盾', '連擊盾']], boss: ['BOSS', 7, ['第二形態', '暗盤', '鎖定']],
+  high: ['BOSS', 8, ['第二形態', '屬性盾', '魔法封印', '暗盤']], final: ['終極魔王', 10, ['第二形態', '第三形態', '屬性盾', '狂暴']] };
+var TW_MECH = { normal: ['屬性相剋', '基礎 Combo'], elite: ['屬性盾', 'Combo 盾'], boss: ['多階段技能', '轉珠干擾'], high: ['高階屬性盾', '技能封鎖', '多階段技能'], final: ['三階段變身', '屬性轉換', '狂暴'] };
+// 獎勵：[金幣, 星鑽, 星願券, 星辰碎片]；50F、100F 取代 BOSS 層獎勵（不疊加）
+var TW_RW = { normal: [1000, 10, 0, 1], elite: [3000, 30, 1, 3], boss: [10000, 100, 3, 10], f50: [50000, 500, 10, 50], f100: [100000, 1000, 20, 100] };
+var TW_REP = { normal: [200, 0, 0, 0], elite: [500, 0, 0, 0], boss: [1500, 0, 0, 0], f50: [3000, 0, 0, 0], f100: [5000, 0, 0, 0] };
+var TW_TITLE = { 10: '星光挑戰者', 30: '元素征服者', 50: '星塔守護者', 70: '星辰支配者', 90: '神域征服者', 100: '星辰試煉之王' };
+var TW_RWK = [['coin', '金幣', 'assets/tower/rw-coin.webp'], ['gem', '星鑽', 'assets/tower/rw-crystal.webp'], ['ticket', '星願券', 'assets/cg/res2-ticket.png'], ['shard', '星辰碎片', 'assets/cg/res2-shard.png']];
+var TWC = {}; // GM「星座試煉塔管理」發布的設定（applyBattleCfg 套用）
+var twPg = -1, twPick = 0, twAsked = false;
+function twArr(a) { return Array.isArray(a) && a.length === 4 && a.every(function (x) { return +x >= 0; }) ? a.map(function (x) { return Math.round(+x); }) : null; }
+function twType(n) { return n === 100 ? 'final' : n % 10 === 0 ? (n === 50 || n === 70 || n === 90 ? 'high' : 'boss') : n % 5 === 0 ? 'elite' : 'normal'; }
+function twRwKey(n) { var t = twType(n); return n === 50 ? 'f50' : n === 100 ? 'f100' : t === 'high' ? 'boss' : t; }
+function twFloor(n) {
+  var t = Math.floor((n - 1) / 10), k = (n - 1) % 10 + 1, th = TW_TH[t], o = (TWC.floors || {})[n] || {}, type = twType(n), K = TW_KIND[type], rk = twRwKey(n);
+  var prev = t ? TW_TH[t - 1][2] : 3000, rec = +o.rec > 0 ? Math.round(+o.rec) : Math.round((prev + (th[2] - prev) * k / 10) / 100) * 100;
+  var min = +o.min > 0 ? Math.min(Math.round(+o.min), rec) : Math.round(rec / 1.3 / 100) * 100;
+  return { n: n, t: t, k: k, th: th, type: type, kind: K[0], mech: TW_MECH[type], rec: rec, min: min, lv: isleLvOf(min), el: th[3] || EKEYS[(n - 1) % 5],
+    waves: +o.waves >= 1 && +o.waves <= 12 ? Math.round(+o.waves) : K[1], skills: Array.isArray(o.skills) ? o.skills.filter(function (s) { return FOREST_SKILLS.indexOf(s) >= 0; }) : K[2].slice(),
+    foe: k === 10 ? th[1] : k === 5 ? th[5] : '', rw: twArr(o.rw) || twArr((TWC.rw || {})[rk]) || TW_RW[rk], rep: twArr(o.rep) || twArr((TWC.rep || {})[rk]) || TW_REP[rk],
+    title: o.title ? String(o.title).replace(/[<>]/g, '') : TW_TITLE[n] || '', card: +o.card > 0 && cardDef(+o.card) ? +o.card : 0, off: !!o.off,
+    hpX: +o.hp > 0 ? +o.hp / 100 : 1, atkX: +o.atk > 0 ? +o.atk / 100 : 1, def: +o.def > 0 ? Math.min(80, +o.def) / 100 : 0 };
 }
-CG.tower = function (n) { startBattle({ name: '試煉塔 ' + n + 'F', tower: n, bg: 'bt-library', el: rnd(EKEYS), lv: n * 2, boss: n % 10 === 0, onWin: function (res) { if (n === S.prog.tower + 1) { S.prog.tower = n; } var r = n % 10 === 0 && exDrop(null, true); if (r) res.rewards.push(r); },
-  next: function () { return n < 100 && n + 1 <= S.prog.tower + 1 ? { label: '挑戰 ' + (n + 1) + 'F', go: function () { CG.tower(n + 1); } } : null; } }); };
+function twWaves(f) {
+  var mobs = f.th[4], out = [], W = f.waves, big = f.type === 'boss' || f.type === 'high' || f.type === 'final';
+  for (var w = 0; w < W; w++) {
+    var m = function (j, r, s) { return [mobs[(w + j) % mobs.length], r, s || []]; };
+    if (w === W - 1) out.push(big ? [[f.foe, f.type === 'final' ? 5 : 4, f.skills.slice(), null, 'boss']]
+      : f.type === 'elite' ? [[f.foe, 3, f.skills.slice(), null, 'mini'], m(1, 1)] : [m(0, 1, f.skills.slice()), m(1, 1), m(2, 0)]);
+    else if (W > 3 && w === W - 2) out.push([[f.th[5], 2, ['狂暴']], m(0, 1, ['狂暴'])]);
+    else out.push(w === 0 ? [m(0, 0), m(1, 0)] : w % 2 ? [m(0, 0), m(1, 0), m(2, 1)] : [m(0, 1), m(1, 1)]);
+  }
+  return out;
+}
+function twBest() { return Math.max(0, Math.min(100, Math.round(+S.prog.tower || 0))); }
+function twGot() { return S.prog.towerGot = S.prog.towerGot || {}; }
+function twTitles() { var best = twBest(), out = []; for (var n = 10; n <= 100; n++) { var f = twFloor(n); if (f.title && (TW_TITLE[n] || n <= best)) out.push([n, f.title, n <= best]); } return out; }
+function twRwTxt(r) { return TW_RWK.map(function (k, i) { return r[i] > 0 ? k[1] + ' ×' + fmt(r[i]) : ''; }).filter(Boolean); }
+function twPay(r) { if (r[0]) A.coin.add(r[0]); if (r[1]) A.wallet.add('starGem', r[1]); if (r[2]) A.wallet.add('wishTicket', r[2]); if (r[3]) A.wallet.add('starShard', r[3]); }
+function twSync(j) { // 雲端回傳的進度為準（換裝置、重新整理都一樣）
+  if (!j) return;
+  if (j.best != null) S.prog.tower = Math.max(0, Math.min(100, +j.best || 0));
+  if (Array.isArray(j.got)) { var g = {}; j.got.forEach(function (n) { g[n] = 1; }); S.prog.towerGot = g; }
+  save();
+}
+function twAsk() { // 打開試煉塔時向雲端讀一次進度；舊存檔的最高樓層第一次會登記到雲端（只解鎖樓層，不發獎勵）
+  if (twAsked || !cloudOn()) return; twAsked = true;
+  A.cloud.api('towerInfo', { legacy: twBest() }).then(function (j) {
+    if (!j || !j.success) { twAsked = false; return; }
+    twSync(j); if (S.page === 'tower' && !BT) render();
+  }).catch(function () { twAsked = false; });
+}
+function twShift(f) { // 100F 終極魔王：每次變身換成另一個屬性，屬性盾重新展開
+  if (!BT || !BT.opt.elShift || !f) return;
+  f.el = EKEYS[(EKEYS.indexOf(f.el) + 2) % 5]; f.shieldDown = false;
+  setTimeout(function () { if (BT && $('cgMsg')) $('cgMsg').textContent = '屬性轉換！魔王變成' + ELEMENTS[f.el].name + '屬性，消除' + ELEMENTS[f.el].name + '符石破盾'; if (BT && BT.opt.waves) showWave(); }, 900);
+}
+function twFace(name) { return '<img src="' + isleFace(name) + '" alt="">'; }
+function pgTower() {
+  twAsk();
+  var best = twBest(), got = twGot(), tp = teamPower(activeTeam());
+  if (twPg < 0) twPg = Math.min(9, Math.floor(Math.min(best, 99) / 10));
+  if (!twPick || Math.floor((twPick - 1) / 10) !== twPg) twPick = Math.min(Math.max(best + 1, twPg * 10 + 1), twPg * 10 + 10);
+  var th = TW_TH[twPg], f = twFloor(twPick), titles = twTitles(), cur = titles.filter(function (x) { return x[2]; }).pop();
+  var state = function (n) { var x = twFloor(n); return x.off ? 'off' : n <= best ? 'done' : n === best + 1 ? 'open' : 'lock'; };
+  var order = [9, 10, 7, 8, 5, 6, 3, 4, 1, 2]; // 由下往上爬：1F 在左下，10F 在最上面
+  var grid = order.map(function (k) {
+    var n = twPg * 10 + k, x = twFloor(n), st = state(n);
+    return '<button type="button" class="tw-fl s-' + st + ' k-' + x.type + (n === twPick ? ' on' : '') + '" onclick="CG.twSel(' + n + ')">' +
+      '<img class="tw-ic" src="assets/tower/f' + k + '.webp" alt=""><span class="tw-fn"><b>' + n + '<small>F</small></b><em>' +
+      (x.type === 'normal' ? '' : '<i class="tw-tag">' + x.kind + '</i>') + (st === 'done' ? '已通關' : st === 'open' ? '可挑戰' : st === 'off' ? '暫停開放' : '未解鎖') + '</em></span>' +
+      (st === 'done' ? '<img class="tw-st" src="assets/mail/check.webp" alt="已通關">' : st === 'lock' || st === 'off' ? '<img class="tw-st" src="assets/tower/lock.webp" alt="未解鎖">' : '<span class="tw-go-ic">▶</span>') + '</button>';
+  }).join('');
+  var st = state(f.n), first = !got[f.n], ok = tp >= f.min, rw = first ? f.rw : f.rep;
+  var rwHtml = TW_RWK.map(function (k, i) { return rw[i] > 0 ? '<span><img src="' + k[2] + '" alt=""><b>' + fmt(rw[i]) + '</b><small>' + k[1] + '</small></span>' : ''; }).join('');
+  var foes = f.foe ? [f.foe] : []; f.th[4].slice(0, f.foe ? 2 : 3).forEach(function (n) { foes.push(n); });
+  var btn = st === 'lock' ? ['🔒 請先通過 ' + (best + 1) + 'F', 1, ''] : st === 'off' ? ['暫停開放', 1, ''] : !ok ? ['戰力不足', 0, ' lack'] : [st === 'done' ? '再次挑戰' : '開始挑戰', 0, ''];
+  var info = '<div class="tw-plq"><b>第 ' + f.n + ' 層</b></div>' +
+    '<p class="tw-sub">' + f.th[0] + '・<b class="k-' + f.type + '">' + f.kind + '</b></p>' +
+    '<div class="tw-ib"><img src="assets/tower/orb-' + f.el + '.webp" alt=""><div><small>敵人屬性</small><b>' + ELEMENTS[f.el].name + '</b></div><div><small>戰鬥波數</small><b>' + f.waves + ' 波</b></div><div><small>敵人等級</small><b>Lv.' + f.lv + '</b></div></div>' +
+    '<h5>戰鬥機制</h5><div class="tw-mech">' + f.mech.map(function (m) { return '<span>' + m + '</span>'; }).join('') + (f.skills.length ? '<small>魔物技能：' + f.skills.join('、') + '</small>' : '') + '</div>' +
+    '<h5>戰力需求</h5><div class="tw-pw"><p><span>推薦戰力</span><b>' + fmt(f.rec) + '</b></p><p><span>最低戰力</span><b>' + fmt(f.min) + '</b></p><p class="' + (ok ? 'ok' : 'no') + '"><span>我的戰力</span><b>' + fmt(tp) + '</b></p></div>' +
+    '<p class="tw-note">未達最低戰力無法進場；達到最低戰力不代表必定通關，所有卡片技能皆可使用。</p>' +
+    '<h5>出現魔物</h5><div class="tw-foes">' + foes.map(function (n, i) { return '<span class="' + (i === 0 && f.foe ? 'bs' : '') + '">' + twFace(n) + '<small>' + esc(n) + '</small></span>'; }).join('') + '</div>' +
+    '<h5>' + (first ? '首通獎勵' : '重複通關獎勵') + (got[f.n] ? '<em class="tw-gotm">首通已領取</em>' : '') + '</h5><div class="tw-rw">' + (rwHtml || '<small>無</small>') + '</div>' +
+    (f.title || f.card ? '<p class="tw-ttl">' + (f.title ? '🏆 稱號「' + esc(f.title) + '」' : '') + (f.card ? ' 🎴 限定卡「' + esc(cardDef(f.card).zh) + '」' : '') + '</p>' : '') +
+    '<button type="button" class="tw-go' + btn[2] + '"' + (btn[1] ? ' disabled' : '') + ' onclick="CG.tower(' + f.n + ')">' + btn[0] + '</button>';
+  var mk = Math.max(3, Math.min(96, best)); // 塔身上的進度標記
+  return head('星座試煉塔', 'close') + '<div class="cg-body tw-body"><section class="tw"><div class="tw-stage">' +
+    '<aside class="tw-left"><div class="tw-tower"><img src="assets/tower/tower.webp" alt="星座試煉塔"><i class="tw-mark" style="bottom:' + (6 + mk * .8) + '%">' + (best ? best + 'F' : '入口') + '</i></div>' +
+      '<div class="tw-best"><span>最高紀錄</span><b>' + best + '<small>F</small></b></div><p class="tw-cur">' + (cur ? '目前稱號・<b>' + esc(cur[1]) + '</b>' : '尚未取得稱號') + '</p>' +
+      '<div class="tw-prog"><i style="width:' + best + '%"></i><em>' + best + ' / 100 層</em></div>' +
+      '<div class="tw-titles">' + titles.map(function (x) { return '<span class="' + (x[2] ? 'got' : '') + '" title="通過 ' + x[0] + 'F 取得"><b>' + x[0] + 'F</b>' + esc(x[1]) + '</span>'; }).join('') + '</div></aside>' +
+    '<main class="tw-mid"><div class="tw-head"><button type="button" class="tw-arw" onclick="CG.twPage(-1)"' + (twPg ? '' : ' disabled') + ' aria-label="上一個主題"><img src="assets/tower/arrow-l.webp" alt=""></button>' +
+      '<div class="tw-name"><b>' + th[0] + '</b><small>' + (twPg * 10 + 1) + 'F – ' + (twPg * 10 + 10) + 'F・魔王 ' + th[1] + '・推薦戰力 ' + fmt(th[2]) + '</small></div>' +
+      '<button type="button" class="tw-arw" onclick="CG.twPage(1)"' + (twPg < 9 ? '' : ' disabled') + ' aria-label="下一個主題"><img src="assets/tower/arrow-r.webp" alt=""></button></div>' +
+      '<div class="tw-dots">' + TW_TH.map(function (_, i) { return '<i class="' + (i === twPg ? 'on' : best >= i * 10 + 10 ? 'done' : '') + '" onclick="CG.twPage(' + (i - twPg) + ')" title="' + TW_TH[i][0] + '"></i>'; }).join('') + '</div>' +
+      '<div class="tw-grid">' + grid + '</div></main>' +
+    '<aside class="tw-info">' + info + '</aside>' +
+    '</div></section></div>';
+}
+function fitTower() { // 1920×1000 為基準等比縮放；手機／直立畫面改成上下排列
+  var r = document.querySelector('.tw'), body = r && r.closest('.cg-body'); if (!r) return;
+  var w = body.clientWidth, h = window.innerHeight - body.getBoundingClientRect().top, fit = w >= 900 && w / Math.max(1, h) > 1.2;
+  r.classList.toggle('fit', fit);
+  if (fit) { var k = Math.min(w / 1920, h / 1000); r.style.setProperty('--k', k); r.style.height = Math.floor(1000 * k) + 'px'; }
+  else { r.style.removeProperty('--k'); r.style.height = ''; }
+}
+window.addEventListener('resize', function () { if (document.querySelector('.tw')) fitTower(); });
+CG.towerBase = function () { // GM 管理中心：100 層的原始設定（不含 GM 覆寫）
+  var keep = TWC; TWC = {};
+  try {
+    return { skills: FOREST_SKILLS.slice(), rw: gcClone(TW_RW), rep: gcClone(TW_REP), themes: TW_TH.map(function (t) { return [t[0], t[1], t[2]]; }),
+      floors: Array.from({ length: 100 }, function (_, i) { var f = twFloor(i + 1); return { n: f.n, t: f.t, type: f.type, kind: f.kind, rk: twRwKey(f.n), el: f.el, rec: f.rec, min: f.min, waves: f.waves, skills: f.skills, title: f.title, foe: f.foe }; }) };
+  } finally { TWC = keep; }
+};
+CG.twPage = function (d) { twPg = Math.max(0, Math.min(9, twPg + d)); twPick = 0; Sfx.play('navigate'); render(); };
+CG.twSel = function (n) { twPick = n; render(); };
+CG.tower = function (n) {
+  if (BT) return;
+  n = Math.round(+n); if (!(n >= 1 && n <= 100)) return;
+  var f = twFloor(n), best = twBest();
+  if (f.off) return A.toast('這一層暫停開放中');
+  if (n > best + 1) return A.toast('請先通過第 ' + (best + 1) + ' 層');
+  var tp = teamPower(activeTeam());
+  if (tp < f.min) return powerGate({ min: f.min, rec: f.rec }, tp); // 未達最低戰力禁止進場
+  twPick = n;
+  startBattle({ name: '試煉塔 ' + n + 'F・' + f.th[0], tower: n, bg: f.t ? 'bt-el-' + f.el : 'bt-library', el: f.el, lv: f.lv, boss: f.k === 10, elite: f.type === 'elite',
+    hpX: f.hpX, atkX: f.atkX, defCut: f.def, elShift: f.type === 'final', waves: twWaves(f), squad: f.th[0] + '魔物',
+    onWin: function (res) { twWin(f, res); },
+    next: function () { return n < 100 && n + 1 <= twBest() + 1 && !twFloor(n + 1).off ? { label: '挑戰 ' + (n + 1) + 'F', go: function () { CG.tower(n + 1); } } : null; } });
+};
+function twWin(f, res) {
+  var got = twGot(), first = !got[f.n], r = first ? f.rw : f.rep;
+  if (f.n > twBest()) { S.prog.tower = f.n; if (f.n < 100) { twPick = f.n + 1; twPg = Math.floor(f.n / 10); } } // 先解鎖下一層；雲端模式稍後以雲端紀錄為準
+  if (cloudOn()) {
+    res.rewards.push((first ? '首通獎勵' : '重複通關獎勵') + '（雲端確認後入帳）：' + (twRwTxt(r).join('、') || '無'));
+    if (first && f.title) res.rewards.push('🏆 稱號「' + f.title + '」');
+    setTimeout(function () { // 等這場戰鬥的金幣、掉落都記進錢包後再送出，雲端回傳的錢包才不會少算
+      cloudTx('towerClear', { floor: f.n }).then(function (j) {
+        twSync(j);
+        if (j.card && cardDef(j.card)) { addCard(j.card, true); save(); }
+        A.toast(j.dup || !j.rw ? '已同步試煉塔紀錄' : '🗼 ' + f.n + 'F ' + (j.first ? '首通' : '重複通關') + '獎勵已入帳：' + (twRwTxt(j.rw).join('、') || '無') + (j.title ? '・獲得稱號「' + j.title + '」' : '') + (j.card && cardDef(j.card) ? '・限定卡「' + cardDef(j.card).zh + '」' : ''));
+        if (S.page === 'tower' && !BT) render();
+      }).catch(function (e) { A.toast('⚠️ 試煉塔獎勵沒有入帳：' + e.message); });
+    }, 0);
+    return;
+  }
+  twPay(r); if (first) got[f.n] = 1;
+  twRwTxt(r).forEach(function (t) { res.rewards.push((first ? '首通 ' : '重複通關 ') + t); });
+  if (first && f.title) res.rewards.push('🏆 稱號「' + f.title + '」');
+  if (first && f.card) { addCard(f.card, true); res.rewards.push('🎴 限定卡「' + cardDef(f.card).zh + '」'); }
+}
 /* 元素族試煉：週一～週五依序開放五屬性（掉「元素石」，15% 加碼「之心」）；週末五行元素神殿（掉隨機「之心」） */
 var ELE_TRIALS = [['fire', '烈焰試煉'], ['water', '潮汐試煉'], ['wood', '森林試煉'], ['light', '聖光試煉'], ['dark', '暗月試煉']];
 var WEEKDAYS_ZH = '日一二三四五六';
@@ -5478,9 +5724,9 @@ CG.battle = function (isle, idx) {
     var arr = isleArr(isle, d, true), was = Number(arr[idx]) || 0;
     arr[idx] = Math.max(was, res.stars); // 星數以歷史最佳為準
     if (!was) {
-      A.coin.add(s.fc); res.rewards.push('首通 金幣 ×' + fmt(s.fc));
+      var fc = ttBoost(s.fc, 'clearCoin'); A.coin.add(fc); res.rewards.push('首通 金幣 ×' + fmt(fc));
       s.gifts.forEach(function (g) { res.rewards.push('首通 ' + isleGift(g[0], g[1], m[3], isle)); });
-    } else { A.coin.add(s.rc); res.rewards.push('重複通關 金幣 ×' + fmt(s.rc)); }
+    } else { var rc = ttBoost(s.rc, 'clearCoin'); A.coin.add(rc); res.rewards.push('重複通關 金幣 ×' + fmt(rc)); }
     // 專屬素材：一般關 40%、菁英關 60%；BOSS 關必掉 BOSS 專屬素材＋一個關卡專屬素材
     var r1 = (s.boss || Math.random() < (idx >= 6 ? .6 : .4)) && exDrop(m[3], false); if (r1) res.rewards.push(r1);
     var r2 = s.boss && exDrop(m[3], true); if (r2) res.rewards.push(r2);
@@ -5632,6 +5878,7 @@ function orbConvFx(list) { // 技能轉珠：被轉換的珠子翻轉並發出�
 }
 function moveSeconds() {
   var s = (BT.opt.moveT || BCFG.diffTime[diffIdx()] || 8) + (live(0) && curRar(BT.members[0]) === 'SSR' && !cardDef(BT.members[0].cid).fest ? 1 : 0) + (live(0) ? BT.leadTime || 0 : 0) + (BT.bond ? BT.bond.time : 0) + BT.timeBonus + (BT.quizTime || 0) + (BT.opt.practice ? 5 : 0);
+  if (BT.tt && BT.tt.time) s += BT.tt.time; // 稱號：轉珠時間
   if (BT.foe && hasPower('縮時')) s -= 3;
   if (BT.foe && BT.foe.units) mechVal('time').forEach(function (t) { s -= t; }); // 星座守護魔王縮短轉珠時間
   if (BT.foe && hasPower('時空逆流') && BT.foe.units[0] && BT.foe.units[0].hp <= BT.foe.units[0].max * .7) s -= 2; // 水瓶座魔王第二階段起
@@ -5757,6 +6004,14 @@ function enemyRecoveryTurn() {
     else enemyHeal(u, u.rec * 2);
   });
 }
+function ttAtkM(el, combo) { // 稱號攻擊倍率：只有消除該屬性珠、該屬性角色出手時才套用
+  var t = BT && BT.tt; if (!t) return 1;
+  var m = 1 + t.atk + (t.el[el] || 0), cm = 0;
+  t.combo.forEach(function (c) { if (combo >= c[0]) cm += c[1]; });
+  m *= 1 + cm;
+  if (t.boss && (BT.opt.boss || (BT.foe && BT.foe.boss))) m *= 1 + t.boss;
+  return m;
+}
 function initAttackClock() {
   BT.log = []; BT.barrier = 0; BT.target = 0; BT.rr = 0;
   BT.party = BT.members.map(function (c, i) {
@@ -5765,6 +6020,7 @@ function initAttackClock() {
     var hm = 1, rm = 1; // 隊長技（同屬性生命/回復）＋元素族羈絆加成
     if (leaderMatches(d)) { hm *= BT.leadHp || 1; rm *= BT.leadRec || 1; }
     if (d.race === '元素族' && BT.bond) { hm *= 1 + BT.bond.hp; rm *= 1 + BT.bond.rec; }
+    if (BT.tt) { hm *= 1 + BT.tt.hp; rm *= 1 + BT.tt.rec; } // 稱號：全隊生命／回復
     var hp = Math.round(stats.hp * hm);
     return { slot: i, name: d.zh, el: d.el, hp: hp, max: hp, atk: stats.atk, rec: Math.round(stats.rec * rm), role: role, acd0: cd, acd: 0 };
   });
@@ -5777,6 +6033,7 @@ function healParty(n) {
 }
 function hitParty(amount) {
   if (live(0) && BT.leadReduction) amount = Math.round(amount * (1 - BT.leadReduction));
+  if (BT.tt && BT.tt.cut) amount = Math.round(amount * (1 - BT.tt.cut)); // 稱號：受到傷害降低
   var shield = Math.min(BT.barrier,amount);
   BT.barrier-=shield; amount-=shield;
   var dealt = 0;
@@ -6014,7 +6271,7 @@ var WQ = (function () {
       var u = new SpeechSynthesisUtterance(typeof w === 'string' ? w : spoken(w));
       u.lang = 'en-US'; u.rate = slow ? .65 : .85;
       u.volume = Sfx.get('vVoice'); u.onstart = function () { Sfx.duck(true); }; u.onend = u.onerror = function () { Sfx.duck(false); };
-      var v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0]; if (v) u.voice = v;
+      if (window.ZVoice) ZVoice.apply(u); else { var v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0]; if (v) u.voice = v; } // 好聽的發音（learning.js）
       speechSynthesis.speak(u);
     } catch (e) { }
   }
@@ -6025,13 +6282,43 @@ var WQ = (function () {
   function level(id) { return levelOf(rec(id), id); } // 片語、縮寫不考拼字，聽力熟悉後直接算拼字熟悉；不同日期、無提示答對 3 次以上才算完全掌握
   function record(id, type, ok) {
     S.words = S.words || {};
-    var r = S.words[id] = S.words[id] || { f: 0, ok: 0, bad: 0, d: [], due: 0 }, before = level(id), now = Date.now();
+    var isNew = !S.words[id], r = S.words[id] = S.words[id] || { f: 0, ok: 0, bad: 0, d: [], due: 0 }, before = level(id), now = Date.now();
+    if (window.ZLearn) try { window.ZLearn.ans(ok, isNew); } catch (e) { } // 我的學習：答題數、正確率、有效學習時間
+    var mb = mbGet(r);
     if (ok) {
+      // 錯題本：到了複習時間再答對就前進一格（剛答錯的字要隔 10 分鐘以上才算訂正，同一場戰鬥裡馬上再答對不算）
+      if (mb && !mb.done && mb.due <= now && (mb.s > 0 || now - (r.w || 0) > 6e5)) mbStep(r, now);
       r.f |= BIT[type]; r.ok++;
       var t = today(); if (r.d.indexOf(t) < 0) { r.d.push(t); if (r.d.length > 5) r.d.shift(); }
       r.due = now + GAP[level(id)] * DAY;
-    } else { r.bad++; r.w = now; r.due = now; }
+    } else {
+      r.bad++; r.w = now; r.due = now;
+      r.mb = { s: 0, due: now, add: mb && !mb.done ? mb.add : now, n: (mb && !mb.done ? mb.n || 0 : 0) + 1 }; // 答錯：放進錯題本（已在本子裡就重新開始排程）
+    }
     return level(id) - before;
+  }
+  /* ---------- 智慧錯題本：答錯 → 訂正 → 第 1、3、7、14、30 天複習 → 已克服 ----------
+   * r.mb = { s: 0 待訂正／1～5 等第幾次複習, base: 訂正時間, due: 下次複習時間, add: 加入時間, n: 答錯次數, done: 克服時間 } */
+  var MB_DAYS = [1, 3, 7, 14, 30];
+  function mbGet(r) { // 舊存檔：只有 r.w（答錯時間）和 r.fx（訂正時間）
+    if (!r) return null;
+    if (!r.mb && r.w) r.mb = r.fx >= r.w ? { s: 1, base: r.fx, due: r.fx + DAY, add: r.w, n: r.bad || 1 } : { s: 0, due: r.w, add: r.w, n: r.bad || 1 };
+    return r.mb || null;
+  }
+  function mbStep(r, now) {
+    var mb = mbGet(r); if (!mb || mb.done) return false;
+    if (mb.s === 0) { mb.s = 1; mb.base = now; r.fx = now; }
+    else mb.s++;
+    if (mb.s > MB_DAYS.length) { mb.done = now; mb.due = 0; }
+    else mb.due = Math.max(mb.base + MB_DAYS[mb.s - 1] * DAY, now + DAY / 2); // 晚複習的話，下一次至少隔半天
+    if (window.DailyTasks) window.DailyTasks.record('wrong', 1); // 今日計畫「錯題訂正」
+    return true;
+  }
+  function mbAdd(id) { // 翻卡時按「還不熟」：自己放進錯題本（不算答錯）
+    S.words = S.words || {};
+    var r = S.words[id] = S.words[id] || { f: 0, ok: 0, bad: 0, d: [], due: 0 }, mb = mbGet(r), now = Date.now();
+    if (mb && !mb.done) return false;
+    r.mb = { s: 0, due: now, add: now, n: 0, self: 1 }; r.w = r.w || now; return true;
   }
   function weight(id) { // 越小越先出：等級低、最近答錯、已到複習時間
     var r = rec(id), now = Date.now();
@@ -6056,9 +6343,9 @@ var WQ = (function () {
     { name: '星光村莊', from: 1, to: 10, band: '國小', ic: 'sprout', bg: 'map-village', fight: 'bt-meadow', pads: [[21, 84], [46, 85], [59, 75], [75, 64], [62, 45], [40, 57], [22, 59], [25, 29], [44, 19], [75, 35]] },
     { name: '花語森林', from: 11, to: 20, band: '國小', ic: 'book', bg: 'map-flower', fight: 'bt-forest', pads: [[35, 90], [45, 82], [41, 60], [67, 61], [81, 58], [86, 46], [71, 33], [66, 21], [52, 26], [35, 32]] },
     { name: '熱帶群島', from: 21, to: 30, band: '國中', ic: 'coin', bg: 'map-island', fight: 'bt-island', pads: [[30, 26], [37, 34], [27, 50], [42, 64], [37, 81], [56, 74], [66, 64], [82, 54], [77, 41], [83, 23]] },
-    { name: '黃金沙漠', from: 31, to: 40, band: '國中', ic: 'gem', bg: 'map-desert', fight: 'bt-desert', pads: [[21, 31], [12, 42], [24, 52], [33, 58], [25, 70], [40, 79], [55, 71], [61, 58], [73, 39], [84, 24]] },
-    { name: '冰晶雪原', from: 41, to: 50, band: '國中', ic: 'crystal', bg: 'map-snow', fight: 'bt-snow', pads: [[40, 91], [19, 84], [16, 71], [33, 64], [49, 56], [37, 48], [28, 38], [41, 33], [52, 24], [73, 25]] },
-    { name: '星辰城堡', from: 51, to: 60, band: '國中', ic: 'key', bg: 'map-castle', fight: 'bt-castle', pads: [[31.7, 78.5], [53.6, 78.5], [76.8, 70.4], [73.9, 54.8], [54.5, 58], [36.4, 60.7], [21.7, 52.1], [35.7, 39.2], [54.4, 31.6], [81.8, 30]] }];
+    { name: '黃金沙漠', from: 31, to: 40, band: '國中', ic: 'gem', bg: 'map-desert', fight: 'bt-desert', pads: [[20, 33], [11, 46], [25, 53], [36, 62], [23, 78], [40, 81], [56, 73], [59, 57], [71, 42], [84, 26]] },
+    { name: '冰晶雪原', from: 41, to: 50, band: '國中', ic: 'crystal', bg: 'map-snow', fight: 'bt-snow', pads: [[40, 90], [16, 84], [25, 70], [38, 66], [50, 57], [36, 49], [27, 38], [43, 33], [55, 23], [74, 25]] },
+    { name: '星辰城堡', from: 51, to: 60, band: '國中', ic: 'key', bg: 'map-castle', fight: 'bt-castle', pads: [[31.7, 78.5], [53.6, 78.5], [77, 71.5], [73.9, 53.8], [54.5, 58], [36.4, 60.7], [21.7, 52.1], [35.7, 39.2], [54.4, 31.6], [81.8, 30]] }];
   var WORLD = [[20, 66], [40, 63], [53, 82], [79, 66], [45, 24], [15, 36]]; // 世界地圖（羊皮紙）上各章節的位置（%）
   var PATH_W = [[13, 84], [29, 90], [46, 86], [60, 77], [75, 73], [88, 62], [82, 47], [64, 47], [47, 52], [32, 45], [21, 33], [37, 30], [57, 34], [77, 31]];
   var PATH_T = [[34, 86], [70, 82], [76, 70], [44, 66], [20, 58], [40, 50], [72, 47], [82, 37], [56, 32], [26, 30]];
@@ -6102,56 +6389,116 @@ var WQ = (function () {
       '<div class="wq-title"><span>世界地圖</span><small>點地點進入章節</small></div>' + marks +
       '<img class="wq-hero" src="assets/wq/hero.png" alt="" style="--x:' + WORLD[cur][0] + '%;--y:' + WORLD[cur][1] + '%;--tx:' + WORLD[cur][0] + '%;--ty:' + WORLD[cur][1] + '%"></div>';
   }
-  function page() {
+  /* ---------- 星數里程碑寶箱：每一章 5／10／15／20／25／30 星各領一次（紀錄在 prog().box[章節]） ---------- */
+  var BOX = [[5, 'coin', 1000], [10, 'exp_m', 2], [15, 'ticket', 1], [20, 'enh', 3], [25, 'shard', 5], [30, 'gem', 30]];
+  var BOX_HUE = [200, 0, -40, 235, 35, 300]; // 寶箱顏色（同一張寶箱圖換色）
+  var RW_NAME = { coin: '金幣', exp_m: '經驗書（中）', ticket: '星願券', enh: '強化素材', shard: '星辰碎片', gem: '星鑽' };
+  function boxGot(ci) { var b = prog().box = prog().box || {}; return b[ci] = b[ci] || []; }
+  function openBox(ci, k) {
+    var m = BOX[k]; if (!CHAPTERS[ci] || !m || !chOpen(ci)) return;
+    var got = boxGot(ci); if (got.indexOf(m[0]) >= 0 || chStars(ci) < m[0]) return;
+    got.push(m[0]); var txt = isleGift(m[1], m[2]); save();
+    A.toast('🎁 ' + CHAPTERS[ci].name + ' ' + m[0] + ' 星寶箱：' + txt); render();
+  }
+  var sel = 0, scrolledAt = null; // 右側面板正在看的關卡；上次自動捲動的章節
+  function select(n) { if (!unlocked(n)) return; if (sel === n) return study(n); sel = n; render(); }
+  function helpBox() {
     var counts = [0, 0, 0, 0, 0, 0];
     BANK.forEach(function (w) { if (!w.off) counts[level(w.id)]++; });
-    if (mapCh < 0) { mapCh = 0; for (var ci = 0; ci < CHAPTERS.length; ci++) if (chStages(CHAPTERS[ci]).some(function (x) { return x.open && !x.st; })) { mapCh = ci; break; } }
-    var c = CHAPTERS[mapCh], list = chStages(c), n = list.length;
-    var pw = c.pads && c.pads.length >= n ? c.pads.slice(0, n) : along(PATH_W, n), pt = pw, cur = list.findIndex(function (x) { return x.open && !x.st; });
-    var heroAt = cur < 0 ? n - 1 : cur, got = chStars(mapCh), cleared = list.filter(function (x) { return x.st > 0; }).length;
-    function pos(i) { return '--x:' + pw[i][0].toFixed(1) + '%;--y:' + pw[i][1].toFixed(1) + '%;--tx:' + pt[i][0].toFixed(1) + '%;--ty:' + pt[i][1].toFixed(1) + '%'; }
-    var nodes = list.map(function (x, i) {
-      var known = x.s.words.filter(function (id) { return level(id) >= 4; }).length, boss = i === n - 1;
-      var label = '第 ' + x.n + ' 關，' + x.s.terms + (x.open ? '，' + x.st + ' 顆星，熟練 ' + known + ' / ' + x.s.words.length : '，尚未解鎖');
-      return '<button class="wq-node el-' + x.el + (x.st ? ' done' : '') + (x.open ? '' : ' locked') + (i === cur ? ' cur' : '') + (boss ? ' boss' : '') + '" style="' + pos(i) + '" ' +
-        (x.open ? 'onclick="' + x.call + '"' : 'disabled') + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
-        (boss ? '<img class="kg" src="assets/wq/king.png" alt="">' : '') +
-        '<span class="md"><b>' + x.n + '</b>' + (x.open ? '' : '<i class="lk">🔒</i>') + '</span>' +
-        (x.st ? '<span class="ns">' + [0, 1, 2].map(function (k) { return '<img class="' + (k < x.st ? '' : 'off') + '" src="assets/wq/star.png" alt="">'; }).join('') + '</span>' : '') +
-        (i === cur ? '<span class="go">挑戰</span>' : '') + '</button>';
-    }).join('');
-    var next = mapCh + 1 < CHAPTERS.length && chOpen(mapCh + 1) ? mapCh + 1 : -1;
-    var tabs = '<button class="wq-ch wmap' + (world ? ' on' : '') + '" onclick="CG.wqWorld()"><span class="wi">🗺</span><b>世界地圖</b><small>全部章節</small></button>' + CHAPTERS.map(function (h, i) {
-      var open = chOpen(i), m = chStages(h).length * 3;
-      return '<button class="wq-ch' + (i === mapCh && !world ? ' on' : '') + (open ? '' : ' locked') + '" ' + (open ? 'onclick="CG.wqCh(' + i + ')"' : 'disabled') + '>' +
-        '<img src="assets/wq/' + h.ic + '.png" alt=""><b>' + h.name + '</b><small>' + h.band + '　' + h.from + '–' + h.to + ' 關</small>' +
-        (open ? '<em>★ ' + chStars(i) + ' / ' + m + '</em>' : '<em class="lk">' + chLock(i) + '</em>') + '</button>';
-    }).join('');
-    setTimeout(function () { // 手機上地圖可以左右捲動：先捲到目前這一關
-      var sc = document.querySelector('.wq-scroll'), cn = sc && (sc.querySelector('.wq-node.cur, .wq-wnode.cur') || sc.querySelector('.wq-node:not(.locked):last-of-type'));
-      if (sc && cn && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = cn.offsetLeft - sc.clientWidth / 2;
-    }, 0);
-    return head('單字冒險', 'close') + '<div class="cg-body"><section class="wq-map"><div class="wq-scroll">' + (world ? worldScene() :
-      '<div class="wq-scene' + (c.pads ? ' pads' : '') + (c.dark ? ' dark' : '') + '" style="background-image:url(assets/wq/' + c.bg + '.jpg)">' +
-        (c.pads ? '' : '<svg class="wq-road w" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + curve(pw) + '"/></svg>') +
-        '<div class="wq-title"><span>' + esc(c.name) + '</span></div>' +
-        '<div class="wq-box"><span>★ 星數<b>' + got + ' / ' + n * 3 + '</b></span><span>🚩<b>' + cleared + ' / ' + n + '</b>關完成</span></div>' +
-        (next >= 0 ? '<button class="wq-portal" onclick="CG.wqCh(' + next + ')" aria-label="下一章：' + CHAPTERS[next].name + '"><img src="assets/wq/portal.png" alt=""><span>下一章 ›</span></button>' : '') +
-        (mapCh > 0 ? '<button class="wq-prevch" onclick="CG.wqCh(' + (mapCh - 1) + ')">‹ 上一章</button>' : '') +
-        nodes +
-        '<img class="wq-hero" src="assets/wq/hero.png" alt="" style="' + pos(heroAt) + '">' +
-      '</div>') + '</div>' +
-      '<nav class="wq-chs" aria-label="章節">' + tabs + '</nav>' +
-      '<details class="wq-help"><summary>ⓘ 玩法說明與單字熟練度</summary>' +
-      '<ul class="wq-intro wq-tips">' +
+    modal('<div class="wq2-helpbox"><h3>玩法說明與單字熟練度</h3><ul class="wq-intro wq-tips">' +
       '<li><b>流程</b>每關 20 個單字：先看單字卡，再連打 5 波怪物（英選中 → 中選英 → 聽音辨字 → 字母拼字 → BOSS）</li>' +
       '<li><b>充能</b>首答正確幫隊伍充能，充滿後點角色頭像發動屬性技能</li>' +
       '<li><b>BOSS</b>會張開護盾、封印技能、進入狂暴，用拼字和聽力破解</li>' +
-      '<li><b>星星</b>★ 通關　★ 首答正確率 ≥ 80%　★ 最大 Combo ≥ 10</li></ul>' +
+      '<li><b>星星</b>★ 通關　★ 首答正確率 ≥ 80%　★ 最大 Combo ≥ 10</li>' +
+      '<li><b>寶箱</b>每一章累積 5、10、15、20、25、30 顆星，可以在地圖下方各領一次寶箱</li></ul>' +
       '<p class="wq-lv-cap"><b>單字熟練度</b>答對新題型逐級提升（選擇 → 聽音 → 拼字），分不同天累計答對 3 次＝完全掌握</p>' +
-      '<div class="wq-lv">' + counts.map(function (k, i) { return '<span class="lv' + i + '">Lv.' + i + ' ' + LV_NAME[i] + ' <b>' + k + '</b></span>'; }).join('') + '</div></details>' +
-      '</section></div>';
+      '<div class="wq-lv">' + counts.map(function (k, i) { return '<span class="lv' + i + '">Lv.' + i + ' ' + LV_NAME[i] + ' <b>' + k + '</b></span>'; }).join('') + '</div>' +
+      '<button class="wq2-hclose" onclick="this.closest(\'.cg-modal\').remove()">知道了</button></div>');
   }
+  function page() {
+    if (mapCh < 0) { mapCh = 0; for (var ci = 0; ci < CHAPTERS.length; ci++) if (chStages(CHAPTERS[ci]).some(function (x) { return x.open && !x.st; })) { mapCh = ci; break; } }
+    var c = CHAPTERS[mapCh], list = chStages(c), n = list.length;
+    var pw = c.pads && c.pads.length >= n ? c.pads.slice(0, n) : along(PATH_W, n), cur = list.findIndex(function (x) { return x.open && !x.st; });
+    var heroAt = cur < 0 ? n - 1 : cur, got = chStars(mapCh), cleared = list.filter(function (x) { return x.st > 0; }).length;
+    var si = list.findIndex(function (x) { return x.n === sel && x.open; }); if (si < 0) { si = heroAt; sel = list[si].n; }
+    function pos(i) { return '--x:' + pw[i][0].toFixed(1) + '%;--y:' + pw[i][1].toFixed(1) + '%;--tx:' + pw[i][0].toFixed(1) + '%;--ty:' + pw[i][1].toFixed(1) + '%'; }
+    function starRow(k, cls) { return [0, 1, 2].map(function (j) { return '<img class="' + (j < k ? '' : 'off') + '" src="assets/wq/star.png" alt="">'; }).join(''); }
+    var nodes = list.map(function (x, i) {
+      var known = x.s.words.filter(function (id) { return level(id) >= 4; }).length, boss = i === n - 1;
+      var label = '第 ' + x.n + ' 關，' + x.s.terms + (x.open ? '，' + x.st + ' 顆星，熟練 ' + known + ' / ' + x.s.words.length : '，尚未解鎖');
+      return '<button class="wq-node el-' + x.el + (x.st ? ' done' : '') + (x.open ? '' : ' locked') + (i === cur ? ' cur' : '') + (i === si ? ' sel' : '') + (boss ? ' boss' : '') + '" style="' + pos(i) + '" ' +
+        (x.open ? 'onclick="CG.wqSel(' + x.n + ')"' : 'disabled') + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+        (boss ? '<img class="kg" src="assets/wq/king-slime.webp" alt="">' : '') +
+        '<span class="md"><b>' + x.n + '</b>' + (x.open ? '' : '<i class="lk2" aria-hidden="true"></i>') + '</span>' +
+        (x.st ? '<span class="ns">' + starRow(x.st) + '</span>' : '') + '</button>';
+    }).join('');
+    var prev = mapCh > 0 ? mapCh - 1 : -1, next = mapCh + 1 < CHAPTERS.length && chOpen(mapCh + 1) ? mapCh + 1 : -1;
+    var tabs = CHAPTERS.map(function (h, i) {
+      var open = chOpen(i), m = chStages(h).length * 3;
+      return '<button class="wq-ch' + (i === mapCh ? ' on' : '') + (open ? '' : ' locked') + '" ' + (open ? 'onclick="CG.wqCh(' + i + ')"' : 'disabled') + '>' +
+        '<img src="assets/wq/' + h.ic + '.png" alt=""><b>' + h.name + '</b><small>' + h.band + '　' + h.from + '–' + h.to + ' 關</small>' +
+        (open ? '<em>★ ' + chStars(i) + ' / ' + m + '</em>' : '<em class="lk">' + chLock(i) + '</em>') + '</button>';
+    }).join('');
+    setTimeout(function () { fitWq(); // 手機上地圖可以左右捲動：先捲到選取的關卡
+      var sc = document.querySelector('.wq-scroll'), cn = sc && sc.querySelector('.wq-node.sel, .wq-wnode.cur');
+      var at = mapCh + (world ? 'w' : ''); if (at === scrolledAt) return; scrolledAt = at; // 只有換章節時才自動捲動，點寶箱不會跳
+      if (sc && cn && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = cn.offsetLeft - sc.clientWidth / 2;
+    }, 0);
+    var scene = world ? worldScene() :
+      '<div class="wq-scene pads' + (c.dark ? ' dark' : '') + '" style="background-image:url(assets/wq/' + c.bg + '.jpg)">' +
+        '<div class="wq2-top"><div class="wq2-title"><button class="wq2-arw" ' + (prev >= 0 ? 'onclick="CG.wqCh(' + prev + ')"' : 'disabled') + ' aria-label="上一章">«</button>' +
+        '<span>' + esc(c.name) + '</span><button class="wq2-arw" ' + (next >= 0 ? 'onclick="CG.wqCh(' + next + ')"' : 'disabled') + ' aria-label="下一章">»</button></div>' +
+        '<div class="wq2-stat"><span><img src="assets/wq/star.png" alt="">' + got + ' / ' + n * 3 + '</span><span><i class="flag"></i>' + cleared + ' / ' + n + ' 關完成</span></div>' +
+        '<button class="wq2-world" onclick="CG.wqWorld()">🗺 世界地圖</button></div>' +
+        (next >= 0 ? '<button class="wq-portal" onclick="CG.wqCh(' + next + ')" aria-label="下一章：' + CHAPTERS[next].name + '"><img src="assets/wq/portal.png" alt=""><span>下一章 ›</span></button>' : '') +
+        nodes + '<img class="wq-hero wq2-hero ' + heroSide(pw, heroAt) + '" src="assets/wq/hero-mage.webp" alt="" style="' + pos(heroAt) + '"></div>'; // 小魔法師站在「上一關」的另一側，不遮住關卡
+    // 右側：選取關卡的資訊（關卡資料沿用原本的 STAGES，不另外編名字）
+    var x = list[si], known = x.s.words.filter(function (id) { return level(id) >= 4; }).length, diff = Math.min(5, 1 + Math.floor((x.n - 1) / 12)), boss = si === n - 1;
+    var rw = [['coin', '金幣 ×' + fmt(x.n * 30) + ' 起']];
+    if (!x.st) rw.push(['exp_m', '首通 經驗書（中）']); else if (x.st < 3) rw.push(['enh', '首次三星 強化素材 ×2']); else rw.push(['crystal', '星光水晶 ×2']);
+    var side = world ? '<div class="wq2-sttl"><b>世界地圖</b><small>選擇章節</small></div><div class="wq2-chlist">' + tabs + '</div>' :
+      '<div class="wq2-sttl"><b>第 ' + x.n + ' 關</b><small>' + esc(c.name) + '・' + c.band + (boss ? '・魔王關' : '') + '</small></div>' +
+      '<div class="wq2-card"><h4><i class="bk"></i>單字挑戰</h4><ul class="wq2-rows">' +
+        '<li><i>📖</i><span>學習範圍</span><b>' + esc(x.s.terms) + '・' + x.s.words.length + ' 字</b></li>' +
+        '<li><i>✏️</i><span>單字熟練</span><b>' + known + ' / ' + x.s.words.length + '</b></li>' +
+        '<li><i>📶</i><span>難度</span><b class="wq2-diff">' + [1, 2, 3, 4, 5].map(function (k) { return '<img class="' + (k <= diff ? '' : 'off') + '" src="assets/wq/star.png" alt="">'; }).join('') + '</b></li></ul>' +
+        '<p class="wq2-words">' + x.s.words.slice(0, 4).map(function (id) { return '<span>' + esc(BY[id] ? BY[id].en : id) + '</span>'; }).join('') + '<span class="more">…</span></p></div>' +
+      '<div class="wq2-card"><h4>★ 三星目標</h4><ul class="wq2-goal">' + ['完成關卡', '首答正確率 ≥ 80%', '最大連擊 ≥ 10'].map(function (g, k) { return '<li class="' + (k < x.st ? 'on' : '') + '"><img src="assets/wq/star.png" alt="">' + g + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="wq2-card"><h4>🎁 通關獎勵</h4><div class="wq2-rw">' + rw.map(function (r) { return '<span><img src="' + isleRwIcon(r[0]) + '" alt="">' + r[1] + '</span>'; }).join('') + '</div></div>' +
+      '<button class="wq2-start" onclick="CG.wqStage(' + x.n + ')"><span>✦</span>開始冒險<b>›</b></button>' +
+      '<button class="wq2-help" onclick="CG.wqHelp()">ⓘ 玩法說明與單字熟練度</button>';
+    var gotBox = boxGot(mapCh), maxS = n * 3;
+    var boxes = '<div class="wq2-boxes"><div class="wq2-bxlb"><img src="assets/wq/star.png" alt=""><b>星星里程獎勵</b><small>' + esc(c.name) + '　' + got + ' / ' + maxS + '</small></div>' +
+      '<div class="wq2-track"><i style="width:' + Math.min(100, got / maxS * 100).toFixed(1) + '%"></i>' + BOX.map(function (m, k) {
+        var done = gotBox.indexOf(m[0]) >= 0, ready = !done && got >= m[0], st = done ? 'done' : ready ? 'ready' : 'locked';
+        var txt = RW_NAME[m[1]] + ' ×' + fmt(m[2]);
+        return '<button class="wq2-bx ' + st + '" style="--p:' + (m[0] / maxS * 100).toFixed(1) + '%;--h:' + BOX_HUE[k] + 'deg" ' + (ready ? 'onclick="CG.wqBox(' + mapCh + ',' + k + ')"' : 'disabled') +
+          ' aria-label="' + m[0] + ' 星寶箱：' + txt + (done ? '（已領取）' : ready ? '（可以領取）' : '（還差 ' + (m[0] - got) + ' 顆星）') + '" title="' + txt + '">' +
+          '<img class="ch" src="assets/wq/star-chest.webp" alt="">' + (done ? '<em class="ok">✓</em>' : ready ? '<em class="new">領取</em>' : '<em class="lk2"></em>') +
+          '<span><img src="assets/wq/star.png" alt="">' + m[0] + '</span><small>' + txt + '</small></button>';
+      }).join('') + '</div></div>';
+    return head('單字冒險', 'close') + '<div class="cg-body wq2-body"><section class="wq-map wq2' + (world ? ' is-world' : '') + '"><div class="wq2-stage">' +
+      '<div class="wq2-left"><div class="wq-scroll">' + scene + '</div>' + (world ? '' : boxes) + '</div>' +
+      '<aside class="wq2-side" aria-label="關卡資訊">' + side + '</aside></div></section></div>';
+  }
+  function heroSide(pw, at) { // 小魔法師站在離其他關卡最遠的一側（左、右、左下、右下、左上、右上），不遮住關卡數字
+    var c = pw[at], best = 'l', far = -1;
+    [['l', -9, -4], ['r', 9, -4], ['bl', -8, 7], ['br', 8, 7], ['tl', -9, -12], ['tr', 9, -12]].forEach(function (o) {
+      var hx = c[0] + o[1], hy = c[1] + o[2], d = hx < 4 || hx > 96 || hy < 8 || hy > 92 ? -1 : 1e9;
+      pw.forEach(function (p, i) { if (i !== at && d >= 0) d = Math.min(d, Math.hypot(p[0] - hx, (p[1] - hy) * .5625)); });
+      if (d > far + 1.5) { far = d; best = o[0]; }
+    });
+    return best;
+  }
+  function fitWq() { // 以 1920×1000 為設計基準，畫面夠寬就整個等比縮放，不用上下捲動；手機改成上下排列
+    var r = document.querySelector('.wq2'), body = r && r.closest('.cg-body'); if (!r) return;
+    var w = body.clientWidth, h = window.innerHeight - body.getBoundingClientRect().top;
+    var fit = w >= 900 && w / Math.max(1, h) > 1.2;
+    r.classList.toggle('fit', fit);
+    if (fit) { var k = Math.min(w / 1920, h / 1000); r.style.setProperty('--k', k); r.style.height = Math.floor(1000 * k) + 'px'; }
+    else { r.style.removeProperty('--k'); r.style.height = ''; }
+  }
+  window.addEventListener('resize', function () { if (document.querySelector('.wq2')) fitWq(); });
 
   /* ---------- 學習單字卡 ---------- */
   function sheet(title, sub, ids, go, extra, recommended) {
@@ -6455,10 +6802,11 @@ var WQ = (function () {
     if (!t) { A.toast('請先到「隊伍編成」安排隊伍'); return go('team'); }
     var words = (opt.words && opt.words.length ? opt.words : reviewPool()).filter(function (id) { return BY[id]; });
     if (words.length < 4) { A.toast('單字題庫尚未載入'); return; }
+    ttLock(true); // 進入戰鬥：稱號鎖定到戰鬥結束
     var members = t.slots.map(function (u) { return u ? findInst(u) : null; }).filter(Boolean), st = teamStats(t);
     var lead = members[0] ? cardDef(members[0].cid) : null, U = unitPower(opt.lv);
     B = { opt: opt, words: byPriority(words), seen: {}, last: null, members: members, lead: lead,
-      hp: st.hp, hpM: st.hp, power: U * Math.min(1.4, Math.max(.7, st.atk / U)), U: U,
+      hp: st.hp, hpM: st.hp, power: U * Math.min(1.4, Math.max(.7, st.atk / U)), U: U, tAtk: 1 + ttBonus('advAtk'), // 稱號：單字冒險攻擊（進場時鎖定）
       plan: (opt.wq ? wordWaves(opt.wq) : otherWaves(opt)), wave: -1, enemies: [], combo: 0, maxCombo: 0,
       asked: 0, firstOk: 0, wrong: [], lvUp: 0, kills: 0, paused: false, lock: true, raf: 0, q: null, ended: false,
       ch: members.map(function () { return 0; }), cd: members.map(function (c) { return skillCd(c); }), casts: 0,
@@ -7043,7 +7391,7 @@ var WQ = (function () {
   }
   function correct() {
     var q = B.q, p = phase(), tm = TYPE_MULT[q.type] || 1;
-    B.firstOk++; B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo); plGain(10);
+    B.firstOk++; B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo); plGain(ttBoost(10, ['wordXp', 'lexp', 'pexp'])); // 稱號：單字練習／學習／玩家經驗
     if (!q.aided) { // 用了暗屬性技能的題目不計熟練度、不充能
       (q.ids || [q.id]).forEach(function (id) { B.lvUp += Math.max(0, record(id, q.type, true)); });
       B.ch = B.ch.map(function (c, i) { return Math.min(B.cd[i], c + 1); });
@@ -7052,7 +7400,7 @@ var WQ = (function () {
     Sfx.play(tm > 1 ? 'reveal-sr' : 'reveal-n');
     showCombo();
     if (tm > 1) pop($q('.wqb-combo'), '強力攻擊！', 'dmg');
-    var dmg = Math.round(B.power * comboMult(B.combo) * tm * (B.lead ? elMult(B.lead.el, B.opt.el) : 1));
+    var dmg = Math.round(B.power * (B.tAtk || 1) * comboMult(B.combo) * tm * (B.lead ? elMult(B.lead.el, B.opt.el) : 1));
     if (B.dbl) { B.dbl--; dmg *= 2; pop($q('.wqb-combo'), '⚔ 雙倍傷害！', 'dmg'); }
     var alive = B.enemies.filter(function (e) { return e.hp > 0; });
     if (p && (p.k === 'shield' || p.k === 'seal')) {
@@ -7215,6 +7563,7 @@ var WQ = (function () {
   }
   function teardown() {
     if (!B) return;
+    ttLock(false);
     Sfx.focus('battle', false); Sfx.focus('listening-question', false); Sfx.duck(false);
     B.ended = true; cancelAnimationFrame(B.raf); clearTimeout(B.castT);
     document.removeEventListener('keydown', onKey, true);
@@ -7282,7 +7631,7 @@ var WQ = (function () {
       var p = prog(); p.maze = p.maze || {};
       var first = p.maze[n] !== today(), got = [];
       if (first) { // 每關每天第一次走出迷宮才有獎勵
-        var coins = n * 20 + 40; A.coin.add(coins); got.push('金幣 +' + fmt(coins));
+        var coins = ttBoost(n * 20 + 40, ['wordCoin', 'lcoin']); A.coin.add(coins); got.push('金幣 +' + fmt(coins));
         if (hearts === 3) { S.inv.cry.s += 1; got.push('零失誤 小型星光水晶 ×1'); }
         p.maze[n] = today();
       }
@@ -7299,15 +7648,16 @@ var WQ = (function () {
     if (!B || B.ended) return;
     var R = B, opt = R.opt, acc = R.asked ? R.firstOk / R.asked : 0;
     var ps = prog(); ps.stat = ps.stat || { asked: 0, ok: 0, best: 0 }; // 玩家資料：累計首答正確率與最高連擊
+    if (R.asked >= 20 && won !== null) { if (R.firstOk / R.asked >= .9) tsAdd('a20'); if (R.firstOk === R.asked) tsAdd('p20'); }
     ps.stat.asked += R.asked || 0; ps.stat.ok += R.firstOk || 0; ps.stat.best = Math.max(ps.stat.best, R.maxCombo || 0); noteCombo(R.maxCombo);
     teardown(); B = null;
     if (won === null) { save(); render(); return; } // 撤退：熟練度照常保存，沒有獎勵
     var starN = won ? 1 + Number(acc >= .8) + Number(R.maxCombo >= 10) : 0, rewards = [];
     if (won) {
       if (window.DailyTasks) window.DailyTasks.record('word', R.asked || 0);
-      var coins = opt.lv * 30 + R.kills * opt.lv * 5;
+      var coins = ttBoost(opt.lv * 30 + R.kills * opt.lv * 5, ['advCoin', 'lcoin']); // 稱號：單字冒險／學習金幣
       A.coin.add(coins); rewards.push('金幣 +' + fmt(coins));
-      var xp = 30 + opt.lv * 5; plGain(xp); rewards.push('冒險者經驗 +' + xp);
+      var xp = ttBoost(30 + opt.lv * 5, ['advXp', 'lexp', 'pexp']); plGain(xp); rewards.push('冒險者經驗 +' + xp);
       S.inv.cry.s += 2; rewards.push('小型星光水晶 ×2');
       if (opt.mat) rewards.push(MATS[opt.mat] + ' ×1');
       rewards.push(giveGift(bagDrop(), 1));
@@ -7379,7 +7729,7 @@ var WQ = (function () {
     });
     function open() {
       Sfx.focus('chest-game', false);
-      var coins = lv * 15, got = ['金幣 +' + fmt(coins)];
+      var coins = ttBoost(lv * 15, ['wordCoin', 'lcoin']), got = ['金幣 +' + fmt(coins)];
       A.coin.add(coins);
       if (!slips) { S.inv.cry.s += 1; got.push('完美配對 小型星光水晶 ×1'); }
       got.push(giveGift(bagDrop(), 1));
@@ -7529,7 +7879,7 @@ var WQ = (function () {
   function cfgBase() { wqSnap(); return wqClone({ wq: { rankW: WQ_BASE.rankW, rankCd: WQ_BASE.rankCd, rankHit: WQ_BASE.rankHit, power: WQ_BASE.wqc.power, atk: WQ_BASE.wqc.atk, comboStep: WQ_BASE.wqc.comboStep, comboMax: WQ_BASE.wqc.comboMax },
     ch: WQ_BASE.ch, foes: WQ_BASE.foes, word: WQ_BASE.word, monArt: WQ_BASE.monArt }); }
 
-  return { profile: profile, page: page, study: study, maze: maze, start: start, level: level, chapter: chapter, world: worldMap, active: function () { return !!B; }, cfgApply: cfgApply, cfgBase: cfgBase, wordBase: wordBase, levelOf: levelOf,
+  return { record: record, mbGet: mbGet, mbStep: mbStep, mbAdd: mbAdd, mbDays: MB_DAYS, pic: function (ans) { return PIC[ans] ? { src: picSrc(ans), emoji: PIC[ans] } : null; }, stars: stars, unlocked: unlocked, profile: profile, page: page, fit: fitWq, select: select, openBox: openBox, help: helpBox, study: study, maze: maze, start: start, level: level, chapter: chapter, world: worldMap, active: function () { return !!B; }, cfgApply: cfgApply, cfgBase: cfgBase, wordBase: wordBase, levelOf: levelOf,
     wordNow: function () { return { stages: STAGES.map(function (s) { return s.words.slice(); }), bank: BANK.length, mix: MIX.slice(), mult: JSON.parse(JSON.stringify(TYPE_MULT)), qz: JSON.parse(JSON.stringify(QZ)), waves: wordWaves(1).map(function (w) { return [w[0], w[2]]; }) }; },
     cfgNow: function () { return wqClone({ rankW: RANK_W, rankCd: RANK_CD, rankHit: RANK_HIT, wqc: WQC, ch: CHAPTERS.map(function (c) { return c.name; }), foes: CH_FOES, word: WORD_WAVES, monArt: MON_ART }); } };
 })();
@@ -7543,6 +7893,9 @@ CG.profileStats = function () {
 };
 CG.wqCh = function (i) { WQ.chapter(i); };
 CG.wqWorld = function () { WQ.world(); };
+CG.wqSel = function (n) { WQ.select(n); };
+CG.wqBox = function (ci, k) { WQ.openBox(ci, k); };
+CG.wqHelp = function () { WQ.help(); };
 CG.wqMaze = function (n) { WQ.maze(n); };
 
 /* 戰鬥分流：單字冒險（wq 關卡、帶單字清單的複習）用單字戰鬥 WQ；
@@ -7566,7 +7919,9 @@ function orbBattle(opt) {
     leadAll: leadD.all || 1, leadTime: leadD.time || 0, leadHp: leadD.hp || 1, leadRec: leadD.rec || 1,
     newYearMult:newYearSet(t), leadRace:leadD.race || null, leadReduction:leadD.reduction || 0,
     leadComboMin:leadD.comboMin || 0, leadComboMult:leadD.comboMult || 1,
-    bond: elementalBond(t), maxCombo: 0, auto: false, paused: false, quizDone: false };
+    bond: elementalBond(t), maxCombo: 0, auto: false, paused: false, quizDone: false,
+    tt: window.ZT && ZT.battle ? ZT.battle(opt.tower ? 'tower' : opt.isle ? 'isle' : '') : null }; // 進場時鎖定稱號能力
+  ttLock(true);
   Object.assign(BT, {boost:{}, mode:'word', lessons:{word:[],grammar:[],read:[]},
     books:0, usedSkill:false, loot:{coins:0}, hazards:{}, answers:0, streak:0, timeBonus:0, studyCombo:0, grammar:false,
     elBoost:{}, selfBoost:{}, allBoost:1});
@@ -7698,6 +8053,7 @@ CG.ans = function (el) {
   if (!BT || BT.quizDone || BT.moving || BT.paused || drag) return;
   BT.quizDone = true;
   var ok = el.dataset.ok === '1', mode = BT.mode, lesson = BT.lessons[mode];
+  if (window.ZLearn) try { window.ZLearn.ans(ok, false); } catch (e) { }
   $('cgLessons').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
   Sfx.play(ok ? 'reveal-n' : 'miss');
   el.classList.add(ok ? 'right' : 'wrong');
@@ -7771,7 +8127,7 @@ function drawSkills() {
   var box = $('cgSkills'); box.innerHTML = rows.join(''); box.classList.toggle('many', rows.length > 4);
   paintTeamSkills();
 }
-CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; Sfx.scene(S.page); };
+CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false); Sfx.scene(S.page); };
 // 隊伍卡右上角顯示技能 CD；技能可發動時整張卡往上跳一點
 function teamSkillReady(i) { return live(i) && BT.cds[i] <= 0 && !BT.foe.seal; }
 function teamSkillClass(i) { return !live(i) ? ' fallen' : teamSkillReady(i) ? ' sk-ready' : ' sk-cd'; }
@@ -7914,7 +8270,7 @@ async function resolve() {
   if (!combo) { $('cgMsg').textContent = '沒有消除，怪物回合'; }
   var extra = 0; // 天降 Combo 由天降輔助真實生成符石，不再加顯示數字
   if (combo) combo += BT.studyCombo;
-  BT.maxCombo = Math.max(BT.maxCombo, combo);
+  BT.maxCombo = Math.max(BT.maxCombo, combo); if (combo >= 5 && !BT.opt.practice) tsAdd('c5');
   var mult = COMBO_MULT(Math.max(1, combo)), total = 0, power = {}, attackers = [], atkSeq = [], waiting = 0;
   Object.keys(dmgBy).forEach(function (el) {
     BT.members.forEach(function (c, i) {
@@ -7925,6 +8281,7 @@ async function resolve() {
 
       var skillM = (BT.elBoost[el] || 1) * (BT.selfBoost[i] || 1) * (BT.allBoost || 1); // 主動技能的本回合增益
       var bondM = d.race === '元素族' && BT.bond ? 1 + BT.bond.atk : 1;                 // 元素族羈絆
+      bondM *= ttAtkM(el, combo);                                                         // 稱號：全隊／屬性攻擊、Combo、BOSS 傷害
       if (BT.opt.moss) { power[el] = (power[el] || 0) + s.atk * dmgBy[el] * mult * lead * rm * skillM * bondM * (BT.grammar ? 1.5 : 1); return; }
       var dmg = s.atk * (gpow[el] || dmgBy[el]) * (BCFG.dmgScale || 1) * mult * elMult(el, BT.foe.el) * lead * rm * skillM * bondM * (hasPower('火盾') && el === 'fire' ? .5 : 1);
       total += dmg;
@@ -7937,7 +8294,7 @@ async function resolve() {
   if (g0 && bossMech(g0).some(function (m) { return m.shield; })) BT.foe.shield = mechActive(g0).some(function (m) { return m.shield; }) ? [BT.opt.shieldN || 5, 0] : null;
   else if (g0 && (hasPower('連擊護盾') || hasPower('夢海覺醒') || hasPower('未來覺醒'))) BT.foe.shield = (hasPower('連擊護盾') ? gr0 <= .7 : gr0 < .3) ? [BT.opt.shieldN || 5, 0] : null; // 守護魔王護盾：未達指定 Combo 傷害歸零
   var shield = BT.foe.shield, blocked = shield && combo < shield[0];
-  total = Math.round(total * (BT.grammar ? 1.5 : 1) * (blocked ? shield[1] : 1) * (hasPower('高防禦') ? .5 : 1) * (g0 && hasPower('夢境連結') && gr0 > .7 ? .6 : 1));
+  total = Math.round(total * (BT.grammar ? 1.5 : 1) * (blocked ? shield[1] : 1) * (hasPower('高防禦') ? .5 : 1) * (BT.opt.defCut ? 1 - BT.opt.defCut : 1) * (g0 && hasPower('夢境連結') && gr0 > .7 ? .6 : 1));
   if (g0) mechActive(g0).forEach(function (m) { if (m.cut) total = Math.round(total * m.cut); if (m.need && !(m.need === 'heal' ? heal : dmgBy[m.need])) total = Math.round(total * .5); }); // 星座守護魔王減傷／指定珠
   if (hasPower('屬性盾') && BT.foe.units) { // 消除敵人屬性符石才能破盾；未破盾傷害歸零
     if (!BT.foe.shieldDown && dmgBy[BT.foe.el]) { BT.foe.shieldDown = true; $('cgMsg').textContent = ELEMENTS[BT.foe.el].name + '屬性盾已解除！'; if (BT.opt.waves) showWave(); }
@@ -8115,7 +8472,7 @@ function endBattle(winRes) {
   var rec = winRes ? noteStageBest(result, winRes.stars) : null;
   if (noteCombo(result.maxCombo) || rec) save();
   var next = winRes && result.opt.next ? result.opt.next() : null;
-  var b = $('cgBattle'); if (b) b.remove(); BT = null;
+  var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false);
   var ov = document.createElement('dialog');
   ov.className = 'battle-result';
   ov.setAttribute('aria-labelledby', 'battleOutcome');
@@ -8162,7 +8519,7 @@ function win() {
     stars = 1 + Number(BT.answers > 0) + Number(turns <= 12 || BT.maxCombo >= 3);
     if (BT.opt.goals) { var gl = BT.opt.goals; stars = 1 + Number(turns <= gl[0]) + Number(gl[1] === 'hp' ? BT.hp * 2 >= BT.hpM : BT.maxCombo >= gl[1]); } // 星域關卡：各關自訂三星條件
   }
-  var opt = BT.opt, coins = opt.waves ? BT.loot.coins : opt.lv * 30;
+  var opt = BT.opt, coins = ttBoost(opt.waves ? BT.loot.coins : opt.lv * 30, 'clearCoin');
   var rewards = ['🪙+' + coins];
   A.coin.add(coins);
   S.inv.cry.s += 2; rewards.push('小型星光水晶×2');
@@ -8330,9 +8687,27 @@ function applyBattleCfg(c) {
   gbObj(MON_NAMES, GB.monNames); Object.keys(MON_NAMES).forEach(function (el) { MON_NAMES[el] = rn[MON_NAMES[el]] || MON_NAMES[el]; });
   ISLES.forEach(function (m, i) { var b = GB.isles[i], ov = (st.isles || {})[m[0]] || {}; m[2] = ov.area ? safe(ov.area) : b[2]; m[3] = ELEMENTS[ov.el] ? ov.el : b[3]; });
   if (WQ.cfgApply) WQ.cfgApply(c, GB.monNames);
+  TWC = c.tower && typeof c.tower === 'object' ? c.tower : {}; // 星座試煉塔（GM 設定）
 }
 CG.wordBase = function () { return WQ.wordBase(); };
 CG.wqLevel = function (r, id) { return WQ.levelOf(r, id); };
+/* 我的學習（learning.js）用：讀寫目前帳號的單字紀錄（和單字冒險同一份資料） */
+CG.learn = {
+  ready: function () { if (!A.user()) return false; if (!S.inv || S.user !== A.user()) load(); return true; },
+  words: function () { return CG.learn.ready() ? S.words || {} : {}; },
+  level: function (id) { return WQ.levelOf((S.words || {})[id], id); },
+  record: function (id, type, ok) { if (!CG.learn.ready()) return 0; var d = WQ.record(id, type, ok); save(); return d; },
+  fix: function (id) { // 錯題本練習時答對：待訂正的字馬上算訂正，到期的字前進一格
+    if (!CG.learn.ready()) return false; var r = (S.words || {})[id], mb = WQ.mbGet(r), now = Date.now();
+    if (!mb || mb.done || (mb.s > 0 && mb.due > now)) return false;
+    var ok = WQ.mbStep(r, now); save(); return ok;
+  },
+  book: function (id) { return WQ.mbGet((S.words || {})[id]); },
+  addBook: function (id) { if (!CG.learn.ready()) return false; var ok = WQ.mbAdd(id); save(); return ok; },
+  days: function () { return WQ.mbDays.slice(); },
+  pic: function (ans) { return WQ.pic(ans); },
+  stage: function () { if (!CG.learn.ready()) return null; var n = 0; (window.STAGES || []).some(function (s) { if (!WQ.stars(s.stage) && WQ.unlocked(s.stage)) { n = s.stage; return true; } }); return n ? { n: n, cleared: (window.STAGES || []).filter(function (s) { return WQ.stars(s.stage) > 0; }).length, total: (window.STAGES || []).length } : null; }
+};
 CG.wordInfo = function (id) { var w = (window.WORDBANK || []).filter(function (x) { return x.id === id; })[0]; return w ? { en: w.en, zh: w.s.map(function (x) { return x[1]; }).join('；') } : null; };
 CG.cfgNow = function () { // 目前套用中的關卡／怪物／戰鬥數值（檢查用）
   return gcClone({ bcfg: BCFG, ranks: RANKS, drops: ENEMY_DROPS, forest: FOREST, story: STORY, waveArt: WAVE_ART, shields: SHIELDS, monNames: MON_NAMES, isles: ISLES, wq: WQ.cfgNow() });

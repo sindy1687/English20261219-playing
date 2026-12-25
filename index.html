@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星語魔法學院 · 登入</title>
-<script src="cloud-config.js?v=1"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=227-ssr-ios"><link rel="stylesheet" href="teacher.css?v=4"><link rel="stylesheet" href="leaderboard.css?v=6"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=4-mymkt"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=10"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=3">
+<script src="cloud-config.js?v=1"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=231-tower"><link rel="stylesheet" href="teacher.css?v=14"><link rel="stylesheet" href="leaderboard.css?v=6"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=4-mymkt"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="gm-contact.css?v=2"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=10"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=3"><link rel="stylesheet" href="titles.css?v=4"><link rel="stylesheet" href="learning.css?v=9"><link rel="stylesheet" href="reading.css?v=8">
 <meta name="claude:search" content="Astra English Academy (星語魔法學院), a star-themed English learning game website. Players register or log in, pick a star-themed character, and land on a hub with learning areas for vocabulary, grammar, reading, pronunciation and games, plus a level bar, daily tasks, a learning map and an event banner.">
 <style>
   :root {
@@ -323,6 +323,14 @@
   .go.task.done { color: #3b2a14; font-weight: 700; }
   .go.task .box { width: 28px; height: 28px; border-radius: 8px; border: 3px solid #b47a2c; background: #fffaf0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
   .go.task.done .box { background: #34d399; border-color: #34d399; color: #06101f; }
+  .go.task { font-size: 22px; cursor: pointer; }
+  .go.task .tp { margin-left: auto; font-style: normal; font-size: 17px; font-weight: 800; color: #8a5a1c; }
+  .go.task.done .tp { color: #15803d; }
+  .go.task.can { border-style: solid; border-color: #f59e0b; background: rgba(254,243,199,.95); animation: taskCan 1.6s ease-in-out infinite; }
+  .go.task.can .tp { color: #fff; background: linear-gradient(180deg, #f59e0b, #d97706); padding: 1px 8px; border-radius: 999px; font-size: 15px; }
+  @keyframes taskCan { 50% { box-shadow: 0 0 14px rgba(245,158,11,.75); } }
+  img[data-daily-chest].can { animation: chestCan 1.2s ease-in-out infinite; filter: drop-shadow(0 0 10px #fde047); }
+  @keyframes chestCan { 50% { transform: translateY(-5px) rotate(-3deg); } }
   .evbg { background: linear-gradient(135deg, #5a3fd6, #2c1f7a); border: 4px solid #fbbf24; border-radius: 18px; box-shadow: 0 0 28px rgba(251,191,36,.35); }
   .ev-title { font-size: 26px; color: #fbbf24; text-align: center; letter-spacing: .2em; display: flex; align-items: center; justify-content: center; }
   .ev-name { font-size: 34px; font-weight: 800; color: #fff; text-align: center; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
@@ -756,6 +764,7 @@
       <div class="go avwin" style="left:40px;top:233px;width:122px;height:122px;z-index:61;"><img id="avatarImg" alt="" src="assets/char-explorer.png" style="position:absolute;width:250%;height:250%;left:-75%;top:-6%;object-fit:cover;object-position:50% 6%;"></div>
       <img class="go" src="assets/cg/frame-avatar-gold.png" alt="" style="left:6px;top:199px;width:190px;z-index:63;pointer-events:none">
       <p class="go ptitle" id="homeTitle" style="left:40px;top:376px;width:330px;height:30px;z-index:64;justify-content:center;display:none"></p>
+      <div class="go home-ttb" id="homeTtb" hidden style="left:315px;top:300px;width:300px;z-index:66"></div>
       <p class="go pname" id="welcomeName" style="left:192px;top:238px;width:168px;height:32px;z-index:61"></p>
       <div class="go plv" style="left:192px;top:280px;width:168px;height:30px;z-index:61;"><span class="pstar-sm">★</span><span class="lvpill">Lv.<b id="lvVal">1</b></span><span style="display:none"><b id="xpVal">0</b> / 1,800</span></div>
       <div class="go bar xpbar" style="left:192px;top:324px;width:168px;height:28px;z-index:61"><div class="xptrack"><i id="xpBar"></i></div><span id="xpTxt" class="barnum"></span></div>
@@ -765,6 +774,7 @@
       <button class="go sidebtn" id="socialSide" data-todo="星語通訊錄" style="left:14px;top:632px;width:250px;height:58px;z-index:60"><img class="sb-ico" src="assets/cg/ic-owl.png" alt=""><span>星語通訊錄</span><i class="sf-homedot" id="socialDot" hidden></i></button>
       <button class="go sidebtn staff-only" id="teacherSide" data-todo="教師入口" style="left:14px;top:708px;width:250px;height:58px;z-index:60"><img class="sb-ico" src="assets/cg/menu-teacher.png" alt=""><span>教師入口</span></button>
       <button class="go sidebtn" id="marketSide" data-todo="星辰交易所" style="left:14px;top:708px;width:250px;height:58px;z-index:60"><img class="sb-ico" src="assets/cg/nav-shop.png" alt=""><span>星辰交易所</span><i class="sf-homedot" id="marketDot" hidden></i></button>
+      <button class="go sidebtn" id="gcSide" type="button" style="left:14px;top:784px;width:250px;height:58px;z-index:60"><img class="sb-ico" src="assets/cg/gm/icon-gm-contact.webp" alt=""><span>聯絡 GM</span><i class="gc-count" id="gcCount" hidden></i></button>
       <div class="go char-box go-char" id="charBox" style="left:215px;top:420px;width:500px;height:650px;z-index:40"></div>
       <img class="go" src="assets/cg/pet-moon-cat.png" alt="月光小貓" style="left:10px;top:815px;width:240px;height:260px;z-index:45;object-fit:contain;pointer-events:none">
       <img class="go cg-dragon" src="assets/cg/boss-star-dragon.png" alt="" style="left:860px;top:50px;width:400px;z-index:46;pointer-events:none">
@@ -792,11 +802,12 @@
       <div class="go slot" style="left:1325px;top:812px;width:185px;height:200px;z-index:33"><img class="isle" src="assets/map-island-castle.png" alt="綜合試煉"><span class="islabel pill">綜合試煉</span><div class="stars3" data-isle="castle"><i data-n="1"></i><i data-n="2"></i><i data-n="3"></i></div></div>
       <div class="go qcard" style="left:1545px;top:150px;width:355px;height:370px;z-index:60"></div>
       <div class="go qtitle" style="left:1580px;top:128px;width:285px;height:52px;z-index:62"><span class="qs">★</span>今日任務<span class="qs">★</span></div>
-      <div class="go task" data-daily-task="word" style="left:1578px;top:222px;width:300px;height:44px;z-index:61"><span class="box"></span>完成10個單字練習</div>
-      <div class="go task" data-daily-task="grammar" style="left:1578px;top:278px;width:300px;height:44px;z-index:61"><span class="box"></span>完成1個文法關卡</div>
-      <div class="go task" data-daily-task="pron" style="left:1578px;top:334px;width:300px;height:44px;z-index:61"><span class="box"></span>進行發音練習1次</div>
-      <div class="go task" data-daily-task="quiz" style="left:1578px;top:390px;width:300px;height:44px;z-index:61"><span class="box"></span>挑戰小測驗1次</div>
-      <img class="go" src="assets/cg/chest-daily-quest.png" alt="任務寶箱" style="left:1682px;top:436px;width:96px;height:96px;z-index:61;object-fit:contain;">
+      <div class="go task" data-daily-task="word" style="left:1578px;top:194px;width:300px;height:40px;z-index:61"><span class="box"></span>單字練習 10 個<i class="tp"></i></div>
+      <div class="go task" data-daily-task="grammar" style="left:1578px;top:240px;width:300px;height:40px;z-index:61"><span class="box"></span>文法練習 1 關<i class="tp"></i></div>
+      <div class="go task" data-daily-task="pron" style="left:1578px;top:286px;width:300px;height:40px;z-index:61"><span class="box"></span>發音練習 5 個<i class="tp"></i></div>
+      <div class="go task" data-daily-task="quiz" style="left:1578px;top:332px;width:300px;height:40px;z-index:61"><span class="box"></span>通過小測驗 1 次<i class="tp"></i></div>
+      <div class="go task" data-daily-task="wrong" style="left:1578px;top:378px;width:300px;height:40px;z-index:61"><span class="box"></span>錯題訂正 5 題<i class="tp"></i></div>
+      <img class="go" src="assets/cg/chest-daily-quest.png" alt="任務寶箱" data-daily-chest style="left:1690px;top:424px;width:84px;height:84px;z-index:61;object-fit:contain;cursor:pointer">
       <img class="go evframe" src="assets/cg/panel-latest-event.png" alt="" style="left:1575px;top:560px;width:320px;height:435px;z-index:60;pointer-events:none">
       <div class="go evwin" style="left:1616px;top:623px;width:239px;height:332px;z-index:61;overflow:hidden;border-radius:6px"><img src="assets/cg/char-event-witch-full.png" alt="" style="position:absolute;left:0;top:6px;width:239px;height:322px;object-fit:contain;"><div class="evshade"></div></div>
       <div class="go ev-title" style="left:1669px;top:592px;width:133px;height:30px;z-index:62;font-size:20px;letter-spacing:.1em;color:#fff3cf">最新活動</div>
@@ -829,36 +840,54 @@
   let currentUser = '';
   /* 今日任務：所有學習活動共用同一份每日狀態，跨重新整理保留，午夜自動換日。 */
   const DAILY_TASK_KEY = 'zodiac_daily_tasks_v1';
-  const DAILY_TASKS = ['word', 'grammar', 'pron', 'quiz'];
+  const DAILY_TASKS = ['word', 'grammar', 'pron', 'quiz', 'wrong'];
+  const DAILY_GOAL = { word: 10, grammar: 1, pron: 5, quiz: 1, wrong: 5 };
   function dailyDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function dailyRead() {
     let all = {}; try { all = JSON.parse(localStorage.getItem(DAILY_TASK_KEY) || '{}'); } catch (_) {}
     const u = currentUser || 'guest', day = dailyDay();
     if (!all[u] || all[u].day !== day) all[u] = { day: day, word: 0, grammar: false, pron: false, quiz: false };
-    return { all, u, state: all[u] };
+    const st = all[u]; // 舊版只有 4 項：補上新欄位
+    if (st.pronN == null) st.pronN = st.pron ? 5 : 0;
+    if (st.wrong == null) st.wrong = 0;
+    if (st.sec == null) st.sec = 0;
+    if (!st.claim || typeof st.claim !== 'object') st.claim = {};
+    return { all, u, state: st };
   }
   function dailyRender() {
     if (currentUser && window.CG && window.CG.dailySignIn) window.CG.dailySignIn();
     const x = dailyRead();
+    let allDone = true, claimedAll = true;
     document.querySelectorAll('[data-daily-task]').forEach((el) => {
-      const k = el.dataset.dailyTask, done = k === 'word' ? x.state.word >= 10 : !!x.state[k];
-      el.classList.toggle('done', done);
+      const k = el.dataset.dailyTask, n = dailyCount(x.state, k), goal = DAILY_GOAL[k] || 1, done = n >= goal, got = !!x.state.claim[k];
+      if (!done) allDone = false; if (!got) claimedAll = false;
+      el.classList.toggle('done', done); el.classList.toggle('can', done && !got);
       const box = el.querySelector('.box'); if (box) box.textContent = done ? '✓' : '';
+      const tp = el.querySelector('.tp'); if (tp) tp.textContent = done && !got ? '可領取' : goal > 1 ? Math.min(n, goal) + '/' + goal : (done ? '完成' : '');
     });
+    const ch = document.querySelector('[data-daily-chest]'); if (ch) ch.classList.toggle('can', allDone && claimedAll && !x.state.claim.chest);
   }
   function dailySave() {
     const x = dailyRead(); x.all[x.u] = x.state;
     try { localStorage.setItem(DAILY_TASK_KEY, JSON.stringify(x.all)); } catch (_) {}
     dailyRender();
   }
+  function dailyCount(st, k) { return k === 'word' ? st.word : k === 'pron' ? st.pronN : k === 'wrong' ? st.wrong : (st[k] ? 1 : 0); }
   function dailyRecord(kind, amount) {
-    const x = dailyRead();
-    if (kind === 'word') x.state.word = Math.min(10, x.state.word + Math.max(1, Number(amount) || 1));
+    const x = dailyRead(), n = Math.max(1, Number(amount) || 1);
+    if (kind === 'word') x.state.word = Math.min(10, x.state.word + n);
+    else if (kind === 'pron') { x.state.pronN = Math.min(5, x.state.pronN + n); x.state.pron = x.state.pronN >= 5; }
+    else if (kind === 'wrong') x.state.wrong = Math.min(5, x.state.wrong + n);
     else if (DAILY_TASKS.includes(kind)) x.state[kind] = true;
-    dailySave();
+    x.all[x.u] = x.state; try { localStorage.setItem(DAILY_TASK_KEY, JSON.stringify(x.all)); } catch (_) {}
+    dailyRender();
     window.dispatchEvent(new CustomEvent('daily-task', { detail: { kind: kind, state: x.state } }));
   }
-  window.DailyTasks = { record: dailyRecord, refresh: dailyRender, state: () => dailyRead().state };
+  function dailyPatch(fn) { const x = dailyRead(); fn(x.state); x.all[x.u] = x.state; try { localStorage.setItem(DAILY_TASK_KEY, JSON.stringify(x.all)); } catch (_) {} dailyRender(); return x.state; }
+  window.DailyTasks = { record: dailyRecord, refresh: dailyRender, state: () => dailyRead().state, day: dailyDay, goal: DAILY_GOAL, count: dailyCount,
+    time: (sec) => dailyPatch((st) => { st.sec = Math.round((st.sec || 0) + Math.max(0, Math.min(120, Number(sec) || 0))); }), // 有效學習時間（秒）
+    claimed: (k) => dailyPatch((st) => { st.claim[k] = 1; }) };
+  document.addEventListener('click', (ev) => { const t = ev.target.closest && ev.target.closest('[data-daily-task],[data-daily-chest]'); if (t && window.ZLearn) window.ZLearn.open('home'); });
   window.addEventListener('daily-task', dailyRender);
   setInterval(dailyRender, 60000);
 
@@ -961,6 +990,40 @@
     } catch (e) { /* ignore */ }
     return data;
   }
+  /* ----- 存檔只傳有變動的部分（星語雲端資料庫第三階段）-----
+     saveBase：雲端現在有的那一份存檔（上次上傳成功、或從雲端下載的），同時記在 IndexedDB，重新整理後還記得。
+     上傳時只送和 saveBase 不一樣的欄位＋整份資料的雜湊碼；雲端合併後雜湊碼對不上，就自動改傳整份。
+     雲端後台還是舊版（不認得 uploadPatch）時，也會自動改回整份上傳。 */
+  function saveHash(data) { // 和雲端 GAS 的 saveHash 一模一樣
+    const ks = Object.keys(data || {}).sort(), s = ks.map((k) => k + '\u0001' + String(data[k])).join('\u0002');
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return ('0000000' + (h2 >>> 0).toString(16)).slice(-8) + ('0000000' + (h1 >>> 0).toString(16)).slice(-8) + ':' + ks.length;
+  }
+  const SaveBase = (() => { // IndexedDB：每個帳號一筆「雲端目前的存檔」；瀏覽器不支援就只記在記憶體
+    let dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise((res, rej) => { try { const r = indexedDB.open('zodiac-save-base', 1); r.onupgradeneeded = () => r.result.createObjectStore('base'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+      return dbp;
+    }
+    function get(u) { return db().then((d) => new Promise((res) => { try { const q = d.transaction('base').objectStore('base').get(u); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } })).catch(() => null); }
+    function put(u, v) { return db().then((d) => new Promise((res) => { try { const t = d.transaction('base', 'readwrite'); t.objectStore('base').put(v, u); t.oncomplete = () => res(true); t.onerror = () => res(false); } catch (e) { res(false); } })).catch(() => false); }
+    return { get, put };
+  })();
+  let saveBase = null, patchOK = null; // patchOK：null＝還不知道雲端支不支援、true＝支援、false＝舊版後台
+  function setBase(u, data) {
+    const d = {}; Object.keys(data || {}).forEach((k) => { d[k] = String(data[k]); });
+    saveBase = { u: u, data: d, h: saveHash(d) }; SaveBase.put(u, saveBase);
+  }
+  function savePatch(u, data) { // 和雲端那一份比，只留下有變動的欄位
+    if (patchOK === false || !saveBase || saveBase.u !== u) return null;
+    const set = {}, del = [];
+    Object.keys(data).forEach((k) => { if (saveBase.data[k] !== data[k]) set[k] = data[k]; });
+    Object.keys(saveBase.data).forEach((k) => { if (!Object.prototype.hasOwnProperty.call(data, k)) del.push(k); });
+    return { set: set, del: del, h: saveHash(data) };
+  }
 
   /* ----- 雲端同步（只在雲端模式作用）-----
      錢包：每次變動 1.2 秒後上傳，雲端以「更新時間」較新的為準
@@ -1048,29 +1111,35 @@
     let at = ''; try { at = localStorage.getItem('zodiac_syncok_' + session.username); } catch (_) {}
     el.textContent = (message || '雲端自動存檔：每 60 秒檢查') + (at ? '｜上次同步成功：' + new Date(Number(at)).toLocaleString('zh-TW') : '｜尚未確認同步成功');
   }
-  function uploadData(beacon, src, force) {
-    if (dataPushP) return dataPushP.then(() => uploadData(beacon, src, force));
+  function uploadData(beacon, src, force, full) {
+    if (dataPushP) return dataPushP.then(() => uploadData(beacon, src, force, full));
     const s = cloudSession(); if (!s) return Promise.resolve(false);
     const data = collectLocalGameData(s.username), str = JSON.stringify(data);
     if (!force && str === lastUp) return Promise.resolve(true);
-    const u = s.username, body = JSON.stringify({ action: 'upload', username: u, token: s.token, data: data, rev: localRev(u), src: src || '' });
+    const u = s.username, P = full || (beacon && patchOK !== true) ? null : savePatch(u, data); // 關網頁時：確定雲端支援才只傳變動
+    const body = JSON.stringify(P ? { action: 'uploadPatch', username: u, token: s.token, set: P.set, del: P.del, h: P.h, rev: localRev(u), src: src || '' }
+      : { action: 'upload', username: u, token: s.token, data: data, rev: localRev(u), src: src || '' });
     // A queued beacon is not a server confirmation; retry on the next normal upload.
     if (beacon && navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return Promise.resolve(false);
     saveStatus('正在上傳…');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
     dataPushP = fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: controller.signal })
       .then(r => r.json()).then(j => {
+        if (P && j && !j.success && /未知的動作/.test(j.message || '')) { patchOK = false; return 'full'; } // 雲端後台還是舊版：改傳整份
+        if (P && j && j.success && j.full) return 'full'; // 雲端那一份和記住的不一樣（別台裝置存過）：改傳整份
         if (expired(j) || !j || !j.success) throw new Error(j && j.message || '雲端未確認存檔');
+        if (P) patchOK = true;
         const now = cloudSession(); if (!now || now.username !== u || now.token !== s.token) return false;
         afterUpload(u, j);
         if (j.conflict) { saveStatus('雲端資料已更新，請等候重新載入'); return false; }
+        setBase(u, data);
         lastUp = str;
         if (str !== JSON.stringify(collectLocalGameData(u)) || wPushT || wPushP || readWlog(u).length) { saveStatus('仍有新資料等待同步，請再存檔'); return false; }
         try { localStorage.setItem('zodiac_syncok_' + u, String(Date.now())); } catch (_) {}
         saveStatus('已同步至雲端'); return true;
       }).catch(() => { lastUp = ''; saveStatus('同步失敗，本機資料已保留，請重試'); return false; })
       .finally(() => { clearTimeout(timer); dataPushP = null; });
-    return dataPushP;
+    return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : r);
   }
   async function saveNow() {
     const session = cloudSession();
@@ -1091,7 +1160,7 @@
   }
   function applyServerSave(u, data, rev) {
     Object.keys(data || {}).forEach((k) => { if (restoreKey(k, u)) try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ } });
-    setRev(u, rev); lastUp = JSON.stringify(collectLocalGameData(u));
+    setRev(u, rev); lastUp = JSON.stringify(collectLocalGameData(u)); setBase(u, data);
     if (u === currentUser && !$('homeView').hidden) { toast('老師更新了你的資料，重新載入中…'); setTimeout(() => location.reload(), 1500); }
   }
   function showMaint(msg) { // GM 開啟維護模式時，一般玩家看到的畫面
@@ -1108,20 +1177,26 @@
       if (expired(j) || !j || !j.success) return;
       showMaint(j.maint || '');
       if (window.ZBroadcast) window.ZBroadcast.feed(j); // GM 降臨、世界廣播
+      if (window.ZGmContact) window.ZGmContact.feed(j); // GM 聯絡中心：未讀回覆／待處理回報
       if (window.ZSocial && j.soc) window.ZSocial.badge(j.soc); // 星語通訊錄的紅點
       if (window.ZMarket && j.mkt != null) window.ZMarket.badge(j.mkt); // 交易信箱還沒領的數量
       if (window.Mailbox && window.Mailbox.count && j.mail != null && window.Mailbox.count() >= 0 && j.mail !== window.Mailbox.count()) window.Mailbox.refresh(); // 有新信：重新讀信箱
       if (window.CG && window.CG.cfgCheck && j.cfgVer != null) window.CG.cfgCheck(j.cfgVer); // GM 發布了新的卡牌／道具／召喚設定
+      if (window.ZT && j.tt) window.ZT.sync(true); // 有新稱號（雲端自動解鎖、GM 發放）
       if (j.wallet && (+j.walletAt || 0) > walletAt(u) && !wPushT && !wPushP) setWalletFromCloud(u, j.wallet, j.walletAt);
       if ((+j.rev || 0) > localRev(u)) return callApi({ action: 'download', username: u, token: s.token }).then((d) => { if (d && d.success) applyServerSave(u, d.data, d.rev); });
     }).catch(() => { /* 離線 */ });
   }
   function uploadPayload(u, token) { return { action: 'upload', username: u, token: token, data: collectLocalGameData(u), rev: localRev(u) }; }
   async function restoreFromCloud(username, token) {
-    const j = await callApi({ action: 'download', username: username, token: token });
-    if (j && j.success && j.data) {
-      Object.keys(j.data).forEach((k) => { if (restoreKey(k, username)) try { localStorage.setItem(k, j.data[k]); } catch (e) { /* ignore */ } });
+    let b0 = await SaveBase.get(username); // 瀏覽器記住的雲端存檔：雲端沒有變就不用再下載整份
+    if (b0 && (!b0.data || saveHash(b0.data) !== b0.h)) b0 = null;
+    const j = await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' });
+    const data = j && j.success ? (j.same && b0 ? b0.data : j.data) : null;
+    if (data) {
+      Object.keys(data).forEach((k) => { if (restoreKey(k, username)) try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ } });
       setRev(username, j.rev); lastUp = JSON.stringify(collectLocalGameData(username));
+      if (j.same && b0) saveBase = b0; else setBase(username, data);
     }
     await pullWallet();
   }
@@ -1131,6 +1206,7 @@
     window.dispatchEvent(new CustomEvent('zwallet', { detail: readWallet(currentUser) }));
   });
   if (!PREVIEW) {
+    { const s0 = cloudSession(); if (s0) SaveBase.get(s0.username).then((b) => { const now = cloudSession(); if (b && b.data && !saveBase && now && now.username === b.u && saveHash(b.data) === b.h) saveBase = b; }); } // 重新整理後：讀回記住的雲端存檔，繼續只傳變動
     setInterval(() => uploadData(false), 60000);
     setInterval(syncCheck, 60000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { uploadData(true); if (wPushT) pushWallet(); } else syncCheck(); });
@@ -1197,10 +1273,49 @@
     $('gemVal').textContent = fmt(s.gem);
     showTitle();
   }
-  function showTitle() { // 排行榜月冠軍的限定稱號
+  function showTitle() { // 佩戴中的稱號（星語稱號殿堂）；點一下打開稱號殿堂
     let t = ''; try { t = localStorage.getItem('zrank_title_' + currentUser) || ''; } catch (e) { /* ignore */ }
     const el = $('homeTitle'); if (!el) return;
-    el.innerHTML = t ? '<span title="排行榜稱號">👑 ' + t.replace(/[&<>"']/g, '') + '</span>' : '';
+    if (!window.ZT) { el.innerHTML = t ? '<span title="稱號">👑 ' + t.replace(/[&<>"']/g, '') + '</span>' : ''; return; }
+    el.style.display = 'none'; // 舊的頭像下方小橫條：改成主角頭頂的浮空徽章（#homeTtb）
+    const hb = $('homeTtb');
+    if (hb && window.ZT.homeBadge) {
+      const h = window.ZT.homeBadge();
+      if (hb.dataset.h !== h) { hb.dataset.h = h; hb.innerHTML = h; const b = hb.querySelector('.zt-home'); if (b) b.onclick = () => window.ZT.open(); }
+      hb.hidden = !h; placeTtb(); watchTtb();
+    }
+    const pf = $('pfRankTitle'); if (pf && pf.dataset.zt !== '1') { pf.dataset.zt = '1'; pf.style.cursor = 'pointer'; pf.title = '打開星語稱號殿堂'; pf.addEventListener('click', () => window.ZT.open()); }
+  }
+
+  /* ----- 首頁稱號徽章：放在主角立繪頭頂正上方、水平置中；跟著立繪位置（版面編輯、更換人物）移動 ----- */
+  function placeTtb() {
+    const hb = $('homeTtb'), box = $('charBox'); if (!hb || hb.hidden || !box) return;
+    if (box.classList.contains('picking') || !box.offsetWidth) { hb.style.visibility = 'hidden'; return; }
+    hb.style.visibility = '';
+    const sc = box.getBoundingClientRect().width / box.offsetWidth || 1, br = box.getBoundingClientRect(), img = box.querySelector('.char-edit-preview img');
+    let cx = box.offsetLeft + box.offsetWidth / 2, top = box.offsetTop;
+    if (img && img.naturalWidth) { // object-fit: contain → 算出立繪實際畫出來的範圍
+      const ir = img.getBoundingClientRect(), iw = ir.width / sc, ih = ir.height / sc, r = Math.min(iw / img.naturalWidth, ih / img.naturalHeight);
+      const w = img.naturalWidth * r, h = img.naturalHeight * r;
+      cx = box.offsetLeft + (ir.left - br.left) / sc + iw / 2; top = box.offsetTop + (ir.top - br.top) / sc + (ih - h) / 2;
+      if (!w) return;
+    }
+    const W = 300, H = hb.offsetHeight || 225;
+    let left = cx - W / 2, y = top + 16 - H; // 徽章底部稍微壓在頭頂上
+    const card = document.querySelector('.pcard2'); // 不蓋住左上角的玩家資料卡
+    if (card) {
+      const cr = card.offsetLeft + card.offsetWidth + 10, cb = card.offsetTop + card.offsetHeight + 6;
+      if (left < cr && y < cb) { if (top + 16 - cb <= H * .5) y = Math.max(y, cb - H * .18); if (left < cr && y < cb) left = cr; }
+    }
+    hb.style.left = Math.round(Math.max(8, left)) + 'px'; hb.style.top = Math.round(Math.max(110, y)) + 'px'; hb.style.width = W + 'px';
+  }
+  let ttbObs = null;
+  function watchTtb() { // 人物換了、進入選人畫面、版面編輯移動立繪時重新定位
+    const box = $('charBox'); if (ttbObs || !box || !window.MutationObserver) return;
+    ttbObs = new MutationObserver(() => requestAnimationFrame(placeTtb));
+    ttbObs.observe(box, { attributes: true, attributeFilter: ['style', 'class'], childList: true });
+    box.addEventListener('load', () => placeTtb(), true); // 立繪圖片載入後尺寸才確定
+    window.addEventListener('resize', () => requestAnimationFrame(placeTtb));
   }
 
   /* ----- 學習地圖星星（依玩家進度顯示） ----- */
@@ -1703,7 +1818,7 @@
   function showCharSetup(username) {
     currentUser = username;
     dailyRender();
-    $('editEntry').hidden = true; document.body.classList.remove('is-staff'); if (window.ZSocial) window.ZSocial.reset(); if (window.ZMarket) window.ZMarket.reset();
+    $('editEntry').hidden = true; document.body.classList.remove('is-staff'); if (window.ZSocial) window.ZSocial.reset(); if (window.ZMarket) window.ZMarket.reset(); if (window.ZGmContact) window.ZGmContact.reset();
     $('authView').hidden = true;
     $('homeView').hidden = true; window.StarAudio?.home();
     $('charView').hidden = false;
@@ -1745,7 +1860,7 @@
     setTimeout(() => { if (window.CG && window.CG.invalidate) window.CG.invalidate(); if (window.Mailbox) window.Mailbox.sync(); }, 0);
     $('charView').hidden = true;
     exitEdit();
-    $('editEntry').hidden = true; document.body.classList.remove('is-staff'); if (window.ZSocial) window.ZSocial.reset(); if (window.ZMarket) window.ZMarket.reset();
+    $('editEntry').hidden = true; document.body.classList.remove('is-staff'); if (window.ZSocial) window.ZSocial.reset(); if (window.ZMarket) window.ZMarket.reset(); if (window.ZGmContact) window.ZGmContact.reset();
     $('homeView').hidden = true;
     $('authView').hidden = false;
     $('mainBox').classList.remove('wide');
@@ -1795,7 +1910,7 @@
   document.addEventListener('click', (ev) => { const bag = ev.target.closest && ev.target.closest('[data-todo="背包"]'); if (bag && window.CG && window.CG.itemBag) { ev.preventDefault(); ev.stopPropagation(); window.CG.itemBag(); } }, true);
   document.querySelectorAll('[data-todo="背包"]').forEach((el) => el.addEventListener('click', (ev) => { if (window.CG && window.CG.itemBag) { ev.stopImmediatePropagation(); window.CG.itemBag(); } }));
   document.querySelectorAll('[data-todo]').forEach((el) =>
-    el.addEventListener('click', () => { if (el.dataset.todo === '星願商店' && window.CG && window.CG.wish) return window.CG.wish(); if (el.dataset.todo === '訊息' && window.Mailbox) return window.Mailbox.open('mail'); if (el.dataset.todo === '教師入口' && window.ZTeacher) return window.ZTeacher.open(); if (el.dataset.todo === '排行榜' && window.ZRank) return window.ZRank.open(); if (el.dataset.todo === '星語通訊錄' && window.ZSocial) return window.ZSocial.open(); if (el.dataset.todo === '星辰交易所' && window.ZMarket) return window.ZMarket.open(); toast('「' + el.dataset.todo + '」即將開放'); }));
+    el.addEventListener('click', () => { if (el.dataset.todo === '星願商店' && window.CG && window.CG.wish) return window.CG.wish(); if (el.dataset.todo === '訊息' && window.Mailbox) return window.Mailbox.open('mail'); if (el.dataset.todo === '教師入口' && window.ZTeacher) return window.ZTeacher.open(); if (el.dataset.todo === '排行榜' && window.ZRank) return window.ZRank.open(); if (el.dataset.todo === '星語通訊錄' && window.ZSocial) return window.ZSocial.open(); if (window.ZLearn && window.ZLearn.todo(el.dataset.todo)) return; if (el.dataset.todo === '星辰交易所' && window.ZMarket) return window.ZMarket.open(); toast('「' + el.dataset.todo + '」即將開放'); }));
 
   $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1855,7 +1970,7 @@
     $('pfAcc').textContent = cg && cg.asked ? Math.round(cg.ok / cg.asked * 100) + '%' : dash;
     $('pfCombo').textContent = cg && cg.asked ? fmt(cg.best) : dash;
     let rt = ''; try { rt = localStorage.getItem('zrank_title_' + currentUser) || ''; } catch (e) { /* ignore */ }
-    $('pfRankTitle').textContent = rt || '無';
+    if (window.ZT && rt) $('pfRankTitle').innerHTML = window.ZT.tag(rt) + ' <small style="opacity:.7">（點此更換）</small>'; else $('pfRankTitle').innerHTML = window.ZT ? '無 <small style="opacity:.7">（點此打開稱號殿堂）</small>' : '無';
     $('pfCls').textContent = '—';
     if (window.ASTRA && ASTRA.cloud && ASTRA.cloud.api) ASTRA.cloud.api('socInfo', {}).then((j) => {
       const c = j && j.me && j.me.cls; $('pfCls').textContent = c || '未分班';
@@ -1954,7 +2069,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="sentences.js?v=2" defer></script>
-<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=278-ssr-ios" defer></script><script src="teacher.js?v=30" defer></script><script src="broadcast.js?v=1" defer></script><script src="online.js?v=13" defer></script><script src="notice.js?v=2-utility-row" defer></script><script src="leaderboard.js?v=4" defer></script><script src="social.js?v=5" defer></script><script src="market.js?v=9-mymkt" defer></script>
+<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=290-title" defer></script><script src="teacher.js?v=51-xw" defer></script><script src="titles.js?v=10" defer></script><script src="classroom.js?v=7" defer></script><script src="reading-data.js?v=6" defer></script><script src="learning.js?v=13" defer></script><script src="reading.js?v=8" defer></script><script src="broadcast.js?v=2" defer></script><script src="gm-contact.js?v=2" defer></script><script src="world-portal.js?v=2" defer></script><script src="online.js?v=15" defer></script><script src="notice.js?v=2-utility-row" defer></script><script src="leaderboard.js?v=5" defer></script><script src="social.js?v=7" defer></script><script src="market.js?v=9-mymkt" defer></script>
 <script src="currency-exchange.js?v=12-resource-tray" defer></script>
 </body>
 </html>
