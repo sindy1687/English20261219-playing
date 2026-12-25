@@ -1364,7 +1364,7 @@ function pgCards() {
   }).filter(function (c) { return !cardF.el || cardDef(c.cid).el === cardF.el; });
   var cnt = {}; S.cards.forEach(function (c) { var e = cardDef(c.cid).el; cnt[e] = (cnt[e] || 0) + 1; });
   var chip = function (k, v, label, on, n) { return '<button class="' + (on ? 'on' : '') + '" onclick="CG.cardFilter(\'' + k + '\',\'' + v + '\')">' + label + (n != null ? '<i>' + n + '</i>' : '') + '</button>'; };
-  return head('我的卡牌（' + S.cards.length + ' 張）') + '<div class="cg-body"><div class="mc-page cards"><div class="recycle-entry"><button type="button" class="cg-btn" onclick="CG.recycleOpen()">♻ 分解重複卡</button><span>保留角色本體，將多餘分身換成素材或金幣</span></div><i class="dc dc-ring"></i><img class="dc dc-castle" src="assets/lg-castle.png" alt=""><img class="dc dc-lantern" src="assets/lg-lantern.png" alt=""><img class="dc dc-crystal" src="assets/cg/ic-crystal2.png" alt="">' +
+  return head('我的卡牌（' + S.cards.length + ' 張）') + '<div class="cg-body"><div class="mc-page cards"><div class="recycle-entry"><button type="button" class="cg-btn" onclick="CG.recycleOpen()">♻ 分解重複卡</button><button type="button" class="cg-btn alt" onclick="CG.dismantleOpen()">🧩 分解卡片</button><span>重複卡換素材或金幣；不需要的角色卡可整張分解成素材</span></div><i class="dc dc-ring"></i><img class="dc dc-castle" src="assets/lg-castle.png" alt=""><img class="dc dc-lantern" src="assets/lg-lantern.png" alt=""><img class="dc dc-crystal" src="assets/cg/ic-crystal2.png" alt="">' +
     '<div class="mc-bar"><div class="mc-chips">' + chip('el', '', '全部', !cardF.el, S.cards.length) +
       EKEYS.map(function (e) { return chip('el', e, '<img src="assets/cg/orb-' + e + '.png" alt="">' + ELEMENTS[e].name, cardF.el === e, cnt[e] || 0); }).join('') + '</div>' +
       '<div class="mc-sort"><span>排序</span>' + [['rar', '稀有度'], ['new', '最新取得'], ['lv', '等級'], ['atk', '攻擊'], ['hp', '生命']].map(function (s) { return chip('sort', s[0], s[1], cardF.sort === s[0]); }).join('') + '</div></div>' +
@@ -3978,6 +3978,64 @@ CG.recycleOpen = function () {
     if (A.cloud && A.cloud.on && A.cloud.upload) A.cloud.upload();
   };
   paint(); card.focus();
+};
+
+/* 整張分解：移除角色卡本體（連同它的重複卡），換成屬性素材，並退還一半的經驗、強化石、進化花費。
+   上鎖、在任何隊伍中、世界王限定卡（全服序號）不能分解；分解後無法復原。 */
+function dismantleWhy(c) {
+  var d = cardDef(c.cid);
+  if (!d || d.isItem) return '無法分解';
+  if (d.wb) return '世界王限定卡';
+  if (c.locked) return '已鎖定';
+  var tm = (S.teams || []).find(function (t) { return t.slots.indexOf(c.uid) >= 0; });
+  if (tm) return '在「' + tm.name + '」';
+  return '';
+}
+function dismantleGain(c) {
+  var d = cardDef(c.cid), rk = STAGE_LBL[c.stage] === 'SSR+' ? 'SSR' : STAGE_LBL[c.stage], rw = RECYCLE_REWARDS[rk] || RECYCLE_REWARDS[d.rar] || { mat: 1 }, base = RECYCLE_REWARDS[d.rar] || rw, g = {};
+  var init = RARITY[d.rar] ? RARITY[d.rar].init : c.stage, evoMat = 0;
+  for (var st = init; st < c.stage; st++) evoMat += (EVO_COST[st + '-' + (st + 1)] || [st + 1])[0];
+  var starUp = Math.max(0, (c.star || 0) - (RAR_STAR_MAX[init] - 1)), dup = Math.max(0, Math.floor(+(S.inv.dup || {})[c.cid] || 0));
+  var mat = rw.mat * 2 + base.mat * (starUp + dup) + Math.floor(evoMat / 2);
+  if (mat > 0 && ITEMS['mat_' + d.el]) g['mat_' + d.el] = mat;
+  var xp = Math.floor((40 * (c.lv || 1) * ((c.lv || 1) - 1) + (c.xp || 0)) / 2);
+  [['exp_l', 8000], ['exp_m', 2000], ['exp_s', 500]].forEach(function (b) { var n = Math.floor(xp / b[1]); if (n) { g[b[0]] = n; xp -= n * b[1]; } });
+  var enh = Math.floor((c.enh || 0) / 2); if (enh) g.enh = enh;
+  return { g: g, dup: dup };
+}
+function gainTxt(g) { return Object.keys(g).map(function (k) { return (ITEMS[k] ? ITEMS[k].zh : k) + '×' + fmt(g[k]); }).join('、') || '（沒有素材）'; }
+CG.dismantleOpen = function () {
+  var sel = {}, done = false, user = A.user();
+  var list = S.cards.slice().sort(function (a, b) { var A1 = !!dismantleWhy(a), B1 = !!dismantleWhy(b); return A1 - B1 || a.stage - b.stage || a.lv - b.lv; });
+  var m = modal('<div class="recycle-panel dm-panel"><h3>🧩 分解卡片</h3><p>把不需要的角色卡<b>整張分解</b>成素材：依稀有度得到同屬性進化素材，並退還一半的經驗（經驗書）、強化石與進化花費；這張卡的重複卡也會一起分解。<b>分解後角色會從卡冊移除，無法復原。</b></p>' +
+    '<p class="dm-tip">🔒 已鎖定、編在隊伍中、世界王限定卡不能分解（可以先到隊伍編成移除或解鎖）。</p><div class="dm-grid">' +
+    list.map(function (c) { var d = cardDef(c.cid), why = dismantleWhy(c); return '<button type="button" class="dm-cell r-' + d.rar + (why ? ' no' : '') + '" data-uid="' + esc(c.uid) + '"' + (why ? ' disabled title="' + esc(why) + '"' : '') + '><img src="' + esc(avatarOf(d, c.stage)) + '" alt=""><b>' + esc(d.zh) + '</b><small>' + STAGE_LBL[c.stage] + '・' + (c.star || 0) + '★・Lv.' + c.lv + '</small>' + (why ? '<em>' + esc(why) + '</em>' : '<i class="dm-ck">✔</i>') + '</button>'; }).join('') +
+    '</div><p class="rc-preview" role="status" aria-live="polite"></p><p class="rc-error" role="alert"></p><div class="cg-acts"><button type="button" class="cg-btn rc-submit">確認分解</button><button type="button" class="cg-btn alt rc-close">取消</button></div></div>');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', '分解卡片');
+  var go = m.querySelector('.rc-submit'), pv = m.querySelector('.rc-preview'), er = m.querySelector('.rc-error');
+  m.querySelector('.rc-close').onclick = function () { m.remove(); };
+  function total() {
+    var g = {}, n = 0, cards = [];
+    Object.keys(sel).forEach(function (uid) { var c = findInst(uid); if (!c || dismantleWhy(c)) return; n++; cards.push(cardDef(c.cid).zh); var x = dismantleGain(c).g; Object.keys(x).forEach(function (k) { g[k] = (g[k] || 0) + x[k]; }); });
+    var over = Object.keys(g).filter(function (k) { return itemCnt(k) + g[k] > ITEM_MAX; });
+    return { g: g, n: n, cards: cards, err: !n ? '' : S.cards.length - n < 1 ? '至少要保留 1 張角色卡' : over.length ? '背包放不下：' + over.map(function (k) { return ITEMS[k].zh; }).join('、') + '（每種上限 ' + ITEM_MAX + ' 個）' : '' };
+  }
+  function paint() { var t = total(); pv.textContent = t.n ? '分解 ' + t.n + ' 張 → 獲得 ' + gainTxt(t.g) : ''; er.textContent = t.err; go.disabled = done || !t.n || !!t.err; }
+  m.querySelectorAll('.dm-cell:not(.no)').forEach(function (b) { b.onclick = function () { var u = b.dataset.uid; if (sel[u]) delete sel[u]; else sel[u] = 1; b.classList.toggle('on', !!sel[u]); paint(); }; });
+  go.onclick = function () {
+    if (done || go.disabled) return;
+    if (A.user() !== user) { m.remove(); return A.toast('帳號已變更，請重新開啟分解視窗'); }
+    var t = total(); if (!t.n || t.err) return paint();
+    if (!window.confirm('確定分解以下 ' + t.n + ' 張角色卡？\n' + t.cards.join('、') + '\n\n獲得：' + gainTxt(t.g) + '\n\n角色會從卡冊移除，分解後無法復原。')) return;
+    t = total(); if (!t.n || t.err) return paint();
+    done = true; go.disabled = true;
+    Object.keys(sel).forEach(function (uid) { var c = findInst(uid); if (!c || dismantleWhy(c)) return; if (S.inv.dup) delete S.inv.dup[c.cid]; S.cards = S.cards.filter(function (x) { return x.uid !== uid; }); });
+    Object.keys(t.g).forEach(function (k) { addItem(k, t.g[k]); });
+    save(); m.remove(); render();
+    A.toast('🧩 分解完成：獲得 ' + gainTxt(t.g));
+    if (A.cloud && A.cloud.on && A.cloud.upload) A.cloud.upload();
+  };
+  paint();
 };
 
 /* ---------- 隊伍編成 ---------- */
