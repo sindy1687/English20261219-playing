@@ -4020,6 +4020,7 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["x_st300","森林智者","learn","SSR","🌳","數學世界累積 300 顆星（綁定後由數學世界回報）",["xws",300]],
   ["x_q4","跨界學習者","learn","SR","🌈","完成 4 週「雙世界學習週」跨世界任務",["xwq",4]],
   ["x_q12","雙界守護者","learn","SSR","🌌","完成 12 週「雙世界學習週」跨世界任務",["xwq",12]],
+  ["wb_c7","七曜龍皇收藏家","event","LTD","🌈","收集全部 7 張世界王限定角色卡（世界王寶箱、龍鱗碎片兌換）",["wbc",7]],
   ["wb_j10","討伐新星","event","R","🐲","世界王討伐累計參與 10 次",["wbj",10]],
   ["wb_j50","星界守衛者","event","SR","🛡️","世界王討伐累計參與 50 次",["wbj",50]],
   ["wb_k30","屠龍勇者","event","SR","🗡️","參與並成功討伐世界王 30 次",["wbk",30]],
@@ -4080,7 +4081,7 @@ function ttCleanDef(c) {
   c = c || {}; var name = cleanTxt(c.name, 12).trim(); if (!name) return null;
   var o = { name: name, cat: TT_CATS[c.cat] ? c.cat : 'special', rar: TT_RARS[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: cleanTxt(c.desc, 80), on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
   o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
+  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
   if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = String(c.img);
   if (Array.isArray(c.ab)) o.ab = ttCleanAb(c.ab); // 稱號能力：GM 修改後同步給全部玩家
   if (c.abOn === false) o.abOn = false;
@@ -4118,7 +4119,7 @@ function ttMeasure(cond, D) {
       if (!D.name) return 0; return rrvRows(function (x) { return x === D.name; }).length;
     case 'rev': // 主題閱讀活動：完成（領過獎）的次數
       if (!D.name) return 0; return revcAll().filter(function (x) { return x.name === D.name; }).length;
-    case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': // 世界王討伐（星語世界王.gs）
+    case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': case 'wbc': // 世界王討伐（星語世界王.gs）；wbc＝收藏幾種世界王角色卡
       return typeof wbMeasure === 'function' && D.name ? wbMeasure(t, D.name) : 0;
     case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就（星語跨站世界.gs）
       return typeof xqMeasure === 'function' ? xqMeasure(t, D.name) : 0;
@@ -4198,7 +4199,7 @@ function ttAuto(name, role, data) {
   var defs = ttDefs(), u = String(name), D = { name: u, role: role === 'super' ? 'super' : role === 'teacher' ? 'teacher' : 'player', tower: 0 };
   if (data) { var g = function (k) { return parse(data['zodiac_' + k + '_' + u]); }; D.words = g('cg_words') || {}; D.prog = g('cg_prog') || {}; D.cards = g('cg_cards') || []; D.ch = data['zodiac_character_' + u] || ''; D.pron = g('pron') || {}; }
   try { D.tower = twState(u).best; } catch (e) { }
-  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
+  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
   if (!want.length) return [];
   var known = ttOwnCache(u); if (known && want.every(function (id) { return known.indexOf(id) >= 0; })) return [];
   var mine = ttRowsOf(u), got = [];

@@ -21,6 +21,12 @@
  *   每日學習「單字練習」已完成 → 攻擊 +5%、「文法練習」→ 生命 +5%、今天讀完 1 篇閱讀 → 回復 +5%、「發音練習」→ 轉珠 +1 秒、
  *   英打世界今天同步 3 次以上 → 轉珠 +1 秒、數學世界今天獲得 20 金幣以上 → 攻擊 +5%、今日學習寶箱已打開（全部完成）→ 挑戰次數 +1。
  *
+ * 世界王寶箱（2026/12/25）：
+ *   取得：世界王被擊倒時，當天有造成傷害的人各得「星辰寶箱」；當日傷害前 3 名得「龍皇寶箱」；最後一擊得「終焉寶箱」（結算時發，每種每天每人 1 個）。
+ *   開箱由雲端擲骰：傳說＝當天世界王的限定角色卡（全服每月限量、有序號、全服廣播）、史詩、稀有、普通；連續沒出史詩以上會保底。
+ *   抽到已經有的傳說卡 → 換成龍鱗碎片；龍鱗碎片集滿可兌換指定的世界王角色卡（一樣占用限量序號）。
+ *   寶箱、碎片、序號都記在 players.json／season.json，網頁端改不了；開箱結果與兌換都有固定編號，重送不會重複發。
+ *
  * 這個檔案要和「星語魔法學院雲端.gs」「星語雲端資料庫.gs」放在同一個 Apps Script 專案。
  */
 var WB_EL = ['fire', 'water', 'wood', 'light', 'dark'];
@@ -43,6 +49,7 @@ var WB_DEF = {
   srv: [{ p: 25, rw: [{ k: 'starCoin', n: 2000 }] }, { p: 50, rw: [{ k: 'starGem', n: 30 }] }, { p: 75, rw: [{ k: 'wishTicket', n: 2 }] }, { p: 100, rw: [{ k: 'wishTicket', n: 5 }] }],
   rankRw: [[1, 1, 20000, 200, 5, 30], [2, 2, 15000, 150, 3, 25], [3, 3, 10000, 100, 2, 20], [4, 10, 5000, 50, 1, 10], [11, 30, 2000, 30, 0, 5], [31, 9999, 1000, 10, 0, 2]], // 名次從, 到, 金幣, 星鑽, 星願券, 徽章
   last: 10,
+  chest: { star: [3, 30, 150], dragon: [10, 60, 250], end: [30, 100, 300], cap: 30, pity: 40, dup: 50, exch: 100 }, // 寶箱機率（千分比：傳說、史詩、稀有，其餘普通）、每月全服限量、保底次數、重複換碎片、兌換所需碎片
   shop: [
     { id: 'expl', name: '經驗書（大）×3', rw: [{ k: 'exp_l', n: 3 }], cost: 10, lim: 10, per: 'week' },
     { id: 'coin', name: '金幣 ×10,000', rw: [{ k: 'starCoin', n: 10000 }], cost: 15, lim: 5, per: 'week' },
@@ -53,7 +60,9 @@ var WB_DEF = {
     { id: 'title', name: '世界王限定稱號「星辰討伐王」', title: 'wb_rule', cost: 500, lim: 1, per: 'ever' }
   ]
 };
-var WB_TITLES = { wb_j10: ['wbj', 10], wb_j50: ['wbj', 50], wb_k30: ['wbk', 30], wb_l10: ['wbl', 10], wb_d1e8: ['wbd', 100000000], wb_t20: ['wbt', 20] };
+var WB_CARD = { fire: 901, water: 902, wood: 903, light: 904, dark: 905, five: 906, chaos: 907 }; // 世界王限定角色卡編號（和 cardgame.js 的 WB_CARD_TABLE 一致）
+var WB_BOX = { star: '星辰寶箱', dragon: '龍皇寶箱', end: '終焉寶箱' };
+var WB_TITLES = { wb_c7: ['wbc', 7], wb_j10: ['wbj', 10], wb_j50: ['wbj', 50], wb_k30: ['wbk', 30], wb_l10: ['wbl', 10], wb_d1e8: ['wbd', 100000000], wb_t20: ['wbt', 20] };
 var WB_MEM = {};
 
 /* ---------- Drive JSON ---------- */
@@ -105,6 +114,8 @@ function wbCleanCfg(x) { // GM 存設定：檢查每一個欄位
   o.dmg = (Array.isArray(x.dmg) ? x.dmg : D.dmg).slice(0, 12).map(function (r) { return [wbNum(r[0], 1, 1e10, 10000), wbNum(r[1], 0, 1e6, 0), wbNum(r[2], 0, 1e5, 0), wbNum(r[3], 0, 1000, 0)]; }).sort(function (a, b) { return a[0] - b[0]; });
   o.srv = (Array.isArray(x.srv) ? x.srv : D.srv).slice(0, 6).map(function (s) { return { p: wbNum(s.p, 1, 100, 100), rw: rw(s.rw) }; }).sort(function (a, b) { return a.p - b.p; });
   o.rankRw = (Array.isArray(x.rankRw) ? x.rankRw : D.rankRw).slice(0, 10).map(function (r) { var a = wbNum(r[0], 1, 9999, 1); return [a, wbNum(r[1], a, 9999, a), wbNum(r[2], 0, 1e6, 0), wbNum(r[3], 0, 1e5, 0), wbNum(r[4], 0, 100, 0), wbNum(r[5], 0, 1000, 0)]; });
+  var ch = x.chest || {}, dc = D.chest, pr = function (a, d, nm) { a = Array.isArray(a) ? a : d; var r = [wbNum(a[0], 0, 1000, d[0]), wbNum(a[1], 0, 1000, d[1]), wbNum(a[2], 0, 1000, d[2])]; if (r[0] + r[1] + r[2] > 1000) throw new Error(nm + '的機率加起來不能超過 100%'); return r; };
+  o.chest = { star: pr(ch.star, dc.star, '星辰寶箱'), dragon: pr(ch.dragon, dc.dragon, '龍皇寶箱'), end: pr(ch.end, dc.end, '終焉寶箱'), cap: wbNum(ch.cap, 0, 9999, dc.cap), pity: wbNum(ch.pity, 0, 999, dc.pity), dup: wbNum(ch.dup, 0, 1000, dc.dup), exch: wbNum(ch.exch, 1, 100000, dc.exch) };
   o.shop = (Array.isArray(x.shop) ? x.shop : D.shop).slice(0, 20).map(function (s, i) {
     var it = { id: /^[a-z0-9]{1,12}$/.test(String(s.id || '')) ? String(s.id) : 's' + (i + 1), name: cleanTxt(s.name, 30).trim() || '商品 ' + (i + 1), cost: wbNum(s.cost, 1, 100000, 10), lim: wbNum(s.lim, 0, 999, 1), per: s.per === 'ever' ? 'ever' : 'week' };
     if (s.pick === 'mat' || s.pick === 'eh') { it.pick = s.pick; it.n = wbNum(s.n, 1, 999, 1); }
@@ -120,6 +131,7 @@ function wbDay(t) { return Utilities.formatDate(new Date(t || Date.now()), 'Asia
 function wbHm(t) { return Utilities.formatDate(new Date(t || Date.now()), 'Asia/Taipei', 'HH:mm'); }
 function wbDow(t) { return +Utilities.formatDate(new Date(t || Date.now()), 'Asia/Taipei', 'u') % 7; } // 0＝星期日
 function wbWeek(t) { return Utilities.formatDate(new Date(t || Date.now()), 'Asia/Taipei', "YYYY'-W'ww"); }
+function wbSeason(t) { return Utilities.formatDate(new Date(t || Date.now()), 'Asia/Taipei', 'yyyy-MM'); } // 傳說卡限量以「月」為一季
 function wbAt(day, hm) { return Date.parse(day.slice(0, 4) + '-' + day.slice(4, 6) + '-' + day.slice(6) + 'T' + hm + ':00+08:00'); }
 
 /* ---------- 純規則（自我測試也用） ---------- */
@@ -173,8 +185,95 @@ function wbSettleCore(S, P, C, now, io) {
     if (L[0] && L[0].name === name) pp.st.t = (pp.st.t || 0) + 1;
     if (C.mail) { var E = wbEarned(S, C, name); Object.keys(E).forEach(function (k) { if (wbGive(S, P, name, k, '📮 世界王獎勵補寄：' + E[k][0], '今天的世界王討伐已經結算，你已達成但還沒領的獎勵寄給你。', E[k][1], E[k][2], io)) auto++; }); }
   });
-  S.settled = { at: now, n: n, auto: auto, top: L.slice(0, 30) };
+  var kk = S.key || '', bx = 0; // 世界王寶箱：擊倒時全員星辰寶箱、前 3 名龍皇寶箱、最後一擊終焉寶箱
+  if (S.st === 'dead') Object.keys(S.players).forEach(function (name) { var me = S.players[name]; if (me.n > 0 && me.dmg > 0 && wbBoxGive(S, P, name, 'star', kk)) bx++; });
+  L.slice(0, 3).forEach(function (x) { if (wbBoxGive(S, P, x.name, 'dragon', kk)) bx++; });
+  if (S.st === 'dead' && S.killer && wbBoxGive(S, P, S.killer, 'end', kk)) bx++;
+  S.settled = { at: now, n: n, auto: auto, box: bx, top: L.slice(0, 30) };
   return S.settled;
+}
+
+/* ---------- 世界王寶箱 ---------- */
+function wbBoxGive(S, P, name, t, k) { // 同一天、同一種寶箱，每人只發一次
+  var me = S.players[name] = S.players[name] || { t: 0, n: 0, dmg: 0 }; me.c = me.c || {};
+  if (me.c['x' + t]) return false;
+  var pp = P[name] = P[name] || {}; pp.box = pp.box || [];
+  pp.box.push({ id: 'bx' + hash('wb-box', S.day + '|' + t + '|' + name).slice(0, 14), t: t, k: k, day: S.day });
+  if (pp.box.length > 200) pp.box = pp.box.slice(-200);
+  me.c['x' + t] = Date.now(); return true;
+}
+function wbBoxRoll(C, t, pity, r) { // r：0～1 的亂數 → leg 傳說／epic 史詩／rare 稀有／com 普通
+  var ch = C.chest || WB_DEF.chest, p = ch[t] || [0, 0, 0], x = r * 1000;
+  var res = x < p[0] ? 'leg' : x < p[0] + p[1] ? 'epic' : x < p[0] + p[1] + p[2] ? 'rare' : 'com';
+  if (ch.pity && (res === 'rare' || res === 'com') && pity + 1 >= ch.pity) res = 'epic'; // 保底：連續 pity 個沒出史詩以上，這一個必出史詩
+  return res;
+}
+function wbBoxLoot(res, el, r) { // 非傳說的內容：信件獎勵＋龍鱗碎片＋世界王徽章
+  if (res === 'epic') return { rw: [{ k: 'eh_' + el, n: 1 }, { k: 'wishTicket', n: 1 }], shard: 30, badge: 10 };
+  if (res === 'rare') return { rw: [{ k: 'es_' + el, n: 3 }, { k: 'exp_l', n: 1 }], shard: 10, badge: 5 };
+  return { rw: [{ k: 'exp_l', n: 1 }], shard: 2, badge: 5 + Math.floor(r * 11) };
+}
+function wbLegGive(C, P, SN, name, cn, k, now, by, io) { // 發一張傳說卡：占用本季限量序號、寄卡、全服廣播
+  var pp = P[name], no = SN.n = (SN.n || 0) + 1, B = C.bosses[k] || {};
+  pp.leg = pp.leg || []; pp.leg.push({ k: k, no: no, s: SN.s, at: now, by: by });
+  SN.list = (SN.list || []).concat([{ no: no, k: k, cn: cn, at: now, by: by }]).slice(-200);
+  io.mail('wb' + hash('wb-leg', SN.s + '|' + no + '|' + name).slice(0, 18), name, '🌈 傳說！世界王限定角色卡 No.' + ('00' + no).slice(-3), '恭喜你獲得世界王限定角色卡「' + (B.name || k) + '」！這是 ' + SN.s + ' 全服第 ' + no + ' 張傳說卡（本季限量 ' + ((C.chest || {}).cap || '∞') + ' 張）。', [{ k: 'card:' + WB_CARD[k], n: 1 }]);
+  io.bc('🌈 傳說降臨！', '恭喜 ' + (cn || '冒險者') + (by === 'exch' ? ' 用龍鱗碎片兌換到' : ' 從世界王寶箱獲得') + '【' + (B.name || k) + '】！（' + SN.s + ' 全服第 ' + no + ' 張）');
+  return no;
+}
+function wbBoxOpenCore(C, P, SN, name, cn, id, now, rnd, io) {
+  var pp = P[name] = P[name] || {}, ch = C.chest || WB_DEF.chest; pp.opened = pp.opened || {};
+  if (pp.opened[id]) return Object.assign({ dup: true }, pp.opened[id]);
+  var box = pp.box || [], i = box.map(function (x) { return x.id; }).indexOf(id); if (i < 0) throw new Error('找不到這個寶箱（可能已經開過了）');
+  var bx = box[i], k = WB_CARD[bx.k] ? bx.k : 'dark', B = C.bosses[k] || {}, el = WB_EL.indexOf(B.el) >= 0 ? B.el : WB_EL[Math.floor(rnd() * 5) % 5];
+  var res = wbBoxRoll(C, bx.t, pp.pity || 0, rnd()), out = { id: id, t: bx.t, k: k, res: res, rw: [], shard: 0, badge: 0 };
+  if (res === 'leg') {
+    if ((pp.leg || []).some(function (x) { return x.k === k; })) { out.dupCard = true; out.shard = ch.dup; }
+    else if (ch.cap && (SN.n || 0) >= ch.cap) { out.soldOut = true; res = out.res = 'epic'; }
+    else { out.no = wbLegGive(C, P, SN, name, cn, k, now, 'box', io); out.card = WB_CARD[k]; }
+  }
+  if (res !== 'leg') {
+    var L = wbBoxLoot(res, el, rnd()); out.rw = L.rw; out.shard = L.shard; out.badge = L.badge;
+    io.mail('wb' + hash('wb-box', id + '|' + name).slice(0, 18), name, '🎁 ' + WB_BOX[bx.t] + '：' + ({ epic: '史詩', rare: '稀有', com: '普通' })[res] + '獎勵', '你打開了' + WB_BOX[bx.t] + '（' + (B.name || '世界王') + '），獲得以下獎勵。', L.rw);
+  }
+  pp.shard = (pp.shard || 0) + out.shard; if (out.badge) pp.badge = (pp.badge || 0) + out.badge;
+  pp.pity = res === 'leg' || res === 'epic' ? 0 : (pp.pity || 0) + 1;
+  box.splice(i, 1); pp.box = box;
+  pp.opened[id] = out; var ks = Object.keys(pp.opened); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach(function (x) { delete pp.opened[x]; });
+  pp.st = pp.st || {}; pp.st.bx = (pp.st.bx || 0) + 1;
+  return out;
+}
+function wbExchCore(C, P, SN, name, cn, k, tx, now, io) { // 龍鱗碎片兌換指定的世界王角色卡
+  if (!WB_CARD[k]) throw new Error('沒有這張角色卡');
+  if (!/^[\w-]{6,64}$/.test(tx)) throw new Error('交易編號不對');
+  var pp = P[name] = P[name] || {}, ch = C.chest || WB_DEF.chest; pp.tx = pp.tx || {};
+  if (pp.tx[tx]) return Object.assign({ dup: true }, pp.tx[tx]);
+  if ((pp.leg || []).some(function (x) { return x.k === k; })) throw new Error('你已經擁有這張角色卡了');
+  if ((pp.shard || 0) < ch.exch) throw new Error('龍鱗碎片不足（需要 ' + ch.exch + '，目前 ' + (pp.shard || 0) + '）');
+  if (ch.cap && (SN.n || 0) >= ch.cap) throw new Error('本月的傳說角色卡已經全部發完了，下個月再來兌換吧！');
+  pp.shard -= ch.exch;
+  var no = wbLegGive(C, P, SN, name, cn, k, now, 'exch', io), res = { k: k, no: no, card: WB_CARD[k], shard: pp.shard };
+  pp.tx[tx] = res; return res;
+}
+function wbSeasonGet(now, fresh) { var SN = wbRead('season', fresh) || {}, sk = wbSeason(now); return SN.s === sk ? SN : { s: sk, n: 0, list: [] }; }
+function wbBoxPub(C, pp, SN) {
+  var ch = C.chest || WB_DEF.chest, nm = {}; Object.keys(WB_CARD).forEach(function (k) { nm[k] = (C.bosses[k] || {}).name || k; });
+  return { list: (pp.box || []).slice(-100), shard: pp.shard || 0, pity: pp.pity || 0, need: ch.pity, leg: pp.leg || [], exch: ch.exch, dup: ch.dup,
+    rates: { star: ch.star, dragon: ch.dragon, end: ch.end }, season: { s: SN.s, n: SN.n || 0, cap: ch.cap }, cards: WB_CARD, names: nm,
+    recent: (SN.list || []).slice(-8).reverse().map(function (x) { return { no: x.no, k: x.k, cn: x.cn || '冒險者', by: x.by }; }) };
+}
+function wbBoxAct(b) {
+  var u = auth(b), op = String(b.op || '');
+  if (PERMS[u.role]) throw new Error('管理員帳號不能開寶箱或兌換');
+  return withLock(function () {
+    var now = Date.now(), C = wbCfg(), P = wbRead('players', true) || {}, SN = wbSeasonGet(now, true), fu = findUser(u.name), cn = fu ? String(sheet('user').getRange(fu.row, 8).getValue() || '') : '';
+    var r = op === 'open' ? wbBoxOpenCore(C, P, SN, u.name, cn, String(b.id || ''), now, Math.random, WB_IO) : op === 'exch' ? wbExchCore(C, P, SN, u.name, cn, String(b.k || ''), String(b.txid || ''), now, WB_IO) : null;
+    if (!r) throw new Error('不認得的操作');
+    wbWrite('players', P); if (r.no && !r.dup) wbWrite('season', SN);
+    if (r.no && !r.dup) try { ttAuto(u.name, u.role); } catch (e) { }
+    r.box = wbBoxPub(C, P[u.name] || {}, SN); r.badge = Math.max(0, ((P[u.name] || {}).badge || 0) - ((P[u.name] || {}).sp || 0));
+    return Object.assign({ success: true }, r);
+  });
 }
 
 /* ---------- 當天的世界王 ---------- */
@@ -210,7 +309,7 @@ var WB_IO = { mail: function (mid, to, title, body, rw) {
   if (!WB_MEM.mids) { var o = {}, sh = sheet('mail'), last = sh.getLastRow(); if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { o[String(r[0])] = 1; }); WB_MEM.mids = o; }
   if (WB_MEM.mids[mid]) return false;
   sheet('mail').appendRow([mid, to, safe(title), safe(body), JSON.stringify(rw), '', new Date(), '世界王']); WB_MEM.mids[mid] = 1; return true;
-} };
+}, bc: function (title, body) { try { bcAuto('boss', '系統', '世界王', title, body, 'gold'); } catch (e) { } } };
 function wbNotify(S, key, title, body) { // 全服通知（每種只發一次）
   var C = wbCfg(); S.nt = S.nt || {}; if (!C.notify || S.nt[key]) return; S.nt[key] = Date.now();
   try { bcAuto('boss', '系統', '世界王', title, body, key === 'dead' ? 'gold' : 'purple'); } catch (e) { }
@@ -254,6 +353,7 @@ function wbInfoAct(b) {
   var wk = wbWeek(now); out.shop = C.shop.map(function (s) { var used = s.per === 'ever' ? ((pp.ever || {})[s.id] || 0) : (((pp.wk || {})[wk] || {})[s.id] || 0); return { id: s.id, name: s.name, cost: s.cost, lim: s.lim, per: s.per, used: used, pick: s.pick || '', rw: s.rw || [], title: s.title || '' }; });
   out.titles = Object.keys(WB_TITLES).map(function (id) { var c = WB_TITLES[id]; return { id: id, cond: c[0], need: c[1], v: wbMeasure(c[0], u.name) }; });
   out.week = C.week.map(function (k) { var x = C.bosses[k]; return { key: k, name: x.name, el: x.el, race: x.race, desc: x.desc }; });
+  out.box = staff ? wbBoxPub(C, {}, wbSeasonGet(now)) : wbBoxPub(C, pp, wbSeasonGet(now));
   out.joinRw = C.join; out.dmgRw = C.dmg; out.srvRw = C.srv; out.rankRw = C.rankRw; out.lastRw = C.last;
   return out;
 }
@@ -362,6 +462,7 @@ function wbBuyAct(b) {
 /* ---------- 稱號條件 ---------- */
 function wbMeasure(t, name) {
   var P = wbRead('players') || {}, s = (P[name] || {}).st || {};
+  if (t === 'wbc') { var ks = {}; ((P[name] || {}).leg || []).forEach(function (x) { ks[x.k] = 1; }); return Object.keys(ks).length; } // 收藏幾種世界王角色卡
   return t === 'wbj' ? s.j || 0 : t === 'wbk' ? s.k || 0 : t === 'wbl' ? s.l || 0 : t === 'wbd' ? s.d || 0 : t === 'wbt' ? s.t || 0 : 0;
 }
 
@@ -390,7 +491,7 @@ function adminWbAct(b) {
   var g = gm(b, 'content'), op = String(b.op || 'get'), now = Date.now();
   if (op === 'get') {
     var S = wbRead('day-' + wbDay(), true), C = wbCfg();
-    return { success: true, now: now, cfg: C, def: WB_DEF, trig: wbTrigOn(), hist: wbHist(), today: S ? { day: S.day, key: S.key, boss: S.boss, hp: S.hp, hp0: S.hp0, st: wbStatus(S, now), open: S.open, close: S.close, killer: S.killer, settled: S.settled, board: wbRankList(S.players).slice(0, 50), logs: (S.logs || []).slice(-150).reverse(), players: Object.keys(S.players).length } : null, titles: WB_TITLES };
+    return { success: true, now: now, cfg: C, def: WB_DEF, trig: wbTrigOn(), hist: wbHist(), today: S ? { day: S.day, key: S.key, boss: S.boss, hp: S.hp, hp0: S.hp0, st: wbStatus(S, now), open: S.open, close: S.close, killer: S.killer, settled: S.settled, board: wbRankList(S.players).slice(0, 50), logs: (S.logs || []).slice(-150).reverse(), players: Object.keys(S.players).length } : null, titles: WB_TITLES, season: wbSeasonGet(now, true) };
   }
   if (op === 'test') return wbSelfTest();
   if (op === 'trig') { superOnly(g, '世界王排程'); ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'wbTick') ScriptApp.deleteTrigger(t); }); if (b.on) ScriptApp.newTrigger('wbTick').timeBased().everyMinutes(10).create(); gmLog(g, (b.on ? '開啟' : '關閉') + '世界王自動排程', '世界王', '', '', ''); return { success: true, trig: wbTrigOn() }; }
@@ -446,6 +547,20 @@ function wbSelfTest() {
   var s1 = wbSettleCore(S, P, C, Date.now(), io), s2 = wbSettleCore(S, P, C, Date.now(), io);
   ok('結算：排名獎勵（第 1、2 名）＋補寄未領；重跑不會重複', s1.n === 2 && s2.already && P.amy.st.k === 1 && P.amy.st.t === 1 && P.bob.st.k === 1);
   var before = Object.keys(sent).length; wbSettleCore(S, P, C, Date.now(), io); ok('結算後再跑一次：沒有多寄信', Object.keys(sent).length === before);
+  ok('結算發寶箱：擊倒時有傷害的人星辰寶箱、前 3 名龍皇寶箱、最後一擊終焉寶箱', P.amy.box.length === 3 && P.bob.box.length === 2 && P.amy.box.filter(function (x) { return x.t === 'end'; }).length === 1);
+  var bx0 = P.amy.box.length; wbSettleCore(S, P, C, Date.now(), io); ok('重跑結算：寶箱不會重複發', P.amy.box.length === bx0);
+  ok('寶箱機率：星辰寶箱 0.3% 傳說、3% 史詩；保底第 40 個必出史詩', wbBoxRoll(C, 'star', 0, .002) === 'leg' && wbBoxRoll(C, 'star', 0, .02) === 'epic' && wbBoxRoll(C, 'star', 0, .9) === 'com' && wbBoxRoll(C, 'star', 39, .9) === 'epic' && wbBoxRoll(C, 'star', 38, .9) === 'com');
+  var bcs = [], io2 = { mail: function (m) { if (sent[m]) return false; sent[m] = 1; return true; }, bc: function (t, b) { bcs.push(b); } }, SN = { s: '2030-01', n: 0, list: [] }, seq = function (a) { var i = 0; return function () { return a[i++ % a.length]; }; };
+  var bid = P.amy.box[0].id, o1 = wbBoxOpenCore(C, P, SN, 'amy', '小艾', bid, Date.now(), seq([.001, .5]), io2), o2 = wbBoxOpenCore(C, P, SN, 'amy', '小艾', bid, Date.now(), seq([.001, .5]), io2);
+  ok('開到傳說：寄卡、序號 No.1、全服廣播；同一個寶箱重送不會再開一次', o1.res === 'leg' && o1.no === 1 && o1.card === 905 && o2.dup && SN.n === 1 && bcs.length === 1 && P.amy.leg.length === 1 && P.amy.pity === 0);
+  var o3 = wbBoxOpenCore(C, P, SN, 'amy', '小艾', P.amy.box[0].id, Date.now(), seq([.001, .5]), io2);
+  ok('再開到同一張傳說：換成龍鱗碎片，不占限量', o3.dupCard && o3.shard === 50 && SN.n === 1 && P.amy.shard === 50);
+  var SN2 = { s: '2030-01', n: 30, list: [] }, o4 = wbBoxOpenCore(C, P, SN2, 'bob', '阿寶', P.bob.box[0].id, Date.now(), seq([.001, .3]), io2);
+  ok('本月限量發完：傳說改成史詩', o4.soldOut && o4.res === 'epic' && !(P.bob.leg || []).length && o4.shard === 30);
+  var er2 = ''; try { wbExchCore(C, P, SN, 'amy', '小艾', 'fire', 'tx-exch01', Date.now(), io2); } catch (e) { er2 = e.message; } ok('碎片不足：不能兌換', /不足/.test(er2));
+  P.amy.shard = 150; var x1 = wbExchCore(C, P, SN, 'amy', '小艾', 'fire', 'tx-exch02', Date.now(), io2), x2 = wbExchCore(C, P, SN, 'amy', '小艾', 'fire', 'tx-exch02', Date.now(), io2);
+  ok('碎片兌換：扣 100 碎片、序號 No.2；同一筆重送只算一次', x1.no === 2 && x1.card === 901 && x2.dup && P.amy.shard === 50 && SN.n === 2);
+  er2 = ''; try { wbExchCore(C, P, SN, 'amy', '小艾', 'dark', 'tx-exch03', Date.now(), io2); } catch (e) { er2 = e.message; } ok('已經有的卡：不能再兌換', /已經擁有/.test(er2));
   ok('學習祝福：單字＋數學攻擊 +10%、發音＋英打轉珠 +2 秒、寶箱多 1 次', (function () { var B = wbBless({ word: 1, math: 1, pron: 1, type: 1, chest: 1, grammar: 0, read: 1 }); return Math.abs(B.atkX - 1.1) < 1e-9 && B.time === 2 && B.extra === 1 && B.recX === 1.05 && B.hpX === 1; })());
   return { success: true, ok: steps.every(function (s) { return s.ok; }), steps: steps };
 }
@@ -459,6 +574,7 @@ function wbSelfTest() {
     ACTIONS.wbEnd = function (b) { return wbEndAct(b); };
     ACTIONS.wbClaim = function (b) { return wbClaimAct(b); };
     ACTIONS.wbBuy = function (b) { return wbBuyAct(b); };
+    ACTIONS.wbBox = function (b) { return wbBoxAct(b); };
     ACTIONS.adminWb = function (b) { return adminWbAct(b); };
   } catch (e) { }
 })();

@@ -160,6 +160,7 @@
     ['x_st300', '森林智者', 'learn', 'SSR', '🌳', '數學世界累積 300 顆星（綁定後由數學世界回報）', ['xws', 300]],
     ['x_q4', '跨界學習者', 'learn', 'SR', '🌈', '完成 4 週「雙世界學習週」跨世界任務', ['xwq', 4]],
     ['x_q12', '雙界守護者', 'learn', 'SSR', '🌌', '完成 12 週「雙世界學習週」跨世界任務', ['xwq', 12]],
+    ['wb_c7', '七曜龍皇收藏家', 'event', 'LTD', '🌈', '收集全部 7 張世界王限定角色卡（世界王寶箱、龍鱗碎片兌換）', ['wbc', 7]],
     ['wb_j10', '討伐新星', 'event', 'R', '🐲', '世界王討伐累計參與 10 次', ['wbj', 10]],
     ['wb_j50', '星界守衛者', 'event', 'SR', '🛡️', '世界王討伐累計參與 50 次', ['wbj', 50]],
     ['wb_k30', '屠龍勇者', 'event', 'SR', '🗡️', '參與並成功討伐世界王 30 次', ['wbk', 30]],
@@ -209,7 +210,7 @@
       case 'rps': return Object.keys((D.read || {}).ps || {}).length; // 閱讀護照：集滿（領過）的頁數
       case 'rrv': var RVd = ((D.read || {}).rv || {}).days || {}; return Object.keys(RVd).filter(function (k) { return RVd[k] && RVd[k].n > 0; }).length; // 智慧複習：有完成複習的天數（雲端用複習紀錄判斷）
       case 'rev': return Object.keys((D.read || {}).evg || {}).length; // 主題閱讀活動：完成（領過獎）的次數
-      case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': // 世界王討伐：世界王畫面最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
+      case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': case 'wbc': // 世界王討伐：世界王畫面最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
         return n(((window.ZWorldBoss && ZWorldBoss.stats && ZWorldBoss.stats()) || {})[t]);
       case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就：世界傳送門最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
         var XW = D.xw || (window.ZWorldPortal && ZWorldPortal.xw && ZWorldPortal.xw()) || {}; return n(XW[t]);
@@ -388,7 +389,7 @@
     var o = { name: name, cat: CAT_ZH[c.cat] ? c.cat : 'special', rar: RAR[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: String(c.desc || '').replace(/[<>]/g, '').slice(0, 80),
       on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
     o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
+    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
     if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = c.img;
     if (Array.isArray(c.ab)) o.ab = abClean(c.ab);
     if (c.abOn === false) o.abOn = false;

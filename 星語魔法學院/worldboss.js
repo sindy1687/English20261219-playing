@@ -6,8 +6,8 @@
   var A = function () { return window.ASTRA || {}; };
   var RES = { starCoin: ['金幣', '🪙'], starGem: ['星鑽', '💎'], wishTicket: ['星願券', '🎫'], starShard: ['星塵碎片', '✨'] };
   var ELN = { fire: ['火', '#ff6b4a'], water: ['水', '#4aa8ff'], wood: ['木', '#4ccf6a'], light: ['光', '#ffd34a'], dark: ['暗', '#b77bff'], '*': ['變換', '#f0abfc'] };
-  var COND = { wbj: ['累計參與', '次'], wbk: ['成功討伐', '次'], wbl: ['最後一擊', '次'], wbd: ['累計傷害', ''], wbt: ['傷害榜第 1 名', '次'] };
-  var TNAME = { wb_j10: ['討伐新星', '🐲'], wb_j50: ['星界守衛者', '🛡️'], wb_k30: ['屠龍勇者', '🗡️'], wb_l10: ['終焉一擊', '💥'], wb_d1e8: ['龍皇征服者', '🐉'], wb_t20: ['世界的支配者', '👑'] };
+  var COND = { wbc: ['收藏世界王角色卡', '種'], wbj: ['累計參與', '次'], wbk: ['成功討伐', '次'], wbl: ['最後一擊', '次'], wbd: ['累計傷害', ''], wbt: ['傷害榜第 1 名', '次'] };
+  var TNAME = { wb_c7: ['七曜龍皇收藏家', '🌈'], wb_j10: ['討伐新星', '🐲'], wb_j50: ['星界守衛者', '🛡️'], wb_k30: ['屠龍勇者', '🗡️'], wb_l10: ['終焉一擊', '💥'], wb_d1e8: ['龍皇征服者', '🐉'], wb_t20: ['世界的支配者', '👑'] };
   var DOW = ['日', '一', '二', '三', '四', '五', '六'];
   var IMG = 'assets/worldboss/', ART_KEYS = ['fire', 'water', 'wood', 'light', 'dark', 'five', 'chaos']; // 每隻王的立繪：assets/worldboss/boss-<代號>.webp；檔案還沒上傳時自動改用卡牌戰鬥的怪物圖
   function artOf(b) { var bk = bossKey(b); return b.art || (ART_KEYS.indexOf(bk) >= 0 ? IMG + 'boss-' + bk + '.webp' : ''); } // 王的新立繪（討伐畫面與戰鬥畫面共用）
@@ -44,7 +44,52 @@
   function toast(m) { if (A().toast) A().toast(m); else alert(m); }
   function now() { return Date.now() + off; }
   function rwTxt(rw, b) { var t = (rw || []).map(function (r) { var k = RES[r.k]; return (k ? k[1] + k[0] : /^card:/.test(r.k) ? '🃏 角色卡' : '🎁 ' + itemName(r.k)) + ' ×' + fmt(r.n); }); if (b) t.push('🏅 世界王徽章 ×' + b); return t.join('、'); }
-  function itemName(k) { var map = { exp_s: '經驗書（小）', exp_m: '經驗書（中）', exp_l: '經驗書（大）' }; return map[k] || k; }
+  function itemName(k) { var map = { exp_s: '經驗書（小）', exp_m: '經驗書（中）', exp_l: '經驗書（大）', es_fire: '火焰元素石', es_water: '潮汐元素石', es_wood: '森林元素石', es_light: '星光元素石', es_dark: '暗月元素石', eh_fire: '炎獄之心', eh_water: '深海之心', eh_wood: '蒼森之心', eh_light: '聖光之心', eh_dark: '混沌之心' }; return map[k] || k; }
+  /* ---------- 世界王寶箱 ---------- */
+  var BOXN = { star: ['星辰寶箱', '討伐成功的參與者'], dragon: ['龍皇寶箱', '傷害榜前 3 名'], end: ['終焉寶箱', '最後一擊'] };
+  var RESN = { leg: ['傳說', '🌈'], epic: ['史詩', '💜'], rare: ['稀有', '💙'], com: ['普通', '🤍'] };
+  function pct(v) { return (v / 10).toFixed(1).replace(/\.0$/, '') + '%'; }
+  function boxTab() {
+    var b = J.box || {}, L = b.list || [], legK = {}, staff = !!J.staff; (b.leg || []).forEach(function (x) { legK[x.k] = x; });
+    var se = b.season || {}, soldOut = se.cap && se.n >= se.cap, pity = b.pity || 0, need = b.need || 40;
+    var h = '<div class="wb-bxbar"><span>🐉 龍鱗碎片 <b>' + fmt(b.shard) + '</b></span><span class="wb-bxpity" title="連續沒開到史詩以上的次數，到 ' + need + ' 次必定史詩以上">保底 <b>' + pity + '</b> / ' + need + '<i style="width:' + Math.min(100, pity / need * 100) + '%"></i></span><span>🌈 ' + esc(se.s || '') + ' 全服傳說 <b>' + (se.n || 0) + '</b> / ' + (se.cap || '∞') + '</span></div>';
+    h += '<h4>我的寶箱' + (L.length ? '（' + L.length + ' 個）' : '') + '</h4>';
+    h += L.length ? '<div class="wb-bxs">' + L.slice(0, 24).map(function (x) { var n = BOXN[x.t] || BOXN.star, nm = (b.names || {})[x.k] || ''; return '<div class="wb-bx t-' + esc(x.t) + '"><img src="' + IMG + 'chest.webp" alt=""><b>' + n[0] + '</b><small>' + esc(nm) + '｜' + esc(String(x.day || '').replace(/^(\d{4})(\d\d)(\d\d)$/, '$2/$3')) + '</small><button type="button" class="wb-btn" data-open="' + esc(x.id) + '"' + (staff ? ' disabled' : '') + '>開啟</button></div>'; }).join('') + '</div>' + (L.length > 24 ? '<p class="wb-note">還有 ' + (L.length - 24) + ' 個寶箱，開完上面的會接著顯示。</p>' : '')
+      : '<p class="wb-empty">目前沒有寶箱。世界王被擊倒時，有造成傷害的人得到「星辰寶箱」，傷害榜前 3 名再得到「龍皇寶箱」，最後一擊得到「終焉寶箱」。</p>';
+    h += '<h4>世界王限定角色卡（' + Object.keys(legK).length + ' / 7）</h4><div class="wb-lcards">' + Object.keys(b.cards || {}).map(function (k) {
+      var own = legK[k], nm = (b.names || {})[k] || k, can = !staff && !own && !soldOut && (b.shard || 0) >= b.exch;
+      return '<div class="wb-lc' + (own ? ' own' : '') + '"><img src="' + IMG + 'boss-' + k + '.webp" alt="" onerror="this.style.visibility=\'hidden\'"><b>' + esc(nm) + '</b>' + (own ? '<span class="wb-sn">No.' + ('00' + own.no).slice(-3) + '</span>' : '<button type="button" class="wb-btn" data-exch="' + k + '"' + (can ? '' : ' disabled') + '>🐉 ' + b.exch + ' 兌換</button>') + '</div>';
+    }).join('') + '</div>';
+    h += '<h4>最近的傳說降臨</h4><ul class="wb-recent">' + ((b.recent || []).length ? b.recent.map(function (x) { return '<li><span class="wb-sn">No.' + ('00' + x.no).slice(-3) + '</span><b>' + esc(x.cn) + '</b>' + (x.by === 'exch' ? '兌換到' : '開出') + '<em>' + esc((b.names || {})[x.k] || x.k) + '</em></li>'; }).join('') : '<li class="none">本月還沒有人得到傳說角色卡。</li>') + '</ul>';
+    var R = b.rates || {};
+    h += '<h4>寶箱機率（雲端抽選）</h4><table class="wb-rates"><tr><th>寶箱</th><th>🌈 傳說</th><th>💜 史詩</th><th>💙 稀有</th><th>🤍 普通</th></tr>' + ['star', 'dragon', 'end'].map(function (t) { var r = R[t] || [0, 0, 0]; return '<tr><td>' + BOXN[t][0] + '<small>' + BOXN[t][1] + '</small></td><td>' + pct(r[0]) + '</td><td>' + pct(r[1]) + '</td><td>' + pct(r[2]) + '</td><td>' + pct(1000 - r[0] - r[1] - r[2]) + '</td></tr>'; }).join('') + '</table>';
+    h += '<ul class="wb-rule"><li>🌈 傳說：當天世界王的限定角色卡（SSR），每張都有全服序號，全服每月限量 ' + (se.cap || '∞') + ' 張，發完的那個月開到傳說會改成史詩。</li><li>💜 史詩：屬性之心 ×1、星願券 ×1、龍鱗碎片 30、徽章 10；💙 稀有：元素石 ×3、經驗書（大）×1、龍鱗碎片 10、徽章 5；🤍 普通：經驗書（大）×1、龍鱗碎片 2、徽章 5～15。</li><li>連續 ' + need + ' 個寶箱沒開到史詩以上，下一個必定史詩以上。</li><li>已經擁有的限定卡再開到，改成龍鱗碎片 ' + (b.dup || 50) + '；龍鱗碎片 ' + (b.exch || 100) + ' 可以兌換一張還沒有的限定卡（也占用本月限量）。</li><li>收藏全部 7 張可獲得稱號「七曜龍皇收藏家」。</li>' + (staff ? '<li>管理員帳號只能查看，不能開寶箱或兌換。</li>' : '') + '</ul>';
+    return h;
+  }
+  function openBox(id, btn) {
+    if (busy) return; busy = true; btn.disabled = true;
+    var t = ((J.box.list || []).filter(function (x) { return x.id === id; })[0] || {}).t || 'star';
+    var d = document.createElement('div'); d.className = 'wb-res wb-open t-' + t; d.innerHTML = '<div class="wb-ocard"><div class="wb-orays"></div><img class="wb-ochest" src="' + IMG + 'chest.webp" alt=""><p class="wb-otxt">' + BOXN[t][0] + ' 開啟中…</p></div>'; document.body.appendChild(d);
+    var t0 = Date.now();
+    api('wbBox', { op: 'open', id: id }).then(function (r) {
+      setTimeout(function () { J.box = r.box; reveal(d, r); busy = false; }, Math.max(0, 1600 - (Date.now() - t0)));
+    }).catch(function (e) { busy = false; d.remove(); toast('⚠️ ' + e.message); load(true); });
+  }
+  function reveal(d, r) {
+    var n = RESN[r.res] || RESN.com, nm = (J.box.names || {})[r.k] || '', c = d.querySelector('.wb-ocard'); d.classList.add('r-' + r.res, 'done');
+    var body = r.res === 'leg' && r.no ? '<img class="wb-oart" src="' + IMG + 'boss-' + esc(r.k) + '.webp" alt=""><h3>' + esc(nm) + '</h3><p class="wb-sn big">全服 No.' + ('00' + r.no).slice(-3) + '</p><p>世界王限定角色卡已寄到星語信箱，領取後加入卡冊！</p>'
+      : r.dupCard ? '<img class="wb-oart" src="' + IMG + 'boss-' + esc(r.k) + '.webp" alt=""><h3>' + esc(nm) + '</h3><p>你已經擁有這張卡，轉換成 🐉 龍鱗碎片 ×' + r.shard + '</p>'
+        : '<p class="wb-orw">' + esc(rwTxt(r.rw, r.badge)) + '</p><p>🐉 龍鱗碎片 ×' + r.shard + '</p>' + (r.soldOut ? '<p class="wb-note">本月傳說卡已經發完，改為史詩獎勵。</p>' : '') + '<p class="wb-note">道具已寄到星語信箱。</p>';
+    c.innerHTML = '<div class="wb-orays"></div><p class="wb-ores">' + n[1] + ' <span>' + n[0] + '</span></p>' + body + '<button type="button" class="wb-btn wb-go2">太好了！</button>';
+    c.querySelector('button').onclick = function () { d.remove(); paint(); };
+  }
+  function exch(k, btn) {
+    if (busy) return; var nm = (J.box.names || {})[k] || k;
+    if (!confirm('用 ' + J.box.exch + ' 龍鱗碎片兌換「' + nm + '」？')) return;
+    busy = true; btn.disabled = true; btn._tx = btn._tx || 'ex-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    api('wbBox', { op: 'exch', k: k, txid: btn._tx }).then(function (r) { busy = false; J.box = r.box; toast('🌈 兌換成功！「' + nm + '」全服 No.' + ('00' + r.no).slice(-3) + '，已寄到星語信箱'); paint(); })
+      .catch(function (e) { busy = false; if (!/網路|連不上|逾時/.test(e.message)) btn._tx = ''; toast('⚠️ ' + e.message); btn.disabled = false; });
+  }
   function left(ms) { ms = Math.max(0, ms); var h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3); return h ? h + ' 時 ' + m + ' 分' : m + ' 分 ' + ('0' + s).slice(-2) + ' 秒'; }
   function pendKey() { return 'zodiac_wbpend_' + user(); }
   function pendGet() { try { return JSON.parse(localStorage.getItem(pendKey()) || 'null'); } catch (e) { return null; } }
@@ -117,12 +162,14 @@
       '<div class="wb-kpis"><span class="k-try"><small>今日挑戰</small><b>' + j.me.t + ' / ' + maxT + '</b></span><span class="k-dmg"><small>個人累積傷害</small><b>' + fmt(j.me.dmg) + '</b></span><span class="k-rank"><small>全服排名</small><b>' + (j.me.r ? '#' + j.me.r : '—') + '</b></span><span class="k-ppl"><small>參與人數</small><b>' + j.participants + ' 人</b></span></div>' +
       '<div class="wb-go"><button type="button" class="wb-gobtn" data-go' + (canGo ? '' : ' disabled') + '><b>⚔ 參與討伐</b><small>剩餘挑戰次數 ' + leftT + ' 次</small></button>' + (why ? '<span class="wb-why">' + esc(why) + '</span>' : pw && R.recPw && pw < R.recPw ? '<span class="wb-why soft">推薦戰力 ' + fmt(R.recPw) + ' 以上（目前 ' + fmt(pw) + '），低戰力也能參加拿參與獎勵！</span>' : '') +
       (j.killer ? '<span class="wb-kill">💥 最後一擊：' + esc(j.killer) + '</span>' : '') + '</div></div></div>' +
-      '<nav class="wb-tabs">' + [['rank', '傷害排行'], ['rw', '討伐獎勵' + (claimN ? '<i>' + claimN + '</i>' : '')], ['bless', '學習祝福'], ['shop', '世界王商店'], ['title', '限定稱號'], ['week', '本週世界王'], ['rule', '規則']].map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"><img src="' + IMG + 'ti-' + t[0] + '.webp" alt="">' + t[1] + '</button>'; }).join('') + '</nav><div class="wb-tab">' + tabHtml() + '</div>';
+      '<nav class="wb-tabs">' + [['rank', '傷害排行'], ['rw', '討伐獎勵' + (claimN ? '<i>' + claimN + '</i>' : '')], ['bless', '學習祝福'], ['box', '寶箱' + (J.box && J.box.list && J.box.list.length ? '<i>' + J.box.list.length + '</i>' : '')], ['shop', '世界王商店'], ['title', '限定稱號'], ['week', '本週世界王'], ['rule', '規則']].map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"><img src="' + IMG + (t[0] === 'box' ? 'chest' : 'ti-' + t[0]) + '.webp" alt="">' + t[1] + '</button>'; }).join('') + '</nav><div class="wb-tab">' + tabHtml() + '</div>';
     var body = ov.querySelector('.wb-body'), sc = body.scrollTop; body.innerHTML = h; body.scrollTop = sc;
     body.querySelector('[data-go]').onclick = fight;
     body.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { tab = x.dataset.tab; paint(); }; });
     body.querySelectorAll('[data-claim]').forEach(function (x) { x.onclick = function () { claim(x.dataset.claim, x); }; });
     body.querySelectorAll('[data-buy]').forEach(function (x) { x.onclick = function () { buy(x.dataset.buy, x); }; });
+    body.querySelectorAll('[data-open]').forEach(function (x) { x.onclick = function () { openBox(x.dataset.open, x); }; });
+    body.querySelectorAll('[data-exch]').forEach(function (x) { x.onclick = function () { exch(x.dataset.exch, x); }; });
   }
   function tabHtml() {
     var j = J;
@@ -141,6 +188,7 @@
       return '<p class="wb-note">學習可以讓你在世界王戰鬥中變強（每天重置，只在世界王戰鬥生效）。由雲端用你的學習紀錄判斷。</p><ul class="wb-bless">' + it.map(function (x) { return '<li class="' + (L[x[0]] ? 'on' : '') + '"><span>' + (L[x[0]] ? '✅' : '⬜') + '</span><b>' + x[1] + '</b><em>' + x[2] + '</em></li>'; }).join('') + '</ul>' +
         '<p class="wb-sum">目前加成：攻擊 ×' + (B.atkX || 1).toFixed(2) + (j.tb ? '（稱號 +' + Math.round(j.tb * 100) + '%）' : '') + '　生命 ×' + (B.hpX || 1).toFixed(2) + '　回復 ×' + (B.recX || 1).toFixed(2) + '　轉珠 +' + (B.time || 0) + ' 秒　挑戰次數 +' + (B.extra || 0) + '</p>';
     }
+    if (tab === 'box') return boxTab();
     if (tab === 'shop') return '<div class="wb-rwbar"><span>🏅 世界王徽章：<b>' + fmt(j.badge) + '</b></span><small>徽章只能從世界王討伐取得，不販售</small></div><div class="wb-shop">' + j.shop.map(function (s) {
       var rest = s.lim ? s.lim - s.used : 99, can = !j.staff && rest > 0 && j.badge >= s.cost;
       return '<div class="wb-it' + (rest <= 0 ? ' sold' : '') + '"><b>' + esc(s.name) + '</b><span class="wb-cost">🏅 ' + fmt(s.cost) + '</span><small>' + (s.lim ? (s.per === 'ever' ? '限兌 ' : '每週限兌 ') + s.lim + ' 次（剩 ' + Math.max(0, rest) + '）' : '不限次數') + '</small>' +
@@ -216,5 +264,5 @@
       .catch(function (e) { if (!/網路|連不上|逾時/.test(e.message)) btn._tx = ''; toast('⚠️ ' + e.message); btn.disabled = false; });
   }
 
-  window.ZWorldBoss = { open: open, close: close, stats: function () { var s = (J && J.stats) || {}; return { wbj: s.j || 0, wbk: s.k || 0, wbl: s.l || 0, wbd: s.d || 0, wbt: s.t || 0 }; } };
+  window.ZWorldBoss = { open: open, close: close, stats: function () { var s = (J && J.stats) || {}; return { wbj: s.j || 0, wbk: s.k || 0, wbl: s.l || 0, wbd: s.d || 0, wbt: s.t || 0, wbc: ((J && J.box && J.box.leg) || []).reduce(function (o, x) { if (o.k.indexOf(x.k) < 0) o.k.push(x.k); return o; }, { k: [] }).k.length }; } };
 })();

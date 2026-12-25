@@ -174,7 +174,7 @@ function exCnt(cid) { var d = cardDef(+cid); if (d && d.race === '元素族') re
 function exAdd(cid, n) { S.inv.ex = S.inv.ex || {}; S.inv.ex[cid] = Math.min(ITEM_MAX, exCnt(cid) + n); }
 /* 掉落：el 屬性中挑一個角色的專屬素材（boss=true 只挑 BOSS 掉落的；優先挑玩家擁有的角色） */
 function exDrop(el, boss) {
-  var pool = CARDS.filter(function (d) { return (!el || d.el === el) && d.race !== '元素族' && exMat(d).boss === !!boss; });
+  var pool = CARDS.filter(function (d) { return (!el || d.el === el) && d.race !== '元素族' && !d.wb && exMat(d).boss === !!boss; });
   if (!pool.length) return null;
   var own = pool.filter(function (d) { return S.cards.some(function (c) { return c.cid === d.id; }); });
   var d = rnd(own.length && Math.random() < .7 ? own : pool); exAdd(d.id, 1);
@@ -610,6 +610,33 @@ NEWYEAR_COMPANION_ART.forEach(function (z) {
     lead:{name:LEAD_NAMES[z[2]], desc:ELEMENTS[z[2]].name + '屬性成員攻擊力提升 1.5 倍。', mult:1.5},
     word:z[7], sentence:'The ' + z[1] + ' celebrates the new year.',
     get:'節慶主題召喚、碎片兌換', story:z[0] + '在魔法學院的燈籠與煙火下迎接新年。'
+  });
+});
+/* 世界王限定角色卡：只能從世界王寶箱（傳說）或龍鱗碎片兌換取得，不進任何抽卡池、商店。
+   編號固定 901～907，和雲端「星語世界王.gs」的 WB_CARD 一致（雲端寄的信是 card:901 這種格式）。
+   ⚠️ 這一段必須留在所有用「CARDS.length + 1」編號的卡片之後，新增一般卡片請加在這段前面。 */
+var WB_CARD_TABLE = [
+  /* id, 代號, zh, en, 屬性, 種族, 職業, face, 技能名, word, sentence */
+  [901, 'fire', '焚天龍皇・伊格尼斯', 'Ignis, Blazing Dragon Emperor', 'fire', '龍族', '龍皇', '🔥', '焚天龍炎', 'blaze', 'The dragon breathes a great blaze of fire.'],
+  [902, 'water', '深海神龍・利維亞', 'Livia, Abyssal Sea Dragon', 'water', '龍族', '龍皇', '🌊', '深海潮嘯', 'ocean', 'The sea dragon sleeps deep in the ocean.'],
+  [903, 'wood', '森羅古神・蓋亞', 'Gaia, Ancient Forest God', 'wood', '元素族', '古神', '🌿', '森羅萬象', 'ancient', 'The ancient forest is full of life.'],
+  [904, 'light', '聖日神獸・赫利歐斯', 'Helios, Holy Sun Beast', 'light', '神族', '神獸', '☀️', '聖日審判', 'shine', 'The sun will always shine on us.'],
+  [905, 'dark', '星蝕龍皇・阿斯特洛斯', 'Astraeus, Eclipse Dragon Emperor', 'dark', '龍族', '龍皇', '🌑', '星蝕之影', 'shadow', 'A dark shadow covers the moon.'],
+  [906, 'five', '五行元素帝王', 'Emperor of the Five Elements', 'light', '元素族', '帝王', '🌈', '五行共鳴', 'element', 'Fire and water are two different elements.'],
+  [907, 'chaos', '混沌星神・創世之龍', 'Chaos, Dragon of Creation', 'dark', '神族', '星神', '🌌', '創世星界', 'galaxy', 'Our planet is in a very big galaxy.']
+];
+WB_CARD_TABLE.forEach(function (z) {
+  var i = 9, mult = 1.6, E = ELEMENTS[z[4]].name;
+  CARDS.push({
+    id: z[0], wb: z[1], zh: z[2], en: z[3], el: z[4], race: z[5], job: z[6], face: z[7], rar: 'SSR', maxRar: 'SSR', maxStars: 10, maxLevel: 100,
+    art: 'assets/worldboss/boss-' + z[1] + '.webp', avatar: 'assets/worldboss/boss-' + z[1] + '.webp',
+    hpM: Math.round((900 + i * 260) * mult), atkM: Math.round((420 + i * 150) * mult), recM: Math.round((120 + i * 40) * mult),
+    cd: 10, cdMin: 6, skMax: 5,
+    skill: { name: z[8], desc: '將全盤魔法珠（含回復珠）轉為' + E + '珠，不增加攻擊倍率', fx: { all: 1 } },
+    lead: { name: '世界王之力', desc: z[5] + '攻擊力 ×2.5，生命力 ×1.2', race: z[5], mult: 2.5, hp: 1.2 },
+    word: z[9], sentence: z[10],
+    get: '世界王寶箱（傳說）、龍鱗碎片兌換（全服每月限量）',
+    story: z[2] + '是星辰世界王之一。只有極少數從世界王寶箱中被選中的冒險者，或是累積龍鱗碎片的勇者，才能讓牠成為夥伴。每一張都有全服序號。'
   });
 });
 
@@ -2113,7 +2140,7 @@ function pgSummon() {
     if (d.rar !== 'SSR' || d.off) return false;
     if (poolIdx === 1) return d.race === '星座族';
     if (poolIdx === 5) return !!d.fest;
-    return d.race !== '星座族' && !d.fest && (!FRACE[poolIdx] || FRACE[poolIdx].indexOf(d.race) >= 0);
+    return d.race !== '星座族' && !d.fest && !d.wb && (!FRACE[poolIdx] || FRACE[poolIdx].indexOf(d.race) >= 0);
   });
   var fp = featPg[poolIdx] || 0, fpages = Math.max(1, Math.ceil(feat.length / 3));
   fp = ((fp % fpages) + fpages) % fpages; featPg[poolIdx] = fp;
@@ -2223,9 +2250,9 @@ function pickPull(x) {
     pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off && d.rar === rar; });
     if (!pool.length) pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off; });
   } else {
-    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && (!d.fest || poolIdx === 5); }); // 星座族為星座召喚限定；新年卡為節慶召喚限定
+    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && !d.wb && (!d.fest || poolIdx === 5); }); // 星座族為星座召喚限定；新年卡為節慶召喚限定
   }
-  if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
+  if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar && !d.wb; });
   var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; }), list = boost.length && (rar === 'SSR' || +x.b < .5) ? boost : pool; // 限定卡池抽到 SSR 角色必為該系列
   return { card: list[fr(x.c, list.length)] };
 }
@@ -2288,9 +2315,9 @@ function rollCard(force) {
     pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off && d.rar === rar; });
     if (!pool.length) pool = CARDS.filter(function (d) { return d.race === '星座族' && !d.off; });
   } else {
-    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && (!d.fest || poolIdx === 5); }); // GM 停用的卡不會抽到；星座族為星座召喚限定；新年卡為節慶召喚限定
+    pool = CARDS.filter(function (d) { return d.rar === rar && !d.off && d.race !== '星座族' && !d.wb && (!d.fest || poolIdx === 5); }); // GM 停用的卡不會抽到；星座族為星座召喚限定；新年卡為節慶召喚限定
   }
-  if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar; });
+  if (!pool.length) pool = CARDS.filter(function (d) { return d.rar === rar && !d.wb; });
   var boost = pool.filter(function (d) { return poolIdx === 5 ? !!d.fest : raceBoost.indexOf(d.race) >= 0; });
   return rnd(boost.length && (rar === 'SSR' || Math.random() < .5) ? boost : pool); // 限定卡池抽到 SSR 角色必為該系列
 }
@@ -2395,6 +2422,9 @@ var Sfx = (function () {
   var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {}, mediaCache = {};
   var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3","summon-ny":"bgm/hitslab-chinese-new-year-652533.mp3"}; // summon-ny：節慶主題召喚的新年音樂
   var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1,'summon-ny':1};
+  var WB_BGM = ['bgm/aberrantrealities-temple-of-questions-ultra-remaster-580835.mp3', 'bgm/hetyati--422598.mp3', 'bgm/sonican-world-world-ritual-loop-630120.mp3', 'bgm/the_mountain-discovery-world-158068.mp3']; // 世界王戰鬥：每場隨機一首
+  WB_BGM.forEach(function (u, i) { musicFiles['battle-wb' + i] = u; generated['battle-wb' + i] = 1; });
+  var wbBgmPick = null;
   var scene = null, unlocked = false, battleOpt = {}, activeBattle = false;
   var audioStatus = 'idle', audioError = '';
   var quietReasons = {};
@@ -2655,10 +2685,10 @@ var Sfx = (function () {
     leave: leaveOverlay,
     stop: function () { activeBattle = false; battleSceneName = null; overlays = []; quietReasons = {}; chooseScene(null); },
     battle: function (on, opt) {
-      if (opt) battleOpt = opt;
+      if (opt) { battleOpt = opt; wbBgmPick = opt.wb ? 'battle-wb' + Math.floor(Math.random() * WB_BGM.length) : null; if (wbBgmPick) delete musicPositions[musicFiles[wbBgmPick]]; } // 新的一場才重抽；暫停／繼續維持同一首
       activeBattle = !!on;
       if (on) quietReasons.battle = true; // 戰鬥結束後大廳音樂維持暫停，直到換頁
-      battleSceneName = on ? battleScene(battleOpt) : null; // 每個戰鬥場景一首自動生成的配樂
+      battleSceneName = on ? (battleOpt.wb && wbBgmPick ? wbBgmPick : battleScene(battleOpt)) : null; // 世界王用隨機的 mp3；其他戰鬥場景一首自動生成的配樂
       chooseScene('home');
     },
     bgm: function (on) { focusMusic('summon-animation', !!on); },
@@ -3520,7 +3550,7 @@ function seeded(list, seed, n) {
   return list.map(function (x) { var h = Math.sin((x.id + 1) * 9301 + seed * 49297) * 233280; return { x: x, k: h - Math.floor(h) }; })
     .sort(function (p, q) { return p.k - q.k; }).slice(0, n).map(function (o) { return o.x; });
 }
-function shopWeek() { var w = weekNo(); return seeded(CARDS.filter(function (d) { return d.rar === 'SR'; }), w, 3).concat(seeded(CARDS.filter(function (d) { return d.rar === 'SSR' && !d.fest; }), w, 2)); }
+function shopWeek() { var w = weekNo(); return seeded(CARDS.filter(function (d) { return d.rar === 'SR'; }), w, 3).concat(seeded(CARDS.filter(function (d) { return d.rar === 'SSR' && !d.fest && !d.wb; }), w, 2)); }
 function shopDay() {
   if (!S.inv.shop || S.inv.shop.day !== today()) S.inv.shop = { day: today(), tix: 0, mat: 0 };
   var n = new Date(); n = Math.floor((n.getTime() - n.getTimezoneOffset() * 6e4) / 864e5);
@@ -4891,7 +4921,7 @@ function rollLoot(unit) {
     if (key === 'exclusive') {
       if (Math.random() < .2) key = 'eh_' + BT.opt.el; // 20% 掉元素族的屬性之心
       else {
-        var pool = CARDS.filter(function (d) { return d.el === BT.opt.el && d.race !== '元素族'; });
+        var pool = CARDS.filter(function (d) { return d.el === BT.opt.el && d.race !== '元素族' && !d.wb; });
         key = 'ex_' + rnd(pool).id;
       }
     }
