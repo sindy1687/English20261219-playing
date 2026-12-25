@@ -1,9 +1,9 @@
 /* 星辰世界王討伐戰（金框紫色風格，素材在 assets/worldboss/） */
 .wb-ov{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(6,4,20,.8);backdrop-filter:blur(4px);font-family:inherit}
 .wb-ov.on{display:flex}
-.wb-panel{position:relative;width:min(1120px,96vw);height:min(880px,94vh);display:flex;flex-direction:column;border-radius:18px;color:#eef0ff;
-  background:radial-gradient(70% 55% at 22% 30%,rgba(124,58,237,.35),transparent 70%),radial-gradient(120% 80% at 50% 0,#2d1758 0,#160d33 55%,#0b0820 100%);
-  border:3px solid #c9a15a;box-shadow:0 0 0 2px #3a2350,0 0 0 5px rgba(201,161,90,.55),0 0 50px rgba(168,85,247,.45),inset 0 0 40px rgba(0,0,0,.55)}
+.wb-panel{position:relative;width:min(1180px,97vw);height:min(880px,94vh);display:flex;flex-direction:column;border-radius:14px;color:#eef0ff;font-family:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU","MingLiU",serif;
+  background:#140d2c url(assets/worldboss/bg.webp) center/cover no-repeat;
+  border:2px solid #c9a15a;box-shadow:0 0 0 1px #3a2350,0 0 0 4px rgba(201,161,90,.45),0 0 50px rgba(168,85,247,.4),inset 0 0 40px rgba(0,0,0,.55)}
 .wb-panel::before{content:"";position:absolute;inset:6px;border:1px solid rgba(232,196,120,.35);border-radius:13px;pointer-events:none}
 .wb-cn{position:absolute;width:46px;height:46px;z-index:2;pointer-events:none;border:3px solid #e2bd72;filter:drop-shadow(0 0 4px rgba(250,204,21,.5))}
 .wb-cn::after{content:"✦";position:absolute;color:#fde68a;font-size:16px;font-style:normal;line-height:1}
@@ -11,66 +11,75 @@
 .wb-cn.tr{right:-7px;top:-7px;border-left:0;border-bottom:0;border-top-right-radius:16px}.wb-cn.tr::after{right:6px;top:5px}
 .wb-cn.bl{left:-7px;bottom:-7px;border-right:0;border-top:0;border-bottom-left-radius:16px}.wb-cn.bl::after{left:6px;bottom:5px}
 .wb-cn.br{right:-7px;bottom:-7px;border-left:0;border-top:0;border-bottom-right-radius:16px}.wb-cn.br::after{right:6px;bottom:5px}
-.wb-panel header{position:relative;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:15px 15px 0 0;
-  background:linear-gradient(180deg,rgba(76,29,149,.85),rgba(30,18,66,.9));border-bottom:2px solid #b8904a;box-shadow:0 2px 0 rgba(0,0,0,.4)}
-.wb-emb{height:44px;width:auto;filter:drop-shadow(0 0 6px rgba(250,204,21,.55))}
-.wb-panel header h2{margin:0;font-size:1.45rem;letter-spacing:.06em;color:#fde68a;background:linear-gradient(180deg,#fff7d1,#f3c25c 60%,#b9822c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #3b1d0a) drop-shadow(0 0 8px rgba(250,204,21,.4))}
-.wb-st{min-width:120px;padding:6px 18px;text-align:center;font-size:.9rem;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);background:url(assets/worldboss/btn-navy.webp) center/100% 100% no-repeat}
-.wb-st.st-open{background-image:url(assets/worldboss/st-open.webp);background-size:100% 100%;padding:10px 26px;margin:-6px 0}
+.wb-panel header{position:relative;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 12px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,rgba(58,30,110,.9),rgba(34,20,70,.9));border-bottom:1px solid #b8904a}
+.wb-emb{height:38px;width:auto;filter:drop-shadow(0 0 6px rgba(250,204,21,.5))}
+.wb-panel header h2{margin:0;font-size:1.4rem;font-weight:900;letter-spacing:.08em;color:#f3d590;text-shadow:0 2px 0 #3b1d0a,0 0 10px rgba(250,204,21,.3)}
+.wb-st{min-width:0;padding:5px 16px;text-align:center;font-size:.88rem;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);background:url(assets/worldboss/btn-navy.webp) center/100% 100% no-repeat}
+.wb-st.st-open{background:linear-gradient(180deg,#2f7a45,#1c5530);border:1px solid #8fe0a6;border-radius:6px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);padding:5px 18px;color:#eafff0}
 .wb-st.st-dead{background-image:url(assets/worldboss/btn-gold.webp);color:#3b1d0a;text-shadow:none}
 .wb-st.st-soon,.wb-st.st-paused{background-image:url(assets/worldboss/btn-purple.webp)}
-.wb-clock{margin-left:auto;font-variant-numeric:tabular-nums;color:#e9ddff;font-weight:700;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(201,161,90,.55)}
-.wb-clock::before{content:"⏱ ";color:#fde68a}
+.wb-clock{margin-left:auto;font-variant-numeric:tabular-nums;color:#e9ddff;font-size:1.05rem;letter-spacing:.06em}
+.wb-clock::before{content:"🕒 ";filter:grayscale(1) brightness(1.6)}
 .wb-x{border:2px solid #d9b46a;background:radial-gradient(circle at 50% 35%,#6d3fc4,#2a1660);color:#fde68a;width:38px;height:38px;border-radius:50%;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 0 0 2px #3a2350,0 0 10px rgba(250,204,21,.35)}
 .wb-x:hover{filter:brightness(1.25)}
-.wb-body{flex:1;overflow:auto;padding:16px 22px 24px}
+.wb-body{flex:1;overflow:auto;padding:12px 14px 20px}
 .wb-wait{text-align:center;padding:60px 10px;color:#c4b5fd;line-height:1.9}
-.wb-top{display:grid;grid-template-columns:minmax(220px,360px) 1fr;gap:22px;align-items:center}
+.wb-top{position:relative;display:grid;grid-template-columns:minmax(240px,400px) 1fr;gap:20px;align-items:center;padding:14px 22px 16px 12px;border:1px solid rgba(201,161,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(20,12,40,.6),inset 0 0 0 4px rgba(201,161,90,.25)}
+.wb-fc{position:absolute;width:30px;height:30px;pointer-events:none;border:2px solid #d9b46a}
+.wb-fc::after{content:"❖";position:absolute;font-size:12px;color:#e2bd72;font-style:normal;line-height:1}
+.wb-fc.tl{left:-4px;top:-4px;border-right:0;border-bottom:0}.wb-fc.tl::after{left:3px;top:3px}
+.wb-fc.tr{right:-4px;top:-4px;border-left:0;border-bottom:0}.wb-fc.tr::after{right:3px;top:3px}
+.wb-fc.bl{left:-4px;bottom:-4px;border-right:0;border-top:0}.wb-fc.bl::after{left:3px;bottom:3px}
+.wb-fc.br{right:-4px;bottom:-4px;border-left:0;border-top:0}.wb-fc.br::after{right:3px;bottom:3px}
 /* 王：星座魔法陣 + 地面法陣 + 立繪 */
-.wb-boss{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
-.wb-boss::before{content:"";position:absolute;inset:4%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--wbc) 45%,transparent),transparent 68%)}
-.wb-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:color-mix(in srgb,#e9c46a 70%,var(--wbc));stroke-width:1.2;opacity:.75;animation:wbSpin 60s linear infinite;filter:drop-shadow(0 0 4px var(--wbc))}
+.wb-boss{position:relative;aspect-ratio:1;display:flex;align-items:flex-end;justify-content:center}
+.wb-boss::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--wbc) 40%,transparent),transparent 70%)}
+.wb-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#cdb8f0;stroke-width:.9;opacity:.55;animation:wbSpin 90s linear infinite;filter:drop-shadow(0 0 3px var(--wbc))}
 .wb-ring .th{stroke-width:.6;opacity:.6}
-.wb-ring text{fill:#f5d68a;stroke:none;font-size:12px;text-anchor:middle;dominant-baseline:central;font-family:"Segoe UI Symbol","Noto Sans Symbols",serif}
-.wb-floor{position:absolute;left:6%;bottom:5%;width:88%;opacity:.55;mix-blend-mode:screen;filter:saturate(1.4);animation:wbGlow 3s ease-in-out infinite}
-.wb-art{position:relative;z-index:1;max-width:86%;max-height:86%;margin-bottom:6%;filter:drop-shadow(0 0 16px var(--wbc));animation:wbFloat 4s ease-in-out infinite}
+.wb-ring .dot{fill:#f5e6b8;stroke:none}
+.wb-ring text{fill:#e7dcff;stroke:none;font-size:11px;text-anchor:middle;dominant-baseline:central;font-family:"Segoe UI Symbol","Noto Sans Symbols",serif}
+.wb-floor{display:none}
+.wb-art{position:relative;z-index:1;width:76%;max-height:76%;object-fit:contain;margin-bottom:4%;filter:drop-shadow(0 0 16px var(--wbc));animation:wbFloat 4s ease-in-out infinite}
 @keyframes wbFloat{50%{transform:translateY(-8px)}}
 @keyframes wbSpin{to{transform:rotate(360deg)}}
 @keyframes wbGlow{50%{opacity:.35}}
-.wb-info h3{margin:0 0 8px;font-size:1.9rem;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px var(--wbc),0 2px 0 #1b0f3a}
+.wb-info h3{margin:0 0 8px;font-size:1.9rem;font-weight:900;letter-spacing:.06em;color:#f3d590;text-shadow:0 2px 0 #1b0f3a,0 0 12px rgba(250,204,21,.25)}
 .wb-tags{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
-.wb-tags em{font-style:normal;font-size:.85rem;font-weight:700;padding:5px 16px;color:#fff;text-shadow:0 1px 2px #000;background:url(assets/worldboss/btn-navy.webp) center/100% 100% no-repeat}
-.wb-tags .t-el{background-image:url(assets/worldboss/btn-purple.webp)}
-.wb-tags .t-gold{background-image:url(assets/worldboss/btn-gold.webp);color:#3b1d0a;text-shadow:none;padding:5px 20px}
+.wb-tags em{font-style:normal;font-size:.85rem;font-weight:700;padding:3px 12px;color:#f1eaff;border:1px solid rgba(201,161,90,.6);border-radius:6px;background:linear-gradient(180deg,#3a2668,#251845)}
+.wb-tags .t-el{background:linear-gradient(180deg,#6a3ab8,#3f2280);border-color:#b48ae8}
+.wb-tags .t-gold{background:linear-gradient(180deg,#5a3a1a,#3a2410);border-color:#e2bd72;color:#f3d590}
 .wb-desc{margin:0 0 12px;color:#ddd6fe;font-size:.95rem;line-height:1.6}
 /* 生命條：金色條是滿血，右邊暗色遮罩代表已失去的生命 */
-.wb-hp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wb-hp{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
 .wb-hpbar{position:relative;flex:1 1 320px;aspect-ratio:969/90;background:url(assets/worldboss/hp-bar.webp) 0 0/100% 100% no-repeat}
 .wb-hpbar i{--p:100;position:absolute;top:41%;bottom:21%;right:3.2%;left:calc(7.1% + 89.7% * var(--p) / 100);background:linear-gradient(180deg,#140a2a,#2a1848);box-shadow:inset 3px 0 6px rgba(0,0,0,.6);border-radius:0 6px 6px 0;transition:left .8s}
-.wb-hpbar span{position:absolute;left:7%;right:3%;top:41%;bottom:21%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
-.wb-hpnum{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
-.wb-hpnum b{font-size:1.35rem;color:#fde68a;text-shadow:0 0 8px rgba(250,204,21,.5)}
-.wb-hpnum small{color:#c4b5fd;font-variant-numeric:tabular-nums}
-.wb-phs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
-.wb-ph{flex:1 1 100px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;font-size:.8rem;padding:4px 12px;color:#b9b2dc;text-align:center;background:url(assets/worldboss/ph-off.webp) center/100% 100% no-repeat}
+.wb-hpbar span{position:absolute;left:9%;right:3%;top:41%;bottom:21%;display:flex;align-items:center;justify-content:flex-start;font-size:.8rem;font-weight:800;color:#3b1d0a;text-shadow:0 0 3px rgba(255,240,200,.8)}
+.wb-hpnum{flex:none;display:flex;flex-direction:row;align-items:baseline;gap:10px;line-height:1.2}
+.wb-hpnum b{font-size:1.25rem;color:#f3d590}
+.wb-hpnum small{color:#e9ddff;font-variant-numeric:tabular-nums;font-size:.9rem}
+.wb-phs{display:flex;gap:6px;margin:10px 0;flex-wrap:nowrap}
+.wb-ph{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;font-size:.82rem;padding:4px 8px;color:#cfc6ee;text-align:center;white-space:nowrap;background:url(assets/worldboss/ph-off.webp) center/100% 100% no-repeat}
 .wb-ph b{flex:none;display:inline-block;width:20px;height:20px;line-height:18px;border-radius:50%;border:1px solid #c9a15a;color:#fde68a;font-size:.75rem}
 .wb-ph.past{opacity:.5}
 .wb-ph.on{color:#fff;font-weight:700;background-image:url(assets/worldboss/ph-on.webp);text-shadow:0 0 6px #e879f9}
 .wb-ph.on b{background:#fde68a;color:#4c1d95}
 .wb-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}
-.wb-kpis span{aspect-ratio:309/109;display:flex;flex-direction:column;justify-content:center;padding:0 8% 0 34%;background:url(assets/worldboss/kpi-try.webp) center/100% 100% no-repeat}
+.wb-kpis span{aspect-ratio:309/109;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 6% 0 30%;background:url(assets/worldboss/kpi-try.webp) center/100% 100% no-repeat}
 .wb-kpis .k-dmg{background-image:url(assets/worldboss/kpi-dmg.webp)}
 .wb-kpis .k-rank{background-image:url(assets/worldboss/kpi-rank.webp)}
 .wb-kpis .k-ppl{background-image:url(assets/worldboss/kpi-ppl.webp)}
-.wb-kpis small{display:block;color:#c4b5fd;font-size:.76rem;white-space:nowrap}
-.wb-kpis b{font-size:1.15rem;color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wb-go{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.wb-gobtn{position:relative;width:300px;max-width:100%;aspect-ratio:493/209;border:0;cursor:pointer;font:inherit;color:#fff;background:url(assets/worldboss/btn-go.webp) center/100% 100% no-repeat;filter:drop-shadow(0 0 10px rgba(251,146,60,.45))}
-.wb-gobtn b{position:absolute;left:30%;right:12%;top:22%;font-size:1.5rem;letter-spacing:.12em;color:#fff7d1;text-shadow:0 2px 0 #3b0f6b,0 0 10px rgba(250,204,21,.7)}
-.wb-gobtn small{position:absolute;left:30%;right:30%;bottom:6%;font-size:.7rem;color:#e9ddff;white-space:nowrap}
-.wb-gobtn:hover:not(:disabled){filter:brightness(1.12) drop-shadow(0 0 14px rgba(251,146,60,.7))}
-.wb-gobtn:disabled{cursor:not-allowed;filter:grayscale(.75) brightness(.8)}
-.wb-why{display:inline-flex;align-items:center;min-height:44px;padding:6px 26px;color:#5b2a0c;font-weight:800;font-size:.92rem;background:url(assets/worldboss/tag-cream.webp) center/100% 100% no-repeat}
+.wb-kpis small{display:block;color:#e9ddff;font-size:.85rem;white-space:nowrap}
+.wb-kpis b{font-size:1.3rem;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wb-go{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.wb-gobtn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:200px;padding:10px 28px;border:2px solid #e2bd72;border-radius:14px;cursor:pointer;font:inherit;color:#fff;
+  background:radial-gradient(120% 90% at 50% 20%,#8a52e0,#4a2496 60%,#2c1560);box-shadow:0 0 0 1px #3a2350,0 0 0 4px rgba(226,189,114,.35),0 0 18px rgba(168,85,247,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+.wb-gobtn::before,.wb-gobtn::after{content:"✦";position:absolute;left:50%;transform:translateX(-50%);color:#fde68a;font-size:14px;line-height:1;text-shadow:0 0 6px #facc15}
+.wb-gobtn::before{top:-9px}.wb-gobtn::after{bottom:-9px}
+.wb-gobtn b{font-size:1.45rem;font-weight:900;letter-spacing:.1em;color:#fff7d1;text-shadow:0 2px 0 #2a0f5b,0 0 8px rgba(250,204,21,.5)}
+.wb-gobtn small{font-size:.78rem;color:#e9ddff;white-space:nowrap}
+.wb-gobtn:hover:not(:disabled){filter:brightness(1.15)}
+.wb-gobtn:disabled{cursor:not-allowed;filter:brightness(.88)}
+.wb-why{display:inline-flex;align-items:center;min-height:38px;margin-left:-6px;padding:4px 22px 4px 20px;color:#3b2410;font-weight:800;font-size:.92rem;background:url(assets/worldboss/tag-cream.webp) center/100% 100% no-repeat}
 .wb-why.soft{color:#4c3a0a;font-weight:700;font-size:.85rem}
 .wb-kill{color:#fde68a;font-weight:700}
 .wb-btn{flex:none;white-space:nowrap;border:0;padding:8px 22px;font:inherit;font-weight:700;cursor:pointer;color:#fff;text-shadow:0 1px 2px #000;background:url(assets/worldboss/btn-purple.webp) center/100% 100% no-repeat}
@@ -78,13 +87,13 @@
 .wb-btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 .wb-btn.gold{background-image:url(assets/worldboss/btn-gold.webp);color:#3b1d0a;text-shadow:none}
 .wb-btn.big{font-size:1.15rem;padding:12px 40px}
-.wb-tabs{display:flex;gap:6px;margin:18px 0 0;padding-bottom:6px;overflow-x:auto;border-bottom:1px solid rgba(201,161,90,.4)}
-.wb-tabs button{flex:1 0 auto;min-width:118px;aspect-ratio:179/74;border:0;padding:0 8px 0 30px;font:inherit;font-size:.88rem;font-weight:700;color:#d6ccf5;cursor:pointer;white-space:nowrap;position:relative;background:url(assets/worldboss/tab-rank.webp) center/100% 100% no-repeat;filter:brightness(.8)}
-.wb-tabs .tb-rw{background-image:url(assets/worldboss/tab-rw.webp)}.wb-tabs .tb-bless{background-image:url(assets/worldboss/tab-bless.webp)}.wb-tabs .tb-shop{background-image:url(assets/worldboss/tab-shop.webp)}
-.wb-tabs .tb-title{background-image:url(assets/worldboss/tab-title.webp)}.wb-tabs .tb-week{background-image:url(assets/worldboss/tab-week.webp)}.wb-tabs .tb-rule{background-image:url(assets/worldboss/tab-rule.webp)}
-.wb-tabs button:hover{filter:brightness(1)}
-.wb-tabs button.on{color:#fde68a;filter:brightness(1.15) drop-shadow(0 0 6px rgba(250,204,21,.45))}
-.wb-tabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-5px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#facc15,transparent)}
+.wb-tabs{display:flex;gap:0;margin:14px -14px 0;padding:0 14px;overflow-x:auto;background:linear-gradient(180deg,rgba(20,12,40,.75),rgba(28,18,56,.75));border-top:1px solid rgba(201,161,90,.55);border-bottom:1px solid rgba(201,161,90,.55)}
+.wb-tabs button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;padding:12px 14px;font:inherit;font-size:1.02rem;font-weight:700;color:#e2d9ff;cursor:pointer;white-space:nowrap;position:relative}
+.wb-tabs button img{height:24px;width:auto}
+.wb-tabs button+button::before{content:"";position:absolute;left:0;top:28%;bottom:28%;width:1px;background:rgba(201,161,90,.45)}
+.wb-tabs button:hover{color:#fff}
+.wb-tabs button.on{color:#f3d590}
+.wb-tabs button.on::after{content:"◆";position:absolute;left:12%;right:12%;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#facc15 20%,#facc15 80%,transparent);color:#facc15;font-size:9px;line-height:2px;text-align:center}
 .wb-tabs i{font-style:normal;position:absolute;top:2px;right:6px;background:#ef4444;color:#fff;border-radius:999px;padding:0 6px;font-size:.72rem}
 .wb-tab{padding-top:14px}
 .wb-tab h4{margin:14px 0 6px;color:#fde68a}
@@ -93,7 +102,7 @@
 .wb-board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .wb-board li{display:grid;grid-template-columns:40px 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(201,161,90,.18)}
 .wb-board li.me{background:rgba(250,204,21,.18);outline:1px solid rgba(250,204,21,.5)}
-.wb-board li.none{display:flex;justify-content:center;align-items:center;background:url(assets/worldboss/msg-bar.webp) center/100% 100% no-repeat;border:0;min-height:52px;padding:6px 40px;color:#e9ddff;font-weight:700;letter-spacing:.04em}
+.wb-board li.none{display:flex;justify-content:center;align-items:center;max-width:540px;width:100%;margin:4px auto;background:url(assets/worldboss/msg-bar.webp) center/100% 100% no-repeat;border:0;min-height:46px;padding:6px 40px;color:#e9ddff;font-weight:700;letter-spacing:.06em}
 .wb-board li.none span::before,.wb-board li.none span::after{content:"✦";color:#e2bd72;margin:0 10px}
 .wb-board .r{width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:rgba(255,255,255,.12);font-weight:700}
 .wb-board .r1{background:#facc15;color:#1c1005}.wb-board .r2{background:#cbd5e1;color:#111}.wb-board .r3{background:#d97706;color:#fff}
@@ -166,6 +175,7 @@
   .wb-body{padding:12px 12px 20px}
   .wb-info h3{font-size:1.4rem}
   .wb-hpnum{flex-direction:row;gap:8px;align-items:baseline}
+  .wb-phs{flex-wrap:wrap}.wb-hp{flex-wrap:wrap}
   .wb-ph{flex:1 1 28%;font-size:.7rem;padding:4px 4px}
   .wb-kpis span{padding-left:36%}.wb-kpis b{font-size:.95rem}
   .wb-gobtn{width:260px;margin:0 auto}
