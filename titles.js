@@ -42,7 +42,7 @@
     r_w3: 'clearCoin:3', r_w2: 'clearCoin:4', r_w1: 'clearCoin:7', r_mlv: 'pexp:10', r_mcard: 'enhExp:10', r_mclear: 'atk:10', r_mcombo: 'combo:10:all:7', r_m5: 'pexp:5,clearCoin:5',
     c_10: 'enhExp:2', c_30: 'evoCost:4', c_60: 'enhExp:7', c_ssr: 'enhExp:10', c_evo: 'evoCost:7', c_pw: 'atk:8,rec:5',
     e_xmas: 'water:5,rec:5', e_cny: 'clearCoin:8', e_moon: 'light:8', e_hw: 'dark:8', e_anniv: 'hp:5,pexp:5', e_coop: 'rec:5,hp:5',
-    t_lib: 'readCoin:8,gramXp:5', t_rd1: 'readCoin:2', t_rd10: 'readCoin:4', t_rd40: 'readCoin:6,gramXp:3', t_rd3s: 'gramXp:5', t_rdd7: 'readCoin:3', t_rdd30: 'readCoin:8,gramXp:6', t_pr10: 'wordXp:1', t_pr50: 'wordXp:3', t_prd7: 'wordCoin:3', t_ral5: 'readCoin:2', t_rrv7: 'readCoin:2', t_rev3: 'readCoin:3', t_ral20: 'readCoin:4,gramXp:2', t_rps3: 'readCoin:3', s_creator: '', s_teacher: '', s_guard: 'hp:5,rec:5', s_legend: 'lexp:10,clearCoin:5'
+    t_lib: 'readCoin:8,gramXp:5', t_rd1: 'readCoin:2', t_rd10: 'readCoin:4', t_rd40: 'readCoin:6,gramXp:3', t_rd3s: 'gramXp:5', t_rdd7: 'readCoin:3', t_rdd30: 'readCoin:8,gramXp:6', t_pr10: 'wordXp:1', t_pr50: 'wordXp:3', t_prd7: 'wordCoin:3', t_ral5: 'readCoin:2', t_rrv7: 'readCoin:2', t_rev3: 'readCoin:3', t_ral20: 'readCoin:4,gramXp:2', t_rps3: 'readCoin:3', x_link: 'lcoin:1', x_cl30: 'lcoin:2', x_st90: 'dailyCoin:3', x_st300: 'lcoin:5,dailyCoin:3', x_q4: 'dailyCoin:4', x_q12: 'lcoin:6,dailyCoin:4', s_creator: '', s_teacher: '', s_guard: 'hp:5,rec:5', s_legend: 'lexp:10,clearCoin:5'
   };
   var AB_NOTE = { s_creator: 'GM 專屬皇冠、上線通知、專屬聊天名牌（身分展示，由伺服器驗證）', s_teacher: '教師專屬辨識標誌、班級聊天身分顯示（身分展示，由伺服器驗證）' };
   function abParse(str) {
@@ -153,7 +153,13 @@
     ['t_ral20', '故事朗讀家', 'learn', 'R', '🎙️', '完成 20 篇不同文章的課文朗讀挑戰', ['ral', 20]],
     ['t_rps3', '護照收藏家', 'learn', 'R', '🛂', '閱讀護照集滿 3 頁', ['rps', 3]],
     ['t_rrv7', '複習小達人', 'learn', 'N', '🧠', '完成 7 天的智慧複習', ['rrv', 7]],
-    ['t_rev3', '主題閱讀家', 'learn', 'R', '🌟', '完成 3 次主題閱讀活動', ['rev', 3]]
+    ['t_rev3', '主題閱讀家', 'learn', 'R', '🌟', '完成 3 次主題閱讀活動', ['rev', 3]],
+    ['x_link', '雙界旅人', 'learn', 'N', '🌀', '用星語帳號綁定數學世界的角色', ['xwl', 1]], // 跨世界成就：雲端判斷發放（星語跨站世界.gs）
+    ['x_cl30', '森林小探險家', 'learn', 'R', '🍃', '在數學世界過 30 關（綁定後由數學世界回報）', ['xwc', 30]],
+    ['x_st90', '數學星光使', 'learn', 'SR', '⭐', '數學世界累積 90 顆星（綁定後由數學世界回報）', ['xws', 90]],
+    ['x_st300', '森林智者', 'learn', 'SSR', '🌳', '數學世界累積 300 顆星（綁定後由數學世界回報）', ['xws', 300]],
+    ['x_q4', '跨界學習者', 'learn', 'SR', '🌈', '完成 4 週「雙世界學習週」跨世界任務', ['xwq', 4]],
+    ['x_q12', '雙界守護者', 'learn', 'SSR', '🌌', '完成 12 週「雙世界學習週」跨世界任務', ['xwq', 12]]
   ];
   function baseDefs() {
     var o = {}; BASE.forEach(function (r, i) { o[r[0]] = { id: r[0], name: r[1], cat: r[2], rar: r[3], icon: r[4], desc: r[5], cond: r[6], exp: r[7] || 'forever', sub: r[8] || '', ord: i, on: true, hidden: false, fx: r[3] === 'LTD' }; });
@@ -196,6 +202,8 @@
       case 'rps': return Object.keys((D.read || {}).ps || {}).length; // 閱讀護照：集滿（領過）的頁數
       case 'rrv': var RVd = ((D.read || {}).rv || {}).days || {}; return Object.keys(RVd).filter(function (k) { return RVd[k] && RVd[k].n > 0; }).length; // 智慧複習：有完成複習的天數（雲端用複習紀錄判斷）
       case 'rev': return Object.keys((D.read || {}).evg || {}).length; // 主題閱讀活動：完成（領過獎）的次數
+      case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就：世界傳送門最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
+        var XW = D.xw || (window.ZWorldPortal && ZWorldPortal.xw && ZWorldPortal.xw()) || {}; return n(XW[t]);
       case 'rdn': case 'rd3': case 'rdd': // 閱讀探索（這台裝置的紀錄只用來顯示進度；雲端用閱讀紀錄判斷）
         var R = D.read || {}, U = R.u || {}, ks = Object.keys(U).filter(function (k) { return U[k] && U[k].c; });
         if (t === 'rdn') return ks.length;
@@ -371,7 +379,7 @@
     var o = { name: name, cat: CAT_ZH[c.cat] ? c.cat : 'special', rar: RAR[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: String(c.desc || '').replace(/[<>]/g, '').slice(0, 80),
       on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
     o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
+    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
     if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = c.img;
     if (Array.isArray(c.ab)) o.ab = abClean(c.ab);
     if (c.abOn === false) o.abOn = false;
@@ -445,6 +453,7 @@
   function goTo(d) { // 「前往挑戰」
     var c = d.cond[0], CG = window.CG; close();
     if (/^rd/.test(c) && window.ZRead) return ZRead.open({ from: 'home' });
+    if (/^xw/.test(c) && window.ZWorldPortal) return ZWorldPortal.open();
     if (!CG || !CG.open) return;
     if (/^(ok|a20|p20|streak|days|create)$/.test(c)) { CG.open(); setTimeout(function () { if (CG.go) CG.go('wq'); }, 60); return; }
     CG.open();
@@ -508,7 +517,7 @@
       '<p class="zt-rr"><b class="zt-rb zr-' + d.rar + '">' + (d.rar === 'LTD' ? '限定' : d.rar) + '</b>' + RAR[d.rar][0] + '・' + RAR[d.rar][1] + '・' + (CAT_ZH[d.cat] || '') + '</p>' +
       '<div class="zt-cond"><h5>取得條件</h5><p>' + esc(d.desc) + '</p>' +
       (pr ? '<div class="zt-bar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i><em>' + fmt(pr[0]) + ' / ' + fmt(pr[1]) + '</em></div>' : '') +
-      (x ? '<p class="zt-got">✔ 已收藏・' + fmtDate(x.at) + ' 取得</p>' : d.cond[0] === 'rank' ? '<p class="zt-hint">依排行榜正式結算結果發放</p>' : d.cond[0] === 'gm' ? '<p class="zt-hint">由 GM 發放或活動完成後取得</p>' : d.cond[0] === 'role' ? '<p class="zt-hint">需由伺服器驗證身分</p>' : '') +
+      (x ? '<p class="zt-got">✔ 已收藏・' + fmtDate(x.at) + ' 取得</p>' : d.cond[0] === 'rank' ? '<p class="zt-hint">依排行榜正式結算結果發放</p>' : d.cond[0] === 'gm' ? '<p class="zt-hint">由 GM 發放或活動完成後取得</p>' : d.cond[0] === 'role' ? '<p class="zt-hint">需由伺服器驗證身分</p>' : /^xw/.test(d.cond[0]) ? '<p class="zt-hint">跨世界成就：綁定數學世界後，由雲端確認後自動取得</p>' : '') +
       '<p class="zt-exp">' + expTxt(d, x) + '</p></div>' + abPanel(d) +
       '<div class="zt-act">' + (x ? (st.eq === d.id ? '<button type="button" class="zt-btn ghost zt-off">取消佩戴</button>' : '<button type="button" class="zt-btn zt-wear">佩戴稱號</button>')
         : autoCond(d.cond) && d.cond[0] !== 'role' ? '<button type="button" class="zt-btn alt zt-go">前往挑戰</button>' : '<button type="button" class="zt-btn" disabled>尚未取得</button>') + '</div>'

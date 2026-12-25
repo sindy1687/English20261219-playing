@@ -117,6 +117,7 @@ var ACTIONS = {
   // 星語雲端資料庫（另一個檔案「星語雲端資料庫.gs」；用包一層的寫法，不管檔案載入順序都能用）
   // 星語跨站世界（另一個檔案「星語跨站世界.gs」：和數學世界共用帳號、貨幣）
   xwLink: function (b) { return xwNeed() && xwLink(b); }, xwSync: function (b) { return xwNeed() && xwSync(b); }, xwFind: function (b) { return xwNeed() && xwFind(b); }, xwMine: function (b) { return xwNeed() && xwMine(b); }, adminXw: function (b) { return xwNeed() && adminXw(b); },
+  xwQuests: function (b) { return xwNeed() && xwQuests(b); }, xwQuestClaim: function (b) { return xwNeed() && xwQuestClaim(b); }, // 跨世界任務（第五階段）
   dsMe: function (b) { return dsMe(b); }, dsLoad: function (b) { return dsLoad(b); }, dsSave: function (b) { return dsSave(b); }, adminDs: function (b) { return dsAdmin(b); },
   ping: function (b) {
     var u = findUser(b.username), ok = !!(u && hasToken(u, b.token)), r = ok ? (u.role || 'player') : '';
@@ -3996,12 +3997,18 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["t_ral20","故事朗讀家","learn","R","🎙️","完成 20 篇不同文章的課文朗讀挑戰",["ral",20]],
   ["t_rps3","護照收藏家","learn","R","🛂","閱讀護照集滿 3 頁",["rps",3]],
   ["t_rrv7","複習小達人","learn","N","🧠","完成 7 天的智慧複習",["rrv",7]],
-  ["t_rev3","主題閱讀家","learn","R","🌟","完成 3 次主題閱讀活動",["rev",3]]];
+  ["t_rev3","主題閱讀家","learn","R","🌟","完成 3 次主題閱讀活動",["rev",3]],
+  ["x_link","雙界旅人","learn","N","🌀","用星語帳號綁定數學世界的角色",["xwl",1]],
+  ["x_cl30","森林小探險家","learn","R","🍃","在數學世界過 30 關（綁定後由數學世界回報）",["xwc",30]],
+  ["x_st90","數學星光使","learn","SR","⭐","數學世界累積 90 顆星（綁定後由數學世界回報）",["xws",90]],
+  ["x_st300","森林智者","learn","SSR","🌳","數學世界累積 300 顆星（綁定後由數學世界回報）",["xws",300]],
+  ["x_q4","跨界學習者","learn","SR","🌈","完成 4 週「雙世界學習週」跨世界任務",["xwq",4]],
+  ["x_q12","雙界守護者","learn","SSR","🌌","完成 12 週「雙世界學習週」跨世界任務",["xwq",12]]];
 var TT_RANK = { w1: 'r_w1', w2: 'r_w2', w3: 'r_w3', m_level: 'r_mlv', m_cards: 'r_mcard', m_clear: 'r_mclear', m_combo: 'r_mcombo' };
 /* 稱號能力（與 titles.js 的 AB／AB_DEF 相同）：2＝轉珠戰鬥能力（可指定範圍 isle／tower）、1＝其他。
    雲端只計算雲端發的獎勵：每日學習計畫（dailyCoin／lcoin／wordCoin）、課程正式測驗（quizCoin／lcoin）；只加金幣，不加星鑽 */
 var TT_AB = {"atk":2,"hp":2,"rec":2,"fire":2,"water":2,"wood":2,"light":2,"dark":2,"combo":2,"boss":2,"cut":2,"time":2,"pexp":1,"lexp":1,"wordXp":1,"advXp":1,"gramXp":1,"clearCoin":1,"lcoin":1,"wordCoin":1,"advCoin":1,"readCoin":1,"quizCoin":1,"dailyCoin":1,"advAtk":1,"enhExp":1,"evoCost":1};
-var TT_AB_DEF = { t_lib: 'readCoin:8,gramXp:5', t_rd1: 'readCoin:2', t_rd10: 'readCoin:4', t_rd40: 'readCoin:6,gramXp:3', t_rd3s: 'gramXp:5', t_rdd7: 'readCoin:3', t_rdd30: 'readCoin:8,gramXp:6', t_pr10: 'wordXp:1', t_pr50: 'wordXp:3', t_prd7: 'wordCoin:3', t_ral5: 'readCoin:2', t_rrv7: 'readCoin:2', t_rev3: 'readCoin:3', t_ral20: 'readCoin:4,gramXp:2', t_rps3: 'readCoin:3', t_new: 'lexp:1', t_ok50: 'wordCoin:2', t_ok100: 'wordXp:2', t_ok500: 'advXp:4', t_ok1k: 'readCoin:4', t_ok3k: 'advCoin:7', t_ok10k: 'lexp:10', t_acc: 'advAtk:4', t_perf: 'quizCoin:7', t_d7: 'dailyCoin:4', t_d30: 'gramXp:7', t_d100: 'lexp:8,lcoin:5', a_first: 'hp:2', a_forest: 'wood:4', a_c5: 'fire:3,water:3,wood:3,light:3,dark:3', a_c10: 'combo:7:all:5', a_isle: 'atk:7:isle', a_isle12: 'atk:5,hp:5,rec:5', a_tw10: 'hp:4', a_tw30: 'fire:4,water:4,wood:4,light:4,dark:4', a_tw50: 'cut:5:tower', a_tw70: 'atk:7:tower', a_tw90: 'boss:10', a_tw100: 'atk:8,hp:8,time:0.5', r_w3: 'clearCoin:3', r_w2: 'clearCoin:4', r_w1: 'clearCoin:7', r_mlv: 'pexp:10', r_mcard: 'enhExp:10', r_mclear: 'atk:10', r_mcombo: 'combo:10:all:7', r_m5: 'pexp:5,clearCoin:5', c_10: 'enhExp:2', c_30: 'evoCost:4', c_60: 'enhExp:7', c_ssr: 'enhExp:10', c_evo: 'evoCost:7', c_pw: 'atk:8,rec:5', e_xmas: 'water:5,rec:5', e_cny: 'clearCoin:8', e_moon: 'light:8', e_hw: 'dark:8', e_anniv: 'hp:5,pexp:5', e_coop: 'rec:5,hp:5', s_creator: '', s_teacher: '', s_guard: 'hp:5,rec:5', s_legend: 'lexp:10,clearCoin:5' };
+var TT_AB_DEF = { t_lib: 'readCoin:8,gramXp:5', t_rd1: 'readCoin:2', t_rd10: 'readCoin:4', t_rd40: 'readCoin:6,gramXp:3', t_rd3s: 'gramXp:5', t_rdd7: 'readCoin:3', t_rdd30: 'readCoin:8,gramXp:6', t_pr10: 'wordXp:1', t_pr50: 'wordXp:3', t_prd7: 'wordCoin:3', t_ral5: 'readCoin:2', t_rrv7: 'readCoin:2', t_rev3: 'readCoin:3', t_ral20: 'readCoin:4,gramXp:2', t_rps3: 'readCoin:3', x_link: 'lcoin:1', x_cl30: 'lcoin:2', x_st90: 'dailyCoin:3', x_st300: 'lcoin:5,dailyCoin:3', x_q4: 'dailyCoin:4', x_q12: 'lcoin:6,dailyCoin:4', t_new: 'lexp:1', t_ok50: 'wordCoin:2', t_ok100: 'wordXp:2', t_ok500: 'advXp:4', t_ok1k: 'readCoin:4', t_ok3k: 'advCoin:7', t_ok10k: 'lexp:10', t_acc: 'advAtk:4', t_perf: 'quizCoin:7', t_d7: 'dailyCoin:4', t_d30: 'gramXp:7', t_d100: 'lexp:8,lcoin:5', a_first: 'hp:2', a_forest: 'wood:4', a_c5: 'fire:3,water:3,wood:3,light:3,dark:3', a_c10: 'combo:7:all:5', a_isle: 'atk:7:isle', a_isle12: 'atk:5,hp:5,rec:5', a_tw10: 'hp:4', a_tw30: 'fire:4,water:4,wood:4,light:4,dark:4', a_tw50: 'cut:5:tower', a_tw70: 'atk:7:tower', a_tw90: 'boss:10', a_tw100: 'atk:8,hp:8,time:0.5', r_w3: 'clearCoin:3', r_w2: 'clearCoin:4', r_w1: 'clearCoin:7', r_mlv: 'pexp:10', r_mcard: 'enhExp:10', r_mclear: 'atk:10', r_mcombo: 'combo:10:all:7', r_m5: 'pexp:5,clearCoin:5', c_10: 'enhExp:2', c_30: 'evoCost:4', c_60: 'enhExp:7', c_ssr: 'enhExp:10', c_evo: 'evoCost:7', c_pw: 'atk:8,rec:5', e_xmas: 'water:5,rec:5', e_cny: 'clearCoin:8', e_moon: 'light:8', e_hw: 'dark:8', e_anniv: 'hp:5,pexp:5', e_coop: 'rec:5,hp:5', s_creator: '', s_teacher: '', s_guard: 'hp:5,rec:5', s_legend: 'lexp:10,clearCoin:5' };
 function ttCleanAb(list) {
   var out = [], seen = {};
   (Array.isArray(list) ? list : []).slice(0, 12).forEach(function (a) {
@@ -4050,7 +4057,7 @@ function ttCleanDef(c) {
   c = c || {}; var name = cleanTxt(c.name, 12).trim(); if (!name) return null;
   var o = { name: name, cat: TT_CATS[c.cat] ? c.cat : 'special', rar: TT_RARS[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: cleanTxt(c.desc, 80), on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
   o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
+  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
   if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = String(c.img);
   if (Array.isArray(c.ab)) o.ab = ttCleanAb(c.ab); // 稱號能力：GM 修改後同步給全部玩家
   if (c.abOn === false) o.abOn = false;
@@ -4088,6 +4095,8 @@ function ttMeasure(cond, D) {
       if (!D.name) return 0; return rrvRows(function (x) { return x === D.name; }).length;
     case 'rev': // 主題閱讀活動：完成（領過獎）的次數
       if (!D.name) return 0; return revcAll().filter(function (x) { return x.name === D.name; }).length;
+    case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就（星語跨站世界.gs）
+      return typeof xqMeasure === 'function' ? xqMeasure(t, D.name) : 0;
     case 'rdn': case 'rd3': case 'rdd': // 閱讀探索：用雲端的閱讀紀錄（讀完篇數、三星篇數、有讀完文章的天數）
       if (!D.name) return 0;
       if (!D.rd) D.rd = rdRows(D.name);
@@ -4164,7 +4173,7 @@ function ttAuto(name, role, data) {
   var defs = ttDefs(), u = String(name), D = { name: u, role: role === 'super' ? 'super' : role === 'teacher' ? 'teacher' : 'player', tower: 0 };
   if (data) { var g = function (k) { return parse(data['zodiac_' + k + '_' + u]); }; D.words = g('cg_words') || {}; D.prog = g('cg_prog') || {}; D.cards = g('cg_cards') || []; D.ch = data['zodiac_character_' + u] || ''; D.pron = g('pron') || {}; }
   try { D.tower = twState(u).best; } catch (e) { }
-  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
+  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev|xwl|xws|xwc|xwq)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
   if (!want.length) return [];
   var known = ttOwnCache(u); if (known && want.every(function (id) { return known.indexOf(id) >= 0; })) return [];
   var mine = ttRowsOf(u), got = [];

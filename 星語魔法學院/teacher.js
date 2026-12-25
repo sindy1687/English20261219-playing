@@ -181,6 +181,8 @@
       case 'adminLogs': return { success: true, logs: d.logs };
       case 'adminBackups': return { success: true, backups: d.backups, auto: false };
       case 'adminXw': return fail('本機預覽模式沒有跨站世界：部署 GAS（含「星語跨站世界.gs」）後，在正式的 GM 管理中心查看');
+      case 'xwQuests': return { success: true, preview: true, week: '', end: '', bound: false, staff: false, have: { ld: 0, st: 0, cl: 0 }, both: 0, list: [] };
+      case 'xwQuestClaim': return fail('本機預覽模式沒有跨世界任務：部署 GAS（含「星語跨站世界.gs」）後才能領取');
       case 'xwMine': return { success: true, preview: true, worlds: { math: '數學世界' }, urls: { math: 'https://sindy1687.github.io/math-palaying/' }, list: [] };
       case 'adminDs': return fail('本機預覽模式沒有 Google 雲端硬碟：部署 GAS（含「星語雲端資料庫.gs」）後，在正式的 GM 管理中心測試');
       case 'adminBackup':
@@ -1550,7 +1552,7 @@
   var ttg = { sub: 'list', cat: 'all', j: null, edit: null, hold: null, holdList: null, q: '' };
   var TTG_COND = [['gm', 'GM 手動發放'], ['create', '完成角色創建'], ['ok', '累積答對題數'], ['a20', '20 題以上首答 90% 次數'], ['p20', '20 題以上全對次數'], ['streak', '連續學習天數'], ['days', '累積學習天數'],
     ['clear', '冒險通關數'], ['forest', '森林主線關卡數'], ['c5', '5 Combo 次數'], ['combo', '單回合最高 Combo'], ['isle', '完成 10 關的星域數'], ['isles', '星域通關總數'], ['tower', '星座試煉塔樓層'],
-    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
+    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['xwl', '跨世界：綁定的世界數'], ['xws', '跨世界：數學世界星星'], ['xwc', '跨世界：數學世界過關數'], ['xwq', '跨世界：完成雙世界學習週的週數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
   var TTG_EXP = [['forever', '永久'], ['week', '7 天（週榜）'], ['month', '至下次月榜結算'], ['days', '指定天數']];
   function ttgDefs() { return window.ZT ? ZT.mergeDefs((ttg.j || {}).custom || {}) : {}; }
   function ttgList() { var d = ttgDefs(); return Object.keys(d).map(function (k) { return d[k]; }).sort(function (a, b) { return a.ord - b.ord; }); }

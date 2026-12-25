@@ -181,7 +181,9 @@
       case 'adminLogs': return { success: true, logs: d.logs };
       case 'adminBackups': return { success: true, backups: d.backups, auto: false };
       case 'adminXw': return fail('本機預覽模式沒有跨站世界：部署 GAS（含「星語跨站世界.gs」）後，在正式的 GM 管理中心查看');
-      case 'xwMine': return { success: true, preview: true, worlds: { math: '數學世界' }, urls: { math: 'https://sindy1687.github.io/math-palaying/' }, list: [] };
+      case 'xwQuests': return { success: true, preview: true, week: '', end: '', bound: false, staff: false, have: { ld: 0, st: 0, cl: 0 }, both: 0, list: [] };
+      case 'xwQuestClaim': return fail('本機預覽模式沒有跨世界任務：部署 GAS（含「星語跨站世界.gs」）後才能領取');
+      case 'xwMine': return { success: true, preview: true, worlds: { math: '數學世界', type: '英打世界' }, urls: { math: 'https://sindy1687.github.io/math-palaying/', type: 'https://sindy1687.github.io/gameplays-Engilsh/' }, list: [] };
       case 'adminDs': return fail('本機預覽模式沒有 Google 雲端硬碟：部署 GAS（含「星語雲端資料庫.gs」）後，在正式的 GM 管理中心測試');
       case 'adminBackup':
         var snap = { app: '星語魔法學院', at: new Date().toISOString(), by: b.username, kind: 'manual', sheets: { items: d.items, mails: d.mails, news: d.news, settings: d.settings }, saves: {}, wallets: {} };
@@ -1550,7 +1552,7 @@
   var ttg = { sub: 'list', cat: 'all', j: null, edit: null, hold: null, holdList: null, q: '' };
   var TTG_COND = [['gm', 'GM 手動發放'], ['create', '完成角色創建'], ['ok', '累積答對題數'], ['a20', '20 題以上首答 90% 次數'], ['p20', '20 題以上全對次數'], ['streak', '連續學習天數'], ['days', '累積學習天數'],
     ['clear', '冒險通關數'], ['forest', '森林主線關卡數'], ['c5', '5 Combo 次數'], ['combo', '單回合最高 Combo'], ['isle', '完成 10 關的星域數'], ['isles', '星域通關總數'], ['tower', '星座試煉塔樓層'],
-    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
+    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['xwl', '跨世界：綁定的世界數'], ['xws', '跨世界：數學世界星星'], ['xwc', '跨世界：數學世界過關數'], ['xwq', '跨世界：完成雙世界學習週的週數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
   var TTG_EXP = [['forever', '永久'], ['week', '7 天（週榜）'], ['month', '至下次月榜結算'], ['days', '指定天數']];
   function ttgDefs() { return window.ZT ? ZT.mergeDefs((ttg.j || {}).custom || {}) : {}; }
   function ttgList() { var d = ttgDefs(); return Object.keys(d).map(function (k) { return d[k]; }).sort(function (a, b) { return a.ord - b.ord; }); }
@@ -2824,12 +2826,12 @@
   }
   function crXwHtml(L) { // 學習紀錄：其他世界（數學世界）的學習摘要；L 是 null 代表雲端還沒有裝跨站世界
     if (!L) return '';
-    if (!L.length) return '<section class="tc-sec"><h5>🌐 其他世界</h5><p class="tc-tip">這位學生還沒有綁定數學世界（學生在數學世界點葉子幣就能綁定星語帳號）</p></section>';
+    if (!L.length) return '<section class="tc-sec"><h5>🌐 其他世界</h5><p class="tc-tip">這位學生還沒有綁定其他世界（數學世界點葉子幣、英打世界首頁按左下角「🔗 綁定星語帳號」就能綁定）</p></section>';
     return L.map(function (x) {
       var s = x.sum;
       return '<section class="tc-sec"><h5>🌐 ' + esc(x.wn) + '<small>角色「' + esc(x.wname || '—') + '」・' + tstr(x.at) + ' 綁定・最後同步 ' + tstr(x.last) + '</small></h5>' +
         (s ? '<div class="gm-kpis">' + kpi('⭐', '星星', s.st) + kpi('🏁', '過關數', s.cl) + kpi('✨', '經驗值', s.xp) + kpi('🏅', '徽章', s.bd) + '</div><p class="tc-tip">' + (s.g ? s.g + ' 年級・' : '') + '數學世界在 ' + tstr(new Date(s.t).toISOString()) + ' 送來的摘要；詳細的作答紀錄請到數學世界的教師頁查看。</p>'
-          : '<p class="tc-tip">還沒有收到這個世界的學習摘要（學生下次在數學世界同步時就會送來）</p>') + '</section>';
+          : '<p class="tc-tip">' + (x.world === 'type' ? '英打世界只共用星星（＝金幣），不回報學習摘要。' : '還沒有收到這個世界的學習摘要（學生下次在數學世界同步時就會送來）') + '</p>') + '</section>';
     }).join('');
   }
   function crPronHtml(R) { // 學習紀錄：發音練習（只有辨識結果，沒有錄音）
@@ -3691,8 +3693,8 @@
   }
   /* ----- 跨站世界：星語帳號和其他世界（目前是數學世界）的綁定、各世界的學習摘要 ----- */
   var xw = { j: null, st: 'on', cls: '', q: '' };
-  function xwSumTxt(s) { // 數學世界送來的學習摘要
-    if (!s) return '<small class="tc-tip">還沒有收到</small>';
+  function xwSumTxt(s, w) { // 數學世界送來的學習摘要（英打世界不回報）
+    if (!s) return '<small class="tc-tip">' + (w === 'type' ? '不回報' : '還沒有收到') + '</small>';
     return '⭐ ' + fmt(s.st) + '・過關 ' + fmt(s.cl) + '・經驗 ' + fmt(s.xp) + (s.bd ? '・徽章 ' + fmt(s.bd) : '') + (s.g ? '<br><small>' + s.g + ' 年級・' + tstr(new Date(s.t).toISOString()) + ' 更新</small>' : '<br><small>' + tstr(new Date(s.t).toISOString()) + ' 更新</small>');
   }
   function paintXw() {
@@ -3711,11 +3713,12 @@
       '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>星語玩家</th><th>班級</th><th>世界</th><th>那個世界的角色</th><th>學習摘要</th><th>綁定時間</th><th>最後同步</th><th>換裝置登入</th><th>狀態</th>' + (j.sup ? '<th></th>' : '') + '</tr></thead><tbody>' +
       (L.length ? L.map(function (x) {
         return '<tr><td><b>' + esc(x.cn || x.name) + '</b><br><small>' + esc(x.name) + '</small></td><td>' + esc(x.cls || '—') + '</td><td>' + esc((j.worlds || {})[x.world] || x.world) + '</td><td>' + esc(x.wname || '—') + '</td>' +
-          '<td>' + xwSumTxt(x.sum) + '</td><td>' + tstr(x.at) + '</td><td>' + tstr(x.last) + '</td><td>' + (x.code ? '<span class="gm-tag ok">可以</span>' : '<span class="gm-tag">還沒有登入碼</span>') + '</td>' +
+          '<td>' + xwSumTxt(x.sum, x.world) + '</td><td>' + tstr(x.at) + '</td><td>' + tstr(x.last) + '</td><td>' + (x.world === 'type' ? '<small class="tc-tip">再綁一次</small>' : x.code ? '<span class="gm-tag ok">可以</span>' : '<span class="gm-tag">還沒有登入碼</span>') + '</td>' +
           '<td>' + (x.off ? '<span class="gm-tag warn" title="' + esc(x.offWhy) + '">已解除</span>' : '<span class="gm-tag ok">綁定中</span>') + '</td>' +
           (j.sup ? '<td>' + (x.off ? '' : '<button class="tc-btn ghost gm-sm" data-xwcut="' + esc(x.name) + '" data-w="' + esc(x.world) + '">解除綁定</button>') + '</td>' : '') + '</tr>';
       }).join('') : '<tr><td colspan="' + (j.sup ? 10 : 9) + '" class="tc-tip" style="text-align:center;padding:30px">' + (j.list.length ? '沒有符合條件的綁定' : '還沒有學生綁定其他世界') + '</td></tr>') + '</tbody></table></div>' +
       '<p class="tc-tip">學生在數學世界點葉子幣、輸入星語帳號密碼完成綁定；綁定後葉子幣＝星語金幣（同一個餘額）。學習摘要由數學世界的雲端在同步時送來，只用來顯示，不會換成任何獎勵。' +
+        '英打世界在首頁左下角「🔗 綁定星語帳號」綁定，星星＝星語金幣；英打世界的星星存在學生的瀏覽器，所以每天最多增加 5,000（超過的會記在操作紀錄「跨站每日上限」）。換裝置時在新裝置再綁一次即可（最多 5 台）。' +
       (j.sup ? '解除綁定後，學生在數學世界還沒轉過來的葉子幣會留在數學世界，重新綁定同一個帳號時補送；已經帶入過的葉子幣不會再帶入一次。解除要寫原因，會記在「操作紀錄」。' : '只有超級GM 可以解除綁定。') + (j.scoped ? '教師只看得到自己負責班級的學生。' : '') + '</p>');
     var body = el('tcOv').querySelector('.tc-body');
     body.querySelectorAll('.xw-f').forEach(function (s) { s.onchange = function () { xw[s.dataset.f] = s.value; paintXw(); }; });
@@ -3723,7 +3726,7 @@
     var sq = body.querySelector('.xw-q'); sq.oninput = function () { xw.q = sq.value; clearTimeout(xw.t); xw.t = setTimeout(function () { paintXw(); var n = el('tcOv').querySelector('.xw-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
     body.querySelectorAll('[data-xwcut]').forEach(function (b) {
       b.onclick = function () {
-        var name = b.dataset.xwcut, why = prompt('解除「' + name + '」和' + ((j.worlds || {})[b.dataset.w] || b.dataset.w) + '的綁定？\n解除後兩邊的葉子幣／金幣會分開，學生可以重新綁定。\n請輸入原因（會寫進操作紀錄）：');
+        var name = b.dataset.xwcut, why = prompt('解除「' + name + '」和' + ((j.worlds || {})[b.dataset.w] || b.dataset.w) + '的綁定？\n解除後兩邊的葉子幣（星星）／金幣會分開，學生可以重新綁定。\n請輸入原因（會寫進操作紀錄）：');
         if (why == null) return; if (!why.trim()) return toast('請填寫原因');
         b.disabled = true;
         call('adminXw', { op: 'unlink', name: name, world: b.dataset.w, reason: why.trim() }).then(function () { toast('✅ 已解除綁定'); xw.j = null; paintXw(); }).catch(function (e) { b.disabled = false; toast('⚠️ ' + e.message); });

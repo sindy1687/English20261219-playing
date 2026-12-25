@@ -15,7 +15,13 @@
  * 解除綁定：只有超級GM 可以解除（要寫原因，會記錄管理員）。解除後那一列保留，只標記「已解除」。
  * 統一教師管理（2026/12/25）：數學世界的雲端每次同步時順便送來「學習摘要」（經驗值、星星、過關數、徽章、年級），
  *   存在綁定那一列；老師在 GM 管理中心「班級學習管理 → 學生」和「跨站世界」看得到（教師只看得到自己負責班級的學生）。
- *   摘要只用來顯示，不會換成金幣或任何獎勵。
+ *   摘要本身不會換成金幣；只有下面的「跨世界任務」會用它算出這一週的進步。
+ * 跨世界任務與成就（第五階段，2026/12/25）：
+ *   - 每週任務（週一 0 點、台灣時間重新開始）：這週在星語的每日學習天數（雲端「每日學習」表）＋數學世界這週多拿的星星、多過的關。
+ *     數學世界的進步＝現在的學習摘要 − 這週第一次同步前的摘要（存在「跨站週基準」）。完成後學生自己按領取，
+ *     雲端重新計算一次，每週每個任務只能領一次（「跨站任務」表），獎勵固定、寄到信箱（不套用稱號加成）。
+ *   - 跨世界成就＝稱號殿堂裡的「跨世界」稱號（條件 xwl 綁定世界數、xws 數學星星、xwc 數學過關數、xwq 完成雙世界學習週的週數），
+ *     由這裡判斷後發放（數學世界同步、綁定、領取任務、打開稱號殿堂時）。管理員帳號不發。
  */
 var XW_WORLDS = { math: '數學世界' };
 var XW_URL = { math: 'https://sindy1687.github.io/math-palaying/' }; // 世界傳送門：每個世界的網址
@@ -23,7 +29,7 @@ var XW_HEAD = ['帳號', '世界', '世界角色編號', '世界角色名稱', '
 var XW_KEEP = 300, XW_OPS = 50;
 
 var XW_FIXED = false;
-function xwInit() { if (!SH.xw) { SH.xw = '跨站綁定'; HEAD.xw = XW_HEAD; } if (!XW_FIXED) { XW_FIXED = true; mktHeadFix('xw'); } } // 不在檔案載入時改，避免檔案載入順序不同時出錯；舊的工作表補上「世界摘要」欄
+function xwInit() { if (!SH.xw) { SH.xw = '跨站綁定'; HEAD.xw = XW_HEAD; SH.xwb = '跨站週基準'; HEAD.xwb = XQ_HEAD_B; SH.xwq = '跨站任務'; HEAD.xwq = XQ_HEAD_C; } if (!XW_FIXED) { XW_FIXED = true; mktHeadFix('xw'); } } // 不在檔案載入時改，避免檔案載入順序不同時出錯；舊的工作表補上「世界摘要」欄
 /** 數學世界送來的學習摘要：只留認得的欄位、都是 0 以上的整數 */
 function xwSum(s) {
   if (!s || typeof s !== 'object') return null;
@@ -79,8 +85,10 @@ function xwLink(b) {
       if (imp > WALLET_WARN.starCoin) xwWarn(u.name, XW_WORLDS[w] + '綁定時帶入葉子幣', imp, r.coin);
     } else r = xwDelta(u.name, 0);
     var sum = xwSum(b.sum);
+    if (sum) xqBase(u.name, w, row ? row.sum : null, sum);
     if (row) { sh.getRange(row.row, 4, 1, 6).setValues([[safe(wname || row.wname), wcode || row.wcode, xwTok(tok), row.off ? now : (row.at || now), now, '']]); if (sum) sh.getRange(row.row, 11).setValue(JSON.stringify(sum)); }
     else sh.appendRow([u.name, w, wid, safe(wname), wcode, xwTok(tok), now, now, '', '', sum ? JSON.stringify(sum) : '']);
+    xqTitles(u.name, null, null, true); // 跨世界成就：綁定世界
     return Object.assign({ success: true, token: tok, first: !seen.length, imported: imp, name: u.name }, xwPub(r));
   });
 }
@@ -98,7 +106,7 @@ function xwSync(b) {
     var wcode = xwCode(b.wcode), wname = cleanTxt(b.wname, 30).trim();
     sheet('xw').getRange(x.row, 4, 1, 2).setValues([[safe(wname || x.wname), wcode || x.wcode]]);
     sheet('xw').getRange(x.row, 8).setValue(new Date());
-    var sum = xwSum(b.sum); if (sum) sheet('xw').getRange(x.row, 11).setValue(JSON.stringify(sum));
+    var sum = xwSum(b.sum); if (sum) { xqBase(x.name, w, x.sum, sum); sheet('xw').getRange(x.row, 11).setValue(JSON.stringify(sum)); xqTitles(x.name, x.sum, sum, false); }
     if (fresh.length) sheet('xw').getRange(x.row, 10).setValue(ids.slice(-XW_KEEP).join(' '));
     return Object.assign({ success: true, done: ops.map(function (o) { return String(o.id); }), added: fresh.length, d: d, clamp: r.clamp, name: x.name }, xwPub(r));
   });
@@ -139,4 +147,83 @@ function adminXw(b) {
   return { success: true, worlds: XW_WORLDS, scoped: !!S, sup: g.role === 'super', list: xwRows().filter(function (x) { return !S || S.has(x.name); }).map(function (x) {
     return { name: x.name, cn: U[x.name] || '', cls: cm[x.name] || '', world: x.world, wname: x.wname, at: iso(x.at), last: iso(x.last), code: !!x.wcode, off: x.off, offWhy: x.off ? x.offWhy : '', sum: x.sum || null };
   }) };
+}
+
+/* ================= 跨世界任務與成就（第五階段） ================= */
+var XQ_HEAD_B = ['帳號', '世界', '週', '週初摘要', '建立時間'];
+var XQ_HEAD_C = ['帳號', '週', '任務', '領取時間', '獎勵', '完成時進度'];
+var XQ = [ // [任務id, 名稱, 說明, 條件（ld 星語每日學習天數、st 數學世界這週多拿的星星、cl 這週多過的關）, 獎勵]
+  ['both', '雙世界學習週', '這週在星語完成 1 天每日學習計畫，也在數學世界多過 1 關', { ld: 1, cl: 1 }, [{ k: 'starCoin', n: 200 }]],
+  ['mstar', '數學星光收集', '這週在數學世界多拿 6 顆星', { st: 6 }, [{ k: 'starCoin', n: 300 }]],
+  ['dual3', '雙界勤學者', '這週在星語完成 3 天每日學習計畫，也在數學世界多過 3 關', { ld: 3, cl: 3 }, [{ k: 'starCoin', n: 300 }, { k: 'starGem', n: 3 }]]
+];
+function xqWeek(now) { return rqDay(rqWeek(now)); } // 本週一（台灣時間）
+function xqBaseRow(name, w, wk) {
+  xwInit(); var v = sheet('xwb').getDataRange().getValues();
+  for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === name && String(v[i][1]) === w && dstr(v[i][2]) === wk) return { row: i + 1, sum: parse(String(v[i][3] || '')) };
+  return null;
+}
+/** 這週第一次收到數學世界的摘要時，把「收到之前」的摘要記成這週的起點（呼叫的地方已經上鎖） */
+function xqBase(name, w, old, nw) { var wk = xqWeek(); if (xqBaseRow(name, w, wk)) return; sheet('xwb').appendRow([name, w, "'" + wk, JSON.stringify(old || nw), new Date()]); }
+function xqLdDays(name, wk) { // 這週有幾天領過每日學習計畫的獎勵（只看「每日學習」最後 5000 列）
+  var sh = sheet('ld'), last = sh.getLastRow(), d = {}; if (last < 2) return 0;
+  var from = Math.max(2, last - 4999);
+  sh.getRange(from, 1, last - from + 1, 3).getValues().forEach(function (r) {
+    if (String(r[0]) !== name || !String(r[2] || '')) return;
+    var day = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Taipei', 'yyyy-MM-dd') : String(r[1]).replace(/^'/, '');
+    if (day >= wk) d[day] = 1;
+  });
+  return Object.keys(d).length;
+}
+function xqProg(name) {
+  var wk = xqWeek(), x = xwOn(xwRows()).filter(function (r) { return r.name === name && r.world === 'math'; })[0], have = { ld: xqLdDays(name, wk), st: 0, cl: 0 };
+  if (x && x.sum) { var b = xqBaseRow(name, 'math', wk), base = b && b.sum ? b.sum : x.sum; have.st = Math.max(0, (+x.sum.st || 0) - (+base.st || 0)); have.cl = Math.max(0, (+x.sum.cl || 0) - (+base.cl || 0)); }
+  return { wk: wk, bound: !!x, have: have };
+}
+function xqClaims(name) { xwInit(); return rows('xwq').filter(function (r) { return String(r[0]) === name; }).map(function (r) { return { wk: dstr(r[1]), id: String(r[2]) }; }); }
+function xqDone(q, h) { return Object.keys(q[3]).every(function (k) { return (h[k] || 0) >= q[3][k]; }); }
+function xqBothN(C) { var w = {}; C.forEach(function (c) { if (c.id === 'both') w[c.wk] = 1; }); return Object.keys(w).length; }
+/** 星語：本週的跨世界任務和進度（世界傳送門用；只讀自己的） */
+function xwQuests(b) {
+  var u = auth(b), P = xqProg(u.name), C = xqClaims(u.name);
+  return { success: true, week: P.wk, end: rqDay(rqWeek() + 6 * 864e5), bound: P.bound, staff: !!PERMS[u.role], have: P.have, both: xqBothN(C),
+    list: XQ.map(function (q) { return { id: q[0], t: q[1], d: q[2], need: q[3], rw: q[4], done: P.bound && xqDone(q, P.have), got: C.some(function (c) { return c.wk === P.wk && c.id === q[0]; }) }; }) };
+}
+/** 星語：領取跨世界任務獎勵（雲端重新計算；每週每個任務一次；獎勵寄到信箱） */
+function xwQuestClaim(b) {
+  var u = auth(b); if (PERMS[u.role]) throw new Error('管理員帳號不能領跨世界任務獎勵');
+  return withLock(function () {
+    var q = XQ.filter(function (x) { return x[0] === String(b.id || ''); })[0]; if (!q) throw new Error('沒有這個任務');
+    var P = xqProg(u.name);
+    if (xqClaims(u.name).some(function (c) { return c.wk === P.wk && c.id === q[0]; })) return { success: true, already: true, id: q[0] };
+    if (!P.bound) throw new Error('要先綁定數學世界，才能完成跨世界任務');
+    if (!xqDone(q, P.have)) throw new Error('這個任務還沒完成');
+    var rw = cleanRw(q[4]);
+    sheet('xwq').appendRow([u.name, "'" + P.wk, q[0], new Date(), JSON.stringify(rw), JSON.stringify(P.have)]);
+    sheet('mail').appendRow([uid(), u.name, '🌈 跨世界任務完成：' + q[1], '親愛的冒險者：\n\n恭喜你完成本週的跨世界任務「' + q[1] + '」！這是你的獎勵，請收下。', JSON.stringify(rw), '', new Date(), '世界傳送門']);
+    return { success: true, id: q[0], rw: rw, mail: true, titles: xqTitles(u.name, null, null, true) };
+  });
+}
+/** 跨世界成就的進度（稱號殿堂的 ttMeasure 也用這個） */
+function xqMeasure(t, name) {
+  if (!name) return 0;
+  var on = xwOn(xwRows()).filter(function (r) { return r.name === String(name); });
+  if (t === 'xwl') return on.length;
+  if (t === 'xwq') return xqBothN(xqClaims(String(name)));
+  var m = on.filter(function (r) { return r.world === 'math'; })[0], s = (m && m.sum) || {};
+  return t === 'xws' ? +s.st || 0 : t === 'xwc' ? +s.cl || 0 : 0;
+}
+/** 判斷跨世界成就稱號（數學世界的星星、過關數沒變就不判斷）；回傳新取得的稱號 id */
+function xqTitles(name, old, nw, force) {
+  try {
+    if (!force && old && nw && +old.st === +nw.st && +old.cl === +nw.cl) return [];
+    var u = findUser(name); if (!u || PERMS[u.role]) return [];
+    var defs = ttDefs(), mine = ttRowsOf(u.name), got = [];
+    Object.keys(defs).forEach(function (id) {
+      var d = defs[id]; if (d.on === false || !d.cond || !/^xw[lscq]$/.test(d.cond[0])) return;
+      if (mine.some(function (r) { return r.id === id && (r.st === '有效' || r.st === '預約'); })) return;
+      if (xqMeasure(d.cond[0], u.name) >= ttNeed(d.cond) && ttGive(u.name, id, '跨世界成就', { defs: defs, rows: mine, why: d.desc })) got.push(id);
+    });
+    return got;
+  } catch (e) { return []; }
 }
