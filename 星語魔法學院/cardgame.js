@@ -1329,7 +1329,7 @@ function pgCards() {
   }).filter(function (c) { return !cardF.el || cardDef(c.cid).el === cardF.el; });
   var cnt = {}; S.cards.forEach(function (c) { var e = cardDef(c.cid).el; cnt[e] = (cnt[e] || 0) + 1; });
   var chip = function (k, v, label, on, n) { return '<button class="' + (on ? 'on' : '') + '" onclick="CG.cardFilter(\'' + k + '\',\'' + v + '\')">' + label + (n != null ? '<i>' + n + '</i>' : '') + '</button>'; };
-  return head('我的卡牌（' + S.cards.length + ' 張）') + '<div class="cg-body"><div class="mc-page cards"><i class="dc dc-ring"></i><img class="dc dc-castle" src="assets/lg-castle.png" alt=""><img class="dc dc-lantern" src="assets/lg-lantern.png" alt=""><img class="dc dc-crystal" src="assets/cg/ic-crystal2.png" alt="">' +
+  return head('我的卡牌（' + S.cards.length + ' 張）') + '<div class="cg-body"><div class="mc-page cards"><div class="recycle-entry"><button type="button" class="cg-btn" onclick="CG.recycleOpen()">♻ 分解重複卡</button><span>保留角色本體，將多餘分身換成素材或金幣</span></div><i class="dc dc-ring"></i><img class="dc dc-castle" src="assets/lg-castle.png" alt=""><img class="dc dc-lantern" src="assets/lg-lantern.png" alt=""><img class="dc dc-crystal" src="assets/cg/ic-crystal2.png" alt="">' +
     '<div class="mc-bar"><div class="mc-chips">' + chip('el', '', '全部', !cardF.el, S.cards.length) +
       EKEYS.map(function (e) { return chip('el', e, '<img src="assets/cg/orb-' + e + '.png" alt="">' + ELEMENTS[e].name, cardF.el === e, cnt[e] || 0); }).join('') + '</div>' +
       '<div class="mc-sort"><span>排序</span>' + [['rar', '稀有度'], ['new', '最新取得'], ['lv', '等級'], ['atk', '攻擊'], ['hp', '生命']].map(function (s) { return chip('sort', s[0], s[1], cardF.sort === s[0]); }).join('') + '</div></div>' +
@@ -3773,6 +3773,61 @@ CG.mktAdjust = function (key, delta) { // 雲端交易所已經改好雲端存�
   save();
 };
 CG.mktSave = function () { if (S.inv && S.user === A.user()) save(); };
+
+/* 重複卡分解：不移除角色本體，沿用背包存檔及錢包同步。 */
+var RECYCLE_REWARDS = { N: { coin: 100, mat: 1 }, R: { coin: 350, mat: 2 }, SR: { coin: 1200, mat: 4 }, SSR: { coin: 4000, mat: 8 } };
+function recycleQuote(cid, qty, kind) {
+  var d = cardDef(cid), n = Number(qty), reward = d && RECYCLE_REWARDS[d.rar];
+  if (!d || d.off || !reward || !ELEMENTS[d.el]) return { error: '這張卡目前無法分解' };
+  if (kind !== 'coin' && kind !== 'mat') return { error: '請選擇素材或金幣' };
+  var own = Math.min(ITEM_MAX, Math.max(0, Math.floor(+(S.inv.dup || {})[cid] || 0)));
+  if (!Number.isInteger(n) || n < 1 || n > own) return { error: '分解數量要在 1～' + own + ' 之間' };
+  var key = 'mat_' + d.el, total = n * reward[kind];
+  if (kind === 'mat' && itemCnt(key) + total > ITEM_MAX) return { error: '素材空間不足，請減少數量或改換金幣（上限 ' + ITEM_MAX + ' 個）' };
+  return { cid: cid, qty: n, kind: kind, key: key, total: total, name: kind === 'coin' ? '金幣' : ITEMS[key].zh, card: d.zh };
+}
+CG.recycleOpen = function () {
+  mktReady();
+  var owned = CARDS.filter(function (d) { return !d.off && RECYCLE_REWARDS[d.rar] && (S.inv.dup || {})[d.id] > 0; });
+  var m = modal('<div class="recycle-panel"><h3>♻ 分解重複卡</h3><p>只消耗升星用的重複卡，保留角色本體、等級及隊伍。分解後無法復原。</p>' +
+    (owned.length ? '<label>選擇重複卡<select class="rc-card">' + owned.map(function (d) { return '<option value="' + d.id + '">' + esc(d.zh) + ' · ' + d.rar + ' · 持有 ' + Math.min(ITEM_MAX, S.inv.dup[d.id]) + ' 張</option>'; }).join('') + '</select></label>' +
+      '<div class="rc-detail"></div><div class="rc-fields"><label>分解數量<input class="rc-qty" type="number" min="1" step="1" value="1"></label><button type="button" class="cg-btn alt rc-max">全部</button><label>換取<select class="rc-kind"><option value="mat">同屬性進化素材</option><option value="coin">金幣</option></select></label></div><p class="rc-preview" role="status" aria-live="polite"></p><p class="rc-error" role="alert"></p><div class="cg-acts"><button type="button" class="cg-btn rc-submit">確認分解</button><button type="button" class="cg-btn alt rc-close">取消</button></div>'
+      : '<p class="rc-empty">目前沒有可分解的重複卡。再次獲得已擁有的角色後，可在這裡分解多餘分身。</p><button type="button" class="cg-btn alt rc-close">關閉</button>') + '</div>');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', '分解重複卡');
+  m.querySelector('.rc-close').onclick = function () { m.remove(); };
+  if (!owned.length) return;
+  var user = A.user(), card = m.querySelector('.rc-card'), qty = m.querySelector('.rc-qty'), kind = m.querySelector('.rc-kind'), go = m.querySelector('.rc-submit'), error = m.querySelector('.rc-error'), done = false;
+  function quote() { return recycleQuote(+card.value, qty.value, kind.value); }
+  function paint() {
+    var d = cardDef(+card.value), reward = RECYCLE_REWARDS[d.rar], q = quote();
+    qty.max = Math.min(ITEM_MAX, (S.inv.dup || {})[d.id] || 0);
+    m.querySelector('.rc-detail').innerHTML = '<img src="' + esc(avatarOf(d)) + '" alt=""><div><b>' + esc(d.zh) + '</b><p>每張可換 ' + reward.mat + ' 個' + esc(ITEMS['mat_' + d.el].zh) + '，或 ' + fmt(reward.coin) + ' 金幣</p></div>';
+    m.querySelector('.rc-preview').textContent = q.error ? '' : '消耗 ' + q.card + '（重複卡）×' + q.qty + ' → 獲得 ' + q.name + ' ×' + fmt(q.total);
+    error.textContent = q.error || ''; go.disabled = !!q.error || done;
+  }
+  card.onchange = function () { qty.value = 1; paint(); };
+  qty.oninput = kind.onchange = paint;
+  m.querySelector('.rc-max').onclick = function () {
+    var d = cardDef(+card.value), max = Math.min(ITEM_MAX, (S.inv.dup || {})[d.id] || 0);
+    if (kind.value === 'mat') max = Math.min(max, Math.floor((ITEM_MAX - itemCnt('mat_' + d.el)) / RECYCLE_REWARDS[d.rar].mat));
+    qty.value = max; paint();
+  };
+  go.onclick = function () {
+    if (done || go.disabled) return;
+    if (A.user() !== user) { m.remove(); return A.toast('帳號已變更，請重新開啟分解視窗'); }
+    var q = quote(); if (q.error) return paint();
+    if (!window.confirm('確定消耗 ' + q.card + '（重複卡）×' + q.qty + '，換取 ' + q.name + ' ×' + fmt(q.total) + '？\n角色本體會保留，分解後無法復原。')) return;
+    q = quote(); if (q.error) return paint();
+    done = true; go.disabled = true;
+    S.inv.dup[q.cid] -= q.qty;
+    if (q.kind === 'mat') addItem(q.key, q.total);
+    else A.wallet.add('starCoin', q.total, '重複卡分解');
+    save(); m.remove(); render();
+    A.toast('分解完成：獲得 ' + q.name + ' ×' + fmt(q.total));
+    if (A.cloud && A.cloud.on && A.cloud.upload) A.cloud.upload();
+  };
+  paint(); card.focus();
+};
 
 /* ---------- 隊伍編成 ---------- */
 function teamPortrait(d, stage) {
