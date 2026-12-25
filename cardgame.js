@@ -8398,7 +8398,11 @@ function orbBattle(opt) {
   initAttackClock();
   BT.hp = BT.hpM = BT.party.reduce(function (n, p) { return n + (p ? p.hp : 0); }, 0); // 隊長技/羈絆已加成後的隊伍總生命
   BT.rec = BT.party.reduce(function (n, p) { return n + (p ? p.rec : 0); }, 0);
-  if (opt.wb) { BT.leadAll *= opt.wb.atkX || 1; BT.hp = BT.hpM = Math.round(BT.hpM * (opt.wb.hpX || 1)); BT.rec = Math.round(BT.rec * (opt.wb.recX || 1)); } // 世界王學習祝福（只在世界王戰鬥）
+  if (opt.wb) { // 世界王學習祝福（只在世界王戰鬥）：生命加成要加在每位隊員身上，總血量才會和隊員一致
+    BT.leadAll *= opt.wb.atkX || 1;
+    var hx = opt.wb.hpX || 1; if (hx !== 1) { BT.party.forEach(function (p) { if (p) { p.hp = Math.round(p.hp * hx); if (p.max) p.max = Math.round(p.max * hx); } }); BT.hp = BT.hpM = BT.party.reduce(function (n, p) { return n + (p ? p.hp : 0); }, 0); }
+    BT.rec = Math.round(BT.rec * (opt.wb.recX || 1));
+  } // 世界王學習祝福（只在世界王戰鬥）
   BT.board = [];
   for (var i = 0; i < 30; i++) BT.board.push(ORBS[weightedIndex(BCFG.dropW)]);
   var lead = members[0] ? cardDef(members[0].cid).lead : { name: '—', desc: '' };
@@ -8822,7 +8826,8 @@ async function resolve() {
   } else {
     if (BT.opt.moss) mossTurn();
     else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); }
-    if (BT.hp <= 0 || BT.doomed) { if (BT.doomed) $('cgMsg').textContent = '死亡倒數歸零…'; updBars(); drawTeam(); return lose(); }
+    if (BT.opt.wb && BT.hp > 0 && !BT.party.some(function (p) { return p && p.hp > 0; })) BT.hp = 0; // 世界王：隊員全部倒下＝結算
+    if (BT.hp <= 0 || BT.doomed) { if (BT.doomed) $('cgMsg').textContent = '死亡倒數歸零…'; updBars(); drawTeam(); if (BT.opt.wb) $('cgMsg').textContent = '隊伍全部倒下，結算傷害…'; return lose(); }
   }
   if (BT.opt.wb && BT.turn >= BT.opt.wb.turns) { BT.moving = false; $('cgMsg').textContent = '回合用完，結算傷害…'; return lose(); } // 世界王：單次戰鬥回合上限
   BT.cds = BT.cds.map(function (x) { return Math.max(0, x - 1); });

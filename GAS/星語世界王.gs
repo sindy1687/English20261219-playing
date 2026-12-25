@@ -36,7 +36,7 @@ var WB_DEF = {
     chaos: { name: '混沌星神・創世之龍', el: '*', race: '神族', hp: 25000000, atk: 12000, cd1: 2, cd: 2, desc: '星界崩壞、全屬性轉換、混沌審判' }
   },
   week: ['chaos', 'fire', 'water', 'wood', 'light', 'dark', 'five'], // 星期日～星期六
-  auto: true, dyn: false, coef: 80, open: '16:00', close: '22:00', tries: 3, turns: 15, moveT: 8, minLv: 5, minPw: 3000, recPw: 30000,
+  auto: true, dyn: false, coef: 80, open: '16:00', close: '22:00', tries: 3, turns: 15, moveT: 8, minLv: 0, minPw: 3000, recPw: 30000,
   cap: 3000000, rank: true, mail: true, notify: true,
   join: [{ n: 1, rw: [{ k: 'starCoin', n: 1000 }], b: 0 }, { n: 2, rw: [{ k: 'starGem', n: 10 }, { k: 'exp_m', n: 3 }], b: 0 }, { n: 3, rw: [{ k: 'wishTicket', n: 1 }], b: 5 }],
   dmg: [[10000, 500, 5, 2], [50000, 1000, 10, 3], [100000, 2000, 20, 5], [300000, 3000, 30, 10], [500000, 5000, 50, 15], [1000000, 10000, 100, 20], [3000000, 20000, 150, 30], [5000000, 30000, 200, 50]], // 傷害, 金幣, 星鑽, 徽章

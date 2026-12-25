@@ -122,7 +122,7 @@
     }).join('') + '</ul>';
     if (tab === 'week') { var d = new Date(now() + 8 * 36e5).getUTCDay(); return '<ul class="wb-week">' + j.week.map(function (w, i) { var e = ELN[w.el] || ELN['*']; return '<li class="' + (i === d ? 'on' : '') + '"><b>星期' + DOW[i] + '</b><em style="background:' + e[1] + '">' + e[0] + '</em><strong>' + esc(w.name) + '</strong><small>' + esc(w.race) + '｜' + esc(w.desc) + '</small></li>'; }).join('') + '</ul>'; }
     var R = j.rule;
-    return '<ul class="wb-rules"><li>解鎖條件：玩家 Lv.' + R.minLv + '、隊伍戰力 ' + fmt(R.minPw) + ' 以上（推薦 ' + fmt(R.recPw) + '）</li><li>開放時間：每日 ' + j.open + '～' + j.close + '（台灣時間）</li><li>每日挑戰 ' + R.tries + ' 次（學習寶箱 +1）、單次戰鬥最多 ' + R.turns + ' 回合、基礎轉珠 ' + R.moveT + ' 秒</li>' +
+    return '<ul class="wb-rules"><li>解鎖條件：' + (R.minLv > 0 ? '玩家 Lv.' + R.minLv + '、' : '不限等級、') + '隊伍戰力 ' + fmt(R.minPw) + ' 以上（推薦 ' + fmt(R.recPw) + '）</li><li>開放時間：每日 ' + j.open + '～' + j.close + '（台灣時間）</li><li>每日挑戰 ' + R.tries + ' 次（學習寶箱 +1）、單次戰鬥最多 ' + R.turns + ' 回合、基礎轉珠 ' + R.moveT + ' 秒</li>' +
       '<li>全服共用生命值，不需要同時在線；每場戰鬥以開始時的世界王階段為準。</li><li>隊伍被擊倒或回合用完都會結算這場的有效傷害；不能使用復活道具。</li><li>世界王被擊倒或開放時間結束時結算，獎勵自動寄到星語信箱。</li>' +
       '<li>階段：' + (j.phases || []).slice(1).map(function (p, i) { return (i + 1) + '. ' + p[0] + '（' + p[1] + '）'; }).join('；') + '</li></ul>';
   }
