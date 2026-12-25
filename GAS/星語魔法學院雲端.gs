@@ -1950,7 +1950,7 @@ var ACTIONS = {
     if (PERMS[u.role]) throw new Error('管理員帳號請先在「帳號權限」改成一般玩家再刪除');
     var file;
     withLock(function () {
-      var w = getWallet(u.name), sv = loadSave(u.name), ur = sheet('user').getRange(u.row, 1, 1, HEAD.user.length).getValues()[0];
+      var w = getWalletSheet(u.name), sv = loadSaveSheet(u.name), ur = sheet('user').getRange(u.row, 1, 1, HEAD.user.length).getValues()[0];
       var arc = { 封存時間: new Date().toISOString(), 操作: g.name, 原因: b.reason || '', account: { name: u.name, role: u.role, created: iso(ur[5]), last: iso(ur[6]), charName: ur[7], lv: ur[8] },
         wallet: w ? w.wallet : null, claims: Object.keys(gotSet(u.name)), save: sv };
       file = subFolder(backupFolder(), '已刪除玩家').createFile(u.name + '_' + stamp() + '.json', JSON.stringify(arc), MimeType.PLAIN_TEXT);
@@ -2215,7 +2215,8 @@ function playerFolder(name, create) {
   if (it.hasNext()) return it.next();
   return create ? root.createFolder(String(name)) : null;
 }
-function loadSave(name) {
+function loadSave(name) { return typeof dsReadPick === 'function' ? dsReadPick('save', name, loadSaveSheet) : loadSaveSheet(name); } // 讀取切換：沒有拿鎖的讀取可以改讀雲端資料庫（星語雲端資料庫.gs）
+function loadSaveSheet(name) { // 永遠讀原本的玩家存檔（要修改前、搬移、比對用）
   var pf = playerFolder(name, false), it, o;
   if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (o) return { rev: +o.rev || 0, at: o.at || '', data: o.data || {} }; } }
   it = folder().getFilesByName(name + '.json'); // 舊版：存檔直接放在「玩家存檔」裡
@@ -2811,7 +2812,8 @@ function archiveQa() {
     return n;
   });
 }
-function getWallet(name) {
+function getWallet(name) { return typeof dsReadPick === 'function' ? dsReadPick('wallet', name, getWalletSheet) : getWalletSheet(name); } // 讀取切換：鎖裡面（會改錢的動作）一定讀試算表
+function getWalletSheet(name) {
   var v = sheet('wallet').getDataRange().getValues();
   for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) {
     var w = {}; WALLET_KEYS.forEach(function (k, j) { w[k] = +v[i][walletColumn(k)] || 0; });
@@ -2821,8 +2823,9 @@ function getWallet(name) {
 }
 function putWallet(name, w, at, old, src, tx, note) { // old：剛讀過的錢包（有就不用再讀一次試算表）；src：寫進資源紀錄的來源
   var row = walletRow(name,w,at);
-  old = old === undefined ? getWallet(name) : old; var sh = sheet('wallet');
-  if (old) sh.getRange(old.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  old = old === undefined ? getWalletSheet(name) : old; var sh = sheet('wallet'), wr = old && old.row ? old.row : 0;
+  if (old && !wr) { var hit = getWalletSheet(name); wr = hit ? hit.row : 0; } // 從雲端資料庫讀到的錢包沒有列號：到試算表找
+  if (wr) sh.getRange(wr, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
   var c = txCache(); if (c) try { c.put('wat_' + name, String(at), 21600); } catch (e) { } // 在線心跳用：錢包有沒有更新
   if (src) ledgSafe(function () { ledgWallet(name, old, w, src, tx, note); });
   if (typeof dsMirror === 'function') dsMirror('wallet', name, { w: w, at: at }); // 星語雲端資料庫：同步寫入（第二階段）

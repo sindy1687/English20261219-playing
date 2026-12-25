@@ -390,12 +390,19 @@
   function doSell(btn) {
     var v = sellVals(), key = st.pick; if (!key || btn.disabled) return;
     busy(true, btn, '上架中…');
+    var err = $('.mk-sellerr'); if (err) err.textContent = '';
     var d = { key: key, n: v.n, price: v.p }; if (v.to) d.to = v.to;
-    api('mktSell', withBundle(d)).then(function (j) {
+    return Promise.resolve().then(function () { return api('mktSell', withBundle(d)); }).then(function (j) {
       if (!synced(j)) return;
       CG().mktAdjust(key, -j.n); A().cloud.setRev(j.rev); A().cloud.upload();
       closePop(); toast(j.to ? '🤝 已送給好友：' + item(key).zh + ' ×' + j.n : '🏪 已上架：' + item(key).zh + ' ×' + j.n); return load(true);
-    }).catch(function (e) { toast('⚠️ ' + e.message); }).then(function () { busy(false); if ($('[data-act=sell-go]')) paintSellCalc(); });
+    }).catch(function (e) {
+      var err = $('.mk-sellerr');
+      var form = $('.mk-sellform');
+      if (!err && form) { err = document.createElement('p'); err.className = 'mk-sellerr'; err.setAttribute('role', 'alert'); form.appendChild(err); }
+      if (err) err.textContent = '⚠️ ' + e.message;
+      toast(e.message);
+    }).then(function () { busy(false); if ($('[data-act=sell-go]')) paintSellCalc(); });
   }
   function doBuy(btn) {
     var x = find(st.buy.id); if (!x || btn.disabled) return;

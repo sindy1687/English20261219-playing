@@ -375,7 +375,7 @@ function dsProfileOf(name, cls) { // 帳號列直接讀最新的（不含 salt�
   if (cls === undefined) { var o = rankFind(name); cls = o ? o.cls : ''; }
   return { name: String(r[0]), role: String(r[4] || 'player'), created: dsCell(r[5]), last: dsCell(r[6]), charName: String(r[7] || ''), lv: +r[8] || 1, saveAt: dsCell(r[9]), rev: +r[10] || 0, sid: String(r[11] || ''), cls: String(cls || '') };
 }
-function dsWalletOf(name) { var w = getWallet(name), bal = dsZero(); if (w) WALLET_KEYS.forEach(function (k) { bal[k] = +w.wallet[k] || 0; }); return { bal: bal, at: w ? w.at : 0, has: !!w }; }
+function dsWalletOf(name) { var w = dsSheetWallet(name), bal = dsZero(); if (w) WALLET_KEYS.forEach(function (k) { bal[k] = +w.wallet[k] || 0; }); return { bal: bal, at: w ? w.at : 0, has: !!w }; }
 function dsLedgOf(name) { // 資源紀錄（封存在前、照時間順序）
   return (dsGroup('ledga', 1)[name] || []).concat(dsGroup('ledg', 1)[name] || []).map(function (r) {
     return { id: 'imp|' + (r[6] || r[0]), at: String(r[0]), k: String(r[2]), d: +r[3] || 0, src: String(r[4]), b: r[5] === '' ? null : +r[5], tx: String(r[6] || ''), note: String(r[7] || ''), imp: 1 };
@@ -388,7 +388,7 @@ function dsLedgerAppend(e, list) { // 同步寫入：試算表新增的資源紀
 }
 function dsBuild(name) { // 存檔、錢包、帳號列每次重新讀；其他分頁用這次執行讀好的
   var pr = dsProfileOf(name, ((dsGroup('rank', 0)[name] || [])[0] || [])[2] || ''); if (!pr) return null;
-  var sv = loadSave(name), learn = {}, recs = {};
+  var sv = dsSheetSave(name), learn = {}, recs = {};
   Object.keys(DS_LEARN).forEach(function (k) { var x = dsGroup(k, DS_LEARN[k])[name]; if (x) learn[k] = x; });
   Object.keys(DS_RECS).forEach(function (k) { var x = dsGroup(k, DS_RECS[k])[name]; if (x) recs[k] = x; });
   return { profile: pr, wallet: dsWalletOf(name), save: { rev: +sv.rev || 0, at: String(sv.at || ''), data: sv.data || {} }, learn: learn, recs: recs, ledg: dsLedgOf(name) };
@@ -437,7 +437,7 @@ function dsMigOne(name) {
 function dsMigLite(name) { // 不讀其他分頁的快速版（同步寫入用）
   return dsLocked(function () {
     var pr = dsProfileOf(name); if (!pr) return '';
-    var e = dsPlayer(name, true), sv = loadSave(name);
+    var e = dsPlayer(name, true), sv = dsSheetSave(name);
     dsPut(e, 'profile', pr); dsWalletSheet(e, dsWalletOf(name)); dsPut(e, 'save-astra', { rev: +sv.rev || 0, at: String(sv.at || ''), data: sv.data || {} });
     return e.uid;
   });
@@ -476,6 +476,7 @@ function dsMirror(kind, name, x) {
       else if (kind === 'wallet') { var bal = dsZero(); WALLET_KEYS.forEach(function (k) { bal[k] = +(x.w || {})[k] || 0; }); dsWalletSheet(e, { bal: bal, at: +x.at || 0 }); }
     });
   } catch (err) {
+    dsStaleSet(name, true); // 這位玩家的雲端資料可能是舊的：讀取切換時改讀試算表，等重新同步
     try { var p = dsProps(), o = parse(p.getProperty('DS_MIR_ERR') || '') || {}; p.setProperty('DS_MIR_ERR', JSON.stringify({ c: (+o.c || 0) + 1, at: new Date().toISOString(), n: name, k: kind, m: String(err && err.message || err).slice(0, 200) })); } catch (e2) { }
   }
 }
@@ -510,12 +511,13 @@ function dsJobRun(g, J) {
     var n = J.names[J.i];
     try {
       if (J.kind === 'mig') { dsMigOne(n); J.ok++; }
-      else { var w = dsCheckOne(n); if (w.length) { if (J.bad.length < DS_LIST_MAX) J.bad.push({ n: n, w: w }); } else J.ok++; }
+      else { var w = dsCheckOne(n); dsStaleSet(n, !!w.length); if (w.length) { if (J.bad.length < DS_LIST_MAX) J.bad.push({ n: n, w: w }); } else J.ok++; } // 比對不一致的玩家：讀取切換時改讀試算表
     } catch (err) { if (J.fail.length < DS_LIST_MAX) J.fail.push({ n: n, m: String(err && err.message || err).slice(0, 200) }); }
     J.i++; dsMemTrim(true);
   }
   if (J.i >= J.names.length && !J.end) {
     J.end = new Date().toISOString();
+    if (J.kind !== 'mig' && !J.bad.length && !J.fail.length && dsStale()['*']) { dsProps().setProperty('DS_STALE', '{}'); DS_MEM.st = {}; } // 全部比對一致：清掉「全部改讀試算表」
     gmLog(g, J.kind === 'mig' ? '雲端資料庫搬移完成' : '雲端資料庫比對完成', DS_NAME, '第二階段', '', J.kind === 'mig' ? { 玩家: J.names.length, 成功: J.ok, 失敗: J.fail.length } : { 玩家: J.names.length, 一致: J.ok, 不一致: J.bad.length, 失敗: J.fail.length, 雲端多出: (J.extra || []).length });
   }
   return J;
@@ -526,7 +528,7 @@ var DS_OPS2 = {
     dsNeedReady();
     var J = dsJobs(); if (J.mig && !J.mig.end && !b.force) throw new Error('搬移還在進行中，請按「繼續搬移」');
     var snap = dsSnapshot();
-    dsProps().setProperty('DS_MIRROR', '1');
+    dsProps().setProperty('DS_MIRROR', '1'); dsProps().setProperty('DS_MIR_AT', String(Date.now()));
     var M = dsJobNew(g, 'mig'); M.snap = snap; J.mig = M; dsJobsSave(J);
     gmLog(g, '開始搬移到雲端資料庫', DS_NAME, b.reason || '第二階段', '', { 玩家: M.names.length, 唯讀備份: snap.name });
     dsJobRun(g, M); dsJobsSave(J);
@@ -546,13 +548,15 @@ var DS_OPS2 = {
     var names = [].concat(b.names || []).map(String).filter(function (n, i, L) { return n && L.indexOf(n) === i; }).slice(0, 30), ok = [], fail = [], t0 = Date.now();
     if (names.length) dsPrefetch();
     names.forEach(function (n) { if (Date.now() - t0 > DS_MIG_SEC * 1000) return fail.push({ n: n, m: '時間不夠，請再按一次' }); try { dsMigOne(n); ok.push(n); } catch (err) { fail.push({ n: n, m: String(err && err.message || err).slice(0, 200) }); } dsMemTrim(true); });
+    if (ok.length) dsStaleSet(ok, false);
     var J = dsJobs(); if (J.chk && J.chk.bad) { J.chk.bad = J.chk.bad.filter(function (x) { return ok.indexOf(x.n) < 0; }); dsJobsSave(J); }
     gmLog(g, '雲端資料庫重新同步', ok.join('、') || '（沒有）', b.reason || '', '', { 成功: ok.length, 失敗: fail.length });
     return { success: true, ok: ok, fail: fail };
   },
   mirror: function (g, b) {
     dsNeedReady();
-    var on = !!b.on; dsProps().setProperty('DS_MIRROR', on ? '1' : '0'); if (on) dsProps().deleteProperty('DS_MIR_ERR');
+    var on = !!b.on; dsProps().setProperty('DS_MIRROR', on ? '1' : '0'); if (on) { dsProps().deleteProperty('DS_MIR_ERR'); dsProps().setProperty('DS_MIR_AT', String(Date.now())); }
+    else if (dsReadMode() !== 'off') { dsProps().setProperty('DS_READ', 'off'); DS_MEM.rm = 'off'; gmLog(g, '雲端資料庫讀取切換', DS_NAME, '關閉同步寫入時自動改回讀試算表', DS_READ_MODES[dsReadMode()] || '', DS_READ_MODES.off); } // 不同步就不能讀雲端資料庫
     gmLog(g, on ? '打開雲端資料庫同步寫入' : '關閉雲端資料庫同步寫入', DS_NAME, b.reason || '', '', '');
     return { success: true, mirror: on };
   }
@@ -562,6 +566,7 @@ function dsStatus2(out) {
   var J = dsJobs(); out.mig = dsJobPub(J.mig); out.chk = dsJobPub(J.chk);
   if (out.chk && out.chk.bad.length > 60) { out.chk.badN = out.chk.bad.length; out.chk.bad = out.chk.bad.slice(0, 60); }
   try { dsStatus3(out); } catch (e) { out.err3 = String(e && e.message || e); }
+  try { dsStatus4(out); } catch (e) { out.err4 = String(e && e.message || e); }
 }
 
 /* ================= 第三階段：排行榜定時計算、雲端資料庫每日備份與還原（2026/12/25） =================
@@ -697,6 +702,7 @@ function dsBakRestore(g, id, name, reason) {
     Object.keys(x.docs || {}).forEach(function (doc) { var o = x.docs[doc]; if (!dsDocOk(doc) || !o || !o.data) return; dsPut(e, doc, o.data); done.push(doc); });
     return sf.getName();
   });
+  dsStaleSet(name, true); // 雲端資料庫還原後和試算表不一樣：讀取切換時這位玩家改讀試算表
   gmLog(g, '還原雲端資料庫玩家資料', name, reason || '', { 備份: B.f.getName() }, { 還原的文件: done.join('、'), 還原前另存: safe });
   return { success: true, docs: done, safe: safe };
 }
@@ -740,4 +746,174 @@ function dsStatus3(out) {
   var J = dsJobs();
   out.p3 = { rankOn: dsTrigOn('dsRankTick'), rank: parse(dsProps().getProperty('DS_RANK_AT') || '') || null,
     bakOn: dsTrigOn('dsDailyBak'), bak: dsBakPub(J.bak), bakLast: parse(dsProps().getProperty('DS_BAK_LAST') || '') || null, keep: DS_BAK_KEEP };
+}
+
+
+/* ================= 讀取切換（2026/12/25） =================
+ * 開關：指令碼屬性 DS_READ ＝ off（讀試算表）／shadow（試跑：照樣用試算表，另外讀雲端資料庫比對，不一樣就記下來）／on（正式：讀雲端資料庫）。
+ * 只切換「沒有拿鎖的讀取」：玩家定時檢查、下載存檔、看錢包、老師查看資料等。
+ * 會改到存檔或錢包的動作一定在鎖裡面，那些仍然讀試算表（試算表還是正式資料，雲端資料庫是同步寫入的副本），所以不會因為副本慢一步而算錯錢。
+ * 以下情況自動改讀試算表：同步寫入關閉、這位玩家的同步寫入失敗過／比對不一致／從備份還原過（DS_STALE，重新同步或比對一致後恢復）、
+ * 雲端資料庫還沒有這位玩家的資料、讀雲端資料庫時發生錯誤（記在 DS_READ_ERR）。
+ * 「星語魔法學院雲端.gs」的 loadSave、getWallet 會呼叫 dsReadPick；loadSaveSheet、getWalletSheet 永遠讀試算表（搬移、比對用這兩個）。 */
+var DS_READ_MODES = { off: '讀試算表', shadow: '試跑（讀試算表＋比對）', on: '讀雲端資料庫' };
+var DS_STALE_MAX = 150; // 太多玩家要改讀試算表時，乾脆全部改讀試算表
+function dsSheetSave(n) { return typeof loadSaveSheet === 'function' ? loadSaveSheet(n) : loadSave(n); }
+function dsSheetWallet(n) { return typeof getWalletSheet === 'function' ? getWalletSheet(n) : getWallet(n); }
+function dsReadMode() { if (DS_MEM.rm === undefined) { var m = dsProps().getProperty('DS_READ') || 'off'; DS_MEM.rm = DS_READ_MODES[m] ? m : 'off'; } return DS_MEM.rm; }
+function dsStale() { if (!DS_MEM.st) DS_MEM.st = parse(dsProps().getProperty('DS_STALE') || '') || {}; return DS_MEM.st; }
+function dsStaleSet(names, on) {
+  try {
+    var p = dsProps(), o = parse(p.getProperty('DS_STALE') || '') || {}, ch = false, now = new Date().toISOString();
+    [].concat(names).forEach(function (n) { n = String(n || ''); if (!n) return; if (on && !o[n]) { o[n] = now; ch = true; } else if (!on && o[n]) { delete o[n]; ch = true; } });
+    if (Object.keys(o).length > DS_STALE_MAX) { o = { '*': now }; ch = true; }
+    if (ch) p.setProperty('DS_STALE', JSON.stringify(o));
+    DS_MEM.st = o;
+  } catch (e) { }
+}
+function dsDocAs(kind, o) { // 雲端資料庫的文件 → 和試算表一樣的格式；undefined＝沒辦法判斷（改讀試算表）
+  if (!o || !o.v) return undefined;
+  var d = o.data || {};
+  if (kind === 'save') return { rev: +d.rev || 0, at: String(d.at || ''), data: d.data && typeof d.data === 'object' ? d.data : {} };
+  if (!d.bal || typeof d.bal !== 'object') return undefined;
+  if (!(+d.at > 0)) return null; // 試算表裡沒有錢包
+  var w = {}; WALLET_KEYS.forEach(function (k) { w[k] = +d.bal[k] || 0; });
+  return { row: 0, wallet: w, at: +d.at, ds: 1 }; // row 0：要寫入時 putWallet 會自己去試算表找列
+}
+function dsSameRead(kind, a, b) {
+  if (kind === 'save') return !!a && !!b && (+a.rev || 0) === (+b.rev || 0) && saveHash(a.data || {}) === saveHash(b.data || {});
+  if (!a || !b) return !a && !b;
+  return +a.at === +b.at && WALLET_KEYS.every(function (k) { return (+a.wallet[k] || 0) === (+b.wallet[k] || 0); });
+}
+function dsReadNote(prop, o) { try { var p = dsProps(), x = parse(p.getProperty(prop) || '') || {}; x.c = (+x.c || 0) + 1; x.at = new Date().toISOString(); Object.keys(o).forEach(function (k) { x[k] = o[k]; }); p.setProperty(prop, JSON.stringify(x)); } catch (e) { } }
+function dsReadCount(k) { var c = dsCache(); if (!c) return; try { var key = 'ds_rc_' + k + '_' + dsYm() + Utilities.formatDate(new Date(), 'Asia/Taipei', 'dd'); c.put(key, String((+c.get(key) || 0) + 1), DS_CACHE_SEC); } catch (e) { } }
+function dsReadCounts() { var c = dsCache(), o = {}; if (!c) return o; var day = dsYm() + Utilities.formatDate(new Date(), 'Asia/Taipei', 'dd'); ['ds', 'sheet', 'shadow'].forEach(function (k) { try { o[k] = +c.get('ds_rc_' + k + '_' + day) || 0; } catch (e) { o[k] = 0; } }); return o; }
+/** loadSave／getWallet 呼叫：kind＝save／wallet，sheetFn＝讀試算表的函式 */
+function dsReadPick(kind, name, sheetFn) {
+  var m = 'off';
+  try { m = dsReadMode(); } catch (e) { }
+  if (m === 'off' || (typeof LOCK_DEPTH !== 'undefined' && LOCK_DEPTH) || !name || String(name) === DS_TEST_NAME) return sheetFn(name);
+  name = String(name);
+  var doc = kind === 'save' ? 'save-astra' : 'wallet', ds, e;
+  try {
+    if (!dsMirrorOn()) return sheetFn(name);
+    var st = dsStale(); if (st['*'] || st[name]) { dsReadCount('sheet'); return sheetFn(name); }
+    e = dsPlayer(name, false); if (!e || !e.d || !e.d[doc]) { dsReadCount('sheet'); return sheetFn(name); }
+    ds = dsDocAs(kind, dsRead(e, doc));
+  } catch (err) { dsReadNote('DS_READ_ERR', { n: name, k: kind, m: String(err && err.message || err).slice(0, 200) }); return sheetFn(name); }
+  if (ds === undefined) { dsReadCount('sheet'); return sheetFn(name); }
+  if (m === 'on') { dsReadCount('ds'); return ds; }
+  var sh = sheetFn(name); dsReadCount('shadow'); // 試跑：照樣回傳試算表的資料
+  try {
+    if (!dsSameRead(kind, sh, ds)) { // 可能剛好有人在寫：重新讀一次兩邊再比
+      var sh2 = sheetFn(name), ds2 = dsDocAs(kind, dsReadFresh(e, doc));
+      if (!dsSameRead(kind, sh2, ds2)) {
+        dsStaleSet(name, true);
+        var o = parse(dsProps().getProperty('DS_SHADOW') || '') || { since: new Date().toISOString(), bad: 0, last: [] };
+        o.bad = (+o.bad || 0) + 1; o.last = [{ at: new Date().toISOString(), n: name, k: kind === 'save' ? '存檔' : '錢包', why: kind === 'save' ? '試算表第 ' + ((sh2 || {}).rev || 0) + ' 版、雲端第 ' + ((ds2 || {}).rev || 0) + ' 版' : '試算表 ' + ((sh2 || {}).at || 0) + '、雲端 ' + ((ds2 || {}).at || 0) }].concat(o.last || []).slice(0, 15);
+        dsProps().setProperty('DS_SHADOW', JSON.stringify(o));
+      }
+      return sh2;
+    }
+  } catch (err) { dsReadNote('DS_READ_ERR', { n: name, k: kind, m: String(err && err.message || err).slice(0, 200) }); }
+  return sh;
+}
+DS_OPS2.readMode = function (g, b) {
+  dsNeedReady();
+  var m = String(b.mode || 'off'), old = dsReadMode(), p = dsProps();
+  if (!DS_READ_MODES[m]) throw new Error('沒有這個讀取方式');
+  if (typeof loadSaveSheet !== 'function' || typeof getWalletSheet !== 'function') throw new Error('請先把最新的「星語魔法學院雲端.gs」貼進 Apps Script 並部署新版本，才能切換讀取');
+  if (m !== 'off' && !dsMirrorOn()) throw new Error('請先打開同步寫入');
+  if (m === 'on') {
+    var C = dsJobs().chk, ma = +p.getProperty('DS_MIR_AT') || 0;
+    if (!C || !C.end) throw new Error('請先完成一次逐筆比對');
+    if (C.bad.length || C.fail.length) throw new Error('上次逐筆比對還有不一致或失敗的玩家：請先重新同步，再比對一次');
+    if (new Date(C.start).getTime() < ma) throw new Error('同步寫入在上次比對之後重新打開過，請再執行一次逐筆比對');
+    if (Date.now() - new Date(C.end).getTime() > 7 * 864e5) throw new Error('上次逐筆比對已經超過 7 天，請再執行一次');
+    if (old !== 'on' && !dsPerfFresh()) throw new Error('請先在「✅ 發布前檢查」執行效能與一致性測試（3 天內、全部正常），再正式切換');
+    var st = parse(p.getProperty('DS_STALE') || '') || {}; if (st['*']) { p.setProperty('DS_STALE', '{}'); DS_MEM.st = {}; } // 剛比對全部一致：清掉「全部改讀試算表」
+  }
+  if (m === 'shadow' && old !== 'shadow') p.setProperty('DS_SHADOW', JSON.stringify({ since: new Date().toISOString(), bad: 0, last: [] }));
+  if (m !== old) p.deleteProperty('DS_READ_ERR');
+  p.setProperty('DS_READ', m); DS_MEM.rm = m;
+  gmLog(g, '雲端資料庫讀取切換', DS_NAME, b.reason || '', DS_READ_MODES[old], DS_READ_MODES[m]);
+  return { success: true, mode: m };
+};
+function dsStatus4(out) {
+  var p = dsProps(), st = parse(p.getProperty('DS_STALE') || '') || {};
+  out.rd = { mode: dsReadMode(), modes: DS_READ_MODES, ready: typeof loadSaveSheet === 'function' && typeof getWalletSheet === 'function',
+    shadow: parse(p.getProperty('DS_SHADOW') || '') || null, err: parse(p.getProperty('DS_READ_ERR') || '') || null,
+    all: !!st['*'], stale: Object.keys(st).filter(function (k) { return k !== '*'; }).slice(0, 40), staleN: Object.keys(st).filter(function (k) { return k !== '*'; }).length, today: dsReadCounts() };
+  try { dsRelease(out); } catch (e) { out.err7 = String(e && e.message || e); } // 第七階段：發布前檢查
+}
+
+
+/* ================= 第七階段：發布前檢查（效能＋資料一致性）（2026/12/25） =================
+ * 「完成效能及資料一致性測試後才正式發布」：
+ * 1. 效能測試（只讀）：平均抽最多 DS_PERF_N 位玩家，分別計時「讀試算表」和「讀雲端資料庫」（直接讀 Drive、讀快取）的存檔與錢包，
+ *    同時比對兩邊內容是否一樣、交易編號有沒有重複、玩家資料夾和檔案有沒有被公開分享。結果存在指令碼屬性 DS_PERF。
+ * 2. 發布檢查表：自我測試、搬移、同步寫入、逐筆比對、試跑、讀取錯誤、效能測試、每日備份、唯讀備份……逐項列出。
+ * 3. 「正式切換」（DS_READ＝on）多一個條件：3 天內做過效能測試，而且沒有發現不一致、公開分享或重複交易編號。 */
+var DS_PERF_N = 8;            // 效能測試抽幾位玩家
+var DS_PERF_SEC = 40;         // 效能測試最多跑幾秒
+var DS_PERF_KEEP = 3 * 864e5; // 效能測試結果幾天內有效（正式切換用）
+function dsMs(fn) { var t = Date.now(), v = fn(); return { ms: Date.now() - t, v: v }; }
+function dsPerfPick(list, n) { if (list.length <= n) return list.slice(); var out = []; for (var i = 0; i < n; i++) out.push(list[Math.floor(i * list.length / n)]); return out; } // 平均分散地抽
+function dsPerfRun(g) {
+  var t0 = Date.now(), S = { ss: [], sw: [], ds: [], dw: [], cs: [], cw: [] }, bad = [], dup = [], priv = [], miss = [], skip = 0;
+  var chk = function (what, x) { if (!dsIsPrivate(x)) priv.push(what); };
+  ['ROOT', 'SYS', 'PLY', 'BAK'].forEach(function (k) { var f = dsFolder(k, false); if (f) chk({ ROOT: '資料庫', SYS: '系統資料夾', PLY: '玩家資料夾', BAK: '備份資料夾' }[k], f); });
+  var rf = dsRegFile(false); if (rf) chk('索引', rf);
+  var RL = {}; rows('user').forEach(function (r) { RL[String(r[0])] = String(r[4] || 'player'); });
+  var U = dsUsers().list.filter(function (n) { return RL[n] !== undefined && !PERMS[RL[n]]; }), pick = dsPerfPick(U, DS_PERF_N), done = 0;
+  pick.forEach(function (n) {
+    if (Date.now() - t0 > DS_PERF_SEC * 1000) { skip++; return; }
+    var e = dsPlayer(n, false); if (!e || !e.d || !e.d['save-astra'] || !e.d.wallet) { miss.push(n); return; }
+    var a = dsMs(function () { return dsSheetSave(n); }), b = dsMs(function () { return dsSheetWallet(n); });
+    var c = dsMs(function () { return dsReadFresh(e, 'save-astra'); }), d = dsMs(function () { return dsReadFresh(e, 'wallet'); });
+    delete DS_MEM['d:' + e.d['save-astra']]; delete DS_MEM['d:' + e.d.wallet];
+    var c2 = dsMs(function () { return dsRead(e, 'save-astra'); }), d2 = dsMs(function () { return dsRead(e, 'wallet'); });
+    S.ss.push(a.ms); S.sw.push(b.ms); S.ds.push(c.ms); S.dw.push(d.ms); S.cs.push(c2.ms); S.cw.push(d2.ms); done++;
+    [['save', '存檔', a.v, c.v], ['wallet', '錢包', b.v, d.v]].forEach(function (x) {
+      if (dsSameRead(x[0], x[2], dsDocAs(x[0], x[3]))) return;
+      var again = x[0] === 'save' ? dsSheetSave(n) : dsSheetWallet(n); // 可能剛好有人在寫：重新讀一次再比
+      if (!dsSameRead(x[0], again, dsDocAs(x[0], dsReadFresh(e, x[0] === 'save' ? 'save-astra' : 'wallet')))) bad.push({ n: n, k: x[1] });
+    });
+    var tx = ((d.v || {}).data || {}).tx; if (Array.isArray(tx)) { var seen = {}, dd = 0; tx.forEach(function (t) { if (seen[t]) dd++; seen[t] = 1; }); if (dd) dup.push({ n: n, c: dd }); }
+    try { chk(n + ' 的資料夾', DriveApp.getFolderById(e.f)); chk(n + ' 的錢包檔', DriveApp.getFileById(e.d.wallet)); chk(n + ' 的存檔檔', DriveApp.getFileById(e.d['save-astra'])); } catch (err) { priv.push(n + '（讀不到檔案：' + String(err && err.message || err).slice(0, 80) + '）'); }
+    dsMemTrim(true);
+  });
+  var avg = function (L) { return L.length ? Math.round(L.reduce(function (s, x) { return s + x; }, 0) / L.length) : 0; }, mx = function (L) { return L.length ? Math.max.apply(null, L) : 0; };
+  var R = { at: new Date().toISOString(), by: g.name, total: U.length, n: done, miss: miss.slice(0, 20), skip: skip, ms: Date.now() - t0,
+    avg: { ss: avg(S.ss), sw: avg(S.sw), ds: avg(S.ds), dw: avg(S.dw), cs: avg(S.cs), cw: avg(S.cw) }, max: { ss: mx(S.ss), sw: mx(S.sw), ds: mx(S.ds), dw: mx(S.dw), cs: mx(S.cs), cw: mx(S.cw) },
+    bad: bad.slice(0, 20), dup: dup.slice(0, 20), priv: priv.slice(0, 20) };
+  R.ok = done > 0 && !bad.length && !dup.length && !priv.length;
+  dsProps().setProperty('DS_PERF', JSON.stringify(R));
+  if (bad.length) dsStaleSet(bad.map(function (x) { return x.n; }), true); // 不一致的玩家先改讀試算表，重新同步後恢復
+  gmLog(g, '雲端資料庫效能與一致性測試', DS_NAME, R.ok ? '全部正常' : '有問題', '', { 測試玩家: done, 不一致: bad.length, 重複交易編號: dup.length, 公開分享: priv.length, 讀試算表毫秒: R.avg.ss + R.avg.sw, 讀雲端毫秒: R.avg.ds + R.avg.dw });
+  return R;
+}
+DS_OPS2.perf = function (g) { dsNeedReady(); return { success: true, perf: dsPerfRun(g) }; };
+function dsPerfFresh() { var R = parse(dsProps().getProperty('DS_PERF') || ''); return R && R.ok && Date.now() - new Date(R.at).getTime() <= DS_PERF_KEEP ? R : null; }
+function dsRelease(out) {
+  var p = dsProps(), J = dsJobs(), M = J.mig, C = J.chk, rd = out.rd || {}, now = Date.now(), list = [];
+  var add = function (ok, t, d) { list.push({ ok: ok, t: t, d: d || '' }); }, ago = function (iso) { return iso ? now - new Date(iso).getTime() : Infinity; };
+  var T = parse(p.getProperty('DS_LAST_TEST') || '');
+  add(!!(T && T.ok), '雲端資料庫自我測試通過', T ? (T.ok ? '' : '上次沒有全部通過') + '（' + String(T.at).slice(0, 10) + '）' : '還沒有做過');
+  add(!!(M && M.end && !M.fail.length), '試算表資料已搬移', !M ? '還沒有開始' : !M.end ? '還在進行中' : M.fail.length ? M.fail.length + ' 位失敗' : M.ok + ' 位');
+  add(!!(M && M.snap), '試算表唯讀備份', M && M.snap ? M.snap.name : '搬移時會自動建立');
+  var me = parse(p.getProperty('DS_MIR_ERR') || '');
+  add(dsMirrorOn() ? (me ? 'warn' : true) : false, '同步寫入開啟', !dsMirrorOn() ? '目前關閉' : me ? '曾經寫入失敗 ' + (me.c || 1) + ' 次（那些玩家會自動改讀試算表，重新同步後恢復）' : '');
+  var ma = +p.getProperty('DS_MIR_AT') || 0, cOk = !!(C && C.end && !C.bad.length && !C.fail.length && new Date(C.start).getTime() >= ma && ago(C.end) <= 7 * 864e5);
+  add(cOk, '逐筆比對全部一致（7 天內）', !C || !C.end ? '還沒有完成比對' : C.bad.length || C.fail.length ? (C.bad.length + C.fail.length) + ' 位不一致或失敗' : new Date(C.start).getTime() < ma ? '比對之後重新打開過同步寫入，要再比對一次' : ago(C.end) > 7 * 864e5 ? '已經超過 7 天' : C.ok + ' 位一致');
+  var sd = rd.shadow;
+  add(!sd ? false : sd.bad ? false : rd.mode === 'on' || ago(sd.since) >= 864e5 ? true : 'warn', '試跑至少 1 天沒有發現不一樣', !sd ? '還沒有試跑' : sd.bad ? '發現 ' + sd.bad + ' 次不一樣' : '從 ' + String(sd.since).slice(0, 16).replace('T', ' ') + ' 開始' + (rd.mode !== 'on' && ago(sd.since) < 864e5 ? '（還不滿 1 天）' : ''));
+  add(!rd.err, '讀雲端資料庫沒有錯誤', rd.err ? rd.err.c + ' 次，最近：' + rd.err.m : '');
+  var P = parse(p.getProperty('DS_PERF') || ''), pOld = !P || ago(P.at) > DS_PERF_KEEP;
+  add(P && P.ok && !pOld ? true : false, '效能與一致性測試通過（3 天內）', !P ? '還沒有測試' : !P.ok ? '上次測試發現問題' : pOld ? '已經超過 3 天，請再測一次' : '讀雲端約 ' + (P.avg.cs + P.avg.cw) + ' 毫秒（快取）／' + (P.avg.ds + P.avg.dw) + ' 毫秒（直接讀），讀試算表約 ' + (P.avg.ss + P.avg.sw) + ' 毫秒');
+  var bl = parse(p.getProperty('DS_BAK_LAST') || '');
+  add(dsTrigOn('dsDailyBak') ? (bl && ago(bl.at) <= 2 * 864e5 ? true : 'warn') : false, '雲端資料庫每日備份', !dsTrigOn('dsDailyBak') ? '每日備份沒有打開' : bl ? '最近一次 ' + String(bl.at).slice(0, 16).replace('T', ' ') : '還沒有完成第一次備份');
+  add(dsTrigOn('dsRankTick') ? true : 'warn', '排行榜定時計算', dsTrigOn('dsRankTick') ? '' : '沒有打開（不影響資料，只是排行榜比較慢）');
+  add(!!rd.ready, '主程式（星語魔法學院雲端.gs）是最新版', rd.ready ? '' : '請貼上最新的主程式並部署新版本');
+  out.rel = { list: list, ready: list.every(function (x) { return x.ok !== false; }), perf: P || null, mode: rd.mode || 'off' };
 }

@@ -978,7 +978,7 @@
   /* 星語雲端資料庫（第一階段：Google Drive JSON 儲存層，和試算表並行、還沒切換）：只有超級GM 看得到 */
   function dsPanel(box, res) {
     if (!box) return;
-    var head = '<h5>🗄️ 星語雲端資料庫<small>第二階段：把試算表的資料複製到 Google Drive 並逐筆比對；第三階段：排行榜定時計算、每日備份與還原。遊戲仍然讀試算表，試算表和原本的玩家存檔都不會被刪除或修改</small></h5>';
+    var head = '<h5>🗄️ 星語雲端資料庫<small>第二階段：把試算表的資料複製到 Google Drive 並逐筆比對；第三階段：排行榜定時計算、每日備份與還原；讀取切換：只有讀取的地方改讀雲端資料庫。試算表和原本的玩家存檔都不會被刪除或修改</small></h5>';
     box.innerHTML = '<section class="tc-sec gm-dsb">' + head + '<p class="tc-wait">讀取狀態中…</p></section>';
     call('adminDs', { op: 'status' }).then(function (j) {
       var last = j.last ? (j.last.ok ? '✅ 全部通過' : '⚠️ 有項目沒通過') + '（' + tstr(j.last.at) + '・' + esc(j.last.by || '') + '・' + j.last.ms + ' 毫秒）' : '還沒有測試過';
@@ -1005,6 +1005,40 @@
           '每日備份：把每位玩家在雲端資料庫的所有文件壓縮存到「星語雲端資料庫/備份」（只有擁有者看得到）。還原一次只還原一位玩家，還原前會先把他現在的資料另存一份「還原前_帳號_日期.json」，備份裡沒有的文件不會被刪除。' +
           '目前遊戲仍然讀試算表，所以還原只會改雲端資料庫；試算表和原本的玩家存檔不受影響。玩家存檔現在只上傳有變動的部分（後台更新後自動生效）。</p>';
       }
+      var RD = j.rd, p4 = ''; // 讀取切換
+      if (j.ready && j.mirror !== undefined && !RD) p4 = '<h6>🔀 讀取切換</h6><p class="tc-tip">⚠️ 雲端後台還沒有更新到這一版。請把最新的「星語雲端資料庫.gs」和「星語魔法學院雲端.gs」整份貼進 Apps Script，再部署新版本。' + (j.err4 ? '（' + esc(j.err4) + '）' : '') + '</p>';
+      if (j.ready && RD) {
+        var sd = RD.shadow, tdy = RD.today || {}, modeIcon = { off: '⚪', shadow: '🟡', on: '🟢' };
+        p4 = '<h6>🔀 讀取切換</h6>' +
+          '<p class="gm-line">目前：<b>' + (modeIcon[RD.mode] || '') + ' ' + esc(RD.modes[RD.mode] || RD.mode) + '</b>　今天：<b>讀雲端資料庫 ' + (tdy.ds || 0) + ' 次、試跑比對 ' + (tdy.shadow || 0) + ' 次、改讀試算表 ' + (tdy.sheet || 0) + ' 次</b></p>' +
+          (sd && RD.mode === 'shadow' ? '<p class="gm-line">試跑（' + tstr(sd.since) + ' 開始）：<b>' + (sd.bad ? '⚠️ 發現 ' + sd.bad + ' 次不一樣' : '✅ 目前沒有發現不一樣') + '</b></p>' + (sd.last && sd.last.length ? '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>時間</th><th>帳號</th><th>資料</th><th>說明</th></tr></thead><tbody>' + sd.last.map(function (x) { return '<tr><td>' + tstr(x.at) + '</td><td>' + esc(x.n) + '</td><td>' + esc(x.k) + '</td><td><small>' + esc(x.why) + '</small></td></tr>'; }).join('') + '</tbody></table></div>' : '') : '') +
+          (RD.all ? '<p class="tc-tip">⚠️ 很多玩家的同步寫入出過問題，目前全部改讀試算表。請執行逐筆比對，全部一致後就會恢復。</p>' : RD.staleN ? '<p class="tc-tip">這些玩家暫時改讀試算表（同步寫入失敗過、比對不一致或從備份還原過；重新同步或比對一致後恢復）：' + RD.stale.map(esc).join('、') + (RD.staleN > RD.stale.length ? ' 等 ' + RD.staleN + ' 位' : '') + '</p>' : '') +
+          (RD.err ? '<p class="tc-tip">⚠️ 讀雲端資料庫失敗過 ' + RD.err.c + ' 次（最近一次：' + tstr(RD.err.at) + '・' + esc(RD.err.n || '') + '・' + esc(RD.err.m || '') + '），那幾次已經自動改讀試算表，遊戲不受影響。</p>' : '') +
+          (!RD.ready ? '<p class="tc-tip">⚠️ 「星語魔法學院雲端.gs」還是舊版，請貼上最新版並部署新版本後才能切換。</p>' : '') +
+          '<div class="tc-bar">' + ['off', 'shadow', 'on'].map(function (m) { return '<button class="tc-btn ' + (m === RD.mode ? '' : 'ghost') + '" data-rdm="' + m + '"' + (m === RD.mode || !RD.ready ? ' disabled' : '') + '>' + modeIcon[m] + ' ' + { off: '讀試算表', shadow: '試跑', on: '正式切換' }[m] + '</button>'; }).join('') + '</div>' +
+          '<p class="tc-tip">建議順序：先按「試跑」讓遊戲照常使用一兩天（遊戲仍然讀試算表，只是另外比對雲端資料庫），確認沒有發現不一樣，再執行一次逐筆比對，全部一致後按「正式切換」。' +
+          '正式切換後，玩家定時檢查、下載存檔、看錢包、老師查看資料這些「只有讀取」的地方會改讀雲端資料庫；會改到錢或存檔的動作（購買、召喚、領獎勵、上傳存檔、GM 調整）仍然以試算表為準，所以不會因為副本慢一步而算錯。' +
+          '試算表、原本的玩家存檔都照常寫入、不會刪除。關閉同步寫入時會自動改回讀試算表；請不要直接在試算表裡手動改錢包，要改請用「貨幣管理」，或改完執行逐筆比對。</p>';
+      }
+      var REL = j.rd ? j.rel : null, p7 = ''; // 第七階段：發布前檢查
+      if (j.ready && j.rd && !REL) p7 = '<h6>✅ 發布前檢查</h6><p class="tc-tip">⚠️ 雲端後台還沒有更新到這一版，請貼上最新的「星語雲端資料庫.gs」並部署新版本。' + (j.err7 ? '（' + esc(j.err7) + '）' : '') + '</p>';
+      if (j.ready && REL) {
+        var PF = REL.perf, okIcon = function (o) { return o === true ? '✅' : o === 'warn' ? '🟡' : '❌'; };
+        p7 = '<h6>✅ 發布前檢查</h6>' +
+          '<p class="gm-line">結果：<b>' + (REL.ready ? '✅ 都通過了，可以正式切換' + (REL.mode === 'on' ? '（目前已經是正式切換）' : '') : '還有項目沒有通過') + '</b></p>' +
+          '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th></th><th>項目</th><th>說明</th></tr></thead><tbody>' + REL.list.map(function (x) { return '<tr><td>' + okIcon(x.ok) + '</td><td>' + esc(x.t) + '</td><td><small>' + esc(x.d) + '</small></td></tr>'; }).join('') + '</tbody></table></div>' +
+          (PF ? '<p class="gm-line">上次效能測試（' + tstr(PF.at) + '，' + PF.n + ' / ' + PF.total + ' 位玩家，花了 ' + Math.round(PF.ms / 100) / 10 + ' 秒）：</p>' +
+            '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>讀取方式</th><th>存檔（平均／最慢）</th><th>錢包（平均／最慢）</th></tr></thead><tbody>' +
+            [['試算表', 'ss', 'sw'], ['雲端資料庫（直接讀 Drive）', 'ds', 'dw'], ['雲端資料庫（快取）', 'cs', 'cw']].map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + PF.avg[r[1]] + '／' + PF.max[r[1]] + ' 毫秒</td><td>' + PF.avg[r[2]] + '／' + PF.max[r[2]] + ' 毫秒</td></tr>'; }).join('') + '</tbody></table></div>' +
+            (PF.bad.length ? '<p class="tc-tip">⚠️ 內容不一樣（這些玩家已經先改讀試算表，請重新同步）：' + PF.bad.map(function (x) { return esc(x.n) + '（' + esc(x.k) + '）'; }).join('、') + '</p>' : '') +
+            (PF.dup.length ? '<p class="tc-tip">⚠️ 錢包裡有重複的交易編號：' + PF.dup.map(function (x) { return esc(x.n) + '（' + x.c + ' 個）'; }).join('、') + '</p>' : '') +
+            (PF.priv.length ? '<p class="tc-tip">⚠️ 這些有開放分享，請到雲端硬碟改回「限制」：' + PF.priv.map(esc).join('、') + '</p>' : '') +
+            (PF.miss.length ? '<p class="tc-tip">雲端資料庫還沒有這些玩家的存檔或錢包（沒有計時，可以按重新同步）：' + PF.miss.map(esc).join('、') + '</p>' : '') +
+            (PF.skip ? '<p class="tc-tip">時間不夠，有 ' + PF.skip + ' 位沒有測到。</p>' : '') : '') +
+          '<div class="tc-bar"><button class="tc-btn ghost" data-dperf="1">⏱ 執行效能與一致性測試</button></div>' +
+          '<p class="tc-tip">效能測試只讀資料，不會修改任何東西：平均抽最多 8 位玩家，分別計時讀試算表和讀雲端資料庫的存檔和錢包，同時比對內容是否一樣、錢包的交易編號有沒有重複、玩家資料有沒有被公開分享（大約 10～40 秒）。' +
+          '「正式切換」需要 3 天內做過一次全部正常的效能測試。🟡 是提醒，不會擋住正式切換。</p>';
+      }
       var mirErr = j.mirErr ? '<p class="tc-tip">⚠️ 同步寫入失敗過 ' + j.mirErr.c + ' 次（最近一次：' + tstr(j.mirErr.at) + '・' + esc(j.mirErr.n) + '・' + esc(j.mirErr.m) + '）。遊戲不受影響，請執行逐筆比對，再重新同步不一致的玩家。</p>' : '';
       box.innerHTML = '<section class="tc-sec gm-dsb">' + head +
         '<p class="gm-line">狀態：<b>' + (j.ready ? '✅ 已建立' : '還沒有建立') + '</b>' + (j.ready ? '　隱私：<b>' + (j.private ? '🔒 只有擁有者看得到' : '⚠️ 這些有開放分享，請到雲端硬碟改回「限制」：' + esc((j.notPrivate || []).join('、'))) + '</b>　玩家資料夾：<b>' + j.players + '</b> 個' + (j.gone ? '（另有 ' + j.gone + ' 個已刪除帳號的資料保留著）' : '') : '') + '</p>' +
@@ -1024,7 +1058,7 @@
           (C && C.bad.length ? '<p class="tc-tip">和試算表不一樣的地方' + (C.badN ? '（只列前 ' + C.bad.length + ' 位）' : '') + '：</p>' + nameList(C.bad, '不一樣的資料') : '') +
           (C && C.extra.length ? '<p class="tc-tip">雲端資料庫有、試算表已經沒有的帳號（不會自動刪除）：' + C.extra.map(esc).join('、') + '</p>' : '') +
           '<p class="tc-tip">按「開始搬移」會先把整份試算表複製一份唯讀備份到「星語雲端資料庫/備份」，打開同步寫入，再一位一位把帳號資料、錢包、存檔、學習紀錄、帳號紀錄和資源紀錄複製到每位玩家的 UID 資料夾（每批約 50 秒，畫面會自動接著做，請不要關掉這一頁；關掉了再按「繼續搬移」就好）。' +
-          '同步寫入打開後，玩家存檔、錢包和資源紀錄寫進試算表時，也會同時寫一份到雲端資料庫。學習紀錄和帳號紀錄這一階段還是搬移當下的副本：搬移後有新紀錄的玩家，比對時會列出「學習紀錄：○○」，按重新同步就會補上。之後的階段才會改成遊戲直接讀寫雲端資料庫。</p>' : '') + p3 + '</section>';
+          '同步寫入打開後，玩家存檔、錢包和資源紀錄寫進試算表時，也會同時寫一份到雲端資料庫。學習紀錄和帳號紀錄這一階段還是搬移當下的副本：搬移後有新紀錄的玩家，比對時會列出「學習紀錄：○○」，按重新同步就會補上。之後的階段才會改成遊戲直接讀寫雲端資料庫。</p>' : '') + p4 + p7 + p3 + '</section>';
       box.querySelectorAll('[data-ds]').forEach(function (b) {
         b.onclick = function () {
           var op = b.dataset.ds; b.disabled = true; b.textContent = op === 'init' ? '處理中…' : '測試中…（大約 10～30 秒）';
@@ -1078,10 +1112,22 @@
         if (!brun && !confirm('立即備份雲端資料庫？\n\n會把每位玩家在雲端資料庫的文件壓縮存一份到「星語雲端資料庫/備份」，不會修改任何資料。\n備份時請不要關掉這一頁（關掉了再按「繼續備份」就好）。')) return;
         loop('bakStep', call('adminDs', { op: brun ? 'bakStep' : 'bakStart' }), '備份');
       };
+      box.querySelectorAll('[data-rdm]').forEach(function (b) {
+        b.onclick = function () {
+          var m = b.dataset.rdm, msg = { off: '改回讀試算表？\n\n遊戲全部改回讀試算表（同步寫入照常進行）。', shadow: '開始試跑？\n\n遊戲仍然讀試算表，另外讀一份雲端資料庫來比對，發現不一樣會記在這裡。玩家不會感覺到差別。', on: '正式切換？\n\n只有讀取的地方（玩家定時檢查、下載存檔、看錢包、老師查看資料）會改讀雲端資料庫。\n會改到錢或存檔的動作仍然以試算表為準，試算表也會繼續寫入。\n有問題可以隨時按「讀試算表」改回來。' }[m];
+          if (!confirm(msg)) return;
+          busy(); call('adminDs', { op: 'readMode', mode: m }).then(function () { toast({ off: '已改回讀試算表', shadow: '✅ 開始試跑', on: '✅ 已切換成讀雲端資料庫' }[m]); dsPanel(box); }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+        };
+      });
+      var pf = box.querySelector('[data-dperf]');
+      if (pf) pf.onclick = function () {
+        pf.disabled = true; pf.textContent = '測試中…（大約 10～40 秒）';
+        call('adminDs', { op: 'perf' }).then(function (r) { toast(r.perf.ok ? '✅ 效能與一致性測試全部正常' : '⚠️ 測試發現問題，請看下面的說明'); dsPanel(box); }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
+      };
       var mb = box.querySelector('[data-dmir]');
       if (mb) mb.onclick = function () {
         var on = mb.dataset.dmir === '1';
-        if (!on && !confirm('關閉同步寫入？\n\n關閉後玩家的存檔、錢包只會寫進試算表，雲端資料庫會慢慢和試算表不一樣；之後打開時請再執行逐筆比對並重新同步。')) return;
+        if (!on && !confirm('關閉同步寫入？\n\n關閉後玩家的存檔、錢包只會寫進試算表，雲端資料庫會慢慢和試算表不一樣；之後打開時請再執行逐筆比對並重新同步。' + (j.rd && j.rd.mode !== 'off' ? '\n讀取也會自動改回讀試算表。' : ''))) return;
         busy(); call('adminDs', { op: 'mirror', on: on }).then(function () { toast(on ? '✅ 已打開同步寫入，建議接著執行逐筆比對' : '已關閉同步寫入'); dsPanel(box); }).catch(function (e) { toast('⚠️ ' + e.message); dsPanel(box); });
       };
     }).catch(function (e) { box.innerHTML = '<section class="tc-sec gm-dsb">' + head + '<p class="tc-tip">' + esc(e.message) + '</p></section>'; });
