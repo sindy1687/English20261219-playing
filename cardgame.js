@@ -5066,6 +5066,7 @@ function enemyUnit(spec) {
   if (ov && ov.fix) u.fixCd = true;
   if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
   if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
+  if (ov && ov.face && /^(assets\/|https:\/\/)[^"'<>\s]+$/.test(ov.face)) u.face = ov.face; // 世界王：用專屬立繪
   return u;
 }
 function hasPower(name) { return BT.foe.skills && BT.foe.skills.indexOf(name) >= 0; }
@@ -5248,6 +5249,7 @@ function orbAnimPlay(base, loops, el) { // el：只播這一張（同波有兩�
 function orbAnimIn(node, loops) { if (!node) return; var im = node.matches && node.matches('img[data-oanim]') ? node : node.querySelector('img[data-oanim]'); if (im) orbAnimPlay(im.getAttribute('data-oanim'), loops, im); }
 function unitFace(u) {
   var src = WAVE_ART[u.base || u.name];
+  if (u.face) { var fb = /^[a-z]/.test(src || '') ? 'assets/cg/' + (ORB_ANIM[src] ? src + '-1' : src) + '.png' : ''; return '<img class="face-art" src="' + u.face + '" alt=""' + (fb ? ' onerror="this.onerror=null;this.src=\'' + fb + '\'"' : '') + '>'; } // 世界王立繪（讀不到就用原本的怪物圖）
   if (ORB_ANIM[src]) return orbAnimImg(src);
   return /^[a-z]/.test(src) ? '<img src="assets/cg/' + src + '.png" alt="">' : '<span class="em">' + src + '</span>';
 }
@@ -9032,7 +9034,7 @@ CG.wbBattle = function (P, done) {
   var t = activeTeam(); if (!t) { A.toast('請先到「隊伍編成」安排隊伍'); go('team'); return false; }
   var th = TW_TH[MS_TH[P.boss.el] || 5], B = P.boss;
   var spec = { el: B.el, d: B.ph >= 4 ? 3 : 2, sh: B.sh || 0, rh: 0, rcd: B.cd, cd: B.cd, scd0: B.scd || 0, scd: B.scd || 0, sk: B.sk || '', conv: 0, ph: 1, guard: 0, lite: 1 };
-  var boss = [th[1], 4, [], null, 'boss', { hp: P.hp, atk: B.atk, cd: B.cd, cd1: B.cd1, fix: 1, name: B.name, msb: spec }];
+  var boss = [th[1], 4, [], null, 'boss', { hp: P.hp, atk: B.atk, cd: B.cd, cd1: B.cd1, fix: 1, name: B.name, msb: spec, face: B.face || B.art || '' }];
   startBattle({ name: '世界王・' + B.name, bg: 'bt-el-' + B.el, el: B.el, lv: 60, boss: true, waves: [[boss]], squad: '世界王', moveT: P.moveT,
     wb: { id: P.id, turns: P.turns, hp0: P.hp, atkX: P.atkX, hpX: P.hpX, recX: P.recX, done: done } });
   return true;

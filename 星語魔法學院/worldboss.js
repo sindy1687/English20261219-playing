@@ -9,8 +9,25 @@
   var COND = { wbj: ['累計參與', '次'], wbk: ['成功討伐', '次'], wbl: ['最後一擊', '次'], wbd: ['累計傷害', ''], wbt: ['傷害榜第 1 名', '次'] };
   var TNAME = { wb_j10: ['討伐新星', '🐲'], wb_j50: ['星界守衛者', '🛡️'], wb_k30: ['屠龍勇者', '🗡️'], wb_l10: ['終焉一擊', '💥'], wb_d1e8: ['龍皇征服者', '🐉'], wb_t20: ['世界的支配者', '👑'] };
   var DOW = ['日', '一', '二', '三', '四', '五', '六'];
-  var IMG = 'assets/worldboss/', ART = { dark: IMG + 'boss-dark.webp' }; // 有專屬立繪的屬性；其他屬性沿用卡牌戰鬥的怪物圖
+  var IMG = 'assets/worldboss/', ART_KEYS = ['fire', 'water', 'wood', 'light', 'dark', 'five', 'chaos']; // 每隻王的立繪：assets/worldboss/boss-<代號>.webp；檔案還沒上傳時自動改用卡牌戰鬥的怪物圖
+  function artOf(b) { var bk = bossKey(b); return b.art || (ART_KEYS.indexOf(bk) >= 0 ? IMG + 'boss-' + bk + '.webp' : ''); } // 王的新立繪（討伐畫面與戰鬥畫面共用）
+  function bossKey(b) { var w = ((J && J.week) || []).filter(function (x) { return x.name === b.name; })[0]; return w ? w.key : b.el; } // 雲端今日資料沒有代號，用「本週世界王」清單的名字對回去
   var ZOD = '♈♉♊♋♌♍♎♏♐♑♒♓';
+  function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); } // 固定的亂數：每次重畫位置一樣
+  function fxPanel(el) { // 背景特效（目前做火屬性）：底部火焰＋往上飄的火星
+    if (el !== 'fire') return '';
+    var h = '<i class="pf-glow"></i>';
+    for (var i = 0; i < 16; i++) h += '<i class="pf-flame" style="left:' + (i * 6.6 - 3 + rnd(i, 1) * 3).toFixed(1) + '%;height:' + (70 + rnd(i, 2) * 90 | 0) + 'px;animation-delay:-' + (rnd(i, 3) * 2).toFixed(2) + 's;animation-duration:' + (1.2 + rnd(i, 4) * 1.2).toFixed(2) + 's"></i>';
+    for (var k = 0; k < 34; k++) h += '<i class="pf-ember" style="left:' + (rnd(k, 5) * 100).toFixed(1) + '%;--dx:' + ((rnd(k, 6) - .5) * 120 | 0) + 'px;--s:' + (2 + rnd(k, 7) * 4).toFixed(1) + 'px;animation-delay:-' + (rnd(k, 8) * 9).toFixed(2) + 's;animation-duration:' + (6 + rnd(k, 9) * 6).toFixed(2) + 's"></i>';
+    return h;
+  }
+  function fxRing(el) { // 魔法陣特效：外圈火焰（跟著魔法陣轉）＋中心火光
+    if (el !== 'fire') return '';
+    var h = '<span class="wb-fire-core"></span><span class="wb-fire-ring">';
+    for (var i = 0; i < 20; i++) h += '<i style="transform:rotate(' + (i * 18) + 'deg)"><b style="animation-delay:-' + (rnd(i, 11) * 1.5).toFixed(2) + 's;height:' + (9 + rnd(i, 12) * 7).toFixed(1) + '%"></b></i>';
+    return h + '</span>';
+  }
+  var pfxEl = null;
   function ring() { // 十二星座魔法陣（慢慢旋轉）
     var t = ''; for (var i = 0; i < 12; i++) { var a = (i * 30 - 90) * Math.PI / 180; t += '<text x="' + (100 + 86 * Math.cos(a)).toFixed(1) + '" y="' + (100 + 86 * Math.sin(a)).toFixed(1) + '" transform="rotate(' + (i * 30) + ' ' + (100 + 86 * Math.cos(a)).toFixed(1) + ' ' + (100 + 86 * Math.sin(a)).toFixed(1) + ')">' + ZOD[i] + '\uFE0E</text>'; }
     var tk = ''; for (var k = 0; k < 48; k++) { var b = k * 7.5 * Math.PI / 180, r1 = k % 4 ? 75 : 72; tk += 'M' + (100 + r1 * Math.cos(b)).toFixed(1) + ' ' + (100 + r1 * Math.sin(b)).toFixed(1) + 'L' + (100 + 78 * Math.cos(b)).toFixed(1) + ' ' + (100 + 78 * Math.sin(b)).toFixed(1); }
@@ -37,7 +54,7 @@
   function shell() {
     if (ov) return ov;
     ov = document.createElement('div'); ov.className = 'wb-ov';
-    ov.innerHTML = '<div class="wb-panel" role="dialog" aria-label="星辰世界王討伐戰"><i class="wb-cn tl"></i><i class="wb-cn tr"></i><i class="wb-cn bl"></i><i class="wb-cn br"></i><header><img class="wb-emb" src="' + IMG + 'emblem.webp" alt=""><h2>星辰世界王討伐戰</h2><span class="wb-st"></span><span class="wb-clock"></span><button type="button" class="wb-x" aria-label="關閉">✕</button></header><div class="wb-body"><p class="wb-wait">讀取世界王中…</p></div></div>';
+    ov.innerHTML = '<div class="wb-panel" role="dialog" aria-label="星辰世界王討伐戰"><div class="wb-pfx" aria-hidden="true"></div><i class="wb-cn tl"></i><i class="wb-cn tr"></i><i class="wb-cn bl"></i><i class="wb-cn br"></i><header><img class="wb-emb" src="' + IMG + 'emblem.webp" alt=""><h2>星辰世界王討伐戰</h2><span class="wb-st"></span><span class="wb-clock"></span><button type="button" class="wb-x" aria-label="關閉">✕</button></header><div class="wb-body"><p class="wb-wait">讀取世界王中…</p></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('.wb-x').onclick = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
@@ -82,14 +99,18 @@
   function phases() { return (J.phases || []).slice(1).map(function (p, i) { return '<span class="wb-ph' + (J.ph === i + 1 ? ' on' : J.ph > i + 1 ? ' past' : '') + '" title="' + esc(p[1]) + '"><b>' + (i + 1) + '</b>' + esc(p[0]) + '</span>'; }).join(''); }
   function paint() {
     var j = J, b = j.boss, st = STN[j.st] || STN.none, el = b ? ELN[b.el] || ELN.dark : ELN.dark, pct = j.hp0 ? j.hp / j.hp0 * 100 : 0;
+    var pn = ov.querySelector('.wb-panel'), bgk = b ? bossKey(b) : ''; // 每隻王的專屬背景 bg-<代號>.webp 疊在預設星空上；檔案還沒上傳時就只看到星空
+    pn.style.backgroundImage = ART_KEYS.indexOf(bgk) >= 0 && bgk !== 'dark' ? 'url(' + IMG + 'bg-' + bgk + '.webp), url(' + IMG + 'bg.webp)' : '';
+    var fxe = b ? (b.el === '*' ? '' : b.el) : ''; pn.dataset.el = fxe; // 屬性特效（CSS 依 data-el 換顏色與動畫）
+    if (pfxEl !== fxe) { pfxEl = fxe; pn.querySelector('.wb-pfx').innerHTML = fxPanel(fxe); } // 只有換屬性才重建，動畫不會每次重畫都重來
     var sb = ov.querySelector('.wb-st'); sb.textContent = st[0]; sb.className = 'wb-st st-' + (STN[j.st] ? j.st : 'none'); clock();
     if (!b) { ov.querySelector('.wb-body').innerHTML = '<p class="wb-wait">今天沒有世界王，敬請期待！</p>'; return; }
-    var R = j.rule, maxT = R.tries, leftT = Math.max(0, maxT - j.me.t), pw = window.CG && CG.wbPower ? CG.wbPower() : 0, ek = b.el === '*' ? 'dark' : b.el, art = b.art || ART[ek] || (window.CG && CG.wbArt ? CG.wbArt(ek) : '');
+    var R = j.rule, maxT = R.tries, leftT = Math.max(0, maxT - j.me.t), pw = window.CG && CG.wbPower ? CG.wbPower() : 0, ek = b.el === '*' ? 'dark' : b.el, bk = bossKey(b), fb = window.CG && CG.wbArt ? CG.wbArt(ek) : '', art = artOf(b) || fb;
     var canGo = j.st === 'open' && leftT > 0 && !j.staff && j.lv >= R.minLv && (!pw || pw >= R.minPw);
     var why = j.staff ? '管理員帳號只能觀看' : j.lv < R.minLv ? '需要等級 ' + R.minLv + '（目前 ' + j.lv + '）' : pw && pw < R.minPw ? '隊伍戰力需要 ' + fmt(R.minPw) + '（目前 ' + fmt(pw) + '）' : j.st === 'soon' ? j.open + ' 開放' : j.st === 'dead' ? '世界王已被擊倒' : j.st === 'over' ? '今日討伐已結束' : j.st === 'paused' ? '暫停中' : leftT <= 0 ? '今日次數已用完' : '';
     var claimN = j.earned.filter(function (x) { return !x.got; }).length;
     var h = '<div class="wb-top" style="--wbc:' + el[1] + '"><i class="wb-fc tl"></i><i class="wb-fc tr"></i><i class="wb-fc bl"></i><i class="wb-fc br"></i>' +
-      '<div class="wb-boss">' + ring() + (art ? '<img class="wb-art" src="' + esc(art) + '" alt="' + esc(b.name) + '" onerror="this.remove()">' : '') + '</div>' +
+      '<div class="wb-boss">' + fxRing(ek) + ring() + (art ? '<img class="wb-art" src="' + esc(art) + '" alt="' + esc(b.name) + '" data-fb="' + esc(fb !== art ? fb : '') + '" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=\'\'}else this.remove()">' : '') + '</div>' +
       '<div class="wb-info"><h3>' + esc(b.name) + '</h3><p class="wb-tags"><em class="t-el" style="--c:' + el[1] + '">' + el[0] + '屬性</em>' + (b.race ? '<em class="t-race">' + esc(b.race) + '</em>' : '') + '<em class="t-gold">世界級 BOSS</em></p><p class="wb-desc">' + esc(b.desc || '') + '</p>' +
       '<div class="wb-hp"><div class="wb-hpbar" role="meter" aria-label="世界王剩餘生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><i style="--p:' + pct.toFixed(2) + '"></i><span>' + pct.toFixed(1) + '%</span></div><div class="wb-hpnum"><b>' + pct.toFixed(1) + '%</b><small>' + fmt(j.hp) + ' / ' + fmt(j.hp0) + '</small></div></div>' +
       '<div class="wb-phs">' + phases() + '</div>' +
@@ -149,6 +170,7 @@
     busy = true;
     var b = ov.querySelector('[data-go]'); if (b) b.disabled = true;
     api('wbStart', {}).then(function (P) {
+      if (P && P.boss && !P.boss.face) P.boss.face = artOf(P.boss); // 戰鬥畫面也用新立繪（圖還沒上傳時戰鬥會自動改回怪物圖）
       close();
       if (window.CG && CG.open) CG.open();
       setTimeout(function () {
