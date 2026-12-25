@@ -77,7 +77,7 @@
     ov.addEventListener('mousemove', chartHover);
     window.addEventListener('resize', scale);
   }
-  function scale() { if (ov) ov.style.setProperty('--mk-sc', Math.min(window.innerWidth / 1920, window.innerHeight / 1080)); }
+  function scale() { if (ov) ov.style.setProperty('--mk-sc', Math.min(window.innerWidth / 1920, window.innerHeight / 1080, 2 / 3)); }
 
   function listTab() { return st.tab === 'market' || st.tab === 'want'; }
   function paint() {

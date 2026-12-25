@@ -1,0 +1,15 @@
+/* 星語魔法學院：全站版面一致＋最小字級（最後載入，覆蓋各模組的設定）
+ * 1. 各功能的彈出面板統一大小：寬 1280、高 800（小螢幕自動縮小）
+ * 2. 太小的文字（卡片上的等級、星數、名字等）設最小字級 */
+:root { --ui-pw: min(1280px, 96vw); --ui-ph: min(800px, 92vh); }
+@media (min-width: 721px) {
+  .evc-panel, .wb-panel, .mb-box, .mb-box.mb2, .zt-pn { width: var(--ui-pw) !important; height: var(--ui-ph) !important; max-width: 100%; max-height: 100%; }
+  .zo-panel { width: min(1280px, calc((100vh - 30px) * 1.458), 100%) !important; }
+}
+/* 卡片上的小字：跟著卡片大小縮放，但不小於最小字級 */
+.mc2 .nm { font-size: max(12px, 9cqw) !important; }
+#cgRoot .mc2 .lv, #cgRoot .mc-page.cards .mc2 .lv { font-size: max(10px, 4.8cqw) !important; }
+#cgRoot .mc2 .lv b, #cgRoot .mc-page.cards .mc2 .lv b { font-size: max(12px, 6.4cqw) !important; }
+.mc2 .xs { font-size: max(10px, 5cqw) !important; }
+#cgRoot .mc2 .mstar b { font-size: max(12px, 7.6cqw) !important; }
+.mc2 .card-new { font-size: 11px !important; }

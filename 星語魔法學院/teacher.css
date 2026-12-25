@@ -14,7 +14,7 @@
 .mb-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
 .mb-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid transparent; border-radius: 14px; background: #fff; cursor: pointer; font: inherit; text-align: left; color: inherit; }
 .mb-it.on { border-color: #b98aff; background: #f6f0ff; }
-.mb-it.new .tx b::after { content: ' NEW'; color: #ff4a6a; font-size: 11px; }
+.mb-it.new .tx b::after { content: ' NEW'; color: #ff4a6a; font-size: 12px; }
 .mb-it .ic { font-size: 26px; } .mb-it .tx { display: flex; flex-direction: column; min-width: 0; }
 .mb-it .tx b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mb-it .tx small { font-size: 12px; color: #8a7ab8; }
 .mb-all { margin-top: 6px; padding: 10px; border: 0; border-radius: 12px; background: linear-gradient(#fff3b0, #f2c450); color: #5a3510; font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #b07a20; }
@@ -113,7 +113,7 @@
 .tc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .tc-cardit { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 12px; background: #f6f0ff; border: 1px solid #e4d8f6; text-align: center; }
 .tc-cardit img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
-.tc-cardit b { font-size: 13px; } .tc-cardit small { font-size: 11px; color: #8a7ab8; }
+.tc-cardit b { font-size: 13px; } .tc-cardit small { font-size: 12px; color: #8a7ab8; }
 .tc-cardit button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: #ffe0e6; color: #c03050; cursor: pointer; }
 .tc-cardit.rm { opacity: .4; text-decoration: line-through; } .tc-cardit.rm button { background: #e0f4e8; color: #2a8a5a; opacity: 1; }
 
@@ -283,7 +283,7 @@
 .gm-twrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 0; }
 .gm-twrow > b { min-width: 72px; color: #5b3a9e; }
 .gm-twc { display: inline-flex; flex-direction: column; gap: 2px; }
-.gm-twc small { font-size: 11px; color: #7a6a99; }
+.gm-twc small { font-size: 12px; color: #7a6a99; }
 .gm-twc input:not(.w-n) { width: 150px; }
 .gm-twsk input[type=checkbox] { width: auto; min-width: 0; flex: none; margin: 0; padding: 0; height: auto; }
 .gm-twsk { width: auto; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(124,92,196,.1); font-size: 13px; cursor: pointer; }
@@ -329,18 +329,18 @@
 .gm-abr input[type=number] { width: 58px; padding: 2px 4px; margin: 0 3px; border: 1px solid #c4b5fd; border-radius: 6px; }
 .gm-abr select { padding: 2px 4px; border: 1px solid #c4b5fd; border-radius: 6px; font-size: 12px; }
 .gm-abr:not(.on) input[type=number], .gm-abr:not(.on) select { opacity: .45; }
-.gm-abr em { flex-basis: 100%; font-style: normal; font-size: 11px; color: #b45309; }
+.gm-abr em { flex-basis: 100%; font-style: normal; font-size: 12px; color: #b45309; }
 .gm-abpv { width: 240px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(160deg, #2e1065, #4c1d95); color: #fff; }
 .gm-abpv > small { color: #fde68a; font-weight: 800; }
 .gm-abpv ul { margin: 6px 0 0; padding-left: 18px; } .gm-abpv li { margin: 3px 0; font-weight: 800; }
-.gm-abpv li em { display: block; font-style: normal; font-size: 11px; color: #fcd34d; font-weight: 600; }
+.gm-abpv li em { display: block; font-style: normal; font-size: 12px; color: #fcd34d; font-weight: 600; }
 .gm-abpv-off { color: #fca5a5; font-weight: 800; }
 
 /* 學習紀錄：發音練習 */
 .cr-pbar { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin: 6px 0 22px; padding: 0 2px; border-bottom: 2px solid #d6c39c; }
 .cr-pbar span { flex: 1; height: 100%; position: relative; display: flex; align-items: flex-end; }
 .cr-pbar i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: #8b5cf6; }
-.cr-pbar em { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font-style: normal; font-size: 11px; color: #7c6a4f; white-space: nowrap; }
+.cr-pbar em { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font-style: normal; font-size: 12px; color: #7c6a4f; white-space: nowrap; }
 
 /* GM 活動編輯：海報快速選圖 */
 .ev-pics{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:4px 0 10px}

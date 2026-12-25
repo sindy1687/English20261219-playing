@@ -56,7 +56,7 @@
     ov.addEventListener('input', function (e) { if (e.target.classList.contains('sf-filter')) { st.q = e.target.value; paintFriends(true); } });
     window.addEventListener('resize', scale);
   }
-  function scale() { if (ov) ov.style.setProperty('--sf-sc', Math.min(window.innerWidth / 1920, window.innerHeight / 1080)); }
+  function scale() { if (ov) ov.style.setProperty('--sf-sc', Math.min(window.innerWidth / 1920, window.innerHeight / 1080, 2 / 3)); }
 
   function onClick(e) {
     var sp = e.target.closest('[data-act=say]'); if (sp) { e.stopPropagation(); return say(sp.dataset.text); } // 🔊 在短句按鈕裡面：只播放、不傳送

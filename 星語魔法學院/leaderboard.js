@@ -65,7 +65,7 @@
     window.addEventListener('resize', scale);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov && !ov.hidden) { if (!$('.lb-prof').hidden) $('.lb-prof').hidden = true; else close(); } });
   }
-  function scale() { if (!ov) return; var sc = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); ov.style.setProperty('--lb-sc', sc); }
+  function scale() { if (!ov) return; var sc = Math.min(window.innerWidth / 1920, window.innerHeight / 1080, 2 / 3); ov.style.setProperty('--lb-sc', sc); }
   function onClick(e) {
     var t = e.target.closest('button, .lb-row, .lb-card'); if (!t) { if (e.target.classList.contains('lb-prof')) $('.lb-prof').hidden = true; return; }
     if (t.classList.contains('lb-x')) return close();

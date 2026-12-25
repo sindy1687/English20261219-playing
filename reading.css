@@ -337,12 +337,12 @@ mark { background: linear-gradient(180deg, transparent 35%, #fde68a 35%); color:
 .zr-trend span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; } .zr-trend i { width: 70%; max-width: 34px; border-radius: 4px 4px 0 0; background: #8b5cf6; } .zr-trend small { font-size: 14px; color: #6b4f8a; font-weight: 700; padding-bottom: 4px; }
 .zr-pnote.small { margin-top: 10px; font-size: 16px; }
 .zr-ov:not(.fit) .zr-daily { padding: 8px 10px 8px 8px; gap: 10px; } .zr-ov:not(.fit) .zr-dcv { flex-basis: 72px; height: 52px; } .zr-ov:not(.fit) .zr-dt b { font-size: 18px; } .zr-ov:not(.fit) .zr-dt small, .zr-ov:not(.fit) .zr-dt i { font-size: 13px; }
-.zr-ov:not(.fit) .zr-dst b { font-size: 20px; } .zr-ov:not(.fit) .zr-dst small { font-size: 11px; } .zr-ov:not(.fit) .zr-daily > em { display: none; }
+.zr-ov:not(.fit) .zr-dst b { font-size: 20px; } .zr-ov:not(.fit) .zr-dst small { font-size: 12px; } .zr-ov:not(.fit) .zr-daily > em { display: none; }
 .zr-ov:not(.fit) .zr-vsel { height: 38px; font-size: 16px; } .zr-ov:not(.fit) .zr-vsel select { font-size: 14px; max-width: 150px; height: 32px; }
 .zr-ov:not(.fit) .zr-cal { gap: 4px; } .zr-ov:not(.fit) .zr-cal li { width: 42px; } .zr-ov:not(.fit) .zr-cal li b { font-size: 18px; } .zr-ov:not(.fit) .zr-cal li small { font-size: 12px; }
 .zr-ov:not(.fit) .zr-dpick img, .zr-ov:not(.fit) .zr-dpick > i { width: 64px; height: 44px; } .zr-ov:not(.fit) .zr-dpick b { font-size: 17px; }
 .zr-ov:not(.fit) .zr-abl { grid-template-columns: 1fr 120px; gap: 6px 10px; padding: 8px 12px; } .zr-ov:not(.fit) .zr-abl > b { font-size: 16px; } .zr-ov:not(.fit) .zr-abl .zr-bar { grid-column: 1 / -1; grid-row: 2; } .zr-ov:not(.fit) .zr-abl > span { font-size: 17px; grid-row: 1; grid-column: 2; }
-.zr-ov:not(.fit) .zr-tip2 { font-size: 14px; } .zr-ov:not(.fit) .zr-trend { height: 100px; } .zr-ov:not(.fit) .zr-trend small { font-size: 11px; }
+.zr-ov:not(.fit) .zr-tip2 { font-size: 14px; } .zr-ov:not(.fit) .zr-trend { height: 100px; } .zr-ov:not(.fit) .zr-trend small { font-size: 12px; }
 
 /* ---------- 第五階段：分級閱讀路線、生字本、讀後一句話 ---------- */
 .zr-path { position: absolute; left: 0; right: 0; top: 116px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 6px; }
