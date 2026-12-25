@@ -1940,21 +1940,24 @@ CG.itemBag = function () {
 @media(max-width:980px){.ib-body{grid-template-columns:1fr}.ib-tabs{flex-direction:row;flex-wrap:wrap}.ib-tab{flex:1;min-width:120px}.ib-top{flex-wrap:wrap}}`;
   var old = document.querySelector('.ib-ov'); if (old) old.remove();
   var CAT_IMG = { '經驗書': 'exp_m', '升星道具': 'star_s', '屬性素材': 'mat_water', '進化素材': 'evo', '強化素材': 'enh', '戰鬥道具': 'wq_potion', '特殊道具': 'rename' };
-  var CATS = ['全部道具'].concat(ITEM_CATS), keys = Object.keys(ITEMS), active = '全部道具';
-  var selected = keys.find(function (k) { return itemCnt(k) > 0; }) || keys[0];
+  var CATS = ['全部道具'].concat(ITEM_CATS, ['角色碎片']), keys = Object.keys(ITEMS), active = '全部道具';
+  function cfKeys() { var o = (S.inv && S.inv.cfrag) || {}; return Object.keys(o).filter(function (id) { return cfCnt(id) > 0 && cardDef(+id); }).map(function (id) { return 'cf:' + id; }); } // 角色卡片碎片（召喚抽到，集滿自動合成角色卡）
+  function IT(k) { if (/^cf:\d+$/.test(k)) { var d = cardDef(+k.slice(3)), o = cfIt(d); o.rar = d.rar; o.need = cfNeed(d); o.sen = '從星願召喚取得'; o.cf = true; return o; } return ITEMS[k] || {}; }
+  var selected = keys.find(function (k) { return itemCnt(k) > 0; }) || cfKeys()[0] || keys[0];
   var ov = document.createElement('div'); ov.className = 'ci-ov ib-ov';
   var query = '', page = 0, sort = 'qdesc', useQty = 1;
   function filtered() {
-    var ks = active === '全部道具' ? keys : keys.filter(function (k) { return ITEMS[k].cat === active; });
+    var ks = active === '全部道具' ? keys.concat(cfKeys()) : active === '角色碎片' ? cfKeys() : keys.filter(function (k) { return ITEMS[k].cat === active; });
     var ks2 = ks.filter(function (k) { return itemCnt(k) > 0; });
-    if (query) ks2 = ks2.filter(function (k) { return (ITEMS[k].zh + ITEMS[k].en).toLowerCase().indexOf(query) > -1; });
-    if (sort === 'name') ks2 = ks2.slice().sort(function (a, b) { return ITEMS[a].zh.localeCompare(ITEMS[b].zh, 'zh-Hant'); });
+    if (query) ks2 = ks2.filter(function (k) { return (IT(k).zh + IT(k).en).toLowerCase().indexOf(query) > -1; });
+    if (sort === 'name') ks2 = ks2.slice().sort(function (a, b) { return IT(a).zh.localeCompare(IT(b).zh, 'zh-Hant'); });
     else if (sort === 'qasc') ks2 = ks2.slice().sort(function (a, b) { return itemCnt(a) - itemCnt(b); });
     else ks2 = ks2.slice().sort(function (a, b) { return itemCnt(b) - itemCnt(a); });
     return { list: ks2, total: ks.length, owned: ks.filter(function (k) { return itemCnt(k) > 0; }).length };
   }
   function list() { var F = filtered(), PER = 20; var pages = Math.max(1, Math.ceil(F.list.length / PER)); page = Math.min(page, pages - 1); return { meta: F, page: F.list.slice(page * PER, page * PER + PER), pages: pages }; }
   function srcOf(it) {
+    if (it.cf) return '星願召喚抽到（同一個角色的碎片集滿 ' + it.need + ' 片會自動合成角色卡）';
     if (it.lim) return '限定活動取得，活動期間限定';
     if (it.cat === '戰鬥道具') return '單字冒險戰鬥獎勵、每日任務與學習任務';
     if (it.cat === '特殊道具') return '星鑽商店購買';
@@ -1962,34 +1965,36 @@ CG.itemBag = function () {
     return '冒險關卡、素材關卡或 BOSS 關挑戰掉落';
   }
   function useTip(it) {
+    if (it.cf) return '角色碎片不用手動使用：集滿 ' + it.need + ' 片會自動合成角色卡';
     if (it.cat === '戰鬥道具') return '此道具請至單字冒險戰鬥的背包使用';
     if (it.cat === '特殊道具') return '此道具請至首頁的「玩家資料」使用';
     return '此道具請至卡片詳細資訊或卡牌進化時使用';
   }
   function draw() {
-    var F = list(), it = ITEMS[selected] || {}, n = selected ? itemCnt(selected) : 0;
+    if (selected && !itemCnt(selected) && /^cf:/.test(selected)) selected = keys.find(function (k) { return itemCnt(k) > 0; }) || keys[0];
+    var F = list(), it = IT(selected), n = selected ? itemCnt(selected) : 0;
     useQty = Math.max(1, Math.min(useQty, Math.max(1, n)));
-    ov.querySelector('.ib-tabs').innerHTML = CATS.map(function (c) { var ic = c === '全部道具' ? '<i>✦</i>' : '<img src="' + itemFace(CAT_IMG[c] || 'enh') + '" alt="">'; return '<button class="ib-tab' + (active === c ? ' on' : '') + '" data-cat="' + c + '">' + ic + c + '</button>'; }).join('');
+    ov.querySelector('.ib-tabs').innerHTML = CATS.map(function (c) { var ic = c === '全部道具' ? '<i>✦</i>' : c === '角色碎片' ? '<img src="assets/cg/card-sil.png" alt="">' : '<img src="' + itemFace(CAT_IMG[c] || 'enh') + '" alt="">'; return '<button class="ib-tab' + (active === c ? ' on' : '') + '" data-cat="' + c + '">' + ic + c + '</button>'; }).join('');
     var cells = F.page.map(function (k) {
       var cnt = itemCnt(k);
-      return '<button class="ib-slot' + (selected === k ? ' on' : '') + '" data-key="' + k + '" title="' + ITEMS[k].zh + '"><img src="' + itemFace(k) + '" alt="' + ITEMS[k].zh + '"><b>×' + cnt + '</b></button>';
+      return '<button class="ib-slot' + (selected === k ? ' on' : '') + '" data-key="' + k + '" title="' + IT(k).zh + '"><img src="' + itemFace(k) + '" alt="' + IT(k).zh + '"><b>' + (/^cf:/.test(k) ? cnt + '/' + IT(k).need : '×' + cnt) + '</b></button>';
     });
     while (cells.length < 20) cells.push('<span class="ib-slot empty"><span>✦</span></span>');
     ov.querySelector('.ib-grid').innerHTML = cells.join('');
-    ov.querySelector('.ib-count').textContent = F.meta.owned + '/' + F.meta.total + ' 種道具';
+    ov.querySelector('.ib-count').textContent = active === '角色碎片' ? F.meta.owned + ' 種角色碎片' : F.meta.owned + '/' + F.meta.total + ' 種道具';
     ov.querySelector('.ib-page').textContent = (page + 1) + ' / ' + F.pages;
     ov.querySelector('.ib-pager .prev').disabled = page <= 0;
     ov.querySelector('.ib-pager .next').disabled = page >= F.pages - 1;
-    ov.querySelector('.ib-detail').innerHTML = selected ? '<div class="ib-dimg"><div class="ib-medal"></div><img class="lr" src="assets/forge/laurel.png" alt=""><img class="it" src="' + itemFace(selected) + '" alt=""></div><h2 class="ib-dname">' + it.zh + '</h2><div class="ib-drow"><span>類型</span><b>' + it.cat + '</b></div><p class="ib-ddesc">' + it.desc + '<small>' + it.sen + '</small></p><div class="ib-drow"><span>持有數量</span><b>' + n + ' / ' + ITEM_MAX + '</b></div><div class="ib-qty"><button type="button" class="qm">−</button><b>' + useQty + '</b><button type="button" class="qp">＋</button></div><button type="button" class="ib-use"' + (n <= 0 ? ' disabled' : '') + '>使 用</button><button type="button" class="ib-src">查看取得方式</button>' : '<div class="pb-empty">請先選擇道具</div>';
+    ov.querySelector('.ib-detail').innerHTML = selected ? '<div class="ib-dimg"><div class="ib-medal"></div><img class="lr" src="assets/forge/laurel.png" alt=""><img class="it" src="' + itemFace(selected) + '" alt=""></div><h2 class="ib-dname">' + it.zh + '</h2><div class="ib-drow"><span>類型</span><b>' + it.cat + '</b></div><p class="ib-ddesc">' + it.desc + '<small>' + it.sen + '</small></p>' + (it.cf ? '<div class="ib-drow"><span>碎片進度</span><b>' + n + ' / ' + it.need + '</b></div><div class="ib-drow"><span>還差</span><b>' + Math.max(0, it.need - n) + ' 片</b></div>' : '<div class="ib-drow"><span>持有數量</span><b>' + n + ' / ' + ITEM_MAX + '</b></div><div class="ib-qty"><button type="button" class="qm">−</button><b>' + useQty + '</b><button type="button" class="qp">＋</button></div><button type="button" class="ib-use"' + (n <= 0 ? ' disabled' : '') + '>使 用</button>') + '<button type="button" class="ib-src">查看取得方式</button>' : '<div class="pb-empty">請先選擇道具</div>';
     ov.querySelectorAll('.ib-tab').forEach(function (b) { b.onclick = function () { active = b.dataset.cat; page = 0; draw(); }; });
     ov.querySelectorAll('.ib-slot[data-key]').forEach(function (s) { s.onclick = function () { if (s.dataset.key !== selected) { selected = s.dataset.key; useQty = 1; } draw(); }; });
     var qm = ov.querySelector('.ib-qty .qm'), qp = ov.querySelector('.ib-qty .qp');
     if (qm) qm.onclick = function () { useQty--; draw(); };
     if (qp) qp.onclick = function () { useQty++; draw(); };
     var useBtn = ov.querySelector('.ib-use');
-    if (useBtn) useBtn.onclick = function () { A.toast(useTip(ITEMS[selected])); };
+    if (useBtn) useBtn.onclick = function () { A.toast(useTip(IT(selected))); };
     var srcBtn = ov.querySelector('.ib-src');
-    if (srcBtn) srcBtn.onclick = function () { A.toast('取得方式：' + srcOf(ITEMS[selected])); };
+    if (srcBtn) srcBtn.onclick = function () { A.toast('取得方式：' + srcOf(IT(selected))); };
   }
   ov.innerHTML = '<div class="pb ib ib-redesign" role="dialog"><header class="ib-top"><button type="button" class="ib-back">◀ 返回</button><h1 class="ib-title"><img src="assets/wq/bag.png" alt="">星語背包</h1><div class="ib-res"><span><img src="assets/cg/icon-coin.png" alt="">金幣 <b>' + fmt(A.coin.get()) + '</b></span><span><img src="assets/cg/icon-diamond.png" alt="">星鑽 <b>' + fmt(A.wallet.get().starGem) + '</b></span><span><img src="assets/cg/icon-ticket.png" alt="">星願券 <b>' + fmt(A.wallet.get().wishTicket) + '</b></span></div><button class="ci-x">✕</button></header><div class="ib-body"><aside class="ib-tabs"></aside><section class="ib-mid"><div class="ib-bar"><span class="ib-count"></span><select class="ib-sortsel"><option value="qdesc">數量：從多到少</option><option value="qasc">數量：從小到大</option><option value="name">名稱排序</option></select><input class="ib-search" placeholder="🔍 搜尋道具名稱"></div><div class="ib-grid"></div><div class="ib-pager"><button type="button" class="ib-pg prev">‹ 上一頁</button><span class="ib-page"></span><button type="button" class="ib-pg next">下一頁 ›</button></div></section><section class="ib-detail"></section></div></div>';
   ov.querySelector('.ci-x').onclick = ov.querySelector('.ib-back').onclick = function () { ov.remove(); };

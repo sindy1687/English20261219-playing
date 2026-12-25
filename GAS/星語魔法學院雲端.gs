@@ -88,7 +88,7 @@ function walletColumn(k) { return WALLET_KEYS.indexOf(k) + 1; }
 function walletRow(name,w,at) { return [name,w.wishTicket||0,w.starShard||0,w.starCoin||0,w.starGem||0,w.pityCount||0,at,new Date(at).toISOString()]; }
 var WALLET_WARN = { wishTicket: 30, starShard: 5000, starCoin: 30000, starGem: 2000 }; // 玩家錢包一次增加超過這些數字，會在操作紀錄留下「錢包異常增加」提醒
 var SUMMON_BASE = { rate: { N: 0.5, R: 0.35, SR: 0.12, SSR: 0.03 }, ratio: { SSR: 0.2, SR: 0.4, R: 0.5, N: 0.6 }, pity: 50, gem: 50 }; // 和 cardgame.js 內建的召喚設定相同
-var SUMMON_SHARD = { p: 0.3, n: { N: 5, R: 5, SR: 10, SSR: 20 } }; // 抽到道具時有 30% 改成「角色卡片碎片」（雲端決定片數，遊戲依亂數挑角色、放進背包；不是星辰碎片）；和 cardgame.js 的 SUMMON_SHARD 相同
+var SUMMON_SHARD = { p: 0.3, n: { N: 5, R: 5, SR: 10, SSR: 20 }, need: { N: 20, R: 30, SR: 50, SSR: 100 } }; // 抽到道具時有 30% 改成「角色卡片碎片」（雲端決定片數，遊戲依亂數挑角色、放進背包；不是星辰碎片）；和 cardgame.js 的 SUMMON_SHARD 相同
 var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag', 'start', 'end', 'on'];
 
 /* ================= 入口 ================= */
@@ -935,6 +935,7 @@ var ACTIONS = {
       rws.forEach(function (r) { if (WALLET_KEYS.indexOf(r.k) >= 0) out[r.k] += Math.max(0, Math.round(+r.n || 0)); });
       var at = Math.max(Date.now(), w ? w.at + 1 : 0);
       putWallet(b.username, out, at, w, '郵件獎勵', done.join(','));
+      mktAllowAdd(b.username, rws.reduce(function (t, r) { var k = String(r.k || ''), n = Math.max(0, Math.round(+r.n || 0)); return t + (MKT_BASE.hasOwnProperty(k) && k !== 'ex' && k.indexOf('dup_') !== 0 ? n * MKT_BASE[k][0] : /^card:\d+$/.test(k) ? n * MKT_ALLOW.pull.SSR : 0); }, 0)); // 信件寄來的道具不算可疑增加
       return { success: true, claimed: done, rewards: rws, wallet: out, at: at };
     });
   },
@@ -995,7 +996,7 @@ var ACTIONS = {
       }
       wl.pityCount = p;
       var at = Math.max(Date.now(), w ? w.at + 1 : 0); putWallet(u.name, wl, at, w, '星願召喚', b.txid, n + ' 連');
-      mktAllowAdd(u.name, pulls.reduce(function (t, x) { return t + (x.sh ? 0 : MKT_ALLOW.pull[x.rar] || 0); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加
+      mktAllowAdd(u.name, pulls.reduce(function (t, x) { var a = MKT_ALLOW.pull[x.rar] || 0; return t + (x.sh ? Math.ceil(a * x.sh / (SUMMON_SHARD.need[x.rar] || 20)) : a); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加；角色碎片集滿合成的重複卡也照比例算進額度
       var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems };
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;
@@ -3447,16 +3448,17 @@ function mktAllowAdd(name, n) { // 雲端確認過的遊戲獲得：加進額度
 function mktBagUpdate(u, data, trusted) { // 記下可交易物品的數量；trusted：雲端或老師改的，不審核
   if (PERMS[u.role]) return null;
   if (!data.hasOwnProperty('zodiac_items_' + u.name) && !data.hasOwnProperty('zodiac_cg_inv_' + u.name)) return null; // 沒有背包資料的上傳不算
-  var cfg = mktCfg(), now = mktBagCounts(data, u.name), old = mktBagRow(u.name), rv = old ? old.review : '';
-  if (old && !trusted && !rv) {
+  var cfg = mktCfg(), now = mktBagCounts(data, u.name), old = mktBagRow(u.name), rv = old ? old.review : '', left = 0;
+  if (old) {
     var up = 0, what = [];
     Object.keys(now).forEach(function (k) { var d = now[k] - (old.counts[k] || 0); if (d > 0) { up += d * mktRule(cfg, k).ref; what.push(k + ' +' + d); } });
-    var hrs = old.at ? Math.max(0, Math.min(MKT_ALLOW.hours, (Date.now() - old.at) / 3600000)) : 0, credit = old.allow + Math.round(hrs * MKT_ALLOW.perHour);
-    if (up - credit > cfg.warn) { rv = '待審核'; gmLog({ name: '系統', role: '' }, '背包可疑增加', u.name, '一次增加約 ' + up + ' 金幣價值的可交易物品（扣掉一般遊戲獲得額度 ' + credit + '）：' + what.join('、'), old.counts, now); }
+    var hrs = old.at ? Math.max(0, Math.min(MKT_ALLOW.hours, (Date.now() - old.at) / 3600000)) : 0, credit = Math.min(MKT_ALLOW.max, old.allow + Math.round(hrs * MKT_ALLOW.perHour));
+    if (!trusted && !rv && up - credit > cfg.warn) { rv = '待審核'; gmLog({ name: '系統', role: '' }, '背包可疑增加', u.name, '一次增加約 ' + up + ' 金幣價值的可交易物品（扣掉一般遊戲獲得額度 ' + credit + '）：' + what.join('、'), old.counts, now); }
+    left = trusted ? credit : Math.max(0, credit - up); // 額度用掉多少扣多少，剩下的留著
   }
   var s = JSON.stringify(now);
   if (old && s === JSON.stringify(old.counts) && rv === old.review) return { review: rv, counts: now };
-  var vals = [u.name, s, rv, new Date(), 0], sh = sheet('bagw'); // 背包有變動：額度用掉，重新累積
+  var vals = [u.name, s, rv, new Date(), left], sh = sheet('bagw');
   if (old) sh.getRange(old.row, 1, 1, 5).setValues([vals]); else sh.appendRow(vals);
   return { review: rv, counts: now };
 }
