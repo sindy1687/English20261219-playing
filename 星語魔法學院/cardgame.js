@@ -1149,7 +1149,8 @@ function pgMenu() {
       return '<button class="hub-nbtn' + (i[0] === 'menu' ? ' on' : '') + '"' +
         (i[0] === 'menu' ? ' aria-current="page"' : '') + ' onclick="CG.go(\'' + i[0] + '\')">' +
         '<img class="ni" src="assets/cg/' + i[1] + '" alt=""><span>' + i[2] + '</span></button>';
-    }).join('') + '</nav><a class="hub-gm" href="gm.html" target="_blank" rel="noopener">⚙ GM 管理中心</a>' +
+    }).join('') + '</nav>' + (A.isTeacher && A.isTeacher() ? '<a class="hub-gm" href="gm.html" target="_blank" rel="noopener">⚙ GM 管理中心</a>' : '') + // 只有管理員帳號看得到（真正的權限仍由雲端驗證）
+
     '<button type="button" class="hub-wb" onclick="window.ZWorldBoss&&ZWorldBoss.open()"><span>🐲</span><b>世界王討伐</b><small>全服共同挑戰</small></button>' +
     '</div></div>';
 }
