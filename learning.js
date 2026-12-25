@@ -1205,11 +1205,11 @@
     return { speed: sp, voice: s.voice || '', acc: s.acc === 'gb' ? 'gb' : 'us', rec: s.rec === true, sr: s.sr !== false, auto: s.auto !== false, reps: Math.max(1, Math.min(5, Math.round(+s.reps) || 3)), src: s.src || 'rec' };
   }
   var SPEEDS = [.5, .75, 1, 1.25];
-  function pLv(s, sent) { // 瀏覽器的語音辨識不是發音評分：只顯示「辨識成功／部分辨識／請重試」，不把分數當成發音準確度
+  function pLv(s, sent) { // 跟讀分數：用瀏覽器辨識出來的文字和正確答案比對（僅供參考，不是專業發音評分）
     if (s == null) return { k: 'self', t: '已跟讀', i: '✓' };
-    return s >= (sent ? 90 : 95) ? { k: 'ok', t: '辨識成功', i: '✅' } : s >= PASS_PRON ? { k: 'mid', t: '部分辨識', i: '🟡' } : { k: 'bad', t: '請重試', i: '🔁' };
+    return s >= (sent ? 90 : 95) ? { k: 'ok', t: s + ' 分', i: '✅' } : s >= PASS_PRON ? { k: 'mid', t: s + ' 分', i: '🟡' } : { k: 'bad', t: s + ' 分', i: '🔁' };
   }
-  function pWeak(r, sent) { return !!r && (r.sr || (r.b && r.b !== PASS_PRON)) && (r.b || 0) < (sent ? 90 : 95); } // 有辨識紀錄、但還沒有「辨識成功」過
+  function pWeak(r, sent) { return !!r && (r.sr || (r.b && r.b !== PASS_PRON)) && (r.b || 0) < (sent ? 90 : 95); } // 有辨識紀錄、但最高分還沒到 95 分（句子 90 分）
   function recStop() { if (rec) { try { rec.abort(); } catch (e) { } rec = null; } }
   function norm(t) { return String(t || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]/g, ''); }
   var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -1223,15 +1223,41 @@
   function homoOf(w) { var o = (HOMO[w] || []).slice(); Object.keys(HOMO).forEach(function (k) { if (HOMO[k].indexOf(w) >= 0 && o.indexOf(k) < 0) o.push(k); }); return o; }
   function hasSeq(ws, tw) { for (var i = 0; i + tw.length <= ws.length; i++) if (tw.every(function (t, k) { return ws[i + k] === t; })) return true; return false; }
   function scoreWord(target, alts) { // 單字：辨識到這個字（或同音字）＝100，否則看拼法有多接近（差一點點也會扣比較多分）
-    var tw = toks(target), tj = tw.join(''), homo = tw.length === 1 ? homoOf(tw[0]) : [], best = 0, heard = '';
+    var tw = toks(target), tj = tw.join(''), homo = tw.length === 1 ? homoOf(tw[0]) : [], best = 0, heard = '', part = '';
     alts.forEach(function (a) {
-      var ws = toks(a), j = ws.join(''), s = 0;
-      if (j === tj || hasSeq(ws, tw) || ws.some(function (w) { return homo.indexOf(w) >= 0; })) s = 1;
-      else { s = sim(j, tj); for (var i = 0; i + tw.length <= ws.length; i++) s = Math.max(s, sim(ws.slice(i, i + tw.length).join(''), tj)); s = Math.min(s * s, .9); }
-      if (s > best || !heard) { if (s >= best) { best = s; heard = a; } }
+      var ws = toks(a), j = ws.join(''), s = 0, pt = j;
+      if (j === tj || hasSeq(ws, tw) || ws.some(function (w) { return homo.indexOf(w) >= 0; })) { s = 1; pt = tj; }
+      else { s = sim(j, tj); for (var i = 0; i + tw.length <= ws.length; i++) { var w2 = ws.slice(i, i + tw.length).join(''), s2 = sim(w2, tj); if (s2 > s) { s = s2; pt = w2; } } s = Math.min(s * s, .9); }
+      if (s > best || !heard) { if (s >= best) { best = s; heard = a; part = pt; } }
     });
-    return { score: Math.round(best * 100), heard: heard };
+    var r = { score: Math.round(best * 100), heard: heard }; r.diff = wordDiff(target, r.score >= 100 ? tj : part); return r;
   }
+  function wordDiff(target, heard) { // 逐字母對齊：找出目標單字裡哪幾個字母（哪一段）沒唸對
+    var T = String(target), tl = T.toLowerCase(), pos = [], a = '', h = norm(heard), i, j;
+    for (i = 0; i < tl.length; i++) if (/[a-z]/.test(tl[i])) { pos.push(i); a += tl[i]; }
+    var m = a.length, n = h.length, D = [];
+    for (i = 0; i <= m; i++) { D[i] = []; for (j = 0; j <= n; j++) D[i][j] = !i ? j : !j ? i : Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === h[j - 1] ? 0 : 1)); }
+    var bad = [], got = [], pre = ''; for (i = 0; i < m; i++) { bad.push(false); got.push(''); }
+    i = m; j = n;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + (a[i - 1] === h[j - 1] ? 0 : 1)) { if (a[i - 1] !== h[j - 1]) bad[i - 1] = true; got[i - 1] = h[j - 1] + got[i - 1]; i--; j--; }
+      else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { bad[i - 1] = true; i--; } // 這個字母沒唸出來
+      else { if (i > 0) { bad[i - 1] = true; got[i - 1] += h[j - 1]; } else pre = h[j - 1] + pre; j--; } // 多唸了聲音
+    }
+    var segs = [], tips = [];
+    if (h && m) for (i = 0; i < m; i++) if (bad[i]) {
+      var k = i, g = ''; while (k < m && bad[k]) { g += got[k]; k++; }
+      var want = a.slice(i, k), where = i === 0 ? '開頭' : k === m ? '結尾' : '中間';
+      tips.push(where + '的「' + want + '」' + (g ? '聽起來像「' + g + '」' : '沒有唸出來'));
+      segs.push([i, k]); i = k - 1;
+    }
+    if (h && pre) tips.unshift('開頭多了「' + pre + '」的音');
+    var html = '', b = {}; segs.forEach(function (x) { for (var q = x[0]; q < x[1]; q++) b[pos[q]] = 1; });
+    for (i = 0; i < T.length; i++) html += b[i] ? '<u class="pbad">' + esc(T[i]) + '</u>' : esc(T[i]);
+    return { html: html, tips: h ? tips : ['沒有聽到這個字，先聽標準發音再唸一次'] };
+  }
+  function diffHtml(d) { return d && d.tips.length ? '<span class="zl-pdiff"><b>' + d.html + '</b><small>' + d.tips.map(esc).join('；') + '</small></span>' : ''; }
+  function sentTips(q) { var w = q.en.split(/\s+/), m = []; if (q.hit) toks(q.en).forEach(function (t, i) { if (q.hit[i] === false) m.push(t); }); return m.length ? '<span class="zl-pdiff"><small>沒唸清楚的字：' + m.map(esc).join('、') + '（紅色的字）</small></span>' : ''; }
   function scoreSent(target, alts) { // 句子：每個字有沒有被唸出來（順序依序比對，拼法很接近也算）
     var tw = toks(target), best = { score: -1 };
     alts.forEach(function (a) {
@@ -1310,7 +1336,7 @@
       '<div class="zl-pbtn"><button type="button" class="zl-btn' + (sr ? '' : ' gold big') + '" data-self' + (sr && q.fail < 2 ? ' hidden' : '') + '>✓ 我跟著唸了</button></div>' +
       '<p class="zl-fb"></p>' +
       (cfg.rec && MR ? '<div class="zl-pbtn zl-recb"><button type="button" class="zl-btn" data-rec>🎙️ 錄下來聽聽看</button><button type="button" class="zl-btn" data-play hidden>▶ 播放我的聲音</button></div>' : '') +
-      '<p class="zl-priv">' + (sr ? '辨識結果分成「辨識成功」「部分辨識」「請重試」：這是瀏覽器聽懂了多少，<b>不等於專業的發音評分</b>。本遊戲不錄音、不儲存聲音；部分瀏覽器會把聲音送到瀏覽器公司的伺服器辨識。' : SR ? '語音辨識已在發音設定裡關閉，請聽完後跟著唸，再按「我跟著唸了」。' : '這個瀏覽器沒有語音辨識，請聽完後跟著唸，再按「我跟著唸了」。') +
+      '<p class="zl-priv">' + (sr ? '分數是把瀏覽器聽到的文字和正確答案比對算出來的，紅色底線是沒唸對的地方；<b>僅供參考，不等於專業的發音評分</b>。本遊戲不錄音、不儲存聲音；部分瀏覽器會把聲音送到瀏覽器公司的伺服器辨識。' : SR ? '語音辨識已在發音設定裡關閉，請聽完後跟著唸，再按「我跟著唸了」。' : '這個瀏覽器沒有語音辨識，請聽完後跟著唸，再按「我跟著唸了」。') +
       (cfg.rec && MR ? '<br>錄音只在這台裝置播放，不會上傳或存檔，換下一題或離開就會刪除。' : '') + '</p></div>';
   }
   function pronBind(el, q) {
@@ -1324,7 +1350,7 @@
       if (q.rep >= need) {
         var got = q.sc.filter(function (x) { return x != null; }), best = got.length ? Math.max.apply(null, got) : null, fresh = pronNote(q, best), L = pLv(best, q.sent);
         if (fresh && DT()) DT().record('pron', 1); // 每日任務：今天練過的同一個字不重複計算
-        P.scores = (P.scores || []).concat(best != null ? [best] : []); P.res = (P.res || []).concat([{ en: q.en, b: best, sent: !!q.sent }]);
+        P.scores = (P.scores || []).concat(best != null ? [best] : []); P.res = (P.res || []).concat([{ en: q.en, b: best, sent: !!q.sent, diff: q.diff && q.bs === best ? q.diff : null }]);
         prPaint(); var f2 = document.querySelector('#zlPr .zl-fb'); if (f2) { f2.innerHTML = (q.sent ? '這個句子' : '這個字') + '完成了 ✓　' + L.i + ' ' + L.t + (fresh ? '' : '<small>今天已經練過這個字，不重複計算每日任務</small>'); f2.className = 'zl-fb ok'; }
         recDrop(); setTimeout(function () { if (!P) return; P.i++; P.ok++; prPaint(); }, 1500);
       } else keepFb();
@@ -1348,12 +1374,14 @@
         got = true; var alts = [], r0 = e.results[0]; for (var i = 0; i < r0.length; i++) alts.push(r0[i].transcript);
         var r = q.sent ? scoreSent(q.en, alts) : scoreWord(q.en, alts), L = pLv(r.score, q.sent), heard = '<small>聽起來像「' + esc(r.heard || alts[0] || '…') + '」</small>';
         if (q.sent) q.hit = r.hit;
-        if (L.k === 'ok') { fb.innerHTML = '<b class="zl-plv ok">✅ 辨識成功</b>' + verdict(r.score); fb.className = 'zl-fb ok'; setTimeout(function () { step(r.score); }, 700); }
-        else if (L.k === 'mid') { // 部分辨識：算這一次，但再放一次慢速發音
-          fb.innerHTML = '<b class="zl-plv mid">🟡 部分辨識</b>' + (q.sent ? '有些字沒聽清楚（灰色的字）' : '再唸清楚一點會更好') + heard; fb.className = 'zl-fb mid';
-          if (cfg.auto) setTimeout(function () { say(q.en, true); }, 500); setTimeout(function () { step(r.score); }, 900);
+        var wrong = q.sent ? sentTips(q) : diffHtml(r.diff);
+        if (!q.sent && r.diff && (q.bs == null || r.score >= q.bs)) { q.bs = r.score; q.diff = r.diff; } // 記下這個字最好那一次哪裡沒唸對
+        if (L.k === 'ok') { fb.innerHTML = '<b class="zl-plv ok">✅ ' + r.score + ' 分</b>' + verdict(r.score) + wrong; fb.className = 'zl-fb ok'; setTimeout(function () { step(r.score); }, wrong ? 1600 : 700); }
+        else if (L.k === 'mid') { // 60～94 分：算這一次，但再放一次慢速發音
+          fb.innerHTML = '<b class="zl-plv mid">🟡 ' + r.score + ' 分</b>' + verdict(r.score) + wrong + heard; fb.className = 'zl-fb mid';
+          if (cfg.auto) setTimeout(function () { say(q.en, true); }, 500); setTimeout(function () { step(r.score); }, 2200);
         } else { // 請重試：不算次數，重新播放慢速發音
-          q.fail++; fb.innerHTML = '<b class="zl-plv bad">🔁 請重試</b>先聽慢速發音，再跟著唸一次' + heard; fb.className = 'zl-fb bad';
+          q.fail++; fb.innerHTML = '<b class="zl-plv bad">🔁 ' + r.score + ' 分</b>先聽慢速發音，再跟著唸一次' + wrong + heard; fb.className = 'zl-fb bad';
           setTimeout(function () { say(q.en, true); }, 500);
           if (q.sent) return keepFb();
           mic.disabled = false; mic.classList.remove('on'); lab.textContent = '再唸一次'; var sf = el.querySelector('[data-self]'); if (sf && q.fail >= 2) sf.hidden = false;
@@ -1364,13 +1392,13 @@
       try { rec.start(); } catch (e) { mic.disabled = false; mic.classList.remove('on'); }
     };
   }
-  function pronEndHtml(k) { // 一組練完：辨識結果、需要加強的字（不顯示分數）
+  function pronEndHtml(k) { // 一組練完：每個字的最高分、哪裡沒唸對、需要加強的字
     var R = P.res || [], c = { ok: 0, mid: 0, bad: 0, self: 0 };
     R.forEach(function (x) { c[pLv(x.b, x.sent).k]++; });
     return '<p class="zl-score ok">' + R.length + '<small>' + (k === 'psent' ? '個句子' : '個單字') + '</small></p><p>' + (k === 'psent' ? '句子跟讀' : '單字跟讀') + '完成！今日計畫「發音練習」' + cnt('pron') + ' / 5</p>' +
-      '<div class="zl-pres">' + [['ok', '✅ 辨識成功'], ['mid', '🟡 部分辨識'], ['bad', '🔁 請重試'], ['self', '✓ 自己確認']].filter(function (x) { return c[x[0]]; }).map(function (x) { return '<span class="' + x[0] + '">' + x[1] + ' <b>' + c[x[0]] + '</b></span>'; }).join('') + '</div>' +
-      (R.length ? '<ul class="zl-prl">' + R.map(function (x) { var L = pLv(x.b, x.sent); return '<li class="' + L.k + '"><button type="button" class="zl-say" data-say="' + esc(x.en) + '" aria-label="播放發音">🔊</button><b>' + esc(x.en) + '</b><em>' + L.i + ' ' + L.t + '</em></li>'; }).join('') + '</ul>' : '') +
-      (c.mid + c.bad ? '<p><small>還沒有「辨識成功」的字放進了「需要加強的發音」，之後可以再練習</small></p>' : '');
+      '<div class="zl-pres">' + [['ok', '✅ ' + (k === 'psent' ? 90 : 95) + ' 分以上'], ['mid', '🟡 60～' + (k === 'psent' ? 89 : 94) + ' 分'], ['bad', '🔁 不到 60 分'], ['self', '✓ 自己確認']].filter(function (x) { return c[x[0]]; }).map(function (x) { return '<span class="' + x[0] + '">' + x[1] + ' <b>' + c[x[0]] + '</b></span>'; }).join('') + '</div>' +
+      (R.length ? '<ul class="zl-prl">' + R.map(function (x) { var L = pLv(x.b, x.sent); return '<li class="' + L.k + '"><button type="button" class="zl-say" data-say="' + esc(x.en) + '" aria-label="播放發音">🔊</button><b>' + (x.diff && x.b < 100 ? x.diff.html : esc(x.en)) + '</b><em>' + L.i + ' ' + L.t + '</em>' + (x.diff && x.b < 100 && x.diff.tips.length ? '<small class="zl-ptip">' + x.diff.tips.map(esc).join('；') + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') +
+      (c.mid + c.bad ? '<p><small>還沒到 95 分的字放進了「需要加強的發音」，之後可以再練習</small></p>' : '');
   }
   /* 發音練習頁：左 20% 選單、中間 50% 練習與統計、右邊 30% 需要加強的字與發音設定 */
   var PMODES = [['word', 'pr-word', '單字跟讀', '聽英文單字，跟讀 3 次，確認辨識結果'], ['sent', 'pr-sent', '句子跟讀', '朗讀完整句子，練習語調及連續發音'], ['pair', 'pr-pair', '聽音辨字', '辨別相似發音（ship／shop），訓練聽力']];
@@ -1392,9 +1420,9 @@
       '<div class="zl-fbar"><label>練習範圍：<select class="zl-psrc">' + opt('rec', '今日推薦') + opt('weak', '需要加強（' + S.weak.length + '）') + opt('book', '錯題本') + opt('all', '全部已學單字') +
       '<optgroup label="指定教材（單字冒險關卡）">' + stg.map(function (n) { return opt(n, '第 ' + n + ' 關'); }).join('') + '</optgroup></select></label></div>' +
       '<div class="zl-pmodes">' + PMODES.map(function (x) { return '<div class="zl-pmc"><img src="' + IMG + x[1] + '.webp" alt=""><b>' + x[2] + '</b><small>' + (x[0] === 'word' ? '聽英文單字，跟讀 ' + cfg.reps + ' 次，確認辨識結果' : x[3]) + '</small><button type="button" class="zl-btn pur" data-pm="' + x[0] + '">▶ 開始</button></div>'; }).join('') + '</div>' +
-      '<div class="zl-tiles zl-ptiles">' + tile(S.wk.length, '個', '📖 練過的單字') + tile(S.ok, '個', '✅ 辨識成功') + tile(td.n, '次', '📅 今日練習') + tile(S.weak.length, '個', '⚠️ 需要加強') + '</div>' +
+      '<div class="zl-tiles zl-ptiles">' + tile(S.wk.length, '個', '📖 練過的單字') + tile(S.ok, '個', '✅ 95 分以上') + tile(td.n, '次', '📅 今日練習') + tile(S.weak.length, '個', '⚠️ 需要加強') + '</div>' +
       '<div class="zl-chart zl-pch" role="img" aria-label="最近 7 天每天練習次數"><small class="zl-cap">📊 近 7 天練習次數</small>' + (D7.some(function (x) { return x.n; }) ? '' : '<p class="zl-pnone">練習之後，這裡會顯示每天練了幾次</p>') + '<div class="zl-bars">' + D7.map(function (x, i) { var h = Math.round(x.n / mx * 100), lab = x.d.slice(5).replace('-', '/'); return '<div class="zl-bc" title="' + lab + '：練習 ' + x.n + ' 次"><em>' + x.n + '</em><i style="height:' + h + '%"' + (i === 6 ? ' class="now"' : '') + '></i><span>' + lab + '</span></div>'; }).join('') + '</div></div></section>' +
-      '<div class="zl-pside"><section class="zl-card zl-pw"><h3><span class="zl-spk">✦</span>需要加強的發音</h3>' + (S.weak.length ? '<ul class="zl-wl one">' + S.weak.slice(0, 6).map(function (k) { var w = m[k], L = pLv(o.w[k].b); return '<li><button type="button" class="zl-say" data-say="' + esc(w.en) + '" aria-label="播放發音">🔊</button><b>' + esc(w.en) + '</b><span>' + esc(zhOf(w)) + '</span><em class="' + L.k + '">' + L.t + '</em></li>'; }).join('') + '</ul><button type="button" class="zl-btn pur" data-pweak>練習這些字（' + S.weak.length + '）</button>' : '<div class="zl-pok"><img src="' + IMG + 'pr-ok.webp" alt=""><b>目前沒有待加強單字</b><small>' + (S.wk.length ? '練過的字都辨識成功了，太棒了！' : '先從「單字跟讀」開始吧！') + '</small></div>') + '</section>' +
+      '<div class="zl-pside"><section class="zl-card zl-pw"><h3><span class="zl-spk">✦</span>需要加強的發音</h3>' + (S.weak.length ? '<ul class="zl-wl one">' + S.weak.slice(0, 6).map(function (k) { var w = m[k], L = pLv(o.w[k].b); return '<li><button type="button" class="zl-say" data-say="' + esc(w.en) + '" aria-label="播放發音">🔊</button><b>' + esc(w.en) + '</b><span>' + esc(zhOf(w)) + '</span><em class="' + L.k + '">' + L.t + '</em></li>'; }).join('') + '</ul><button type="button" class="zl-btn pur" data-pweak>練習這些字（' + S.weak.length + '）</button>' : '<div class="zl-pok"><img src="' + IMG + 'pr-ok.webp" alt=""><b>目前沒有待加強單字</b><small>' + (S.wk.length ? '練過的字都達到 95 分以上，太棒了！' : '先從「單字跟讀」開始吧！') + '</small></div>') + '</section>' +
       '<section class="zl-card zl-pset"><h3><img src="' + IMG + 'pr-gear.webp" alt="">發音設定</h3><div class="zl-pgrid">' +
       '<label>發音口音' + sel('zl-pacc', [['us', '美式英文'], ['gb', '英式英文']], cfg.acc) + '</label>' +
       '<label>播放速度' + sel('zl-prate', SPEEDS.map(function (x) { return [x, x + ' 倍' + (x === 1 ? '（一般）' : '')]; }), cfg.speed) + '</label>' +

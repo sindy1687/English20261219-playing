@@ -523,3 +523,7 @@ body.zl-open { overflow: hidden; }
   .zl-pmc { display: grid; grid-template-columns: 60px 1fr auto; grid-template-areas: "i b g" "i s s"; align-items: center; gap: 2px 10px; text-align: left; }
   .zl-pmc img { grid-area: i; width: 60px; height: 60px; } .zl-pmc > b { grid-area: b; } .zl-pmc small { grid-area: s; font-size: 14px; } .zl-pmc .zl-btn { grid-area: g; height: 40px; font-size: 17px; padding: 0 14px; }
 }
+
+.zl-pdiff { display: block; margin-top: 6px; } .zl-pdiff b { display: block; font-size: 26px; letter-spacing: 2px; } .zl-pdiff small, .zl-ptip { display: block; color: #b91c1c; font-size: 14px; }
+.zl-pdiff u.pbad, .zl-prl u.pbad { color: #dc2626; background: #fee2e2; text-decoration: underline wavy #dc2626; border-radius: 4px; }
+.zl-prl li .zl-ptip { flex-basis: 100%; }

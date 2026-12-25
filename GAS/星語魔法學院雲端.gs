@@ -3450,9 +3450,10 @@ function mktBagUpdate(u, data, trusted) { // 記下可交易物品的數量；tr
   if (!data.hasOwnProperty('zodiac_items_' + u.name) && !data.hasOwnProperty('zodiac_cg_inv_' + u.name)) return null; // 沒有背包資料的上傳不算
   var cfg = mktCfg(), now = mktBagCounts(data, u.name), old = mktBagRow(u.name), rv = old ? old.review : '', left = 0;
   if (old) {
-    var up = 0, what = [];
+    var up = 0, down = 0, what = [];
     Object.keys(now).forEach(function (k) { var d = now[k] - (old.counts[k] || 0); if (d > 0) { up += d * mktRule(cfg, k).ref; what.push(k + ' +' + d); } });
-    var hrs = old.at ? Math.max(0, Math.min(MKT_ALLOW.hours, (Date.now() - old.at) / 3600000)) : 0, credit = Math.min(MKT_ALLOW.max, old.allow + Math.round(hrs * MKT_ALLOW.perHour));
+    if (!trusted) Object.keys(old.counts).forEach(function (k) { var d = (old.counts[k] || 0) - (now[k] || 0); if (d > 0) down += d * mktRule(cfg, k).ref; }); // 遊戲自己減少的物品（用掉、或另一個分頁／裝置傳了比較舊的存檔）：之後再變回來不算可疑增加
+    var hrs = old.at ? Math.max(0, Math.min(MKT_ALLOW.hours, (Date.now() - old.at) / 3600000)) : 0, credit = Math.min(MKT_ALLOW.max, old.allow + down + Math.round(hrs * MKT_ALLOW.perHour));
     if (!trusted && !rv && up - credit > cfg.warn) { rv = '待審核'; gmLog({ name: '系統', role: '' }, '背包可疑增加', u.name, '一次增加約 ' + up + ' 金幣價值的可交易物品（扣掉一般遊戲獲得額度 ' + credit + '）：' + what.join('、'), old.counts, now); }
     left = trusted ? credit : Math.max(0, credit - up); // 額度用掉多少扣多少，剩下的留著
   }
