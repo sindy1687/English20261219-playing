@@ -132,15 +132,17 @@ ITEMS.wq_feather = { zh: '提示羽毛', en: 'Hint Feather', rar: 'R', w: 0, cat
 ITEMS.wq_hourglass = { zh: '時光沙漏', en: 'Time Hourglass', rar: 'R', w: 0, cat: '戰鬥道具', ic: '⏳', el: 'water', desc: '敵人的攻擊延後 10 秒', sen: 'Slow down the sand, slow down the time.' };
 ITEMS.wq_charm = { zh: '守護護符', en: 'Guard Charm', rar: 'R', w: 0, cat: '戰鬥道具', ic: '🛡', el: 'light', desc: '擋下 1 次攻擊，答錯 1 次也不會中斷連擊', sen: 'This charm keeps you safe.' };
 var ITEM_RATIO = { SSR: .2, SR: .4, R: .5, N: .6 }; // 各稀有度抽到「道具」的比例（其餘為角色）
-var SUMMON_SHARD = { p: .3, n: { N: 20, R: 50, SR: 120, SSR: 300 } }; // 抽到道具時有 30% 改成星辰碎片（數量依稀有度）；角色機率不變。要和雲端 GAS 的 SUMMON_SHARD 相同
-var SHARD_IT = { zh: '星辰碎片', en: 'Star Shard', cat: '星辰碎片', desc: '可以到碎片商店兌換指定角色、星願券和素材。', lim: false };
-function shardD(rar) { return { id: 0, ik: 'shard', isItem: true, zh: '星辰碎片', en: 'Star Shard', rar: rar, el: 'light', race: '道具', job: '道具', word: 'item' }; }
+var SUMMON_SHARD = { p: .3, n: { N: 5, R: 5, SR: 10, SSR: 20 }, need: { N: 20, R: 30, SR: 50, SSR: 100 } }; // 抽到道具時有 30% 改成某個角色的「角色卡片碎片」（數量依稀有度），集滿 need 片自動合成那張角色卡；角色機率不變。p、n 要和雲端 GAS 的 SUMMON_SHARD 相同
+function cfNeed(d) { return SUMMON_SHARD.need[d.rar] || 20; }
+function cfCnt(cid) { return Math.max(0, Math.floor(+((S.inv && S.inv.cfrag) || {})[cid] || 0)); }
+function cfIt(d) { return { zh: d.zh + '的碎片', en: d.en + ' Shard', cat: '角色碎片', desc: '集滿 ' + cfNeed(d) + ' 片會自動合成「' + d.zh + '」角色卡（已經有這張卡時，合成的卡會變成升星用的重複卡）。', lim: false }; }
+function cfD(d) { return { id: 0, ik: 'cf:' + d.id, isItem: true, zh: d.zh + '碎片', en: d.en + ' Shard', rar: d.rar, el: d.el, race: '角色碎片', job: '角色碎片', word: 'item' }; }
 var EVENT_LIMITED = true;                            // 活動期間：限定強化素材可抽到；活動結束改 false，已取得的數量保留
 var ITEM_MAX = 999, ITEM_CATS = ['經驗書', '升星道具', '屬性素材', '進化素材', '強化素材', '戰鬥道具', '特殊道具'];
 var ITEM_BG = { N: ['#eef1f8', '#9aa4bc'], R: ['#d6f0ff', '#3a8ae0'], SR: ['#f0e0ff', '#8a4ae0'], SSR: ['#fff4c8', '#e0a020'] };
-function itemFace(k) { if (k === 'shard') return 'assets/cg/ic-crystal2.png'; var it = ITEMS[k]; return it && it.mat ? 'assets/summon/mats/el-' + it.mat + '.png' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
+function itemFace(k) { if (k === 'shard') return 'assets/cg/ic-crystal2.png'; if (/^cf:\d+$/.test(k)) { var cd = cardDef(+k.slice(3)); return cd ? avatarOf(cd) : 'assets/cg/card-sil.png'; } var it = ITEMS[k]; return it && it.mat ? 'assets/summon/mats/el-' + it.mat + '.png' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
 function itemD(k) { var it = ITEMS[k]; return { id: 0, ik: k, isItem: true, zh: it.zh, en: it.en, rar: it.rar, el: it.el, race: '道具', job: '道具', word: 'item' }; }
-function itemCnt(k) { if (k === 'shard') return (W() || {}).starShard || 0; var it = ITEMS[k]; if (it && it.mat) return (S.inv && S.inv.mats && S.inv.mats[it.mat]) || 0; return (S.items && S.items[k]) || 0; } // 屬性素材與素材關卡共用 S.inv.mats
+function itemCnt(k) { if (k === 'shard') return (W() || {}).starShard || 0; if (/^cf:\d+$/.test(k)) return cfCnt(k.slice(3)); var it = ITEMS[k]; if (it && it.mat) return (S.inv && S.inv.mats && S.inv.mats[it.mat]) || 0; return (S.items && S.items[k]) || 0; } // 屬性素材與素材關卡共用 S.inv.mats
 function addItem(k, n) { // 不轉碎片，直接疊加，上限 999
   S.items = S.items || {}; var before = itemCnt(k), after = Math.min(ITEM_MAX, before + n);
   if (ITEMS[k] && ITEMS[k].mat) S.inv.mats[ITEMS[k].mat] = after; else S.items[k] = after; return { got: after - before, capped: before + n > ITEM_MAX };
@@ -935,7 +937,7 @@ function load() {
   try { S.inv = JSON.parse(localStorage.getItem(key('inv')) || 'null'); } catch (e) { S.inv = null; }
   if (!S.inv) S.inv = { tickets: 3, frag: 0, cry: { s: 3, m: 1, l: 0, x: 0, xx: 0 }, mats: {}, hist: [] };
   try { S.items = JSON.parse(localStorage.getItem('zodiac_items_' + A.user()) || '{}') || {}; } catch (e) { S.items = {}; }
-  S.inv.dup = S.inv.dup || {};
+  S.inv.dup = S.inv.dup || {}; S.inv.cfrag = S.inv.cfrag || {}; // cfrag：角色卡片碎片 { 卡號: 片數 }
   if (!Array.isArray(S.inv.hist)) S.inv.hist = []; // GM 幫還沒玩過的玩家存檔時，背包可能只有部分欄位
   S.inv.mats = S.inv.mats || {}; S.inv.cry = S.inv.cry || { s: 3, m: 1, l: 0, x: 0, xx: 0 };
   S.cards.forEach(function (c) { if (c.star == null) { c.star = STAR_CAP[c.stage]; c.enh = Math.min(ENH_MAX, (c.enh || 0) * 2); } });
@@ -2043,7 +2045,7 @@ function ago(t) {
 var POOL_ICONS = ['pool2-0', 'pool2-1', 'ic-orbs4b', 'pool2-3', 'pool2-4', 'pool2-5'];
 var RATE_ROWS = [['ssr', '傳說', 5, '3.00%'], ['sr', '史詩', 4, '12.00%'], ['r', '稀有', 3, '35.00%'], ['n', '普通', 2, '50.00%']];
 function histFace(h) {
-  if (h && h.item && (ITEMS[h.item] || h.item === 'shard')) return itemFace(h.item);
+  if (h && h.item && (ITEMS[h.item] || h.item === 'shard' || /^cf:\d+$/.test(h.item))) return itemFace(h.item);
   var n = typeof h === 'string' ? h.replace(/（.*$/, '') : h.n;
   var d = CARDS.find(function (c) { return c.zh === n; });
   return d ? faceOf(d) : 'assets/cg/card-sil.png';
@@ -2167,7 +2169,7 @@ function itemRates() {
     var ks = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === r && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     var tw = ks.reduce(function (t, k) { return t + ITEMS[k].w; }, 0);
     var ip = RARITY[r].rate * ITEM_RATIO[r];
-    out.push({ k: 'shard', sh: SUMMON_SHARD.n[r], r: r, p: ip * SUMMON_SHARD.p });
+    out.push({ k: 'cf', sh: SUMMON_SHARD.n[r], r: r, p: ip * SUMMON_SHARD.p });
     ks.forEach(function (k) { out.push({ k: k, p: ip * (1 - SUMMON_SHARD.p) * ITEMS[k].w / tw }); });
   });
   return out.sort(function (x, y) { return y.p - x.p; });
@@ -2189,12 +2191,12 @@ CG.rateHelp = function () {
       '<h4>角色與道具的實際機率</h4><table><tr><th>稀有度</th><th>機率</th><th>角色比例</th><th>道具比例</th><th>角色實際</th><th>道具實際</th></tr>' + rows +
       '<tr class="sum"><td>合計</td><td>100%</td><td>—</td><td>—</td><td>' + pc(cT) + '</td><td>' + pc(iT) + '</td></tr></table>' +
       '<h4>道具細項機率</h4><table class="it">' + itemRates().map(function (x) {
-        var it = x.sh ? { zh: '星辰碎片 ×' + x.sh, rar: x.r } : ITEMS[x.k];
-        return '<tr><td><span class="nm"><img src="' + itemFace(x.k) + '" alt="">' + it.zh + (it.lim ? '<small>活動限定</small>' : '') + '</span></td><td><em class="rb ' + it.rar.toLowerCase() + '">' + it.rar + '</em></td><td>' + pc(x.p) + '</td></tr>';
+        var it = x.sh ? { zh: x.r + ' 角色卡片碎片 ×' + x.sh + '（集滿 ' + SUMMON_SHARD.need[x.r] + ' 片換角色）', rar: x.r } : ITEMS[x.k];
+        return '<tr><td><span class="nm"><img src="' + (x.sh ? 'assets/cg/card-sil.png' : itemFace(x.k)) + '" alt="">' + it.zh + (it.lim ? '<small>活動限定</small>' : '') + '</span></td><td><em class="rb ' + it.rar.toLowerCase() + '">' + it.rar + '</em></td><td>' + pc(x.p) + '</td></tr>';
       }).join('') + '</table>' +
       '<h4>保底規則</h4><ul><li><b>第 ' + PITY_SSR + ' 抽保底</b>：連續 ' + (PITY_SSR - 1) + ' 抽未出 SSR，第 ' + PITY_SSR + ' 抽必定為 SSR（角色或道具皆算）</li>' +
       '<li><b>十連保底</b>：十連中至少一個 SR 以上</li><li><b>保底重置</b>：抽到 SSR 後計數歸零（目前已累積 ' + W().pityCount + ' 抽）</li></ul>' +
-      '<p class="fine">每次召喚獨立計算。限定卡池中，抽到 SSR 角色必定是該卡池系列的 SSR，其他稀有度則有 50% 機會優先出現主題角色；抽到道具時有 ' + Math.round(SUMMON_SHARD.p * 100) + '% 會是星辰碎片（直接存入錢包）；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
+      '<p class="fine">每次召喚獨立計算。限定卡池中，抽到 SSR 角色必定是該卡池系列的 SSR，其他稀有度則有 50% 機會優先出現主題角色；抽到道具時有 ' + Math.round(SUMMON_SHARD.p * 100) + '% 會是同稀有度某個角色的卡片碎片，集滿就自動合成那張角色卡；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
     '</details></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('x')) ov.remove(); });
   document.body.appendChild(ov);
@@ -2202,7 +2204,7 @@ CG.rateHelp = function () {
 /* 雲端模式：稀有度、道具或角色、保底都由雲端決定，這裡只依雲端給的亂數挑出是哪一張 */
 function pickPull(x) {
   var rar = RARITY[x.rar] ? x.rar : 'N', fr = function (v, n) { return Math.min(n - 1, Math.max(0, Math.floor((+v || 0) * n))); };
-  if (+x.sh > 0) return { shard: Math.round(+x.sh), rar: rar }; // 星辰碎片：雲端已經加進錢包
+  if (+x.sh > 0) { var cp = pickPull({ rar: rar, item: false, a: x.a, b: x.b, c: x.c }); return { cf: cp.card, n: Math.round(+x.sh) }; } // 角色卡片碎片：雲端決定片數，用同一套亂數挑是哪個角色
   if (x.item) {
     var ip = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === rar && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     if (ip.length) { var tw = ip.reduce(function (a, k) { return a + ITEMS[k].w; }, 0), v = (+x.a || 0) * tw; for (var i = 0; i < ip.length; i++) { v -= ITEMS[ip[i]].w; if (v <= 0) return { item: ip[i] }; } return { item: ip[ip.length - 1] }; }
@@ -2290,7 +2292,7 @@ function rollPull(force) {
   ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += RARITY[k].rate; if (r <= cum && rar === 'N') rar = k; });
   if (force) rar = force;
   if (Math.random() < ITEM_RATIO[rar]) {
-    if (Math.random() < SUMMON_SHARD.p) return { shard: SUMMON_SHARD.n[rar], rar: rar, local: true };
+    if (Math.random() < SUMMON_SHARD.p) return { cf: rollCard(rar), n: SUMMON_SHARD.n[rar] };
     var pool = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === rar && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     if (pool.length) { var tw = pool.reduce(function (a, k) { return a + ITEMS[k].w; }, 0), x = Math.random() * tw; for (var i = 0; i < pool.length; i++) { x -= ITEMS[pool[i]].w; if (x <= 0) return { item: pool[i] }; } return { item: pool[pool.length - 1] }; }
   }
@@ -2739,11 +2741,14 @@ CG.pull = async function (n) {
 CG.pullOnce = CG.pull;
 function takePull(pr, n, got) { // 把一抽的結果放進背包或卡冊，並記在召喚紀錄
   var d;
-  if (pr.shard) { // 星辰碎片：雲端模式已由雲端加進錢包，本機模式在這裡加
-    if (pr.local) S.inv.frag += pr.shard;
-    d = shardD(pr.rar);
-    got.push({ d: d, it: SHARD_IT, ik: 'shard', qty: pr.shard, capped: false, frag: 0, sh: pr.shard });
-    S.inv.hist.push({ n: '星辰碎片 ×' + pr.shard, r: d.rar, t: Date.now(), item: 'shard', k: n === 10 ? 'x10' : 'x1' });
+  if (pr.cf) { // 角色卡片碎片：放進背包，集滿就合成那張角色卡
+    var cd = pr.cf, cf = S.inv.cfrag = S.inv.cfrag || {}, need = cfNeed(cd), mg = 0, mres = null;
+    cf[cd.id] = cfCnt(cd.id) + pr.n;
+    while (cf[cd.id] >= need) { cf[cd.id] -= need; mres = addCard(cd.id, true); mg++; }
+    if (!cf[cd.id]) delete cf[cd.id];
+    d = cfD(cd);
+    got.push({ d: d, it: cfIt(cd), ik: 'cf:' + cd.id, qty: pr.n, capped: false, frag: 0, cf: pr.n, cd: cd, mg: mg, mdup: !!(mres && mres.dup) });
+    S.inv.hist.push({ n: cd.zh + '碎片 ×' + pr.n + (mg ? '（合成角色卡）' : ''), r: cd.rar, t: Date.now(), item: 'cf:' + cd.id, k: n === 10 ? 'x10' : 'x1' });
   } else if (pr.item) { // 道具：不轉碎片，直接疊加
     var ir = addItem(pr.item, 1); d = itemD(pr.item);
     got.push({ d: d, it: ITEMS[pr.item], ik: pr.item, qty: 1, capped: ir.capped, frag: 0 });
@@ -3253,7 +3258,7 @@ var Summon = (function () {
         (multi ? '' : '<button data-t="go" class="pn-go">繼續 ▶</button>') + '</div></div>';
     p.querySelector('.zh').classList.toggle('hide', !showZh);
     if (!g.it) collectPhrase(d, ln);
-    else if (g.sh) { var tipS = p.querySelector('.pn-tip'); if (tipS) tipS.innerHTML = '<b>星辰碎片 +' + g.sh + '</b>　' + SHARD_IT.desc + '<small>碎片已存入錢包（目前 ' + itemCnt('shard') + '）</small>'; }
+    else if (g.cf) { var tipS = p.querySelector('.pn-tip'); if (tipS) tipS.innerHTML = '<b>' + esc(g.cd.zh) + '的碎片 +' + g.cf + '</b>　' + (g.mg ? '<b>集滿了！已合成「' + esc(g.cd.zh) + '」角色卡' + (g.mdup ? '（已經有這張卡，變成升星用的重複卡）' : '') + '</b>　' : '') + '<small>碎片進度 ' + cfCnt(g.cd.id) + ' / ' + cfNeed(g.cd) + '，集滿自動合成角色卡</small>'; }
     else { var tip0 = p.querySelector('.pn-tip'); if (tip0) tip0.innerHTML = (g.capped ? '<b>道具已達上限 999</b>　' : '') + (g.it.lim ? '<b>限定道具，活動期間限定取得</b>　' : '') + g.it.desc + '<small>' + (g.it.mat || g.it.cat === '進化素材' || g.it.cat === '升星道具' ? '素材已放入背包，可在「卡牌進化」中使用' : '道具已放入背包，可在卡片詳細資訊中使用') + '</small>'; }
     // 星星依序出現
     p.querySelectorAll('.pn-stars i').forEach(function (s, k) { T(function () { s.classList.add('on'); Sfx.play('star-appear', 0, false, k); }, (cm ? 0 : 250) + k * (cm ? 0 : 180)); });
@@ -3302,11 +3307,11 @@ var Summon = (function () {
   function summary() {
     if (pendingSsr() >= 0) return queueSsr(summary); // 還沒展示的 SSR 角色先逐張展示
     setState('result'); fx.stopAmbient(); Sfx.play('summon-complete');
-    var cnt = { SSR: 0, SR: 0, R: 0, N: 0 }, shard = 0, nw = 0, ni = 0;
-    got.forEach(function (g) { cnt[g.d.rar]++; shard += g.frag + (g.sh || 0); if (g.it) ni++; else if (!g.frag && !g.dup) nw++; });
+    var cnt = { SSR: 0, SR: 0, R: 0, N: 0 }, shard = 0, cfn = 0, nw = 0, ni = 0;
+    got.forEach(function (g) { cnt[g.d.rar]++; shard += g.frag; if (g.cf) cfn += g.cf; if (g.it) ni++; else if (!g.frag && !g.dup) nw++; });
     ov.querySelector('.sms-panel').className = 'sms-panel';
     var tt = ov.querySelector('.sms-title'); tt.className = 'sms-title ten'; tt.innerHTML = '<b>十連召喚結果</b>';
-    ov.querySelector('.sv-bub p').innerHTML = '<span>' + (cnt.SSR ? '太棒了！' : cnt.SR ? '好厲害！' : '召喚完成！') + '</span><span>' + (cnt.SSR || cnt.SR ? '這次召喚獲得了' : '這次收集到') + '</span><em>' + (cnt.SSR ? cnt.SSR + ' 個 SSR！' : cnt.SR ? cnt.SR + ' 個 SR！' : nw + ' 位新角色！') + '</em>' + '<small>新角色 ' + nw + ' 名，道具 ' + ni + ' 件，碎片 +' + shard + '</small>';
+    ov.querySelector('.sv-bub p').innerHTML = '<span>' + (cnt.SSR ? '太棒了！' : cnt.SR ? '好厲害！' : '召喚完成！') + '</span><span>' + (cnt.SSR || cnt.SR ? '這次召喚獲得了' : '這次收集到') + '</span><em>' + (cnt.SSR ? cnt.SSR + ' 個 SSR！' : cnt.SR ? cnt.SR + ' 個 SR！' : nw + ' 位新角色！') + '</em>' + '<small>新角色 ' + nw + ' 名，道具 ' + ni + ' 件' + (cfn ? '，角色碎片 +' + cfn : '') + (shard ? '，星辰碎片 +' + shard : '') + '</small>';
     ov.querySelector('.sms-skip').style.display = 'none';
     return;
     var s = ov.querySelector('.sms-sum'); s.className = 'sms-sum on';
