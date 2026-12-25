@@ -103,7 +103,10 @@ function doPost(e) {
   try {
     var fn = ACTIONS[b.action];
     if (!fn) return json({ success: false, message: '未知的動作：' + b.action });
-    return json(fn(b));
+    try { FB_IN_POST = true; } catch (x) { }
+    var out = fn(b);
+    try { if (typeof fbFlush === 'function') fbFlush(); } catch (x) { } // 即時層：離開鎖之後才推送到 Firebase
+    return json(out);
   } catch (err) {
     return json({ success: false, message: String(err.message || err) });
   }
@@ -1536,6 +1539,7 @@ var ACTIONS = {
     var disp = gmStOf(gmStAll(), g.name).disp, id = uid();
     withLock(function () { bcSheet().appendRow([id, now, send, kind, safe(title), safe(body), to, color, secs, !!c.sound, !!c.fx, rw.length ? JSON.stringify(rw) : '', c.keep !== false, '有效', g.name, safe(disp), '']); bcDrop(); });
     if (rw.length && send <= now) bcDue();
+    if (send <= now) try { if (typeof fbBc === 'function') fbBc({ id: id, kind: kind, at: send }); } catch (e) { } // 即時層：老師寫的廣播只送訊號
     gmLog(g, send > now ? '預約世界廣播' : '發送世界廣播', to === '*' ? '全部玩家' : to, b.reason || '', '', { 標題: title, 內容: body, 時間: iso(send), 獎勵: rw });
     return { success: true, id: id, scheduled: send > now };
   },
@@ -3536,8 +3540,9 @@ function gmText(st, disp) {
 }
 function bcAuto(kind, name, disp, title, body, color) { // 系統自動發的廣播（登場、離開、狀態改變）
   var now = new Date();
-  bcSheet().appendRow([uid(), now, now, kind, safe(title), safe(body), '*', color, 6, true, true, '', true, '有效', name, safe(disp), '']);
+  var id = uid(); bcSheet().appendRow([id, now, now, kind, safe(title), safe(body), '*', color, 6, true, true, '', true, '有效', name, safe(disp), '']);
   bcDrop();
+  try { if (typeof fbBc === 'function') fbBc({ id: id, kind: kind, title: safe(title), body: safe(body), color: color, secs: 6, sound: true, fx: true, at: now, keep: true, gm: safe(disp) }); } catch (e) { } // 即時層
 }
 function gmBeat(u) { // GM 在遊戲裡的心跳：從不在線變成在線、而且狀態是公開時，發一次登場通知
   var m = gmStAll(), o = gmStOf(m, u.name), now = Date.now();
@@ -4014,7 +4019,14 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["x_st90","數學星光使","learn","SR","⭐","數學世界累積 90 顆星（綁定後由數學世界回報）",["xws",90]],
   ["x_st300","森林智者","learn","SSR","🌳","數學世界累積 300 顆星（綁定後由數學世界回報）",["xws",300]],
   ["x_q4","跨界學習者","learn","SR","🌈","完成 4 週「雙世界學習週」跨世界任務",["xwq",4]],
-  ["x_q12","雙界守護者","learn","SSR","🌌","完成 12 週「雙世界學習週」跨世界任務",["xwq",12]]];
+  ["x_q12","雙界守護者","learn","SSR","🌌","完成 12 週「雙世界學習週」跨世界任務",["xwq",12]],
+  ["wb_j10","討伐新星","event","R","🐲","世界王討伐累計參與 10 次",["wbj",10]],
+  ["wb_j50","星界守衛者","event","SR","🛡️","世界王討伐累計參與 50 次",["wbj",50]],
+  ["wb_k30","屠龍勇者","event","SR","🗡️","參與並成功討伐世界王 30 次",["wbk",30]],
+  ["wb_l10","終焉一擊","event","SSR","💥","對世界王打出最後一擊 10 次",["wbl",10]],
+  ["wb_d1e8","龍皇征服者","event","SSR","🐉","世界王傷害累計達 1 億",["wbd",100000000]],
+  ["wb_t20","世界的支配者","event","LTD","👑","累計取得世界王傷害榜第 1 名 20 次",["wbt",20]],
+  ["wb_rule","星辰討伐王","event","LTD","🏆","在世界王商店用 500 枚世界王徽章兌換的限定稱號",["gm",0]]];
 var TT_RANK = { w1: 'r_w1', w2: 'r_w2', w3: 'r_w3', m_level: 'r_mlv', m_cards: 'r_mcard', m_clear: 'r_mclear', m_combo: 'r_mcombo' };
 /* 稱號能力（與 titles.js 的 AB／AB_DEF 相同）：2＝轉珠戰鬥能力（可指定範圍 isle／tower）、1＝其他。
    雲端只計算雲端發的獎勵：每日學習計畫（dailyCoin／lcoin／wordCoin）、課程正式測驗（quizCoin／lcoin）；只加金幣，不加星鑽 */
@@ -4068,7 +4080,7 @@ function ttCleanDef(c) {
   c = c || {}; var name = cleanTxt(c.name, 12).trim(); if (!name) return null;
   var o = { name: name, cat: TT_CATS[c.cat] ? c.cat : 'special', rar: TT_RARS[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: cleanTxt(c.desc, 80), on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
   o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
+  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
   if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = String(c.img);
   if (Array.isArray(c.ab)) o.ab = ttCleanAb(c.ab); // 稱號能力：GM 修改後同步給全部玩家
   if (c.abOn === false) o.abOn = false;
@@ -4106,6 +4118,8 @@ function ttMeasure(cond, D) {
       if (!D.name) return 0; return rrvRows(function (x) { return x === D.name; }).length;
     case 'rev': // 主題閱讀活動：完成（領過獎）的次數
       if (!D.name) return 0; return revcAll().filter(function (x) { return x.name === D.name; }).length;
+    case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': // 世界王討伐（星語世界王.gs）
+      return typeof wbMeasure === 'function' && D.name ? wbMeasure(t, D.name) : 0;
     case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就（星語跨站世界.gs）
       return typeof xqMeasure === 'function' ? xqMeasure(t, D.name) : 0;
     case 'rdn': case 'rd3': case 'rdd': // 閱讀探索：用雲端的閱讀紀錄（讀完篇數、三星篇數、有讀完文章的天數）
@@ -4184,7 +4198,7 @@ function ttAuto(name, role, data) {
   var defs = ttDefs(), u = String(name), D = { name: u, role: role === 'super' ? 'super' : role === 'teacher' ? 'teacher' : 'player', tower: 0 };
   if (data) { var g = function (k) { return parse(data['zodiac_' + k + '_' + u]); }; D.words = g('cg_words') || {}; D.prog = g('cg_prog') || {}; D.cards = g('cg_cards') || []; D.ch = data['zodiac_character_' + u] || ''; D.pron = g('pron') || {}; }
   try { D.tower = twState(u).best; } catch (e) { }
-  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev|xwl|xws|xwc|xwq)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
+  var want = Object.keys(defs).filter(function (id) { var x = defs[id]; if (x.on === false || !ttAutoCond(x.cond)) return false; if (!data && !/^(role|tower|rdn|rd3|rdd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt)$/.test(x.cond[0])) return false; return ttMeasure(x.cond, D) >= ttNeed(x.cond); });
   if (!want.length) return [];
   var known = ttOwnCache(u); if (known && want.every(function (id) { return known.indexOf(id) >= 0; })) return [];
   var mine = ttRowsOf(u), got = [];

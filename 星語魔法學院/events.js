@@ -239,7 +239,12 @@
     clearInterval(rot); rot = setInterval(function () { if (!center || !center.classList.contains('on')) go(cur + 1); }, 6000);
     clearInterval(loadT); loadT = setInterval(function () { if (user() !== lastUser) load(true); else if (!document.hidden) load(false); }, 15000);
     setTimeout(function () { load(true); }, 1500);
+    if (window.ZRT) ZRT.on('ev', function (x) { // 即時層：GM 改了活動，版本一變就重新讀（隨機等 0～10 秒，避免全班同時讀）
+      if (!x || !idx || x.v === idx.v || !cloudOn()) return;
+      clearTimeout(rtT); rtT = setTimeout(function () { load(true); }, Math.random() * 10000);
+    });
   }
+  var rtT = 0;
   window.ZEvents = {
     open: open, close: close, refresh: function () { return load(true); }, back: function () { view.id = ''; paintList(); },
     matx: function () { if (!idx) return 1; var t = now(), x = 1; (idx.list || []).forEach(function (e) { if (e.cat === 'matx' && e.matx && !(e.cls && e.cls.length) && !e.minLv && phase(e, t) === 'on') x = Math.max(x, e.matx); }); return x; },

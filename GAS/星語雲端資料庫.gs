@@ -52,7 +52,7 @@ function dsFolder(key, make) { // key：ROOT／SYS／PLY／BAK
   var p = dsProps(), id = p.getProperty('DS_' + key), f;
   if (id) {
     if (DS_MEM['f:' + id]) return DS_MEM['f:' + id];
-    try { f = DriveApp.getFolderById(id); if (!f.isTrashed()) return (DS_MEM['f:' + id] = f); } catch (e) { /* 被刪掉了：重新建立 */ }
+    for (var i = 0; i < 3; i++) { try { f = DriveApp.getFolderById(id); if (!f.isTrashed()) return (DS_MEM['f:' + id] = f); break; } catch (e) { if (i < 2) Utilities.sleep(400 * (i + 1)); } } // Drive 暫時出錯：先重試；真的被刪掉才重新找／建立
   }
   if (!make) return null;
   f = dsPrivate(key === 'ROOT' ? subFolder(homeFolder(), DS_NAME) : subFolder(dsFolder('ROOT', true), DS_SUB[key]));
@@ -61,28 +61,82 @@ function dsFolder(key, make) { // key：ROOT／SYS／PLY／BAK
 }
 
 /* ---------- 索引：帳號 → UID、UID → 文件檔案 ID ---------- */
+/* 索引檔（2026/12/25 修正）：以前 Drive 暫時出錯時會直接建一個「空的」新索引，造成玩家對應全部不見。
+ * 現在：已經有索引時只會重試，讀不到就報錯，絕不另建；只有完全沒有索引時才會先找同名檔案、真的沒有才建立。 */
 function dsRegFile(make) {
-  var p = dsProps(), id = p.getProperty('DS_REG'), f;
-  if (id) { try { f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { } }
-  if (!make) return null;
-  f = dsFolder('SYS', true).createFile('索引.json', JSON.stringify({ ver: 1, n: {}, u: {} }), MimeType.PLAIN_TEXT);
-  dsPrivate(f); p.setProperty('DS_REG', f.getId());
-  return f;
+  var p = dsProps(), id = p.getProperty('DS_REG'), f = null, err = null;
+  if (DS_MEM.regF) return DS_MEM.regF;
+  if (id) {
+    for (var i = 0; i < 4 && !f; i++) {
+      try { f = DriveApp.getFileById(id); } catch (e) { err = e; f = null; if (i < 3) Utilities.sleep(400 * (i + 1)); }
+    }
+    if (f && f.isTrashed()) { try { f.setTrashed(false); } catch (e) { } } // 被丟到垃圾桶：救回來繼續用
+    if (f) return (DS_MEM.regF = f);
+    throw new Error('暫時讀不到雲端資料庫索引（Google Drive 忙碌），請稍後再試' + (err ? '：' + (err.message || err) : ''));
+  }
+  var sys = dsFolder('SYS', make); if (!sys) return null;
+  var it = sys.getFilesByName('索引.json'), best = null;
+  while (it.hasNext()) { var x = it.next(); if (!x.isTrashed() && (!best || x.getSize() > best.getSize())) best = x; }
+  if (!best && !make) return null;
+  if (!best) best = sys.createFile('索引.json', JSON.stringify({ ver: 1, rv: 0, n: {}, u: {} }), MimeType.PLAIN_TEXT);
+  dsPrivate(best); p.setProperty('DS_REG', best.getId());
+  return (DS_MEM.regF = best);
 }
-function dsRegParse(s) { var o = parse(s) || {}; if (!o.n || typeof o.n !== 'object') o.n = {}; if (!o.u || typeof o.u !== 'object') o.u = {}; o.ver = 1; return o; }
+function dsRegParse(s) { var o = parse(s) || {}; if (!o.n || typeof o.n !== 'object') o.n = {}; if (!o.u || typeof o.u !== 'object') o.u = {}; o.ver = 1; o.rv = +o.rv || 0; return o; }
+function dsRegV() { return +(dsProps().getProperty('DS_REG_V') || 0); } // 索引的版本號存在指令碼屬性（立即一致），用來發現讀到的是舊檔案
+/** 把被拆成好幾個的索引檔合併回一個（修正前 Drive 出錯時可能產生空白新索引）。同一個帳號有兩個 UID：留最早的，並標記這位玩家改讀試算表、等重新同步 */
+function dsRegMerge() {
+  return dsLocked(function () {
+    var sys = dsFolder('SYS', false); if (!sys) return { files: 0 };
+    var it = sys.getFilesByName('索引.json'), fs = [];
+    while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) fs.push(x); }
+    if (fs.length < 2) return { files: fs.length };
+    var main = dsRegFile(true), reg = dsRegParse(main.getBlob().getDataAsString()), stale = [], added = 0;
+    fs.forEach(function (x) {
+      if (x.getId() === main.getId()) return;
+      var o = dsRegParse(x.getBlob().getDataAsString());
+      Object.keys(o.u).forEach(function (id) {
+        var a = reg.u[id], b = o.u[id];
+        if (!a) { reg.u[id] = b; added++; return; }
+        a.d = a.d || {}; Object.keys(b.d || {}).forEach(function (k) { if (!a.d[k]) a.d[k] = b.d[k]; });
+      });
+      Object.keys(o.n).forEach(function (n) {
+        var id = o.n[n], cur = reg.n[n];
+        if (!cur) { reg.n[n] = id; return; }
+        if (cur === id) return;
+        var keep = String((reg.u[cur] || {}).at || '9') <= String((reg.u[id] || {}).at || '9') ? cur : id, drop = keep === cur ? id : cur;
+        reg.n[n] = keep; if (reg.u[drop]) reg.u[drop].dup = keep; stale.push(n);
+      });
+      x.setName('索引_已合併_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd_HHmmss') + '.json'); // 不刪，只改名留存
+    });
+    dsRegSave(reg);
+    if (stale.length) dsStaleSet(stale, true);
+    try { gmLog({ name: '系統', role: '' }, '合併雲端資料庫索引', '索引.json', '發現 ' + fs.length + ' 個索引檔', '', { 補回UID: added, 改讀試算表: stale.join('、') || '無' }); } catch (e) { }
+    return { files: fs.length, added: added, stale: stale };
+  });
+}
 function dsReg() { // 只讀：可以用快取
   if (DS_MEM.reg) return DS_MEM.reg;
   var s = dsCacheGet('ds_reg');
   if (!s) { var f = dsRegFile(false); s = f ? f.getBlob().getDataAsString() : ''; if (s) dsCachePut('ds_reg', s); }
   return (DS_MEM.reg = dsRegParse(s));
 }
-function dsRegFresh() { // 要修改前：一定直接讀 Drive（呼叫前要先拿到鎖）
+function dsRegFresh() { // 要修改前：一定讀最新版本（呼叫前要先拿到鎖）；Drive 偶爾會讀到剛寫入之前的舊內容，用版本號檢查並重試
+  var want = dsRegV(), c = dsCacheGet('ds_reg'), o = c ? dsRegParse(c) : null;
+  if (o && o.rv === want && want > 0) return (DS_MEM.reg = o); // 快取和最新版本一致
   var f = dsRegFile(true);
-  return (DS_MEM.reg = dsRegParse(f.getBlob().getDataAsString()));
+  for (var i = 0; i < 6; i++) {
+    o = dsRegParse(f.getBlob().getDataAsString());
+    if (o.rv >= want) return (DS_MEM.reg = o);
+    Utilities.sleep(500 * (i + 1));
+  }
+  throw new Error('雲端資料庫索引還在同步中（讀到第 ' + o.rv + ' 版，最新是第 ' + want + ' 版），請稍後再試');
 }
 function dsRegSave(reg) {
+  reg.rv = Math.max(+reg.rv || 0, dsRegV()) + 1;
   var s = JSON.stringify(reg);
   dsRegFile(true).setContent(s);
+  dsProps().setProperty('DS_REG_V', String(reg.rv));
   DS_MEM.reg = reg;
   if (s.length > 95000) dsCacheDel('ds_reg'); else dsCachePut('ds_reg', s);
 }
@@ -286,6 +340,7 @@ function dsSelfTest() {
   };
   var forget = function () { DS_MEM = {}; };
   step('建立資料夾和索引', function () { dsFolder('ROOT', true); dsFolder('SYS', true); dsFolder('PLY', true); dsFolder('BAK', true); dsRegFile(true); return true; });
+  step('檢查索引檔（有被拆開就自動合併）', function () { var m = dsRegMerge(); return m.files > 1 ? '發現 ' + m.files + ' 個索引檔，已合併' + (m.added ? '，補回 ' + m.added + ' 個玩家' : '') + (m.stale && m.stale.length ? '；' + m.stale.length + ' 位玩家先改讀試算表，請執行比對和重新同步' : '') : '只有 1 個索引檔，正常'; });
   step('建立測試玩家（發 UID、建立專屬資料夾）', function () { dsTestClean(); e = dsPlayer(DS_TEST_NAME, true); return /^u[0-9a-f]{15}$/.test(e.uid) ? 'UID ' + e.uid : false; });
   if (!e) return dsTestResult(steps, t0);
   step('同一個帳號再找一次（不會重複發 UID）', function () { forget(); var e2 = dsPlayer(DS_TEST_NAME, true); return e2.uid === e.uid; });

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星語魔法學院 · 登入</title>
-<script src="cloud-config.js?v=1"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=242-evoqty"><link rel="stylesheet" href="teacher.css?v=14"><link rel="stylesheet" href="leaderboard.css?v=6"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=5-sellpick"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="gm-contact.css?v=2"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=10"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=3"><link rel="stylesheet" href="titles.css?v=4"><link rel="stylesheet" href="learning.css?v=10-pscore"><link rel="stylesheet" href="reading.css?v=8"><link rel="stylesheet" href="events.css?v=1">
+<script src="cloud-config.js?v=2-rt"></script><script src="layout-base.js?v=1"></script><link rel="stylesheet" href="cardgame.css?v=242-evoqty"><link rel="stylesheet" href="teacher.css?v=14"><link rel="stylesheet" href="leaderboard.css?v=6"><link rel="stylesheet" href="social.css?v=5"><link rel="stylesheet" href="market.css?v=5-sellpick"><link rel="stylesheet" href="broadcast.css?v=1"><link rel="stylesheet" href="gm-contact.css?v=2"><link rel="stylesheet" href="online.css?v=21"><link rel="stylesheet" href="profile.css?v=10"><link rel="stylesheet" href="adventure-layout.css?v=9"><link rel="stylesheet" href="card-art.css?v=3"><link rel="stylesheet" href="titles.css?v=4"><link rel="stylesheet" href="learning.css?v=10-pscore"><link rel="stylesheet" href="reading.css?v=8"><link rel="stylesheet" href="events.css?v=1"><link rel="stylesheet" href="worldboss.css?v=1">
 <meta name="claude:search" content="Astra English Academy (星語魔法學院), a star-themed English learning game website. Players register or log in, pick a star-themed character, and land on a hub with learning areas for vocabulary, grammar, reading, pronunciation and games, plus a level bar, daily tasks, a learning map and an event banner.">
 <style>
   :root {
@@ -1145,7 +1145,7 @@
       .finally(() => { clearTimeout(timer); dataPushP = null; });
     return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : r);
   }
-  async function saveNow() {
+  async function saveNow(force = true) { // force：手動「立即存檔」一定上傳；登出時資料沒變就不用再等雲端一趟
     const session = cloudSession();
     if (!session) { saveStatus(); return false; }
     saveStatus('正在同步錢包與遊戲資料…');
@@ -1154,7 +1154,7 @@
       await Promise.race([flushWallet(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('同步逾時')), 25000); })]);
       const now = cloudSession();
       if (!now || now.username !== session.username || now.token !== session.token || wPushT || wPushP || readWlog(session.username).length) throw new Error('錢包尚未同步');
-      return await uploadData(false, 'manual-save', true);
+      return await uploadData(false, force ? 'manual-save' : 'logout', force);
     } catch (_) { saveStatus('同步失敗，本機資料已保留，請重試'); return false; }
     finally { clearTimeout(timeout); }
   }
@@ -1193,6 +1193,10 @@
   }
   function uploadPayload(u, token) { return { action: 'upload', username: u, token: token, data: collectLocalGameData(u), rev: localRev(u) }; }
   async function restoreFromCloud(username, token) {
+    if (localStorage.getItem('zodiac_unsynced_' + username)) { // 上次登出時存檔沒上傳完：先補上傳，成功才下載；失敗就保留本機資料，不要被雲端蓋掉
+      if (await uploadData(false, 'logout-resume', true).catch(() => false)) { try { localStorage.removeItem('zodiac_unsynced_' + username); } catch (_) {} }
+      else { await pullWallet(); return; }
+    }
     let b0 = await SaveBase.get(username); // 瀏覽器記住的雲端存檔：雲端沒有變就不用再下載整份
     if (b0 && (!b0.data || saveHash(b0.data) !== b0.h)) b0 = null;
     const j = await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' });
@@ -1895,11 +1899,28 @@
   $('eyeBtn').addEventListener('click', () => { const t = $('password').type === 'password' ? 'text' : 'password'; $('password').type = t; $('password2').type = t; });
     $('tabRegister').addEventListener('click', () => setMode('register'));
   $('tabLogin').addEventListener('click', () => setMode('login'));
+  function logoutNow() { // 登出：馬上回到登入頁，存檔在背景上傳完才清掉登入憑證
+    const s0 = cloudSession(), u0 = s0 && s0.username;
+    $('setPanel').hidden = true;
+    $('username').value = ''; $('password').value = ''; $('password2').value = '';
+    showAuth();
+    const done = (ok) => {
+      const now = cloudSession();
+      if (now && s0 && now.username === s0.username && now.token === s0.token) { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} } // 沒有人重新登入才清掉
+      if (!ok && u0) { try { localStorage.setItem('zodiac_unsynced_' + u0, String(Date.now())); } catch (_) {} toast('剛剛登出時的存檔還沒上傳完成，資料保留在這台電腦，下次登入會先補上傳。'); }
+      else if (u0) { try { localStorage.removeItem('zodiac_unsynced_' + u0); } catch (_) {} }
+      lastUp = '';
+    };
+    if (PREVIEW || !s0) { done(true); return; }
+    saveBusy = true;
+    saveNow(false).then(done, () => done(false)).finally(() => { saveBusy = false; });
+  }
   async function saveOrLogout(logout) {
+    if (logout) { if (!saveBusy) logoutNow(); return; }
     if (saveBusy) return;
     saveBusy = true; $('cloudSaveBtn').disabled = true; $('logoutBtn').disabled = true;
     try {
-      if (!PREVIEW && !await saveNow()) { toast('尚未確認雲端存檔，請檢查網路後按「立即存檔」重試。'); return; }
+      if (!PREVIEW && !await saveNow(!logout)) { toast('尚未確認雲端存檔，請檢查網路後按「立即存檔」重試。'); return; }
       if (!logout) { if (PREVIEW) saveStatus(); else toast('遊戲資料已同步至雲端'); return; }
       $('setPanel').hidden = true;
       try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
@@ -2074,7 +2095,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="sentences.js?v=2" defer></script>
-<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=318-sqfast" defer></script><script src="events.js?v=1" defer></script><script src="teacher.js?v=60-events" defer></script><script src="titles.js?v=11" defer></script><script src="classroom.js?v=7" defer></script><script src="reading-data.js?v=6" defer></script><script src="learning.js?v=14-pscore" defer></script><script src="reading.js?v=8" defer></script><script src="broadcast.js?v=2" defer></script><script src="gm-contact.js?v=2" defer></script><script src="world-portal.js?v=4" defer></script><script src="online.js?v=15" defer></script><script src="notice.js?v=2-utility-row" defer></script><script src="leaderboard.js?v=5" defer></script><script src="social.js?v=7" defer></script><script src="market.js?v=10-sell-feedback" defer></script>
+<script src="player-level.js?v=1" defer></script><script src="wishshop-items.js?v=2" defer></script><script src="cardgame.js?v=320-smlive" defer></script><script src="rt.js?v=1" defer></script><script src="events.js?v=2-rt" defer></script><script src="worldboss.js?v=2-rt" defer></script><script src="teacher.js?v=64-sum" defer></script><script src="titles.js?v=12-wb" defer></script><script src="classroom.js?v=7" defer></script><script src="reading-data.js?v=6" defer></script><script src="learning.js?v=14-pscore" defer></script><script src="reading.js?v=8" defer></script><script src="broadcast.js?v=2" defer></script><script src="gm-contact.js?v=2" defer></script><script src="world-portal.js?v=4" defer></script><script src="online.js?v=15" defer></script><script src="notice.js?v=2-utility-row" defer></script><script src="leaderboard.js?v=5" defer></script><script src="social.js?v=7" defer></script><script src="market.js?v=10-sell-feedback" defer></script>
 <script src="currency-exchange.js?v=12-resource-tray" defer></script>
 </body>
 </html>

@@ -33,8 +33,8 @@
     adminXw: 'players', adminTk: 'support', adminTkGet: 'support', adminTkReply: 'support', adminTkSet: 'support',
     adminClass: 'learn', adminAsgSave: 'learn', adminAsgDel: 'learn', adminAsgConfirm: 'learn', adminStudent: 'learn', adminCmt: 'learn', adminClsSet: 'learn', adminTeachCls: 'staff',
     adminReadList: ['learn', 'content'], adminReadSave: ['learn', 'content'], adminReadDel: ['learn', 'content'], adminReadCover: ['learn', 'content'], adminReadStats: 'learn',
-    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content' };
-  var TAB_PERM = { events: 'content', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
+    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content', adminWb: 'content', adminRt: 'settings' };
+  var TAB_PERM = { events: 'content', wb: 'content', rt: 'settings', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
   function canTab(t) { if (t === 'rwd' && isT()) return false; return can(TAB_PERM[t] || t); } // 排行榜獎勵會影響全部玩家：只有超級GM
   function isT() { return myRole() === 'teacher'; } // 教師的後台資料只有自己負責的班級（伺服器端過濾）
   function ALLW(s) { return isT() ? '我負責班級的全部學生' : (s || '全部玩家'); }
@@ -536,10 +536,10 @@
   var NAV = [ // [分頁, 圖示, 名稱, 還沒做的話：第幾階段]
     ['總覽', [['dash', '📊', '儀表板'], ['online', '🟢', '在線監控']]],
     ['玩家', [['players', '👥', '玩家管理'], ['xw', '🌐', '跨站世界'], ['tk', '📮', '客服回報'], ['mail', '✉️', '郵件與獎勵'], ['news', '📢', '公告管理'], ['broadcast', '📡', '世界廣播'], ['econ', '💰', '貨幣管理'], ['rank', '🏆', '排行榜'], ['titles', '🎖️', '稱號管理'], ['rwd', '🎁', '排行榜獎勵'], ['social', '💬', '社交管理'], ['market', '🏪', '交易所管理']]],
-    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['events', '🎉', '活動中心管理'], ['battle', '⚔️', '戰鬥設定']]],
+    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['events', '🎉', '活動中心管理'], ['wb', '🐲', '世界王管理'], ['battle', '⚔️', '戰鬥設定']]],
     ['學習', [['cls', '🏫', '班級學習管理'], ['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['read', '📚', '閱讀管理'], ['learn', '📈', '學習紀錄']]],
     ['美術', [['images', '🖼️', '圖片管理'], ['layout', '📐', '版面管理']]],
-    ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定']]]
+    ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定'], ['rt', '⚡', '即時層（Firebase）']]]
   ];
   function navName(t) { var n = ''; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === t) n = x[1] + ' ' + x[2]; }); }); return n; }
   function ensureTc() {
@@ -616,7 +616,7 @@
     ov.querySelectorAll('.gm-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tc.tab); });
     ov.querySelector('.gm-title').textContent = navName(tc.tab);
     var P = { exchange: function(){ window.CurrencyExchange.admin(el('tcOv').querySelector('.tc-body')); }, dash: paintDash, players: paintPlayers, shop: paintShop, mail: paintMail, news: paintNews, staff: paintStaff, logs: paintLogs, backup: paintBackup, settings: paintSettings,
-      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
+      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, wb: paintWb, rt: paintRt, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
     if (/^(shop|mail|news)$/.test(tc.tab)) needList(P[tc.tab]);
     else if (/^(cards|items|summon|stages|tower|matst|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
     else if (tc.tab === 'learn') { if (!cf.base) cf.base = window.CG && CG.baseData ? CG.baseData() : {}; P.learn(); }
@@ -4062,6 +4062,92 @@
   }
   function gmPill(me) { var p = el('tcOv') && el('tcOv').querySelector('.gm-stpill'); if (p && me) { p.hidden = false; p.textContent = stName(me.st) + '・' + me.disp; p._me = me; } }
   /* ----- 活動中心管理（資料存在 Google Drive JSON；狀態、時間、獎勵都由雲端驗證） ----- */
+  /* ---------- 🐲 世界王管理（資料在 Google Drive JSON；權限由雲端 gm() 檢查，這裡只是畫面） ---------- */
+  var wbs = { j: null, out: '', view: 'today' };
+  var WB_STN = { open: '討伐開放中', soon: '尚未開放', dead: '已擊倒', over: '時間結束', paused: '暫停中', none: '沒有世界王' };
+  var WB_DOWN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  function wbWhy(t) { var r = prompt(t + '\n請輸入原因（會記錄在管理紀錄）：', ''); return r == null ? null : r.trim(); }
+  function paintWb() {
+    if (!wbs.j) {
+      tcBody('<p class="tc-wait">讀取世界王中…</p>');
+      return call('adminWb', { op: 'get' }).then(function (j) { wbs.j = j; paintWb(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + (url() ? '' : '（世界王需要雲端模式）') + '</p>'); });
+    }
+    var j = wbs.j, C = j.cfg, T = j.today, keys = Object.keys(C.bosses);
+    var bossOpt = function (sel) { return keys.map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(C.bosses[k].name) + '</option>'; }).join(''); };
+    var h = '<div class="gm-kpis">' + kpi('🐲', '今天的世界王', T ? T.boss.name.split('・').pop() : '—') + kpi('❤️', '剩餘生命', T ? Math.round(T.hp / T.hp0 * 1000) / 10 + '%' : '—') + kpi('📍', '狀態', T ? WB_STN[T.st] || T.st : '—') + kpi('👥', '參加人數', T ? T.players : 0) + kpi('⚔️', '戰鬥場數', T ? T.logs.length : 0) + '</div>' +
+      '<div class="tc-bar"><button class="tc-btn ghost gm-sm" data-wv="today"' + (wbs.view === 'today' ? ' style="outline:2px solid #a78bfa"' : '') + '>今日狀態</button><button class="tc-btn ghost gm-sm" data-wv="cfg"' + (wbs.view === 'cfg' ? ' style="outline:2px solid #a78bfa"' : '') + '>設定</button><button class="tc-btn ghost gm-sm" data-wv="hist"' + (wbs.view === 'hist' ? ' style="outline:2px solid #a78bfa"' : '') + '>歷史紀錄</button>' +
+      '<button class="tc-btn ghost gm-sm wb-re">↻ 重新整理</button><span style="flex:1"></span><button class="tc-btn ghost gm-sm wb-test">🧪 自我測試</button><button class="tc-btn ghost gm-sm wb-tick">⏱ 立即執行排程</button><button class="tc-btn ghost gm-sm wb-json">📋 複製設定 JSON</button>' +
+      '<label class="gm-ck"><input type="checkbox" class="wb-trig"' + (j.trig ? ' checked' : '') + '> 自動排程（每 10 分鐘：建立世界王、開放前 10 分鐘與開放通知、結算並寄獎）</label></div>' +
+      (wbs.out ? '<div class="tc-tip">' + wbs.out + '</div>' : '');
+    if (wbs.view === 'today') {
+      h += '<section class="tc-sec"><h5>🐲 今天的世界王<small>' + (T ? T.day + '｜' + T.open + '～' + T.close + '（台灣時間）' : '今天還沒有建立（排程或玩家第一次打開時自動建立）') + '</small></h5>' +
+        (T ? '<p>' + esc(T.boss.name) + '：' + fmt(T.hp) + ' / ' + fmt(T.hp0) + (T.killer ? '｜最後一擊：' + esc(T.killer) : '') + (T.settled ? '｜✅ 已結算（排名獎勵 ' + T.settled.n + ' 份、補寄 ' + T.settled.auto + ' 份）' : '') + '</p>' +
+          '<div class="tc-bar">' + (T.st === 'paused' ? '<button class="tc-btn wb-op" data-op="resume">▶ 重新開啟</button>' : '<button class="tc-btn ghost wb-op" data-op="pause">⏸ 暫停討伐</button>') + '<button class="tc-btn ghost wb-op" data-op="settle"' + (T.settled ? ' disabled' : '') + '>🏁 立即結算並寄獎</button>' +
+          '<input class="gm-mq wb-rname" placeholder="玩家帳號"><button class="tc-btn ghost wb-reissue">📮 補發這位玩家已達成的獎勵</button></div>' : '') +
+        '<form class="wb-sum tc-bar"><b>召喚／更換世界王：</b><select class="gm-mq" name="key">' + bossOpt(T ? T.key : C.week[new Date(j.now + 8 * 36e5).getUTCDay()]) + '</select><label>生命值 <input class="gm-mq" name="hp" type="number" min="10000" placeholder="空白＝預設" style="width:130px"></label>' +
+        '<label>開放 <input class="gm-mq" name="open" value="' + esc(C.open) + '" style="width:70px"></label><label>結束 <input class="gm-mq" name="close" value="' + esc(C.close) + '" style="width:70px"></label><label class="gm-ck"><input type="checkbox" name="force"> 強制更換（已有人挑戰時）</label><button class="tc-btn">召喚</button></form></section>' +
+        '<section class="tc-sec"><h5>🏆 傷害排行（前 50）</h5><div class="gm-rkpl"><table class="tc-table"><thead><tr><th>名次</th><th>帳號</th><th>角色</th><th>班級</th><th>傷害</th><th>挑戰</th></tr></thead><tbody>' +
+        (T && T.board.length ? T.board.map(function (x) { return '<tr><td>' + x.r + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.cn || '') + '</td><td>' + esc(x.cls || '') + '</td><td>' + fmt(x.dmg) + '</td><td>' + (x.n || 0) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc-tip">還沒有傷害紀錄</td></tr>') + '</tbody></table></div></section>' +
+        '<section class="tc-sec"><h5>📜 戰鬥紀錄（最近 150 場）<small>「可疑」＝回合數不合理、戰鬥時間太短或傷害超過單場上限（超過的部分不計）</small></h5><div class="gm-rkpl"><table class="tc-table"><thead><tr><th>時間</th><th>帳號</th><th>回報傷害</th><th>採計</th><th>回合</th><th>秒數</th><th>Combo</th><th>階段</th><th>備註</th></tr></thead><tbody>' +
+        (T && T.logs.length ? T.logs.map(function (l) { return '<tr' + (l.f ? ' style="background:rgba(248,113,113,.15)"' : '') + '><td><small>' + new Date(l.at).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }) + '</small></td><td>' + esc(l.n) + '</td><td>' + fmt(l.raw) + '</td><td>' + fmt(l.d) + '</td><td>' + l.t + '</td><td>' + l.s + '</td><td>' + l.c + '</td><td>' + l.ph + '</td><td>' + (l.k ? '💥 最後一擊 ' : '') + esc(l.f || '') + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="tc-tip">還沒有戰鬥</td></tr>') + '</tbody></table></div></section>';
+    } else if (wbs.view === 'hist') {
+      var H = j.hist || {}, ks = Object.keys(H).sort().reverse();
+      h += '<section class="tc-sec"><h5>📅 近 60 天<small>動態生命值用最近 7 天的平均參與人數與每場平均傷害估算</small></h5><table class="tc-table"><thead><tr><th>日期</th><th>世界王</th><th>結果</th><th>參加</th><th>戰鬥</th><th>總傷害</th></tr></thead><tbody>' +
+        (ks.length ? ks.map(function (k) { var x = H[k]; return '<tr><td>' + k + '</td><td>' + esc(x.boss) + '</td><td>' + (x.dead ? '✅ 擊倒' : '剩 ' + Math.round(x.hp / x.hp0 * 100) + '%') + '</td><td>' + x.players + '</td><td>' + x.battles + '</td><td>' + fmt(x.dmg) + ' / ' + fmt(x.hp0) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc-tip">還沒有紀錄</td></tr>') + '</tbody></table></section>';
+    } else {
+      var n = function (k, lab, w) { return '<label>' + lab + ' <input class="gm-mq" name="' + k + '" value="' + esc(C[k]) + '" style="width:' + (w || 80) + 'px"></label>'; }, ck = function (k, lab) { return '<label class="gm-ck"><input type="checkbox" name="' + k + '"' + (C[k] ? ' checked' : '') + '> ' + lab + '</label>'; };
+      h += '<form class="wb-cfg"><section class="tc-sec"><h5>⚙️ 基本規則</h5><div class="tc-bar" style="flex-wrap:wrap">' + n('open', '開放', 70) + n('close', '結束', 70) + n('tries', '每日次數', 50) + n('turns', '回合上限', 50) + n('moveT', '轉珠秒數', 50) + n('minLv', '解鎖等級', 50) + n('minPw', '最低戰力') + n('recPw', '推薦戰力') + n('cap', '單場傷害上限', 110) + n('last', '最後一擊徽章', 50) + '</div>' +
+        '<div class="tc-bar" style="flex-wrap:wrap">' + ck('auto', '依星期自動輪替') + ck('dyn', '動態生命值') + n('coef', '動態係數 %', 50) + ck('rank', '排名獎勵') + ck('mail', '結算自動寄出未領獎勵') + ck('notify', '全服通知') + '</div></section>' +
+        '<section class="tc-sec"><h5>📅 每週輪替</h5><div class="tc-bar" style="flex-wrap:wrap">' + C.week.map(function (k, i) { return '<label>' + WB_DOWN[i] + ' <select class="gm-mq" name="w' + i + '">' + bossOpt(k) + '</select></label>'; }).join('') + '</div></section>' +
+        '<section class="tc-sec"><h5>🐉 世界王數值</h5><div class="gm-rkpl"><table class="tc-table"><thead><tr><th>世界王</th><th>名稱</th><th>生命值</th><th>攻擊力</th><th>首次 CD</th><th>CD</th><th>說明</th><th>圖片（assets/… 或 https://…，空白＝預設）</th></tr></thead><tbody>' +
+        keys.map(function (k) { var b = C.bosses[k]; return '<tr data-boss="' + k + '"><td>' + k + '</td><td><input class="gm-mq" data-f="name" value="' + esc(b.name) + '"></td><td><input class="gm-mq" data-f="hp" type="number" value="' + b.hp + '" style="width:110px"></td><td><input class="gm-mq" data-f="atk" type="number" value="' + b.atk + '" style="width:80px"></td><td><input class="gm-mq" data-f="cd1" type="number" value="' + b.cd1 + '" style="width:50px"></td><td><input class="gm-mq" data-f="cd" type="number" value="' + b.cd + '" style="width:50px"></td><td><input class="gm-mq" data-f="desc" value="' + esc(b.desc) + '"></td><td><input class="gm-mq" data-f="art" value="' + esc(b.art || '') + '"></td></tr>'; }).join('') + '</tbody></table></div></section>' +
+        '<section class="tc-sec"><h5>🎁 獎勵與商店（JSON）<small>join 每日參與、dmg [傷害, 金幣, 星鑽, 徽章]、srv 全服進度、rankRw [名次從, 到, 金幣, 星鑽, 星願券, 徽章]、shop 商店。雲端存檔時會逐欄檢查。</small></h5>' +
+        '<textarea class="gm-mq" name="rwjson" rows="14" style="width:100%;font-family:monospace">' + esc(JSON.stringify({ join: C.join, dmg: C.dmg, srv: C.srv, rankRw: C.rankRw, shop: C.shop }, null, 1)) + '</textarea></section>' +
+        '<div class="tc-bar"><button class="tc-btn">💾 儲存設定</button><button type="button" class="tc-btn ghost wb-def">還原成預設值（還沒存檔）</button></div></form>';
+    }
+    tcBody(h);
+    var B = el('tcOv').querySelector('.tc-body');
+    B.querySelectorAll('[data-wv]').forEach(function (b) { b.onclick = function () { wbs.view = b.dataset.wv; wbs.out = ''; paintWb(); }; });
+    B.querySelector('.wb-re').onclick = function () { wbs.j = null; wbs.out = ''; paintWb(); };
+    B.querySelector('.wb-test').onclick = function () { call('adminWb', { op: 'test' }).then(function (r) { wbs.out = (r.ok ? '✅ 自我測試全部通過' : '⚠️ 自我測試有項目失敗') + '（假資料，不會寫入正式資料、不會寄信）：<br>' + r.steps.map(function (s) { return (s.ok ? '✅ ' : '❌ ') + esc(s.name); }).join('<br>'); paintWb(); }).catch(function (e) { toast(e.message); }); };
+    B.querySelector('.wb-tick').onclick = function () { call('adminWb', { op: 'tick' }).then(function (r) { wbs.out = '⏱ 排程執行完成：' + (r.done.length ? r.done.map(esc).join('；') : '目前沒有需要處理的'); wbs.j = null; paintWb(); }).catch(function (e) { toast(e.message); }); };
+    B.querySelector('.wb-json').onclick = function () { var s = JSON.stringify(C, null, 1); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(function () { toast('已複製設定 JSON'); }).catch(function () { prompt('複製這段 JSON：', s); }); };
+    B.querySelector('.wb-trig').onchange = function () { var on = this.checked; call('adminWb', { op: 'trig', on: on }).then(function (r) { wbs.j.trig = r.trig; toast(r.trig ? '已開啟自動排程' : '已關閉自動排程'); paintWb(); }).catch(function (e) { toast(e.message); wbs.j = null; paintWb(); }); };
+    var run = function (d, ok) { return call('adminWb', d).then(function (r) { toast(ok(r)); wbs.j = null; paintWb(); }).catch(function (e) { toast('⚠️ ' + e.message); }); };
+    B.querySelectorAll('.wb-op').forEach(function (b) { b.onclick = function () { var op = b.dataset.op, why = wbWhy(b.textContent); if (why == null) return; if (op === 'settle' && !confirm('立即結算會結束今天的討伐並寄出排名獎勵，確定嗎？')) return; run({ op: op, reason: why }, function () { return '✅ 完成'; }); }; });
+    var ri = B.querySelector('.wb-reissue'); if (ri) ri.onclick = function () { var nm = B.querySelector('.wb-rname').value.trim(); if (!nm) return toast('請輸入玩家帳號'); var why = wbWhy('補發 ' + nm + ' 的世界王獎勵'); if (why == null) return; run({ op: 'reissue', name: nm, reason: why }, function (r) { return '✅ 補發 ' + r.n + ' 份（已寄過的不會重複寄）'; }); };
+    var sf = B.querySelector('.wb-sum'); if (sf) sf.onsubmit = function (e) { e.preventDefault(); var why = wbWhy('召喚世界王'); if (why == null) return; run({ op: 'summon', key: sf.key.value, hp: sf.hp.value, open: sf.open.value.trim(), close: sf.close.value.trim(), force: sf.force.checked, reason: why }, function () { return '✅ 已召喚世界王'; }); };
+    var cf = B.querySelector('.wb-cfg'); if (cf) {
+      cf.querySelector('.wb-def').onclick = function () { wbs.j.cfg = JSON.parse(JSON.stringify(j.def)); paintWb(); toast('已填入預設值，按「儲存設定」才會生效'); };
+      cf.onsubmit = function (e) {
+        e.preventDefault(); var o = {}, f = cf.elements;
+        ['open', 'close', 'tries', 'turns', 'moveT', 'minLv', 'minPw', 'recPw', 'cap', 'last', 'coef'].forEach(function (k) { o[k] = f[k].value.trim(); });
+        ['auto', 'dyn', 'rank', 'mail', 'notify'].forEach(function (k) { o[k] = f[k].checked; });
+        o.week = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return f['w' + i].value; });
+        o.bosses = {}; cf.querySelectorAll('[data-boss]').forEach(function (tr) { var b = o.bosses[tr.dataset.boss] = {}; tr.querySelectorAll('[data-f]').forEach(function (x) { b[x.dataset.f] = x.value.trim(); }); });
+        try { Object.assign(o, JSON.parse(f.rwjson.value)); } catch (er) { return toast('⚠️ 獎勵 JSON 格式錯誤：' + er.message); }
+        var why = wbWhy('儲存世界王設定'); if (why == null) return;
+        run({ op: 'save', cfg: o, reason: why }, function () { return '✅ 世界王設定已儲存'; });
+      };
+    }
+  }
+  /* ---------- ⚡ 即時層（Firebase）：狀態與測試；權限由雲端 superOnly 檢查 ---------- */
+  var rts = { j: null, out: '' };
+  function paintRt() {
+    if (!rts.j) { tcBody('<p class="tc-wait">讀取中…</p>'); return call('adminRt', { op: 'get' }).then(function (j) { rts.j = j; paintRt(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '（需要上傳「星語即時層.gs」並重新部署）</p>'); }); }
+    var j = rts.j, cli = window.ZODIAC_CLOUD && ZODIAC_CLOUD.rtdb;
+    tcBody('<div class="gm-kpis">' + kpi('⚡', '雲端推送', j.on ? '已設定' : '未設定') + kpi('🌐', '網頁監聽', cli ? '已設定' : '未設定') + '</div>' +
+      '<section class="tc-sec"><h5>⚡ Firebase 即時層<small>Apps Script 驗證並寫入正式資料後，把公開、不含個資的最新狀態（世界王血量、活動版本、GM 登場廣播）推到 Firebase；學生網頁直接收到推送，不用每幾秒問 Apps Script。正式資料仍全部在 Apps Script／Google Drive。</small></h5>' +
+      '<p>資料庫：<code>' + esc(j.url) + '</code></p>' +
+      (j.on ? '' : '<div class="tc-tip">還沒有設定密鑰：Firebase 主控台 → ⚙ 專案設定 → 服務帳戶 → 資料庫密鑰 → 顯示並複製；再到 Apps Script → ⚙ 專案設定 → 指令碼屬性 → 新增屬性 <b>FB_SECRET</b>，值貼上密鑰。不要把密鑰貼在網頁或聊天裡。</div>') +
+      (j.err ? '<div class="tc-tip" style="background:#fee2e2">最近一次推送失敗：' + esc(j.err) + '</div>' : '') +
+      '<div class="tc-bar"><button class="tc-btn rt-test"' + (j.on ? '' : ' disabled') + '>🧪 測試推送</button><button class="tc-btn ghost gm-sm rt-re">↻ 重新整理</button></div>' +
+      (rts.out ? '<div class="tc-tip">' + rts.out + '</div>' : '') +
+      '<p class="tc-tip">Firebase 安全規則（Realtime Database → 規則）請設成：<br><code>{ "rules": { ".read": false, ".write": false, "pub": { ".read": true, ".write": false } } }</code><br>免費方案最多 100 條同時連線：每個開著的分頁一條，切到背景 3 分鐘會自動斷開。</p></section>');
+    var B = el('tcOv').querySelector('.tc-body');
+    B.querySelector('.rt-re').onclick = function () { rts.j = null; rts.out = ''; paintRt(); };
+    B.querySelector('.rt-test').onclick = function () { this.disabled = true; call('adminRt', { op: 'test' }).then(function (r) { rts.out = '✅ 寫入成功（' + r.ms + ' 毫秒）<br>' + (r.pubRead ? '✅ 公開資料可以讀取' : '❌ 讀不到 /pub：請檢查安全規則') + '<br>' + (r.privLocked ? '✅ 其他資料已鎖住（學生讀不到）' : '⚠️ 根目錄可以被讀取：請改安全規則') + '<br>已同步今天的世界王與活動版本。'; rts.j = null; paintRt(); }).catch(function (e) { rts.out = '❌ ' + esc(e.message); paintRt(); }); };
+  }
   var evs = { j: null, f: null, id: '', flt: '', det: null, out: '' };
   var EV_STC = { draft: '', sched: ' ok', live: ' ok', paused: ' warn', off: ' warn', arch: '' };
   var EV_PHN = { hide: '未上架', soon: '預告中', on: '進行中', claim: '領獎期', paused: '暫停中', over: '已結束' };
@@ -4079,7 +4165,7 @@
     }).join('') + ((list || []).length < 10 ? '<button type="button" class="tc-btn ghost gm-sm" data-evadd="' + path + '">＋ 獎勵</button>' : '') + '</div>';
   }
   function evGetP(o, p) { return p.split('.').reduce(function (x, k) { return x == null ? x : x[k]; }, o); }
-  function evSetP(o, p, v) { var a = p.split('.'), k = a.pop(), x = evGetP(o, a.join('.')); if (x) x[k] = v; }
+  function evSetP(o, p, v) { var a = p.split('.'), k = a.pop(), x = a.length ? evGetP(o, a.join('.')) : o; if (x) x[k] = v; } // 最外層欄位（活動名稱、說明…）直接存在 o 上
   function paintEvents() {
     if (!evs.j) {
       tcBody('<p class="tc-wait">讀取活動中…</p>');

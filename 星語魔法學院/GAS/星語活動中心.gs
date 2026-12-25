@@ -56,7 +56,7 @@ function evRead(name) {
 function evWrite(name, o) {
   var s = JSON.stringify(o); if (s.length > 2000000) throw new Error('活動資料太大，請封存舊活動');
   evFile(name, true).setContent(s); EV_MEM['j:' + name] = o;
-  if (name === 'index') dsCacheDel('ev_idx');
+  if (name === 'index') { dsCacheDel('ev_idx'); try { if (typeof fbEv === 'function') fbEv(o); } catch (e) { } } // 即時層：通知網頁活動列表有更新
 }
 function evIdx() { // 首頁用：先讀快取
   if (EV_MEM['idx']) return EV_MEM['idx'];

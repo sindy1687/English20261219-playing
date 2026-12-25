@@ -1150,6 +1150,7 @@ function pgMenu() {
         (i[0] === 'menu' ? ' aria-current="page"' : '') + ' onclick="CG.go(\'' + i[0] + '\')">' +
         '<img class="ni" src="assets/cg/' + i[1] + '" alt=""><span>' + i[2] + '</span></button>';
     }).join('') + '</nav><a class="hub-gm" href="gm.html" target="_blank" rel="noopener">⚙ GM 管理中心</a>' +
+    '<button type="button" class="hub-wb" onclick="window.ZWorldBoss&&ZWorldBoss.open()"><span>🐲</span><b>世界王討伐</b><small>全服共同挑戰</small></button>' +
     '</div></div>';
 }
 function fitHub() {
@@ -4109,7 +4110,7 @@ function pgPower() {
       }).join('') + '</div>') + '</div></div>';
 }
 CG.selPower = function (u) { pwUid = u; render(); };
-CG.myPower = function () { try { return teamPower(activeTeam()) || 0; } catch (e) { return 0; } }; // 活動中心：顯示戰力門檻用
+CG.myPower = function () { try { if (!S.inv || S.user !== A.user()) load(); return teamPower(activeTeam()) || 0; } catch (e) { return 0; } }; // 活動中心：顯示戰力門檻用
 CG.unsel = function () { pwUid = null; render(); };
 CG.power = function (k) {
   var inst = findInst(pwUid); if (!inst || S.inv.cry[k] <= 0) return;
@@ -5056,6 +5057,7 @@ function enemyUnit(spec) {
   if (ov && ov.atk) stats.atk = Math.round(ov.atk * (BCFG.diffAtk[diffIdx()] || 1));
   if (BT.opt.hpX) stats.hp = Math.round(stats.hp * BT.opt.hpX); // 星域難度倍率
   if (BT.opt.atkX) stats.atk = Math.round(stats.atk * BT.opt.atkX);
+  if (BT.opt.wb && ov) { stats.hp = ov.hp; stats.atk = ov.atk; } // 世界王：雲端鎖定的生命值與攻擊力
   var u = {name:spec[0], rank:rank, skills:spec[2] || [], lv:lv, archetype:type,
     hp:stats.hp, max:stats.hp, atk:stats.atk, rec:stats.rec};
   prepareEnemy(u); if (ov && ov.cd) u.cd0 = u.cd = ov.cd;
@@ -5274,7 +5276,7 @@ function showWave() {
   stage.querySelector('.enemy .row1 > div:last-child > span:last-child').textContent = '類型：' + RANKS[first.rank][0];
   stage.querySelector('.enemy .sk div').innerHTML = '<b>獨立普攻與回復</b><small>每隻敵人獨立計算等級、攻擊倒數及治療倒數</small>';
   stage.querySelector('.wave-shield').textContent = wavePowers();
-  stage.querySelector('.cond').innerHTML = BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
+  stage.querySelector('.cond').innerHTML = BT.opt.wb ? '<h4>世界王討伐</h4><p><i>⚔</i>' + BT.opt.wb.turns + ' 回合內造成最多傷害</p><p><i>⚔</i>隊伍倒下或回合用完都會結算傷害</p><p><i>⚔</i>不能使用復活道具</p>' : BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
     '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
 }
 function damageWave(amount, aoe) {
@@ -8396,6 +8398,7 @@ function orbBattle(opt) {
   initAttackClock();
   BT.hp = BT.hpM = BT.party.reduce(function (n, p) { return n + (p ? p.hp : 0); }, 0); // 隊長技/羈絆已加成後的隊伍總生命
   BT.rec = BT.party.reduce(function (n, p) { return n + (p ? p.rec : 0); }, 0);
+  if (opt.wb) { BT.leadAll *= opt.wb.atkX || 1; BT.hp = BT.hpM = Math.round(BT.hpM * (opt.wb.hpX || 1)); BT.rec = Math.round(BT.rec * (opt.wb.recX || 1)); } // 世界王學習祝福（只在世界王戰鬥）
   BT.board = [];
   for (var i = 0; i < 30; i++) BT.board.push(ORBS[weightedIndex(BCFG.dropW)]);
   var lead = members[0] ? cardDef(members[0].cid).lead : { name: '—', desc: '' };
@@ -8423,7 +8426,7 @@ function orbBattle(opt) {
     '<div class="bs-boardwrap"><div class="cg-board" id="cgBoard"></div></div>' +
     '<div id="cgCombo" class="bs-combo"></div><div id="cgMsg" class="bs-msg">拖曳魔法珠開始（限時 ' + moveSeconds() + ' 秒）</div>' +
     '<aside class="rt-log"><header>攻擊紀錄<small id="rtStatus"></small></header><ol id="attackLog"></ol></aside>' +
-    '<div class="bs-round">回合 <b id="cgTurn">0</b></div>' +
+    '<div class="bs-round">回合 <b id="cgTurn">' + (opt.wb ? '0/' + opt.wb.turns : '0') + '</b></div>' +
     '<button class="bs-ib auto" id="cgAuto" onclick="CG.battleAuto()"><img src="assets/battle/btn-auto.png" alt="AUTO"></button>' +
     '<button class="bs-ib spd" id="cgSpd" title="攻擊動畫速度" onclick="CG.battleSpeed()">' + BSPD_LABEL[bSpd()] + '</button>' +
     '<button class="bs-ib pause" onclick="CG.pause(true)"><img src="assets/battle/btn-pause.png" alt="暫停"></button>' +
@@ -8595,7 +8598,7 @@ function drawSkills() {
   var box = $('cgSkills'); box.innerHTML = rows.join(''); box.classList.toggle('many', rows.length > 4);
   paintTeamSkills();
 }
-CG.flee = function () { stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false); Sfx.scene(S.page); };
+CG.flee = function () { if (BT && BT.opt.wb) return wbEndBattle(false); stopClock(); Sfx.focus('battle', false); Sfx.battle(false); var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false); Sfx.scene(S.page); };
 // 隊伍卡右上角顯示技能 CD；技能可發動時整張卡往上跳一點
 function teamSkillReady(i) { return live(i) && BT.cds[i] <= 0 && !BT.foe.seal; }
 function teamSkillClass(i) { return !live(i) ? ' fallen' : teamSkillReady(i) ? ' sk-ready' : ' sk-cd'; }
@@ -8700,7 +8703,7 @@ function findMatches() {
 async function resolve() {
   if (!BT || BT.moving) return; BT.moving = true;
   var battle = BT;
-  BT.turn++; $('cgTurn').textContent = BT.turn;
+  BT.turn++; $('cgTurn').textContent = BT.turn + (BT.opt.wb ? '/' + BT.opt.wb.turns : '');
   $('cgMsg').textContent = '消除中…';
   async function waitForBattle(ms) {
     await sleep(ms);
@@ -8821,6 +8824,7 @@ async function resolve() {
     else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); }
     if (BT.hp <= 0 || BT.doomed) { if (BT.doomed) $('cgMsg').textContent = '死亡倒數歸零…'; updBars(); drawTeam(); return lose(); }
   }
+  if (BT.opt.wb && BT.turn >= BT.opt.wb.turns) { BT.moving = false; $('cgMsg').textContent = '回合用完，結算傷害…'; return lose(); } // 世界王：單次戰鬥回合上限
   BT.cds = BT.cds.map(function (x) { return Math.max(0, x - 1); });
   drawTeam(); updBars();
   BT.elBoost = {}; BT.selfBoost = {}; BT.allBoost = 1; BT.studyCombo = 0; BT.timeBonus = 0; BT.quizTime = 0; BT.grammar = false;
@@ -8934,6 +8938,7 @@ function noteStageBest(r, stars) { // 回傳 { first, news:[破紀錄項目], t:
   return { first: false, news: news, t: prev.t };
 }
 function endBattle(winRes) {
+  if (BT && BT.opt.wb) return wbEndBattle(winRes);
   stopClock(); Sfx.focus('battle', false);
   Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
   var result = BT, page = S.page;
@@ -8989,6 +8994,7 @@ function win() {
     stars = 1 + Number(BT.answers > 0) + Number(turns <= 12 || BT.maxCombo >= 3);
     if (BT.opt.goals) { var gl = BT.opt.goals; stars = 1 + Number(turns <= gl[0]) + Number(gl[1] === 'hp' ? BT.hp * 2 >= BT.hpM : BT.maxCombo >= gl[1]); } // 星域關卡：各關自訂三星條件
   }
+  if (BT.opt.wb) return endBattle({ stars: 0, rewards: [] }); // 世界王：不發一般關卡獎勵，傷害交給雲端
   var opt = BT.opt, coins = ttBoost(opt.waves ? BT.loot.coins : opt.lv * 30, 'clearCoin');
   var rewards = ['🪙+' + coins];
   A.coin.add(coins);
@@ -9006,6 +9012,29 @@ function win() {
   endBattle({ stars: stars, rewards: rewards });
 }
 function lose() { endBattle(false); }
+/* ---------- 星辰世界王討伐戰：用雲端開戰時鎖定的世界王數值打一場（傷害由 worldboss.js 送回雲端） ---------- */
+function wbEndBattle(winRes) {
+  stopClock(); Sfx.focus('battle', false); Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
+  var r = BT, foeLeft = Math.max(0, (r.foe.units || []).reduce(function (n, u) { return n + Math.max(0, u.hp); }, 0));
+  var info = { win: !!winRes, turn: r.turn, combo: r.maxCombo, dmg: Math.max(0, Math.round(r.opt.wb.hp0 - foeLeft)), dead: r.hp <= 0 };
+  if (noteCombo(r.maxCombo)) save();
+  var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false);
+  try { r.opt.wb.done(info); } catch (e) { A.toast('⚠️ ' + e.message); }
+}
+CG.wbBattle = function (P, done) {
+  if (BT) return false;
+  var t = activeTeam(); if (!t) { A.toast('請先到「隊伍編成」安排隊伍'); go('team'); return false; }
+  var th = TW_TH[MS_TH[P.boss.el] || 5], B = P.boss;
+  var spec = { el: B.el, d: B.ph >= 4 ? 3 : 2, sh: B.sh || 0, rh: 0, rcd: B.cd, cd: B.cd, scd0: B.scd || 0, scd: B.scd || 0, sk: B.sk || '', conv: 0, ph: 1, guard: 0, lite: 1 };
+  var boss = [th[1], 4, [], null, 'boss', { hp: P.hp, atk: B.atk, cd: B.cd, cd1: B.cd1, fix: 1, name: B.name, msb: spec }];
+  startBattle({ name: '世界王・' + B.name, bg: 'bt-el-' + B.el, el: B.el, lv: 60, boss: true, waves: [[boss]], squad: '世界王', moveT: P.moveT,
+    wb: { id: P.id, turns: P.turns, hp0: P.hp, atkX: P.atkX, hpX: P.hpX, recX: P.recX, done: done } });
+  return true;
+};
+CG.wbArt = function (el) { try { var th = TW_TH[MS_TH[el] || 5], art = WAVE_ART[th[1]]; return art && /^[a-z]/.test(art) ? 'assets/cg/' + art + '.png' : ''; } catch (e) { return ''; } };
+function wbLoad() { if (!S.inv || S.user !== A.user()) load(); }
+CG.wbReady = function () { try { wbLoad(); return !!activeTeam(); } catch (e) { return true; } };
+CG.wbPower = function () { try { wbLoad(); return teamPower(activeTeam()) || 0; } catch (e) { return 0; } };
 
 /* ---------- 密技：opencards 解鎖所有卡片／money 抽卡資源 ---------- */
 var CHEATS = ['opencards', 'money', 'momey'];
