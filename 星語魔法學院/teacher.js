@@ -19,7 +19,7 @@
     art: ['dash', 'images', 'layout']
   };
   var CFGP = ['content', 'study', 'images', 'layout'];
-  var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
+  var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', matst: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
   var ACT_PERM = { adminTitles: ['players', 'content'], adminTitleSave: 'content', adminTitleGrant: ['players', 'content'], adminTitleRevoke: ['players', 'content'], adminTitleHolders: ['players', 'content'], adminTower: ['content', 'players'], adminTowerSet: ['content', 'players'], exchangeAdmin:'shop', exchangePublish:'shop', adminList: ['shop', 'mail', 'news'], adminSaveItems: 'shop', adminSendMail: 'mail', adminSaveNews: 'news', adminStats: 'dash',
     adminPlayers: 'players', adminPlayer: 'players', adminSavePlayer: 'players', adminResetPassword: 'players', adminDeletePlayer: 'playerDelete',
     adminStaff: 'staff', adminSetRole: 'staff', adminCreateStaff: 'staff', adminLogs: 'logs',
@@ -33,7 +33,7 @@
     adminXw: 'players', adminTk: 'support', adminTkGet: 'support', adminTkReply: 'support', adminTkSet: 'support',
     adminClass: 'learn', adminAsgSave: 'learn', adminAsgDel: 'learn', adminAsgConfirm: 'learn', adminStudent: 'learn', adminCmt: 'learn', adminClsSet: 'learn', adminTeachCls: 'staff',
     adminReadList: ['learn', 'content'], adminReadSave: ['learn', 'content'], adminReadDel: ['learn', 'content'], adminReadCover: ['learn', 'content'], adminReadStats: 'learn' };
-  var TAB_PERM = { xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
+  var TAB_PERM = { xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
   function canTab(t) { if (t === 'rwd' && isT()) return false; return can(TAB_PERM[t] || t); } // 排行榜獎勵會影響全部玩家：只有超級GM
   function isT() { return myRole() === 'teacher'; } // 教師的後台資料只有自己負責的班級（伺服器端過濾）
   function ALLW(s) { return isT() ? '我負責班級的全部學生' : (s || '全部玩家'); }
@@ -535,7 +535,7 @@
   var NAV = [ // [分頁, 圖示, 名稱, 還沒做的話：第幾階段]
     ['總覽', [['dash', '📊', '儀表板'], ['online', '🟢', '在線監控']]],
     ['玩家', [['players', '👥', '玩家管理'], ['xw', '🌐', '跨站世界'], ['tk', '📮', '客服回報'], ['mail', '✉️', '郵件與獎勵'], ['news', '📢', '公告管理'], ['broadcast', '📡', '世界廣播'], ['econ', '💰', '貨幣管理'], ['rank', '🏆', '排行榜'], ['titles', '🎖️', '稱號管理'], ['rwd', '🎁', '排行榜獎勵'], ['social', '💬', '社交管理'], ['market', '🏪', '交易所管理']]],
-    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['battle', '⚔️', '戰鬥設定']]],
+    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['battle', '⚔️', '戰鬥設定']]],
     ['學習', [['cls', '🏫', '班級學習管理'], ['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['read', '📚', '閱讀管理'], ['learn', '📈', '學習紀錄']]],
     ['美術', [['images', '🖼️', '圖片管理'], ['layout', '📐', '版面管理']]],
     ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定']]]
@@ -615,9 +615,9 @@
     ov.querySelectorAll('.gm-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tc.tab); });
     ov.querySelector('.gm-title').textContent = navName(tc.tab);
     var P = { exchange: function(){ window.CurrencyExchange.admin(el('tcOv').querySelector('.tc-body')); }, dash: paintDash, players: paintPlayers, shop: paintShop, mail: paintMail, news: paintNews, staff: paintStaff, logs: paintLogs, backup: paintBackup, settings: paintSettings,
-      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
+      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
     if (/^(shop|mail|news)$/.test(tc.tab)) needList(P[tc.tab]);
-    else if (/^(cards|items|summon|stages|tower|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
+    else if (/^(cards|items|summon|stages|tower|matst|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
     else if (tc.tab === 'learn') { if (!cf.base) cf.base = window.CG && CG.baseData ? CG.baseData() : {}; P.learn(); }
     else P[tc.tab]();
   }
@@ -809,7 +809,7 @@
     rankW: '階級血量比重', rankCd: '階級攻擊間隔(毫秒)', rankHit: '階級攻擊力比例', power: '隊伍攻擊力公式', comboStep: '連續答對加成', comboMax: '連續答對最高倍率',
     skyAssist: '天降輔助機率', skyCap: '天降連鎖上限', skyLead: '隊長天降加成', skyEvent: '活動天降加成', dropW: '符石掉落權重',
     diffHp: '難度生命倍率', diffAtk: '難度攻擊倍率', diffSky: '難度天降倍率', diffTime: '難度轉珠秒數', diffCoin: '難度金幣倍率',
-    trialDays: '元素試煉開放日（0=日～6=六，依火水木光暗）', templeDays: '五行元素神殿開放日',
+   
     lvHpCal: '等級生命校準', lvAtkCal: '等級攻擊校準',
     forest: '森林主線', isles: '十二星域', isleLv: '星域等級', wqCh: '單字冒險章節', name: '名稱', lv: '建議等級', lvMax: '建議等級上限', reward: '首通獎勵', floors: '層數',
     mobs: '小怪', boss: '頭目', skills: '頭目技能', area: '區域名稱', rename: '改名',
@@ -1236,14 +1236,14 @@
      ===================================================================== */
   var RAR_ZH = { N: '基礎', R: '進階', SR: '精良', SSR: '傳說' }, RARS = ['N', 'R', 'SR', 'SSR'];
   var cf = { base: null, draft: null, pub: null, hist: [], loaded: false, dirty: false, sel: {}, q: '', el: '', rar: '', st: '', sort: 'id' };
-  function cfNorm(c) { c = c ? JSON.parse(JSON.stringify(c)) : {}; c.cards = c.cards || {}; c.added = c.added || []; c.items = c.items || {}; c.summon = c.summon || {}; c.battle = c.battle || {}; c.stages = c.stages || {}; c.monsters = c.monsters || {}; c.tower = c.tower || {}; c.words = c.words || {}; c.quiz = c.quiz || {}; c.images = c.images || {}; c.layout = c.layout || {}; return c; }
+  function cfNorm(c) { c = c ? JSON.parse(JSON.stringify(c)) : {}; c.cards = c.cards || {}; c.added = c.added || []; c.items = c.items || {}; c.summon = c.summon || {}; c.battle = c.battle || {}; c.stages = c.stages || {}; c.monsters = c.monsters || {}; c.tower = c.tower || {}; c.matst = c.matst || {}; c.words = c.words || {}; c.quiz = c.quiz || {}; c.images = c.images || {}; c.layout = c.layout || {}; return c; }
   function cfFlat(c) {
     var o = {}; c = c || {};
     ['cards', 'items'].forEach(function (sec) { Object.keys(c[sec] || {}).forEach(function (id) { Object.keys(c[sec][id]).forEach(function (f) { o[sec + '.' + id + '.' + f] = c[sec][id][f]; }); }); });
     (c.added || []).forEach(function (a) { Object.keys(a).forEach(function (f) { if (f !== 'id') o['added.' + a.id + '.' + f] = a[f]; }); });
     var s = c.summon || {};
     Object.keys(s).forEach(function (k) { if (s[k] && typeof s[k] === 'object') Object.keys(s[k]).forEach(function (r) { o['summon.' + k + '.' + r] = s[k][r]; }); else o['summon.' + k] = s[k]; });
-    ['battle', 'stages', 'monsters', 'tower', 'words', 'quiz', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
+    ['battle', 'stages', 'monsters', 'tower', 'matst', 'words', 'quiz', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
     Object.keys((c.images || {}).replace || {}).forEach(function (p) { o['images.replace.' + p] = c.images.replace[p]; });
     return o;
   }
@@ -1941,6 +1941,166 @@
         call('adminTowerSet', { name: name, best: n, reason: why.trim() }).then(function () { toast('✅ 已把 ' + name + ' 的最高樓層改成 ' + n + 'F'); twg.list = null; paintTower(); }).catch(function (e) { toast('⚠️ ' + e.message); });
       };
     });
+  }
+
+  /* ----- 星辰素材關卡管理：關卡名稱與圖片、開放星期、上架下架、BOSS 技能、五種難度（戰力・層數・怪物數值・掉落・首通）、每日次數、週末全開、雙倍掉落 ----- */
+  var msg = { sub: 'st' }, MSG_DOW = '日一二三四五六';
+  function msgBase() { return window.CG && CG.matstBase ? CG.matstBase() : null; }
+  function msgT() { cf.draft.matst = cf.draft.matst || {}; return cf.draft.matst; }
+  function msgTidy() {
+    var t = msgT();
+    if (t.st) { Object.keys(t.st).forEach(function (k) { if (!Object.keys(t.st[k]).length) delete t.st[k]; }); if (!Object.keys(t.st).length) delete t.st; }
+    if (t.diff) t.diff.forEach(function (d) { if (d && d.boss && !Object.keys(d.boss).length) delete d.boss; });
+    if (t.diff && t.diff.every(function (d) { return !d || !Object.keys(d).length; })) delete t.diff;
+  }
+  function paintMatst() {
+    var B = msgBase();
+    if (!B) return tcBody('<p class="tc-err">⚠️ 讀不到遊戲的素材關卡資料，請重新整理頁面</p>');
+    var subs = [['st', '🗺️ 關卡設定'], ['diff', '⚔️ 難度與掉落'], ['mon', '👹 怪物與 BOSS'], ['open', '📅 開放與活動']];
+    tcBody(cfBar() + '<div class="gm-subtabs">' + subs.map(function (x) { return '<button type="button" data-sub="' + x[0] + '" class="' + (msg.sub === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (msg.sub === 'st' ? msgStHtml(B) : msg.sub === 'diff' ? msgDiffHtml(B) : msg.sub === 'mon' ? msgMonHtml(B) : msgOpenHtml(B)));
+    var body = el('tcOv').querySelector('.tc-body');
+    cfBind(paintMatst);
+    body.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { msg.sub = b.dataset.sub; paintMatst(); }; });
+    msgBind(body, B);
+  }
+  function msgStHtml(B) {
+    var ov = msgT().st || {};
+    var row = function (k) {
+      var b = B.st[k], o = ov[k] || {}, m = function (x) { return x in o ? ' gm-mod' : ''; }, tr = k.charAt(0) === 't';
+      return '<tr data-k="' + k + '" class="' + (o.off ? 'off' : '') + '"><td><b>' + esc(b.el) + '</b></td>' +
+        '<td><input data-s="name" maxlength="20" value="' + esc(o.name || '') + '" placeholder="' + esc(b.name) + '" class="' + m('name') + '"></td>' +
+        '<td><input type="checkbox" data-s="on"' + (o.off ? '' : ' checked') + ' title="取消勾選＝下架"></td>' +
+        '<td>' + (tr ? '<select data-s="day" class="' + m('day') + '">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) { var cur = 'day' in o ? o.day : b.day; return '<option value="' + d + '"' + (cur === d ? ' selected' : '') + '>週' + MSG_DOW[d] + '</option>'; }).join('') + '</select>' : '<small>每天</small>') + '</td>' +
+        '<td><input data-s="img" maxlength="300" value="' + esc(o.img || '') + '" placeholder="預設圖片" class="' + m('img') + '" title="圖片網址：https://… 或 assets/…（可以從「圖片管理」上傳後複製網址）"></td>' +
+        '<td><small>' + esc(b.drop) + (tr ? '・之心' : '') + '</small></td>' +
+        '<td class="gm-mobs">' + B.skills.map(function (sk) { return '<label class="gm-twsk"><input type="checkbox" data-sk="' + esc(sk) + '"' + ((o.skills || b.skills).indexOf(sk) >= 0 ? ' checked' : '') + '>' + esc(sk) + '</label>'; }).join('') + '</td>' +
+        '<td>' + (Object.keys(o).length ? '<button class="tc-btn ghost gm-sm" data-rs title="改回預設">↺</button>' : '') + '</td></tr>';
+    };
+    var head = '<thead><tr><th>屬性</th><th>關卡名稱</th><th>上架</th><th>開放</th><th>關卡圖片</th><th>掉落</th><th>BOSS 技能</th><th></th></tr></thead>';
+    return '<section class="tc-sec"><h5>🗺️ 屬性素材採集<small>每天開放；留空＝遊戲預設（灰字），改過的欄位會標成紫色</small></h5>' +
+      '<table class="tc-table gm-stg gm-tw">' + head + '<tbody>' + ['fire', 'water', 'wood', 'light', 'dark'].map(function (e) { return row('m_' + e); }).join('') + '</tbody></table>' +
+      '<h5>💎 元素族試煉<small>每週輪替；「開放與活動」可以設定週末全屬性開放</small></h5>' +
+      '<table class="tc-table gm-stg gm-tw">' + head + '<tbody>' + ['fire', 'water', 'wood', 'light', 'dark'].map(function (e) { return row('t_' + e); }).join('') + '</tbody></table>' +
+      '<p class="tc-tip">開放日、每日次數、首通與掉落數量都由雲端用台灣時間檢查（每天 00:00 重置），玩家改不了。下架的關卡玩家看得到但不能挑戰。</p></section>';
+  }
+  function msgDiffHtml(B) {
+    var ov = msgT().diff || [];
+    var inp = function (i, k, lo, hi, step) { var o = ov[i] || {}, d = B.diff[i], v = k === 'heart' ? (o.heart != null ? Math.round(o.heart * 100) : '') : o[k] != null ? o[k] : ''; var ph = k === 'heart' ? Math.round(d.heart * 100) : d[k];
+      return '<input data-d="' + i + '" data-f="' + k + '" type="number" min="' + lo + '" max="' + hi + '"' + (step ? ' step="' + step + '"' : '') + ' value="' + v + '" placeholder="' + ph + '" class="w-n' + (v !== '' ? ' gm-mod' : '') + '">'; };
+    return '<section class="tc-sec"><h5>⚔️ 五種難度<small>屬性素材採集和元素族試煉共用；留空＝預設</small></h5>' +
+      '<table class="tc-table gm-tw"><thead><tr><th>難度</th><th>最低戰力</th><th>戰鬥層數</th><th>怪物生命 %</th><th>怪物攻擊 %</th><th>素材掉落<br><small>最少～最多</small></th><th>之心機率 %<br><small>元素族試煉</small></th><th>首通獎勵<br><small>金幣／星鑽</small></th><th></th></tr></thead><tbody>' +
+      B.diff.map(function (d, i) { var o = ov[i] || {};
+        return '<tr data-di="' + i + '"><td><b>' + esc(d.name) + '</b></td><td>' + inp(i, 'pw', 1, 99999999) + '</td><td>' + inp(i, 'fl', 1, 12) + '</td><td>' + inp(i, 'hp', 10, 1000) + '</td><td>' + inp(i, 'atk', 10, 1000) + '</td>' +
+          '<td class="gm-nw">' + inp(i, 'lo', 0, 999) + ' ～ ' + inp(i, 'hi', 0, 999) + '</td><td>' + inp(i, 'heart', 0, 100) + '</td>' +
+          '<td class="gm-nw"><input data-d="' + i + '" data-fr="0" type="number" min="0" max="10000000" value="' + (o.first ? o.first[0] : '') + '" placeholder="' + d.first[0] + '" class="w-n' + (o.first ? ' gm-mod' : '') + '"> ／ <input data-d="' + i + '" data-fr="1" type="number" min="0" max="10000000" value="' + (o.first ? o.first[1] : '') + '" placeholder="' + d.first[1] + '" class="w-n' + (o.first ? ' gm-mod' : '') + '"></td>' +
+          '<td>' + (Object.keys(o).length ? '<button class="tc-btn ghost gm-sm" data-drs title="改回預設">↺</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="tc-tip">怪物等級依「最低戰力」自動換算；生命、攻擊 % 再往上調整（100＝不變）。最後一層是 BOSS（元素族試煉和超級以上），技能在「關卡設定」選。首通獎勵每個關卡的每種難度只發一次，由雲端發到玩家錢包。</p></section>';
+  }
+  var MSG_BK = [['hp', '最大生命', 1, 100000000], ['atk', '基礎攻擊', 1, 10000000], ['cd1', '首次攻擊 CD', 1, 9], ['cd', '普通攻擊 CD', 1, 9], ['sh', 'Combo 護盾', 0, 12], ['rh', '狂暴血量 %', 0, 90], ['rcd', '狂暴後 CD', 1, 9], ['scd', '技能 CD', 0, 9]];
+  function msgMon(i) { var o = (msgT().diff || [])[i] || {}, d = msgBase().diff[i], b = {}; MSG_BK.forEach(function (k) { b[k[0]] = o.boss && o.boss[k[0]] != null ? o.boss[k[0]] : d.boss[k[0]]; }); return { m: o.mcd || d.cd.m, e: o.ecd || d.cd.e, boss: b }; }
+  function msgMonHtml(B) { // 怪物攻擊 CD、BOSS 數值與技能；五屬性共用，BOSS 名稱與屬性技能依屬性自動替換
+    var ov = msgT().diff || [];
+    var cdIn = function (i, k, j) { var o = ov[i] || {}, v = o[k] ? o[k][j] : '', ph = B.diff[i].cd[k === 'mcd' ? 'm' : 'e'][j];
+      return '<input data-mi="' + i + '" data-mc="' + k + '" data-mj="' + j + '" type="number" min="1" max="9" value="' + v + '" placeholder="' + ph + '" class="w-n' + (v !== '' ? ' gm-mod' : '') + '">'; };
+    var bIn = function (i, k) { var o = (ov[i] || {}).boss || {}, v = o[k[0]] != null ? o[k[0]] : '';
+      return '<input data-mi="' + i + '" data-mb="' + k[0] + '" type="number" min="' + k[2] + '" max="' + k[3] + '" value="' + v + '" placeholder="' + B.diff[i].boss[k[0]] + '" class="w-n' + (v !== '' ? ' gm-mod' : '') + '">'; };
+    var prev = function (i) { var c = msgMon(i), b = c.boss, sk = i >= 4 ? '毀滅重擊（蓄力後攻擊 ×2.5）' : i >= 2 ? '屬性技能（見下表）' : i === 1 ? '攻擊後把 3 顆符石變成自己屬性的珠' : '無特殊技能';
+      return '生命 ' + b.hp.toLocaleString() + '・攻擊 ' + b.atk.toLocaleString() + '｜首次攻擊 CD ' + b.cd1 + '・之後 CD ' + b.cd + '｜' + sk + (i >= 2 && b.scd ? '・技能 CD ' + b.scd : '') +
+        (b.sh ? '｜' + b.sh + ' Combo 護盾' + (i >= 4 ? '（生命 70% 以下）' : '') : '') + (i >= 4 ? '｜70%：CD ' + Math.max(1, b.cd - 1) + '＋屬性特性・40%：攻擊 ×1.5・20%：攻擊 ×1.8、CD ' + b.rcd : b.rh ? '｜生命 ≤' + b.rh + '%：狂暴，攻擊 ×1.5、CD ' + b.rcd : '') +
+        '｜小怪 CD ' + c.m.join('～') + '・菁英 CD ' + c.e.join('～'); };
+    var EL = [['fire', '火'], ['water', '水'], ['wood', '木'], ['light', '光'], ['dark', '暗']];
+    return '<section class="tc-sec"><h5>👹 怪物攻擊 CD 與 BOSS<small>留空＝預設（灰字）。CD 越低攻擊越頻繁</small></h5><p class="tc-tip">📌 這張 CD 表是<b>所有轉珠模式共用</b>的：素材關卡照難度；星辰守護戰（主線）新手＝初級、普通＝中級、困難＝高級、地獄＝超級、夢魘／星空傳說＝地獄級；十二星域普通＝中級、困難＝高級、夢魘＝超級、星座傳說＝地獄級。星座試煉塔依樓層：1～20F 初級、21～40F 中級、41～60F 高級、61～80F 超級、81～100F 地獄級（不再依等級扣 CD）。主線與星域的小怪／菁英在 Lv 5、15 以上 CD 再 −1／−2（最低 1）；BOSS 使用表上的首次／普通 CD，高級以上加上屬性技能（地獄級為毀滅重擊），生命、攻擊、護盾、狂暴仍用各模式原本的設定（BOSS 生命／攻擊／護盾／狂暴欄位只影響素材關卡）。</p>' +
+      '<table class="tc-table gm-tw"><thead><tr><th>難度</th><th>小怪 CD<br><small>最低～最高</small></th><th>菁英 CD<br><small>最低～最高</small></th>' + MSG_BK.map(function (k) { return '<th>BOSS<br><small>' + k[1] + '</small></th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+      B.diff.map(function (d, i) { var o = ov[i] || {}, mod = o.mcd || o.ecd || o.boss;
+        return '<tr data-mr="' + i + '"><td><b>' + esc(d.name) + '</b></td><td class="gm-nw">' + cdIn(i, 'mcd', 0) + '～' + cdIn(i, 'mcd', 1) + '</td><td class="gm-nw">' + cdIn(i, 'ecd', 0) + '～' + cdIn(i, 'ecd', 1) + '</td>' +
+          MSG_BK.map(function (k) { return '<td>' + bIn(i, k) + '</td>'; }).join('') +
+          '<td class="gm-nw"><button class="tc-btn ghost gm-sm" data-mjson="' + i + '" title="複製這個難度的怪物設定 JSON">📋</button>' + (mod ? '<button class="tc-btn ghost gm-sm" data-mrs="' + i + '" title="改回預設">↺</button>' : '') + '</td></tr>' +
+          '<tr class="gm-prev"><td></td><td colspan="' + (MSG_BK.length + 3) + '"><small>👁️ ' + esc(prev(i)) + '</small></td></tr>'; }).join('') + '</tbody></table>' +
+      '<h5>🐉 各屬性 BOSS 與技能<small>名稱與技能依屬性自動套用</small></h5><table class="tc-table gm-tw"><thead><tr><th>屬性</th>' + B.diff.map(function (d) { return '<th>' + esc(d.name) + '</th>'; }).join('') + '<th>屬性技能<br><small>高級・超級</small></th><th>地獄級特性<br><small>70% 以下每 3 回合</small></th></tr></thead><tbody>' +
+      EL.map(function (e) { var k = B.esk[e[0]], t = B.trait[e[0]]; return '<tr><td><b>' + e[1] + '</b></td>' + B.bname[e[0]].map(function (n) { return '<td>' + esc(n) + '</td>'; }).join('') + '<td>' + esc(k[0] + '：' + k[4]) + '</td><td>' + esc(t[0] + '：' + t[3]) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="tc-tip">規則：玩家完成一次轉珠＝一回合，結算後所有存活怪物 CD −1，歸零就攻擊並回到普通攻擊 CD；只放角色技能不轉珠不扣 CD，延遲技能會加 CD。技能 CD 到了會取代該回合的普通攻擊（不會連打兩次）；狂暴與各階段只觸發一次，回血也不會退回。BOSS 生命／攻擊會再乘上「難度與掉落」的怪物生命 %、攻擊 %。戰鬥在玩家裝置上計算，通關後才由雲端驗證並發獎勵。以上數值是初始建議，請依實際隊伍傷害測試後再調整。</p></section>';
+  }
+  function msgOpenHtml(B) {
+    var t = msgT(), wk = Array.isArray(t.wk) ? t.wk : B.wk, d = t.dbl || {};
+    return '<section class="tc-sec"><h5>📅 開放與活動</h5>' +
+      '<div class="gm-twrow"><b>每日挑戰次數</b><label class="gm-twc"><small>每個關卡每天</small><input data-o="lim" type="number" min="1" max="99" value="' + (t.lim || '') + '" placeholder="' + B.lim + '" class="w-n' + (t.lim ? ' gm-mod' : '') + '"></label><small class="tc-tip">台灣時間每天 00:00 重置</small></div>' +
+      '<div class="gm-twrow"><b>全屬性開放日</b>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label class="gm-twsk"><input type="checkbox" data-wk="' + x + '"' + (wk.indexOf(x) >= 0 ? ' checked' : '') + '>週' + MSG_DOW[x] + '</label>'; }).join('') + (Array.isArray(t.wk) ? ' <button class="tc-btn ghost gm-sm" data-wkrs>↺ 預設（週六、日）</button>' : '') + '</div>' +
+      '<div class="gm-twrow"><b>活動雙倍掉落</b><label class="gm-twc"><small>開始日期</small><input data-db="from" type="date" value="' + esc(d.from || '') + '"></label><label class="gm-twc"><small>結束日期</small><input data-db="to" type="date" value="' + esc(d.to || '') + '"></label>' +
+        '<label class="gm-twc"><small>倍數</small><select data-db="x"><option value="2"' + (d.x !== 3 ? ' selected' : '') + '>×2</option><option value="3"' + (d.x === 3 ? ' selected' : '') + '>×3</option></select></label>' + (t.dbl ? ' <button class="tc-btn ghost gm-sm" data-dbrs>取消活動</button>' : '') + '</div>' +
+      '<p class="tc-tip">雙倍期間（包含開始和結束當天）所有素材關卡的掉落數量乘上倍數，首通獎勵不加倍。修改後要按上方「發布」才會生效，玩家重新整理後就會看到。</p></section>';
+  }
+  function msgBind(body, B) {
+    var t = msgT(), done = function () { msgTidy(); cfTouch(); paintMatst(); };
+    body.querySelectorAll('tr[data-k]').forEach(function (tr) {
+      var k = tr.dataset.k, b = B.st[k], o = function () { t.st = t.st || {}; return t.st[k] = t.st[k] || {}; };
+      tr.querySelectorAll('[data-s]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var f = inp.dataset.s, x = o();
+          if (f === 'on') { if (inp.checked) delete x.off; else x.off = true; }
+          else if (f === 'day') { var d = +inp.value; if (d === b.day) delete x.day; else x.day = d; }
+          else if (f === 'name') { var v = inp.value.replace(/[<>]/g, '').trim().slice(0, 20); if (v && v !== b.name) x.name = v; else delete x.name; }
+          else if (f === 'img') { var u = inp.value.trim(); if (!u) delete x.img; else if (/^(https:\/\/|assets\/)[^\s"'<>()]+$/.test(u)) x.img = u; else { toast('⚠️ 圖片網址要用 https:// 或 assets/ 開頭'); return paintMatst(); } }
+          done();
+        });
+      });
+      tr.querySelectorAll('[data-sk]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var list = [].filter.call(tr.querySelectorAll('[data-sk]'), function (q) { return q.checked; }).map(function (q) { return q.dataset.sk; });
+          if (list.length > 8) { toast('⚠️ 最多 8 個技能'); return paintMatst(); }
+          if (same(list, b.skills)) delete o().skills; else o().skills = list; done();
+        });
+      });
+      var rs = tr.querySelector('[data-rs]'); if (rs) rs.onclick = function () { if (t.st) delete t.st[k]; done(); };
+    });
+    body.querySelectorAll('[data-d]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var i = +inp.dataset.d, def = B.diff[i]; t.diff = t.diff || [{}, {}, {}, {}, {}]; while (t.diff.length < 5) t.diff.push({}); var x = t.diff[i] = t.diff[i] || {};
+        var v = inp.value.trim(), n = parseInt(v, 10), lo = +inp.min, hi = +inp.max;
+        if (v !== '' && !(n >= lo && n <= hi)) { toast('⚠️ 請輸入 ' + lo + '～' + hi); return paintMatst(); }
+        if (inp.dataset.fr != null) {
+          var j = +inp.dataset.fr, cur = x.first ? x.first.slice() : def.first.slice(); cur[j] = v === '' ? def.first[j] : n;
+          if (same(cur, def.first)) delete x.first; else x.first = cur; return done();
+        }
+        var f = inp.dataset.f;
+        if (f === 'heart') { if (v === '' || n / 100 === def.heart) delete x.heart; else x.heart = n / 100; return done(); }
+        if (f === 'lo' || f === 'hi') {
+          var a = f === 'lo' ? (v === '' ? def.lo : n) : (x.lo != null ? x.lo : def.lo), z = f === 'hi' ? (v === '' ? def.hi : n) : (x.hi != null ? x.hi : def.hi);
+          if (a > z) { toast('⚠️ 最少不能比最多大'); return paintMatst(); }
+          if (a === def.lo && z === def.hi) { delete x.lo; delete x.hi; } else { x.lo = a; x.hi = z; } return done();
+        }
+        if (v === '' || n === def[f]) delete x[f]; else x[f] = n; done();
+      });
+    });
+    body.querySelectorAll('[data-mi]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var i = +inp.dataset.mi, def = B.diff[i]; t.diff = t.diff || [{}, {}, {}, {}, {}]; while (t.diff.length < 5) t.diff.push({}); var x = t.diff[i] = t.diff[i] || {};
+        var v = inp.value.trim(), n = parseInt(v, 10), lo = +inp.min, hi = +inp.max;
+        if (v !== '' && !(n >= lo && n <= hi)) { toast('⚠️ 請輸入 ' + lo + '～' + hi); return paintMatst(); }
+        if (inp.dataset.mc) {
+          var k = inp.dataset.mc, j = +inp.dataset.mj, d0 = def.cd[k === 'mcd' ? 'm' : 'e'], cur = (x[k] || d0).slice(); cur[j] = v === '' ? d0[j] : n;
+          if (cur[0] > cur[1]) { toast('⚠️ 最低 CD 不能比最高大'); return paintMatst(); }
+          if (same(cur, d0)) delete x[k]; else x[k] = cur; return done();
+        }
+        var b = inp.dataset.mb; x.boss = x.boss || {};
+        if (v === '' || n === def.boss[b]) delete x.boss[b]; else x.boss[b] = n; done();
+      });
+    });
+    body.querySelectorAll('[data-mrs]').forEach(function (b) { b.onclick = function () { var x = t.diff && t.diff[+b.dataset.mrs]; if (x) { delete x.mcd; delete x.ecd; delete x.boss; } done(); }; });
+    body.querySelectorAll('[data-mjson]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.mjson, j = JSON.stringify(Object.assign({ diff: B.diff[i].name }, msgMon(i)), null, 2);
+      (navigator.clipboard ? navigator.clipboard.writeText(j) : Promise.reject()).then(function () { toast('📋 已複製 ' + B.diff[i].name + ' 的怪物設定'); }).catch(function () { prompt('複製下面的 JSON：', j); }); }; });
+    body.querySelectorAll('[data-drs]').forEach(function (b) { b.onclick = function () { if (t.diff) { var x = t.diff[+b.closest('tr').dataset.di] || {}, keep = {}; ['mcd', 'ecd', 'boss'].forEach(function (k) { if (x[k]) keep[k] = x[k]; }); t.diff[+b.closest('tr').dataset.di] = keep; } done(); }; });
+    var lim = body.querySelector('[data-o="lim"]'); if (lim) lim.onchange = function () { var n = parseInt(lim.value, 10); if (lim.value.trim() === '' || n === B.lim) delete t.lim; else if (n >= 1 && n <= 99) t.lim = n; else { toast('⚠️ 請輸入 1～99'); return paintMatst(); } done(); };
+    body.querySelectorAll('[data-wk]').forEach(function (cb) { cb.onchange = function () { var l = [].filter.call(body.querySelectorAll('[data-wk]'), function (q) { return q.checked; }).map(function (q) { return +q.dataset.wk; }); if (same(l.slice().sort(), B.wk.slice().sort())) delete t.wk; else t.wk = l; done(); }; });
+    var wr = body.querySelector('[data-wkrs]'); if (wr) wr.onclick = function () { delete t.wk; done(); };
+    body.querySelectorAll('[data-db]').forEach(function (inp) {
+      inp.onchange = function () {
+        var d = t.dbl || {}, g = function (k) { var q = body.querySelector('[data-db="' + k + '"]'); return q ? q.value : ''; };
+        d = { from: g('from'), to: g('to'), x: +g('x') === 3 ? 3 : 2 };
+        if (d.from && d.to) { if (d.from > d.to) { toast('⚠️ 結束日期不能早於開始日期'); return paintMatst(); } t.dbl = d; done(); }
+      };
+    });
+    var dr = body.querySelector('[data-dbrs]'); if (dr) dr.onclick = function () { delete t.dbl; done(); };
   }
 
   /* 森林主線 */

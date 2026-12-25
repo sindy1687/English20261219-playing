@@ -39,7 +39,7 @@ var BCFG = { combo: .25, advUp: 1.5, advDown: .75, mobHp: [330, 95], mobAtk: [28
   diffHp: [.5, 1, 2.5, 5, 10, 15], diffAtk: [.5, 1, 1.8, 3, 5, 8], diffSky: [2, 1.3, 1.1, 1, 1, 1], diffTime: [12, 8, 8, 7, 6, 5], diffCoin: [.5, 1, 1.5, 2.5, 4, 6],
   lvHpCal: 1, lvAtkCal: 1, // diff*：六難度倍率；lv*Cal：怪物等級成長曲線的全域校準（GM 調難度不必改表）
   pwrW: [.2, 2, 1.5], pwrK: [1, 1.1, 1.25, 1.5], // 戰力公式：HP・攻擊・回復權重 + 各階段（N/R/SR/SSR）技能係數
-  trialDays: [1, 2, 3, 4, 5], templeDays: [6, 0], // 元素族試煉開放日：五屬性依序（週一～五）＋五行元素神殿（週六日）
+  // 元素族試煉的開放日改在 GM「星辰素材關卡管理」設定（c.matst）
   pwrGate: [1.6, 60, 350], pwrRec: 1.3, dmgScale: 3 }; // 關卡最低戰力 = a*Lv²+b*Lv+c（推薦=最低×pwrRec）；dmgScale：消珠組數倍率換算成傷害的校準係數
 var DIFFS = ['新手', '普通', '困難', '地獄', '夢魘', '星空傳說'];
 // 怪物等級成長曲線（高等等級依規格表的「形狀」疊加在線性公式上，低等維持原平衡；lvHpCal/lvAtkCal 為全域校準）
@@ -140,7 +140,7 @@ function cfD(d) { return { id: 0, ik: 'cf:' + d.id, isItem: true, zh: d.zh + '�
 var EVENT_LIMITED = true;                            // 活動期間：限定強化素材可抽到；活動結束改 false，已取得的數量保留
 var ITEM_MAX = 999, ITEM_CATS = ['經驗書', '升星道具', '屬性素材', '進化素材', '強化素材', '戰鬥道具', '特殊道具'];
 var ITEM_BG = { N: ['#eef1f8', '#9aa4bc'], R: ['#d6f0ff', '#3a8ae0'], SR: ['#f0e0ff', '#8a4ae0'], SSR: ['#fff4c8', '#e0a020'] };
-function itemFace(k) { if (k === 'shard') return 'assets/cg/ic-crystal2.png'; if (/^cf:\d+$/.test(k)) { var cd = cardDef(+k.slice(3)); return cd ? avatarOf(cd) : 'assets/cg/card-sil.png'; } var it = ITEMS[k]; return it && it.mat ? 'assets/summon/mats/el-' + it.mat + '.png' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
+function itemFace(k) { if (k === 'shard') return 'assets/cg/ic-crystal2.png'; if (/^cf:\d+$/.test(k)) { var cd = cardDef(+k.slice(3)); return cd ? avatarOf(cd) : 'assets/cg/card-sil.png'; } if (/^es_(fire|water|wood|light|dark)$/.test(k)) return 'assets/matstage/tic-' + k.slice(3) + '.webp'; var it = ITEMS[k]; return it && it.mat ? 'assets/matstage/mic-' + it.mat + '.webp' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
 function itemD(k) { var it = ITEMS[k]; return { id: 0, ik: k, isItem: true, zh: it.zh, en: it.en, rar: it.rar, el: it.el, race: '道具', job: '道具', word: 'item' }; }
 function itemCnt(k) { if (k === 'shard') return (W() || {}).starShard || 0; if (/^cf:\d+$/.test(k)) return cfCnt(k.slice(3)); var it = ITEMS[k]; if (it && it.mat) return (S.inv && S.inv.mats && S.inv.mats[it.mat]) || 0; return (S.items && S.items[k]) || 0; } // 屬性素材與素材關卡共用 S.inv.mats
 function addItem(k, n) { // 不轉碎片，直接疊加，上限 999
@@ -4060,17 +4060,22 @@ function pgEvolve() {
 var STAGE_LBL = ['N', 'R', 'SR', 'SSR', 'SSR+'];
 var EVO_COST = { '0-1': [2, 0], '1-2': [3, 1], '2-3': [4, 2], '3-4': [5, 3], '0-2': [5, 1], '0-3': [8, 3] }; // [屬性素材, 專屬素材]
 function evoRoutes(c) { return c.stage < evoCap(c) ? [c.stage + 1] : []; } // 只能依各角色的路線逐階進化，不可跳級或超過最高稀有度
-function evoPlan(c, to) { // 屬性素材不足時用萬用進化素材補（1 個／大 3 個）；星數需先升到目前稀有度的上限
+function evoPlan(c, to, sel) { // 屬性素材不足時用萬用進化素材補（1 個／大 3 個）；sel＝玩家自己輸入的萬用素材數量；星數需先升到目前稀有度的上限
   to = to || c.stage + 1;
   var d = cardDef(c.cid), cost = EVO_COST[c.stage + '-' + to] || [c.stage + 1, 0];
   var elem = d.race === '元素族'; // 元素族：屬性素材欄用「元素石」、專屬素材欄用「X之心」
   var need = cost[0], exNeed = cost[1], have = elem ? itemCnt('es_' + d.el) : (S.inv.mats[d.el] || 0);
   var mat = Math.min(have, need), lack = need - mat, evo = Math.min(itemCnt('evo'), lack); lack -= evo;
   var evoL = Math.min(itemCnt('evo_l'), Math.ceil(lack / 3)); lack -= evoL * 3;
+  if (sel) { // 自訂：先用指定數量的萬用素材，剩下的才扣屬性素材（大的每個抵 3 個，不會多扣到超過一顆的量）
+    evo = Math.min(itemCnt('evo'), Math.max(0, sel.evo | 0), need);
+    evoL = Math.min(itemCnt('evo_l'), Math.max(0, sel.evoL | 0), Math.ceil((need - evo) / 3));
+    mat = Math.min(have, Math.max(0, need - evo - evoL * 3)); lack = need - mat - evo - evoL * 3;
+  }
   var star = c.star || STAR_CAP[c.stage], starNeed = RAR_STAR_MAX[c.stage];
   var coin = 0; for (var s2 = c.stage; s2 < to; s2++) coin += 500 * (s2 + 1);
   coin = Math.round(coin * (1 - Math.min(.5, ttBonus('evoCost')))); // 稱號：卡片進化金幣消耗減少
-  return { to: to, need: need, exNeed: exNeed, mat: mat, evo: evo, evoL: evoL, okMat: lack <= 0, okEx: exCnt(c.cid) >= exNeed,
+  return { to: to, need: need, exNeed: exNeed, mat: mat, evo: evo, evoL: evoL, matNeed: sel ? Math.max(0, need - evo - evoL * 3) : Math.min(need, mat + Math.max(0, lack)), have: have, okMat: lack <= 0, okEx: exCnt(c.cid) >= exNeed,
     okStar: star >= starNeed, starNeed: starNeed, coin: coin, okCoin: A.coin.get() >= coin };
 }
 function evoReq(c) {
@@ -4090,11 +4095,11 @@ CG.titleBase = function () {
   var t = activeTeam(); if (!t) return null; var s = teamStats(t);
   return { atk: s.atk, hp: s.hp, rec: s.rec, time: (BCFG.diffTime && BCFG.diffTime[1]) || 8 };
 };
-CG.evoView = function (uid, to) { closeInfo(); pwUid = uid; fgTo = to || null; CG.go('evolve'); };
-CG.evoDo = function (uid, to) { pwUid = uid; fgTo = to || null; CG.fgEvolve(); };
+CG.evoView = function (uid, to) { closeInfo(); pwUid = uid; fgTo = to || null; fgEvoSel = null; CG.go('evolve'); };
+CG.evoDo = function (uid, to) { pwUid = uid; fgTo = to || null; fgEvoSel = null; CG.fgEvolve(); };
 
 /* ---------- 強化／進化頁（設計畫布 1672×941，依視窗等比縮放） ---------- */
-var fgSel = {}, fgTo = null, fgAnim = null;
+var fgSel = {}, fgTo = null, fgAnim = null, fgEvoSel = null; // fgEvoSel：進化頁自訂的萬用素材用量（null＝自動）
 var FG_SLOTS = ['exp_s', 'exp_m', 'exp_l', 'enh', 'lim'];
 function fgCards() {
   return S.cards.slice().sort(function (a, b) { return b.stage - a.stage || (b.star || 0) - (a.star || 0) || b.lv - a.lv; });
@@ -4161,13 +4166,13 @@ function fgEnh(inst) {
   var need = XP_NEED(inst.lv), pct = atCap ? 100 : Math.min(100, inst.xp / need * 100);
   var pct2 = sim.lv > inst.lv ? 100 : atCap ? 100 : Math.min(100, sim.xp / need * 100);
   var any = Object.keys(fgSel).some(function (k) { return fgSel[k] > 0; });
-  var bonus = sim.enh + sim.lim * 5;
+  var bonus = sim.enh + sim.lim * 5, bonus0 = (inst.enh || 0) + (inst.lim || 0) * 5, enh0 = inst.enh || 0;
   var attrs = [['atk','攻擊','sword'], ['hp','生命','heart'], ['rec','回復','heal']];
   function rows(after, bonuses) {
     return attrs.map(function (attr) {
       var key = attr[0], value = (after ? pv : st)[key], up = after && value > st[key];
       return '<div class="attribute"><i class="' + attr[2] + '"></i>' + attr[1] +
-        (bonuses ? '加成<b>+' + (key === 'rec' ? sim.enh : bonus) + '%' :
+        (bonuses ? '加成<b>+' + (key === 'rec' ? enh0 : bonus0) + '%' + ((key === 'rec' ? sim.enh > enh0 : bonus > bonus0) ? ' → +' + (key === 'rec' ? sim.enh : bonus) + '%' : '') :
           '<b class="' + (up ? 'raised' : '') + '">' + fmt(value) + (up ? '↑' : '')) + '</b></div>';
     }).join('');
   }
@@ -4182,7 +4187,7 @@ function fgEnh(inst) {
     '<div class="fz-exp"><div class="tr"><b class="fl"><i class="pv" style="width:' + pct2 + '%"></i><i class="cur" style="width:' + pct + '%"></i></b></div>' +
     '<span>' + (atCap ? '已達等級上限' : fmt(inst.xp) + ' / ' + fmt(need) + (sim.gain ? '  +' + fmt(sim.gain) : '')) + '</span></div>' +
     '<div class="fz-prev" title="強化素材 ' + sim.enh + '/' + enhCap(inst) + (inst.stage >= 3 ? '・限定 ' + sim.lim + '/' + LIM_MAX : '') + '">' +
-    '<h5>強化加成</h5><div class="big">+' + bonus + '%</div><div class="medals"><i class="sword"></i><i class="heart"></i><i class="heal"></i></div>' +
+    '<h5>強化加成</h5><div class="big' + (bonus > bonus0 ? ' pv' : '') + '">+' + bonus0 + '%' + (bonus > bonus0 ? '<i>→</i><b>+' + bonus + '%</b>' : '') + '</div><small class="fz-eu">強化素材已用 ' + enh0 + '／' + enhCap(inst) + (inst.stage >= 3 ? '・限定 ' + (inst.lim || 0) + '／' + LIM_MAX : '') + '</small><div class="medals"><i class="sword"></i><i class="heart"></i><i class="heal"></i></div>' +
     rows(false, true) + '</div>' +
     '<div class="fz-slots">' + FG_SLOTS.map(function (k) {
       var it = ITEMS[k], have = itemCnt(k), sel = fgSel[k] || 0, isExp = !!it.exp, lock = '';
@@ -4192,19 +4197,37 @@ function fgEnh(inst) {
       else if (k === 'lim' && (inst.lim || 0) >= LIM_MAX) lock = '已達上限';
       return '<div class="fz-slot rr-' + it.rar + (have <= 0 && !lock ? ' lack' : '') + (lock ? ' lock' : '') + (sel ? ' sel' : '') + '" onclick="CG.fgAdd(\'' + k + '\',1)" title="' + esc(it.desc) + '">' +
         '<img src="' + itemFace(k) + '" alt=""><b class="nm">' + it.zh + '</b><small class="hv">×' + have + '</small>' +
-        (sel ? '<em class="cnt">×' + sel + '</em><button class="mi" onclick="event.stopPropagation();CG.fgAdd(\'' + k + '\',-1)" aria-label="減少">−</button>' : '') +
+        (!lock && have > 0 ? '<input class="qt" type="number" inputmode="numeric" min="0" max="' + have + '" value="' + (sel || '') + '" placeholder="0" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="CG.fgSet(\'' + k + '\',this.value)" aria-label="' + esc(it.zh) + '數量" title="直接輸入數量"><button class="mx" onclick="event.stopPropagation();CG.fgSet(\'' + k + '\',\'max\')" title="放入最多可用的數量">最大</button>' : '') +
+        (sel ? '<button class="mi" onclick="event.stopPropagation();CG.fgAdd(\'' + k + '\',-1)" aria-label="減少">−</button>' : '') +
         (lock ? '<span class="lk">' + lock + '</span>' : have <= 0 ? '<span class="lk red">材料不足</span>' : '') +
         '<button class="pl" onclick="event.stopPropagation();CG.fgAdd(\'' + k + '\',1)" aria-label="增加">+</button></div>';
     }).join('') + '</div>' +
     '<details class="crystal-menu"><summary>星光水晶 ▾</summary><div class="fz-cry">' + CRYSTALS.map(function (c) {
       var k = 'cry_' + c[0], have = S.inv.cry[c[0]] || 0, sel = fgSel[k] || 0;
-      return '<button class="' + (sel ? 'sel' : '') + (have <= 0 ? ' off' : '') + '" onclick="CG.fgAdd(\'' + k + '\',1)" oncontextmenu="event.preventDefault();CG.fgAdd(\'' + k + '\',-1)" title="+' + fmt(c[2]) + ' EXP（右鍵減少）">' + c[1].replace('星光水晶', '').replace('星辰水晶', '').replace('星辰結晶', '') + ' ' + have + (sel ? '<b>−' + sel + '</b>' : '') + '</button>';
+      return '<button class="' + (sel ? 'sel' : '') + (have <= 0 ? ' off' : '') + '" onclick="CG.fgAdd(\'' + k + '\',1)" oncontextmenu="event.preventDefault();CG.fgAdd(\'' + k + '\',-1)" title="+' + fmt(c[2]) + ' EXP（右鍵減少）">' + c[1].replace('星光水晶', '').replace('星辰水晶', '').replace('星辰結晶', '') + ' ' + have + (sel ? '<b>−' + sel + '</b>' : '') + '</button>' + (have > 0 ? '<input class="qt" type="number" min="0" max="' + have + '" value="' + (sel || '') + '" placeholder="0" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="CG.fgSet(\'' + k + '\',this.value)" aria-label="' + esc(c[1]) + '數量">' : '');
     }).join('') + '</div></details>' +
     '<button class="fz-btn star" onclick="' + (canStar ? 'CG.fgStar()' : 'CG.go(\'evolve\')') + '"><i>⌃</i>' + (canStar ? '升星' : inst.stage >= evoCap(inst) ? '星數已滿' : '前往進化') + '</button>' +
     '<button class="fz-btn go' + (any ? '' : ' dim') + '" onclick="CG.fgEnhance()"><i>✦</i>強化</button>' +
     '<button class="fz-btn rs" onclick="CG.fgReset()"><i>↻</i>重置</button>';
 }
-CG.fgPick = function (uid) { pwUid = uid; fgSel = {}; fgTo = null; render(); };
+function fgMax(inst, k) { // 這個素材最多能放幾個（持有量、強化上限、剛好升到等級上限）
+  var have = fgHave(k), st = instStats(inst);
+  if (k === 'enh') return Math.max(0, Math.min(have, enhCap(inst) - (inst.enh || 0)));
+  if (k === 'lim') return inst.stage < 3 ? 0 : Math.max(0, Math.min(have, LIM_MAX - (inst.lim || 0)));
+  if (!fgExpOf(k) || inst.lv >= st.cap) return 0;
+  var keep = fgSel[k], n = 0;
+  for (; n < have; n++) { fgSel[k] = n; if (fgSim(inst).lv >= st.cap) break; }
+  fgSel[k] = keep; return n;
+}
+CG.fgSet = function (k, v) {
+  var inst = findInst(pwUid); if (!inst) return;
+  var mx = fgMax(inst, k), n = v === 'max' ? mx : parseInt(v, 10);
+  if (!(n >= 0)) n = 0;
+  if (n > mx) { A.toast(mx ? '最多只能放 ' + mx + ' 個' : (fgHave(k) <= 0 ? '材料不足' : '已達上限')); n = mx; }
+  fgSel[k] = n; Sfx.play('card-hover'); fgRefresh();
+  if (k.indexOf('cry_') === 0) { var menu = document.querySelector('#fgStage .crystal-menu'); if (menu) menu.open = true; }
+};
+CG.fgPick = function (uid) { pwUid = uid; fgSel = {}; fgTo = null; fgEvoSel = null; render(); };
 CG.fgReset = function () { fgSel = {}; fgRefresh(); };
 CG.fgAdd = function (k, n) {
   var inst = findInst(pwUid); if (!inst) return;
@@ -4293,15 +4316,19 @@ CG.fgStarDo = function (kind) {
 function fgEvo(inst) {
   var d = cardDef(inst.cid), st = instStats(inst), routes = evoRoutes(inst), rar = curRar(inst);
   if (fgTo && routes.indexOf(fgTo) < 0) fgTo = null;
-  var to = fgTo || routes[0], maxed = !routes.length, pl = maxed ? null : evoPlan(inst, to), ex = exMat(d);
+  var to = fgTo || routes[0], maxed = !routes.length, pl = maxed ? null : evoPlan(inst, to, fgEvoSel), ex = exMat(d);
   var after = maxed ? inst : Object.assign({}, inst, { stage: to }), sa = instStats(after), rar2 = curRar(after);
   function slot(icon, name, have, need, ok, tip, k) {
     return '<button class="fz-eslot' + (need != null && !ok ? ' lack' : '') + (need == null ? ' sub' : '') + '" onclick="CG.fgSlotTip(' + (ok ? 1 : 0) + ',\'' + k + '\')" title="' + esc(tip) + '">' + icon +
       '<b>' + name + '</b><small class="' + (need != null && !ok ? 'red' : '') + '">' + (need != null ? have + ' / ' + need : '持有 ' + have) + '</small></button>';
   }
-  var row1 = maxed ? '' : slot('<img src="assets/summon/mats/el-' + d.el + '.png" alt="">', MATS[d.el], fmt(S.inv.mats[d.el] || 0), pl.need, pl.okMat, ELEMENTS[d.el].name + '屬性角色進化用的共通素材', 'mat') +
-    slot('<img src="' + itemFace('evo') + '" alt="">', '進化素材', itemCnt('evo') + (pl.evo ? '（用 ' + pl.evo + '）' : ''), null, true, '萬用素材：可代替 1 個屬性素材', 'evo') +
-    slot('<img src="' + itemFace('evo_l') + '" alt="">', '進化素材（大）', itemCnt('evo_l') + (pl.evoL ? '（用 ' + pl.evoL + '）' : ''), null, true, '萬用素材：可代替 3 個屬性素材', 'evo_l');
+  function qslot(k, name, tip) { // 萬用進化素材：可以直接輸入要用幾個
+    var have = itemCnt(k), use = k === 'evo' ? pl.evo : pl.evoL;
+    return '<div class="fz-eslot sub q' + (use ? ' sel' : '') + '" title="' + esc(tip) + '"><img src="' + itemFace(k) + '" alt=""><b>' + name + '</b><small>持有 ' + have + '</small>' +
+      (have > 0 ? '<input class="qt" type="number" inputmode="numeric" min="0" max="' + have + '" value="' + use + '" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="CG.fgEvoSet(\'' + k + '\',this.value)" aria-label="' + name + '使用數量" title="輸入要用幾個"><button type="button" class="emx" onclick="CG.fgEvoSet(\'' + k + '\',\'max\')" title="用最多">最大</button>' : '') + '</div>';
+  }
+  var row1 = maxed ? '' : slot('<img src="assets/matstage/mic-' + d.el + '.webp" alt="">', MATS[d.el], fmt(S.inv.mats[d.el] || 0), pl.matNeed, pl.okMat, ELEMENTS[d.el].name + '屬性角色進化用的共通素材' + (pl.matNeed < pl.need ? '（萬用素材已抵 ' + (pl.need - pl.matNeed) + ' 個）' : ''), 'mat') +
+    qslot('evo', '進化素材', '萬用素材：可代替 1 個屬性素材') + qslot('evo_l', '進化素材（大）', '萬用素材：可代替 3 個屬性素材');
   var row2 = maxed ? '' : (pl.exNeed ? slot(exIcon(d), ex.zh, exCnt(d.id), pl.exNeed, pl.okEx, ex.tip + '・來源：' + ex.src, 'ex') : '<div class="fz-eslot none"><b>專屬素材</b><small>這條路線不需要</small></div>') +
     slot('<img src="assets/cg/icon-coin.png" alt="">', '金幣', fmt(A.coin.get()), fmt(pl.coin), pl.okCoin, '進化費用', 'coin') +
     slot('<span class="si">★</span>', '星數條件', st.stars + '★', pl.starNeed + '★', pl.okStar, '需先把星數升到 ' + rar + ' 的上限', 'star');
@@ -4313,7 +4340,7 @@ function fgEvo(inst) {
     '<img class="fz-arrow a1" src="assets/forge/arrow.png" alt=""><img class="fz-arrow a2" src="assets/forge/arrow.png" alt="">' +
     '<div class="fz-card fz-before"><div class="in">' + myCell(d, inst) + '</div></div>' +
     '<div class="fz-card fz-after"><div class="in">' + myCell(d, after) + '</div><img class="laurel" src="assets/forge/laurel.png" alt=""></div>' +
-    '<div class="fz-mp"><h6 class="h1">屬性素材</h6><div class="row r1">' + row1 + '</div><h6 class="h2">專屬素材・條件</h6><div class="row r2">' + row2 + '</div>' + (maxed ? '<p class="mx">已達最終階段<br><small>這張卡已經是最高稀有度</small></p>' : '') + '</div>' +
+    '<div class="fz-mp"><h6 class="h1">屬性素材' + (fgEvoSel && !maxed ? '<button type="button" class="fz-auto" onclick="CG.fgEvoSet(\'auto\')" title="改回自動：先用屬性素材，不夠再用萬用素材">↺ 自動分配</button>' : '') + '</h6><div class="row r1">' + row1 + '</div><h6 class="h2">專屬素材・條件</h6><div class="row r2">' + row2 + '</div>' + (maxed ? '<p class="mx">已達最終階段<br><small>這張卡已經是最高稀有度</small></p>' : '') + '</div>' +
     '<div class="fz-core"><i class="halo"></i><img src="assets/summon/ui/crystal.png" alt=""></div>' +
     '<div class="fz-sp l"><h5>進化前 <em class="rb r-' + rar + '">' + STAGE_LBL[inst.stage] + '</em></h5><div class="cap">星數 ' + fgStars(st.stars, st.starMax) + '　Lv.' + inst.lv + ' / ' + st.cap + '</div>' + fgStatRows(st.hp, st.atk, st.rec) + '</div>' +
     '<div class="fz-sp r"><h5>進化後 <em class="rb r-' + rar2 + '">' + STAGE_LBL[after.stage] + '</em></h5><div class="cap">星數上限 <b class="up">' + sa.starMax + '★</b>　保留等級、經驗與星數</div>' + fgStatRows(st.hp, st.atk, st.rec, sa.hp, sa.atk, sa.rec) + '</div>' +
@@ -4321,7 +4348,20 @@ function fgEvo(inst) {
     '<button class="fz-btn e2' + (can ? '' : ' dim') + '" onclick="CG.fgEvolve()"><i>⌃</i>' + (maxed ? '已達最終階段' : pl.okStar ? (to - inst.stage > 1 ? '跳級進化' : '進化') : '需先升到 ' + pl.starNeed + ' 星') + '</button>' +
     '<button class="fz-btn e3" onclick="CG.fgSynth()"><i>⚒</i>碎片合成</button>';
 }
-CG.fgRoute = function (t) { fgTo = t; render(); };
+CG.fgRoute = function (t) { fgTo = t; fgEvoSel = null; render(); };
+CG.fgEvoSet = function (k, v) {
+  var inst = findInst(pwUid); if (!inst) return;
+  var to = fgTo || evoRoutes(inst)[0]; if (to == null) return;
+  if (k === 'auto') fgEvoSel = null;
+  else {
+    var pl = evoPlan(inst, to, fgEvoSel), cur = { evo: pl.evo, evoL: pl.evoL }, key = k === 'evo' ? 'evo' : 'evoL';
+    var mx = k === 'evo' ? Math.min(itemCnt('evo'), pl.need) : Math.min(itemCnt('evo_l'), Math.ceil((pl.need - cur.evo) / 3)), n = v === 'max' ? mx : parseInt(v, 10);
+    if (!(n >= 0)) n = 0;
+    if (n > mx) { A.toast('最多只能用 ' + mx + ' 個'); n = mx; }
+    cur[key] = n; fgEvoSel = cur;
+  }
+  Sfx.play('card-hover'); var st = $('fgStage'); if (st && S.page === 'evolve') st.innerHTML = fgEvo(inst); else render();
+};
 CG.fgSlotTip = function (ok, k) {
   var inst = findInst(pwUid), d = cardDef(inst.cid);
   if (k === 'star') return A.toast(ok ? '星數條件已達成' : '需先在「強化」頁升星到上限');
@@ -4332,11 +4372,11 @@ CG.fgSlotTip = function (ok, k) {
 CG.fgEvolve = function () {
   var inst = findInst(pwUid); if (!inst || inst.stage >= evoCap(inst)) return;
   var to = fgTo || evoRoutes(inst)[0]; if (to == null) return;
-  var pl = evoPlan(inst, to), d = cardDef(inst.cid);
+  var pl = evoPlan(inst, to, fgEvoSel), d = cardDef(inst.cid);
   if (!pl.okStar) return A.toast('需先升到 ' + pl.starNeed + ' 星才能進化');
   if (!pl.okMat || !pl.okEx) return A.toast('素材不足，可到關卡或商店取得');
   if (!pl.okCoin) return A.toast('金幣不足');
-  evoApply(inst, pl); fgTo = null; tsAdd('evo');
+  evoApply(inst, pl); fgTo = null; fgEvoSel = null; tsAdd('evo');
   var done = function () { if (!fgAnim) return; fgAnim.t.forEach(clearTimeout); fgAnim = null; render(); A.toast(d.zh + ' 進化為 ' + STAGE_LBL[inst.stage] + '！'); CardVoice.say(d, 'evolve', null, false, tierOf(d, inst.stage)); };
   var stg = $('fgStage');
   fgAnim = { t: [] };
@@ -4366,7 +4406,7 @@ CG.fgGuide = function () {
   var inst = findInst(pwUid), d = cardDef(inst.cid), ex = exMat(d);
   var rows = [['0-1', 'N → R'], ['1-2', 'R → SR'], ['2-3', 'SR → SSR'], ['3-4', 'SSR → SSR+'], ['0-2', 'N → SR（跳級）'], ['0-3', 'N → SSR（跳級）']];
   modal('<h3>進化圖鑑・' + esc(d.zh) + '</h3><div class="fz-gd">' +
-    '<div class="m"><img src="assets/summon/mats/el-' + d.el + '.png" alt=""><div><b>屬性素材：' + MATS[d.el] + '</b><small>取得方式：抽卡道具池、' + ELEMENTS[d.el].name + '系關卡、素材關卡、碎片商店／碎片合成</small></div></div>' +
+    '<div class="m"><img src="assets/matstage/mic-' + d.el + '.webp" alt=""><div><b>屬性素材：' + MATS[d.el] + '</b><small>取得方式：抽卡道具池、' + ELEMENTS[d.el].name + '系關卡、素材關卡、碎片商店／碎片合成</small></div></div>' +
     '<div class="m">' + exIcon(d) + '<div><b>專屬素材：' + ex.zh + '</b><small>' + ex.tip + '・取得方式：' + ex.src + '（不能用碎片兌換）</small></div></div>' +
     '<table><tr><th>路線</th><th>星數條件</th><th>' + MATS[d.el] + '</th><th>' + ex.zh + '</th><th>金幣</th></tr>' + rows.map(function (r) {
       var c = EVO_COST[r[0]], f = +r[0][0], t = +r[0][2], coin = 0; for (var s2 = f; s2 < t; s2++) coin += 500 * (s2 + 1);
@@ -4379,7 +4419,7 @@ CG.fgSynth = function () {
   var inst = findInst(pwUid), d = cardDef(inst.cid), ex = exMat(d), cp = SHOP_PRICE[d.rar] || RARITY[d.rar].cost;
   var old = document.querySelector('.cg-modal'); if (old) old.remove();
   modal('<h3>碎片合成</h3><p class="fz-sy-h">持有星辰碎片 <b>' + fmt(S.inv.frag) + '</b></p><div class="fz-sy">' +
-    '<div class="it"><img src="assets/summon/mats/el-' + d.el + '.png" alt=""><div><b>' + MATS[d.el] + ' ×2</b><small>持有 ' + (S.inv.mats[d.el] || 0) + '</small></div><button ' + (S.inv.frag >= SHOP_PRICE.mat ? '' : 'disabled ') + 'onclick="CG.fgBuy(\'mat\')">💠 ' + SHOP_PRICE.mat + '</button></div>' +
+    '<div class="it"><img src="assets/matstage/mic-' + d.el + '.webp" alt=""><div><b>' + MATS[d.el] + ' ×2</b><small>持有 ' + (S.inv.mats[d.el] || 0) + '</small></div><button ' + (S.inv.frag >= SHOP_PRICE.mat ? '' : 'disabled ') + 'onclick="CG.fgBuy(\'mat\')">💠 ' + SHOP_PRICE.mat + '</button></div>' +
     '<div class="it"><img class="exf" src="' + avatarOf(d, inst.stage) + '" alt=""><div><b>重複卡：' + esc(d.zh) + ' ×1</b><small>用於升星・持有 ' + ((S.inv.dup || {})[d.id] || 0) + '</small></div><button ' + (S.inv.frag >= cp ? '' : 'disabled ') + 'onclick="CG.fgBuy(\'dup\')">💠 ' + fmt(cp) + '</button></div>' +
     '<div class="it off">' + exIcon(d) + '<div><b>專屬素材：' + ex.zh + '</b><small>只能從關卡取得（' + ex.src + '）</small></div><button disabled>不可合成</button></div>' +
     '</div><div class="cg-acts"><button class="cg-btn alt" onclick="this.closest(\'.cg-modal\').remove()">關閉</button></div>');
@@ -4921,7 +4961,7 @@ CG.story = function (ch, i) {
   var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = advDiff; // 1-1 也照選擇的難度打（敵人數值由 diffIdx 依難度放大）
   startBattle({ name: (ch + 1) + '-' + (i + 1) + ' ' + stage[0] + (diff !== 1 ? '・' + DIFFS[diff] : '') + (advPractice ? '・練習' : ''),
     bg: ch ? STORY[ch - 1].bg : 'bt-story-forest', el: stage[7], lv: stage[1], diff: diff, practice: advPractice,
-    moss: moss, squad: chap.name + '小隊', waves: storyWaves(ch, i), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
+    moss: moss, cdTier: CD_TIER.story[diff] != null ? CD_TIER.story[diff] : 1, squad: chap.name + '小隊', waves: moss ? storyWaves(ch, i) : cdTierWaves(storyWaves(ch, i), CD_TIER.story[diff] != null ? CD_TIER.story[diff] : 1, stage[7], stage[1]), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
     next: function () { return storyNext(ch, i); } });
 };
 CG.forest = function (i) { CG.story(0, i); };
@@ -4940,7 +4980,12 @@ function enemyUnit(spec) {
   if (BT.opt.atkX) stats.atk = Math.round(stats.atk * BT.opt.atkX);
   var u = {name:spec[0], rank:rank, skills:spec[2] || [], lv:lv, archetype:type,
     hp:stats.hp, max:stats.hp, atk:stats.atk, rec:stats.rec};
-  prepareEnemy(u); if (ov && ov.cd) u.cd0 = u.cd = ov.cd; return u;
+  prepareEnemy(u); if (ov && ov.cd) u.cd0 = u.cd = ov.cd;
+  if (ov && ov.cd1) u.cd = ov.cd1;
+  if (ov && ov.fix) u.fixCd = true;
+  if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
+  if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
+  return u;
 }
 function hasPower(name) { return BT.foe.skills && BT.foe.skills.indexOf(name) >= 0; }
 // 1-1 森林入口：各單位獨立倒數，小怪在前，守衛最後受擊。
@@ -4955,7 +5000,13 @@ function mossUnit(key, level) {
   var lv = enemyLevel(level == null ? BT.opt.lv : level), stats = enemyStats(lv, type, diffIdx());
   var u = {key:key,name:spec[0],el:spec[1],lv:lv,archetype:type,hp:stats.hp,max:stats.hp,
     atk:stats.atk,rec:stats.rec,skill:spec[5],art:spec[6],skills:[]};
-  prepareEnemy(u); return u;
+  prepareEnemy(u);
+  if (BT.opt.cdTier != null) { // 共用怪物 CD 系統（1-1 也依難度）
+    var D = msDiff(BT.opt.cdTier), r = D.cd.m;
+    if (key === 'guard') { u.cd0 = D.boss.cd; u.cd = D.boss.cd1; } else u.cd0 = u.cd = r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
+    u.fixCd = true;
+  }
+  return u;
 }
 function mossWave(index) {
   var units = BT.opt.waves[index].map(function (key) { return mossUnit(key); });
@@ -5082,6 +5133,7 @@ function enterWave(index) {
   BT.wave = index;
   BT.foe = { name:first.name, el:BT.opt.el, cd:cd, cd0:cd, age:0, units:units,
     boss:first.rank >= 3, skills:first.skills, shield:first.skills.includes('連擊盾') ? SHIELDS.森林守衛 : null };
+  if (first.msb && first.msb.sh) BT.foe.shield = msShieldOn(first) ? [first.msb.sh, 0] : null; // 素材關卡 BOSS 的 Combo 護盾
   BT.foe.english = hasPower('英文封印');
   BT.foe.seal = hasPower('魔法封印') ? 1 : 0;
   BT.hazards = {};
@@ -5119,13 +5171,13 @@ function unitFace(u) {
   return /^[a-z]/.test(src) ? '<img src="assets/cg/' + src + '.png" alt="">' : '<span class="em">' + src + '</span>';
 }
 function unitAttack(u) {
-  return Math.round(u.atk * ((u.skills.includes('狂暴') || u.skills.includes('夢海覺醒') || u.skills.includes('未來覺醒') || bossMech(u).some(function (m) { return m.rage; })) && u.hp < u.max*.3 ? 1.5 : 1));
+  return Math.round(u.atk * (u.msAtkX || 1) * ((u.skills.includes('狂暴') || u.skills.includes('夢海覺醒') || u.skills.includes('未來覺醒') || bossMech(u).some(function (m) { return m.rage; })) && u.hp < u.max*.3 ? 1.5 : 1));
 }
 function wavePowers() {
   var f = BT.foe, labels = {連擊盾:'未滿 3 Combo 減傷 50%',火盾:'火傷減半',冰凍:'冰凍 1 回合',燃燒:'碰火扣 3% HP',鎖定:'答對解鎖',回血:'每 4 回合回復 REC ×2（L10 起每 3 回合）',狂暴:'低於 30% 攻擊 ×1.5',召喚:'半血召喚',英文封印:f.english?'答對破盾':'已破盾',魔法封印:f.seal?'封技 1 回合':'已解封',第二形態:f.phase?'第' + '二三'[f.phase - 1] + '形態':'多階段',第三形態:f.phase === 3 ? '最終形態' : '三階段',
     高防禦:'所受傷害減半',反傷:'反彈 15% 傷害',復活:f.revived?'已復活':'倒下後復活一次',死限:f.dead?'限 ' + f.dead + ' 回合內擊敗':'回合限制',縮時:'轉珠時間 −3 秒',中毒:'每回合隊伍 −5% HP',暗盤:'部分符石被隱藏',屬性盾:f.shieldDown?'屬性盾已解除':'消除' + ELEMENTS[f.el].name + '符石破盾',回復盾:'未消回復珠傷害 ×0.3',燃燒珠:'生命 70% 以上時每 3 回合產生 3 顆燃燒珠（消除每顆扣 2% 生命）',連擊護盾:(f.units && f.units[0] && f.units[0].hp <= f.units[0].max * .7 ? '護盾中：未達 ' + (BT.opt.shieldN || 5) + ' Combo 無法造成傷害' : '生命 70% 以下展開 ' + (BT.opt.shieldN || 5) + ' Combo 護盾'),
     夢境連結:'生命 70% 以上：受到傷害 −40%，每 3 回合 3 顆珠變水珠',潮汐輪轉:'生命 70%～30%：治癒潮（回復 5%）與幻夢潮（冰凍 3 珠）輪流',夢海覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',星河傾注:'生命 70% 以上：每 2 回合星霧遮住 5 顆珠',時空逆流:'生命 70% 以下：轉珠時間 −2 秒；70%～30% 每 3 回合回復 8% 生命',未來覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',噬能:'消除' + ELEMENTS[f.el].name + '符石回復 REC ×1，每回合一次'};
-  return Array.from(new Set(f.units.flatMap(function(u){return u.skills;}))).map(function (k) { var m = ISLE_MECH[k]; return labels[k] || (m ? '生命 ' + ISLE_PH_NAME[m.ph] + '：' + m.d.replace('{s}', BT.opt.shieldN || 5) : undefined); }).join(' · ');
+  return Array.from(new Set(f.units.flatMap(function(u){return u.skills;}))).map(function (k) { var m = ISLE_MECH[k]; return labels[k] || (m ? '生命 ' + ISLE_PH_NAME[m.ph] + '：' + m.d.replace('{s}', BT.opt.shieldN || 5) : undefined); }).concat(f.units.map(msDesc)).filter(Boolean).join(' · ');
 }
 function showWave() {
   if (BT.opt.moss) return showMoss();
@@ -5154,7 +5206,7 @@ function damageWave(amount, aoe) {
     var dealt = Math.min(u.hp,amount); u.hp -= dealt;
     if (u.hp) return;
     if (u.skills.includes('第二形態') && !f.phase) {
-      f.phase = 2; u.hp = u.max; u.atk = Math.round(u.atk*1.25); u.base = u.name;
+      f.phase = 2; u.hp = u.max; u.atk = Math.round(u.atk*1.25); u.base = u.base || u.name;
       u.name = u.name.replace(/・覺醒$/, '') + '・覺醒'; $('cgMsg').textContent = u.name + ' · 第二形態';
       twShift(f);
       if (u.skills.includes('第三形態')) { // 三型態魔王：二階追加冰凍與技能封鎖
@@ -5228,6 +5280,7 @@ function enemyEffects() {
     });
     if (notes.length) f.note = notes.join('；');
   }
+  msTick(f);
   if (hasPower('召喚') && !f.summoned && f.units[0].hp <= f.units[0].max/2) {
     f.summoned = true;
     var pool = BT.opt.waves ? BT.opt.waves[BT.wave].map(function (w) { return w[0]; }) : ['樹精'];
@@ -5491,7 +5544,7 @@ var ISLE_ART = { aries: { map: 'assets/isles/map-aries.webp', emblem: 'assets/is
 var IM = 'assets/isles/', EL_ICON = { fire: IM + 'el-fire.webp', water: IM + 'el-water.webp', light: IM + 'el-light.webp', wood: IM + 'el-wood.webp' };
 function isleRwIcon(key, el) {
   return { exp_s: IM + 'reward-book.webp', exp_m: IM + 'reward-book.webp', coin: IM + 'reward-coin.webp', gem: 'assets/cg/icon-diamond.png', ticket: 'assets/cg/icon-ticket.png', shard: 'assets/cg/res2-shard.png',
-    el: 'assets/summon/mats/el-' + el + '.png', enh: 'assets/cg/res-cluster.png', badge: (ISLE_ART[advIsle] || {}).emblem || 'assets/cg/res2-gem.png' }[key] || 'assets/cg/res-cluster.png';
+    el: 'assets/matstage/mic-' + el + '.webp', enh: 'assets/cg/res-cluster.png', badge: (ISLE_ART[advIsle] || {}).emblem || 'assets/cg/res2-gem.png' }[key] || 'assets/cg/res-cluster.png';
 }
 function pgStageList() {
   var m = isleOf(advIsle), list = ISLES.indexOf(m), art = ISLE_ART[advIsle] || {}, stages = ISLE_STAGES.map(function (_, i) { return isleStage(advIsle, i); });
@@ -5725,7 +5778,7 @@ CG.tower = function (n) {
   if (tp < f.min) return powerGate({ min: f.min, rec: f.rec }, tp); // 未達最低戰力禁止進場
   twPick = n;
   startBattle({ name: '試煉塔 ' + n + 'F・' + f.th[0], tower: n, bg: f.t ? 'bt-el-' + f.el : 'bt-library', el: f.el, lv: f.lv, boss: f.k === 10, elite: f.type === 'elite',
-    hpX: f.hpX, atkX: f.atkX, defCut: f.def, elShift: f.type === 'final', waves: twWaves(f), squad: f.th[0] + '魔物',
+    hpX: f.hpX, atkX: f.atkX, defCut: f.def, elShift: f.type === 'final', waves: cdTierWaves(twWaves(f), twTier(n), f.el, f.lv, true), squad: f.th[0] + '魔物',
     onWin: function (res) { twWin(f, res); },
     next: function () { return n < 100 && n + 1 <= twBest() + 1 && !twFloor(n + 1).off ? { label: '挑戰 ' + (n + 1) + 'F', go: function () { CG.tower(n + 1); } } : null; } });
 };
@@ -5750,47 +5803,280 @@ function twWin(f, res) {
   if (first && f.title) res.rewards.push('🏆 稱號「' + f.title + '」');
   if (first && f.card) { addCard(f.card, true); res.rewards.push('🎴 限定卡「' + cardDef(f.card).zh + '」'); }
 }
-/* 元素族試煉：週一～週五依序開放五屬性（掉「元素石」，15% 加碼「之心」）；週末五行元素神殿（掉隨機「之心」） */
-var ELE_TRIALS = [['fire', '烈焰試煉'], ['water', '潮汐試煉'], ['wood', '森林試煉'], ['light', '聖光試煉'], ['dark', '暗月試煉']];
+/* ---------- 星辰素材關卡：屬性素材採集（每天開放、五種難度）＋元素族試煉（每週輪替、週末全屬性開放） ----------
+   雲端模式：通關後由雲端（matClear）確認開放日、每日次數、首通，決定掉落數量後才放進背包；本機模式在這裡計算。
+   開放日、次數都用台灣時間，每天 00:00 重置。GM 在「星辰素材關卡管理」改的設定放在 c.matst（applyBattleCfg 套用） */
+// [名稱, 最低戰力, 層數, 掉落下限, 掉落上限, 敵人生命 %, 敵人攻擊 %, 首通獎勵 [金幣, 星鑽]]（和雲端 GAS 的 MS_DIFF 相同）
+var MS_DIFF = [['初級', 3000, 3, 1, 2, 100, 100, [500, 5]], ['中級', 8000, 5, 2, 4, 100, 100, [1000, 10]], ['高級', 18000, 5, 4, 6, 100, 100, [2000, 20]], ['超級', 30000, 7, 6, 10, 100, 100, [4000, 30]], ['地獄級', 50000, 10, 10, 15, 100, 100, [8000, 50]]];
+var MS_HEART = [.05, .12, .25, .45, .8]; // 元素族試煉：各難度另外掉 1 個「之心」的機率
+var MS_LIM = 10, MS_TDAYS = [1, 2, 3, 4, 5], MS_WK = [6, 0]; // 每關每天挑戰次數；試煉開放日（火水木光暗）；週末全屬性開放
+var MS_TH = { fire: 1, water: 2, wood: 3, light: 4, dark: 5 }; // 魔物沿用試煉塔各屬性主題
+var MS_TNAME = { fire: '烈焰試煉', water: '潮汐試煉', wood: '森林試煉', light: '聖光試煉', dark: '幻影試煉' };
+var MS_SK = { m: ['屬性盾'], t: ['屬性盾', '第二形態'] };
 var WEEKDAYS_ZH = '日一二三四五六';
-function pgMats() {
-  var dow = new Date().getDay(), days = BCFG.trialDays || [1, 2, 3, 4, 5];
-  var trialHtml = '<h3 style="margin-top:12px">元素族試煉<small>（元素石・之心：元素族進化素材）</small></h3><div class="cg-stage-list">' +
-    ELE_TRIALS.map(function (t, i) {
-      var day = days[i] != null ? days[i] : i + 1, open = dow === day, n = (S.prog.etrial || {})[t[0]] || 0;
-      return '<button class="cg-stage"' + (open ? ' onclick="CG.eTrial(\'' + t[0] + '\')"' : ' disabled') + '><b>' + t[1] + '</b>' +
-        ' 掉落：' + ITEMS['es_' + t[0]].zh + (n ? '（通關 ' + n + ' 次）' : '') +
-        '<span class="st">' + (open ? '✨ 今日開放' : '每週' + WEEKDAYS_ZH[day] + '開放') + '</span></button>';
-    }).join('') +
-    (function () {
-      var open = (BCFG.templeDays || [6, 0]).indexOf(dow) >= 0, n = (S.prog.etrial || {}).all || 0;
-      return '<button class="cg-stage"' + (open ? ' onclick="CG.eTrial(\'all\')"' : ' disabled') + '><b>⛩️ 五行元素神殿</b>' +
-        ' 掉落：隨機屬性之心' + (n ? '（通關 ' + n + ' 次）' : '') +
-        '<span class="st">' + (open ? '✨ 今日開放' : '每週六・日開放') + '</span></button>';
-    })() + '</div>';
-  return head('星辰素材關卡') + '<div class="cg-body"><div class="cg-panel"><div class="cg-stage-list">' +
-    EKEYS.map(function (e) {
-      var n = S.prog.matStages[e] || 0;
-      return '<button class="cg-stage" onclick="CG.matStage(\'' + e + '\')"><b>' + ELEMENTS[e].name + '</b> ' + MATS[e] + '採集場（通關 ' + n + ' 次）<span class="st">掉落：' + MATS[e] + '</span></button>';
-    }).join('') + '</div>' + trialHtml + '<h3 style="margin-top:12px">持有素材</h3><div class="cg-stats">' +
-    Object.keys(MATS).map(function (k) { return '<span>' + MATS[k] + ' <b>' + (S.inv.mats[k] || 0) + '</b></span>'; }).join('') +
-    EKEYS.map(function (e) { return '<span>' + ITEMS['es_' + e].zh + ' <b>' + itemCnt('es_' + e) + '</b></span><span>' + ITEMS['eh_' + e].zh + ' <b>' + itemCnt('eh_' + e) + '</b></span>'; }).join('') + '</div></div></div>';
+var MSC = {}, msAsked = false;
+function msNum(v, lo, hi) { v = +v; return v === v && v >= lo && v <= hi ? v : null; }
+function msDiff(i) {
+  var b = MS_DIFF[i], o = (MSC.diff || [])[i] || {}, lo = msNum(o.lo, 0, 999), hi = msNum(o.hi, 0, 999);
+  if (lo === null || hi === null || lo > hi) { lo = b[3]; hi = b[4]; }
+  var f = Array.isArray(o.first) && o.first.length === 2 && o.first.every(function (x) { return msNum(x, 0, 1e7) !== null; }) ? o.first.map(Math.round) : b[7];
+  return { i: i, name: b[0], pw: Math.round(msNum(o.pw, 1, 99999999) || b[1]), fl: Math.round(msNum(o.fl, 1, 12) || b[2]), lo: lo, hi: hi,
+    hp: msNum(o.hp, 10, 1000) || b[5], atk: msNum(o.atk, 10, 1000) || b[6], first: f, heart: msNum(o.heart, 0, 1) !== null ? +o.heart : MS_HEART[i],
+    cd: { m: msCdR(o.mcd, MS_CDT[i][0]), e: msCdR(o.ecd, MS_CDT[i][1]) }, boss: msBoss(i) };
 }
-CG.matStage = function (e) {
-  startBattle({ name: ELEMENTS[e].name + '屬性素材場', bg: 'bt-el-' + e, el: e, lv: 10 + (S.prog.matStages[e] || 0) * 5, mat: e, onWin: function (res) { S.prog.matStages[e] = (S.prog.matStages[e] || 0) + 1; S.inv.mats[e] = (S.inv.mats[e] || 0) + 1; var r = Math.random() < .5 && exDrop(e, false); if (r) res.rewards.push(r); },
-    next: function () { return { label: '下一場', go: function () { CG.matStage(e); } }; } });
+function msStage(k) { // k：m_<屬性> 屬性素材採集、t_<屬性> 元素族試煉
+  var t = k.charAt(0), el = k.slice(2), o = (MSC.st || {})[k] || {}, trial = t === 't', clean = function (s) { return String(s || '').replace(/[<>]/g, ''); };
+  return { k: k, el: el, trial: trial, name: clean(o.name) || (trial ? MS_TNAME[el] : MATS[el]), img: /^(https:\/\/|assets\/)[^\s"'<>()]+$/.test(o.img || '') ? o.img : '', off: !!o.off,
+    day: trial ? (msNum(o.day, 0, 6) !== null ? +o.day : MS_TDAYS[EKEYS.indexOf(el)]) : -1,
+    skills: (Array.isArray(o.skills) ? o.skills : MS_SK[t]).filter(function (s) { return FOREST_SKILLS.indexOf(s) >= 0; }), drop: trial ? 'es_' + el : 'mat_' + el };
+}
+function msNow() { var d = new Date(Date.now() + 8 * 3600000); return { day: d.toISOString().slice(0, 10), dow: d.getUTCDay() }; }
+function msWk() { return Array.isArray(MSC.wk) ? MSC.wk : MS_WK; }
+function msOpen(s, dow) { return !s.off && (!s.trial || s.day === dow || msWk().indexOf(dow) >= 0); }
+function msLim() { return Math.round(msNum(MSC.lim, 1, 99) || MS_LIM); }
+function msDbl(day) { var d = MSC.dbl; return d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1; }
+function msDay() { var t = msNow().day, m = S.prog.msDay; if (!m || m.d !== t) m = S.prog.msDay = { d: t, n: {} }; return m.n; } // 今天各關用掉的次數（雲端模式以雲端為準）
+function msFirst() { return S.prog.msFirst = S.prog.msFirst || {}; }
+function msRwTxt(r) { return [r[0] ? '金幣 ×' + fmt(r[0]) : '', r[1] ? '星鑽 ×' + fmt(r[1]) : ''].filter(Boolean).join('、'); }
+function msDropTxt(list) { return list.map(function (x) { return ITEMS[x.k].zh + ' ×' + x.n; }).join('、'); }
+function msAsk() { // 打開素材關卡時向雲端讀一次：今天用掉的次數、已首通的難度
+  if (msAsked || !cloudOn()) return; msAsked = true;
+  A.cloud.api('matInfo', {}).then(function (j) { if (!j || !j.success) { msAsked = false; return; } msSync(j); if (S.page === 'mats' && !BT) render(); }).catch(function () { msAsked = false; });
+}
+function msSync(j) {
+  if (j.used && j.day) S.prog.msDay = { d: j.day, n: j.used };
+  if (Array.isArray(j.first)) { var f = {}; j.first.forEach(function (x) { f[x] = 1; }); S.prog.msFirst = f; }
+  save();
+}
+function msArt(s) { // 卡片圖：GM 指定的整張圖優先；否則用新的素材／元素石圖示（屬性素材卡襯屬性戰場底圖），載入失敗退回原本的素材圖示
+  var fb = s.trial ? itemFace('eh_' + s.el) : 'assets/summon/mats/el-' + s.el + '.png';
+  if (s.img) return '<div class="ms-art"><img class="ms-full" src="' + esc(s.img) + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\';this.className=\'ms-ic\'"></div>';
+  return '<div class="ms-art ms-art2"' + (s.trial ? '' : ' style="background-image:url(assets/wq/bt-el-' + s.el + '.jpg)"') + '><img class="ms-ic" src="assets/matstage/' + (s.trial ? 'tic-' : 'mic-') + s.el + '.webp" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"></div>';
+}
+function pgMats() { // 版面照「星辰素材關卡」設計稿：上排屬性素材採集（直式卡）、下排元素族試煉（橫式卡）＋週末全屬性開放
+  msAsk();
+  var now = msNow(), used = msDay(), lim = msLim(), wk = msWk(), x2 = msDbl(now.day), wkOn = wk.indexOf(now.dow) >= 0;
+  var mat = function (s) {
+    var left = Math.max(0, lim - (used[s.k] || 0)), n = S.prog.matStages[s.el] || 0, st = s.off ? 'off' : !left ? 'used' : 'open';
+    return '<div class="ms-card el-' + s.el + ' s-' + st + '"><span class="ms-el"><i>' + ELEMENTS[s.el].orb + '</i><b>' + ELEMENTS[s.el].name + '</b></span>' + msArt(s) +
+      '<div class="ms-info"><b class="ms-nm">' + esc(s.name) + '</b><small class="ms-cnt">' + (st === 'used' ? '次數用完・明天 00:00 重置' : st === 'off' ? '暫停開放' : '通關 ' + n + ' 次') + '</small>' +
+      '<button type="button" class="ms-go" title="今日剩餘 ' + left + ' / ' + lim + ' 次"' + (st === 'open' ? ' onclick="CG.msPick(\'' + s.k + '\')"' : ' disabled') + '>' + (st === 'open' ? '挑戰' : st === 'used' ? '明日再來' : '暫停') + '</button></div></div>';
+  };
+  var trial = function (s) {
+    var open = msOpen(s, now.dow), left = Math.max(0, lim - (used[s.k] || 0)), st = s.off ? 'off' : !open ? 'lock' : !left ? 'used' : 'open';
+    var btn = { open: '✦ 今日開放 ✦', lock: '<i class="ms-lk"></i>開放', used: '次數用完・明天 00:00 重置', off: '暫停開放' }[st];
+    var tip = st === 'lock' ? '每週' + WEEKDAYS_ZH[s.day] + (wk.length ? '、週' + wk.map(function (d) { return WEEKDAYS_ZH[d]; }).join('、') : '') + '開放' : st === 'open' ? '今日剩餘 ' + left + ' / ' + lim + ' 次' : '';
+    return '<div class="ms-tr el-' + s.el + ' s-' + st + '" title="' + tip + '"' + (st === 'open' ? ' onclick="CG.msPick(\'' + s.k + '\')"' : '') + '>' + msArt(s) +
+      '<div class="ms-tinfo"><b class="ms-tnm">' + esc(s.name) + '</b><span class="ms-day">週' + WEEKDAYS_ZH[s.day] + '</span></div>' +
+      '<button type="button" class="ms-tgo"' + (st === 'open' ? '' : ' disabled') + '>' + btn + '</button></div>';
+  };
+  var wkTxt = !wk.length ? '' : wk.length === 2 && wk.indexOf(6) >= 0 && wk.indexOf(0) >= 0 ? '週末全屬性開放' : '週' + wk.map(function (d) { return WEEKDAYS_ZH[d]; }).join('、') + '全屬性開放';
+  var hd = function (t, tag) { return '<h3 class="ms-h"><i class="ms-med">✦</i><span class="ms-ht">' + t + '</span><em>' + tag + '</em><s class="ms-hl"></s></h3>'; };
+  return head('星辰素材關卡') + '<div class="cg-body ms-body"><div class="ms">' +
+    (x2 > 1 ? '<div class="ms-dbl">🎉 活動期間素材掉落 ×' + x2 + '（' + MSC.dbl.from + '～' + MSC.dbl.to + '）</div>' : '') +
+    '<section class="ms-sec">' + hd('屬性素材採集', '每日開放') + '<div class="ms-row">' + EKEYS.map(function (e) { return mat(msStage('m_' + e)); }).join('') + '</div></section>' +
+    '<section class="ms-sec">' + hd('元素族試煉', '元素族進化素材') + '<div class="ms-row ms-trow">' + EKEYS.map(function (e) { return trial(msStage('t_' + e)); }).join('') + '</div>' +
+    (wkTxt ? '<div class="ms-wk' + (wkOn ? ' on' : '') + '"><s></s><span>✦</span><b>' + wkTxt + '</b><span>✦</span><s></s></div>' : '') + '</section></div></div>';
+}
+CG.msPick = function (k) { // 選難度：五屬性共用同一個版面（只換標題、素材圖示、掉落與主題色）；自動推薦目前戰力可挑戰的最高難度
+  var s = msStage(k), now = msNow(), tp = teamPower(activeTeam()), left = Math.max(0, msLim() - (msDay()[k] || 0)), x2 = msDbl(now.day), F = msFirst();
+  if (!msOpen(s, now.dow)) return A.toast('這個關卡今天沒有開放');
+  var D = MS_DIFF.map(function (_, i) { return msDiff(i); }), rec = -1;
+  D.forEach(function (d, i) { if (tp >= d.pw) rec = i; });
+  var ic = 'assets/matstage/' + (s.trial ? 'tic-' : 'mic-') + s.el + '.webp', dn = ITEMS[s.drop].zh, img = function (src, c) { return '<img class="' + c + '" src="' + src + '" alt="">'; };
+  modal('<div class="ms-pick ms-e-' + s.el + '"><button type="button" class="ms-px" onclick="this.closest(\'.cg-modal\').remove()" aria-label="關閉">✕</button>' +
+    '<div class="ms-ph">' + img(ic, 'ms-phi') + '<h3>' + esc(s.name + (s.trial ? '' : '採集場')) + '</h3><span class="ms-psub">✦ 選擇挑戰難度</span></div>' +
+    '<div class="ms-pst"><span><i class="ms-isw"></i>我的戰力<b>' + fmt(tp) + '</b></span><span class="ms-pdv"></span><span><i class="ms-ical"></i>今日剩餘<b>' + left + '</b>次</span>' + (x2 > 1 ? '<span class="ms-px2">活動掉落 ×' + x2 + '</span>' : '') + '</div>' +
+    '<div class="ms-tb"><div class="ms-th"><span>難度</span><span>最低戰力</span><span>戰鬥層數</span><span>素材掉落</span><span>首通獎勵</span><span>挑戰</span></div>' +
+    D.map(function (d, i) {
+      var ok = tp >= d.pw, got = F[k + '|' + i], btn, rw;
+      if (!ok) btn = '<button type="button" class="ms-pgo" disabled><i class="ms-lk"></i>戰力不足</button><small class="ms-need">尚差 ' + fmt(d.pw - tp) + '</small>';
+      else if (!left) btn = '<button type="button" class="ms-pgo" disabled>次數用完</button><small class="ms-need">明天 00:00 重置</small>';
+      else btn = '<button type="button" class="ms-pgo" onclick="CG.msGo(\'' + k + '\',' + i + ')">挑戰</button>';
+      rw = got ? '<span class="ms-got">✔ 首通獎勵已領取</span>' : !(d.first[0] || d.first[1]) ? '<span class="ms-got">—</span>' :
+        (d.first[0] ? '<span class="ms-rw">' + img('assets/matstage/ic-coin.webp', 'ms-ri') + '金幣×' + fmt(d.first[0]) + '</span>' : '') + (d.first[1] ? '<span class="ms-rw">' + img('assets/matstage/ic-gem.webp', 'ms-ri') + '星鑽×' + fmt(d.first[1]) + '</span>' : '');
+      return '<div class="ms-tr2 d' + i + (i === rec ? ' rec' : '') + (ok ? '' : ' lack') + '" title="' + esc('BOSS：' + msBossName(s, i) + '｜生命 ' + fmt(d.boss.hp) + '｜攻擊 ' + fmt(d.boss.atk) + '｜CD ' + d.boss.cd + '｜小怪 CD ' + d.cd.m.join('～') + '｜菁英 CD ' + d.cd.e.join('～')) + '">' +
+        '<span class="ms-c ms-cb"><b class="ms-dn">' + (i === rec ? '<em>推薦</em>' : '') + d.name + '</b></span>' +
+        '<span class="ms-c" data-l="最低戰力">' + fmt(d.pw) + '</span><span class="ms-c" data-l="戰鬥層數">' + d.fl + ' 層</span>' +
+        '<span class="ms-c ms-cd">' + img(ic, 'ms-ri') + '<span>' + esc(dn) + ' ' + (d.lo * x2) + '～' + (d.hi * x2) + (s.trial && d.heart ? '<small>' + esc(ITEMS['eh_' + s.el].zh) + ' ' + Math.round(d.heart * 100) + '%</small>' : '') + '</span></span>' +
+        '<span class="ms-c ms-cr">' + rw + '</span><span class="ms-c ms-cg">' + btn + '</span></div>';
+    }).join('') + '</div>' +
+    '<p class="ms-pf"><s></s>✦ 首通獎勵僅可領取一次・挑戰失敗不扣次數 ✦<s></s></p>' + (s.skills.length ? '<p class="ms-sk">BOSS 技能：' + esc(s.skills.join('、')) + '</p>' : '') + '</div>');
 };
-CG.eTrial = function (e) {
-  var temple = e === 'all', key = temple ? 'all' : e, n = (S.prog.etrial || {})[key] || 0;
-  var name = temple ? '五行元素神殿' : ELE_TRIALS.filter(function (t) { return t[0] === e; })[0][1];
-  startBattle({ name: '元素試煉・' + name, bg: 'bt-el-' + (temple ? 'light' : e), el: temple ? 'dark' : e, lv: 25 + n * 10, onWin: function (res) {
-    S.prog.etrial = S.prog.etrial || {}; S.prog.etrial[key] = n + 1;
-    if (temple) { var el2 = rnd(EKEYS); addItem('eh_' + el2, 1); res.rewards.push(ITEMS['eh_' + el2].zh + ' ×1'); }
-    else {
-      addItem('es_' + e, 1); res.rewards.push(ITEMS['es_' + e].zh + ' ×1');
-      if (Math.random() < .15) { addItem('eh_' + e, 1); res.rewards.push(ITEMS['eh_' + e].zh + ' ×1'); }
+/* ---------- 素材關卡怪物：小怪／菁英／BOSS 的攻擊 CD、BOSS 數值與特殊技能都依難度區分（五屬性共用，GM 可在後台調整） ----------
+   CD 規則沿用轉珠戰鬥：玩家轉珠結算後所有存活怪物 CD −1，歸零就攻擊並回到自己的普通 CD；延遲技能直接加 CD；只放主動技不轉珠不扣 CD。 */
+var CD_COLOR = ['#ef4444', '#ef4444', '#f59e0b', '#3b82f6', '#22c55e'];
+var MS_CDT = [[[4, 5], [3, 4]], [[3, 4], [3, 3]], [[2, 3], [2, 3]], [[2, 3], [1, 2]], [[1, 3], [1, 2]]]; // [小怪 CD 範圍, 菁英 CD 範圍]
+var MS_BOSS = [ // 生命, 攻擊, 首次攻擊 CD, 普通攻擊 CD, Combo 護盾(0＝無), 狂暴血量 %, 狂暴後 CD, 技能 CD(0＝無)
+  [15000, 800, 3, 3, 0, 0, 0, 0], [55000, 2200, 3, 3, 0, 0, 0, 0], [180000, 5500, 3, 2, 4, 0, 0, 4], [420000, 9500, 3, 2, 5, 30, 1, 4], [1250000, 18000, 3, 3, 6, 20, 1, 5]];
+var MS_BNAME = { fire: ['火焰史萊姆王', '赤焰妖狐', '熔岩守護巨獸', '不滅烈焰鳳凰', '焚天龍帝'], water: ['潮汐史萊姆王', '冰晶雪狐', '深海守護巨龜', '極寒冰晶鳳凰', '滄溟龍皇'],
+  wood: ['森林史萊姆王', '翠葉靈狐', '古木守護巨像', '萬木青鸞', '蒼翠龍神'], light: ['星光史萊姆王', '聖輝天狐', '聖城守護巨像', '曙光聖鳳', '天穹聖龍'], dark: ['暗影史萊姆王', '幽冥夜狐', '黑曜守護魔像', '冥夜幻鳳', '永夜魔龍帝'] };
+var MS_ESK = { // 屬性專屬技能（高級、超級 BOSS）：名稱, 種類, 數值, 持續回合
+  fire: ['火焰吐息', 'hit', 1.5, 0, '攻擊 ×1.5'], water: ['冰晶封印', 'ice', 4, 2, '凍結 4 顆符石 2 回合'], wood: ['森林再生', 'heal', .1, 0, '回復最大生命 10%'],
+  light: ['聖光護盾', 'guard', .5, 2, '受到傷害 −50%，持續 2 回合'], dark: ['暗影侵蝕', 'dark', 5, 2, '隱藏 5 顆符石 2 回合'] };
+var MS_TRAIT = { // 地獄級第二階段起每 3 回合的屬性特性
+  fire: ['焚燒大地', 'burn', 4, '產生 4 顆燃燒珠（碰到扣血）'], water: ['冰凍符石', 'ice', 4, '凍結 4 顆符石'], wood: ['森林再生', 'heal', .05, '回復 5% 生命'],
+  light: ['聖光結界', 'cut', .7, '受到傷害 −30%'], dark: ['暗影侵蝕', 'dark', 5, '隱藏 5 顆符石'] };
+function msBoss(i) { // 合併 GM 設定
+  var b = MS_BOSS[i], o = ((MSC.diff || [])[i] || {}).boss || {}, k = ['hp', 'atk', 'cd1', 'cd', 'sh', 'rh', 'rcd', 'scd'], L = [[1, 1e8], [1, 1e7], [1, 9], [1, 9], [0, 12], [0, 90], [1, 9], [0, 9]], r = {};
+  k.forEach(function (n, j) { var v = msNum(o[n], L[j][0], L[j][1]); r[n] = Math.round(v !== null ? v : b[j]); });
+  return r;
+}
+function msCdR(v, d) { return Array.isArray(v) && v.length === 2 && v.every(function (x) { return msNum(x, 1, 9) !== null; }) && +v[0] <= +v[1] ? v.map(Math.round) : d; }
+function msBossName(s, i) { return MS_BNAME[s.el][i]; }
+function msWaves(s, D) {
+  var th = TW_TH[MS_TH[s.el]], mobs = th[4], out = [], W = D.fl, B = D.boss, rr = function (a) { return a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); };
+  var mk = function (name, rank, cdr) { return [name, rank, [], null, null, { cd: rr(cdr), fix: 1 }]; };
+  var spec = { el: s.el, d: D.i, sh: B.sh, rh: B.rh, rcd: B.rcd, cd: B.cd, scd0: D.i >= 2 ? B.scd : 0, scd: D.i >= 2 ? B.scd : 0, sk: D.i >= 4 ? 'smash' : D.i >= 2 ? s.el : '', conv: D.i === 1 ? 3 : 0, ph: 1, guard: 0 };
+  for (var w = 0; w < W; w++) {
+    var m = function (j, rk) { return mk(mobs[(w + j) % mobs.length], rk, D.cd.m); };
+    if (w === W - 1) { // 最後一層：本難度的 BOSS（圖沿用試煉塔同屬性的魔物）
+      var boss = [D.i >= 2 || s.trial ? th[1] : th[5], 4, s.skills.slice(), null, 'boss', { hp: B.hp, atk: B.atk, cd: B.cd, cd1: B.cd1, fix: 1, name: msBossName(s, D.i), msb: spec }];
+      out.push(D.i >= 2 ? [boss] : [boss, m(1, 1)]);
+    } else if (W > 3 && w === W - 2) out.push([mk(th[5], 2, D.cd.e), m(0, 1)]);
+    else out.push(w % 2 ? [m(0, 0), m(1, 0), m(2, 1)] : [m(0, 0), m(1, 0)]);
+  }
+  return out;
+}
+/* 共用怪物 CD 系統：星辰守護戰（主線）、十二星域也依難度套用同一張 CD 表（MS_CDT，GM 在「怪物與 BOSS」調整）
+   試煉塔依樓層每 20 層升一級（樓層已代表進度，不再依等級扣 CD）。tier 0～4 ＝ 初級～地獄級；小怪／菁英依表隨機 CD，後期關卡（Lv 5、15 以上）再 −1／−2（最低 1），保留原本的成長曲線；
+   BOSS 用表上的首次／普通 CD；高級以上的 BOSS 加上屬性技能（地獄級為毀滅重擊），技能 CD 到了取代該回合普通攻擊。原本的狂暴、護盾、階段機制照舊。 */
+var CD_TIER = { story: [0, 1, 2, 3, 4, 4], isle: [1, 2, 3, 4] }; // 主線：新手～星空傳說；十二星域：普通～星座傳說
+function twTier(n) { return Math.max(0, Math.min(4, Math.floor((n - 1) / 20))); } // 試煉塔：1～20F 初級、21～40F 中級、41～60F 高級、61～80F 超級、81～100F 地獄級
+function cdTierWaves(waves, tier, el, lv, noCut) {
+  var D = msDiff(tier), B = D.boss, cut = noCut ? 0 : enemyCdCut(enemyLevel(lv)), rr = function (a) { return a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); };
+  return waves.map(function (w) { return w.map(function (sp) {
+    if (!Array.isArray(sp)) return sp; // 1-1 教學關的單位代號不處理
+    var x = sp.slice(), ov = Object.assign({}, x[5] || {}), rank = x[1], boss = rank >= 3;
+    while (x.length < 5) x.push(null);
+    if (boss) { ov.cd = B.cd; ov.cd1 = B.cd1; }
+    else ov.cd = Math.max(1, rr(rank === 2 ? D.cd.e : D.cd.m) - cut);
+    ov.fix = 1;
+    if (rank >= 4 && tier >= 2 && MS_ESK[el] && B.scd) ov.msb = { el: el, d: tier, sh: 0, rh: 0, rcd: 1, cd: B.cd, scd0: B.scd, scd: B.scd, sk: tier >= 4 ? 'smash' : el, conv: 0, ph: 1, guard: 0, lite: 1 };
+    x[5] = ov; return x;
+  }); });
+}
+function msShieldOn(u) { var m = u.msb; return m.sh > 0 && (m.d < 4 || m.ph >= 2); } // 地獄級從第二階段（70% 以下）開始有護盾
+function msCut(u) { var m = u.msb; return (m.guard > 0 ? .5 : 1) * (!m.lite && m.d >= 4 && m.ph >= 2 && MS_TRAIT[m.el][1] === 'cut' ? MS_TRAIT[m.el][2] : 1); }
+function msHaz(type, n, t) { // 在空格放異常珠，t 回合後消失
+  var f = BT.foe; f.msHz = f.msHz || [];
+  for (var c = 0, tries = 0; c < n && tries < 300; tries++) { var k = Math.floor(Math.random() * 30); if (!BT.hazards[k]) { BT.hazards[k] = type; f.msHz.push([k, type, t]); c++; } }
+}
+function msConv(u, n) { // 中級：攻擊後把 n 顆符石轉成自己的屬性珠
+  var el = u.msb.el, cv = BT.board.map(function (o, k) { return o && o !== el && o !== 'heal' ? k : -1; }).filter(function (k) { return k >= 0; });
+  for (var c = 0; c < n && cv.length; c++) BT.board[cv.splice(Math.floor(Math.random() * cv.length), 1)[0]] = el;
+  drawBoard(); return u.name + '把 ' + n + ' 顆符石變成' + ELEMENTS[el].name + '珠';
+}
+function msCast(u, i) {
+  var m = u.msb, sk = m.sk === 'smash' ? ['毀滅重擊', 'hit', 2.5] : MS_ESK[m.sk], dmg = 0;
+  msAlert(u.name + '・' + sk[0]);
+  if (sk[1] === 'hit') dmg = foeStrike(u, i, Math.round(unitAttack(u) * sk[2]));
+  else if (sk[1] === 'heal') enemyHeal(u, u.max * sk[2]);
+  else if (sk[1] === 'guard') m.guard = sk[3];
+  else msHaz(sk[1], sk[2], sk[3]);
+  drawBoard();
+  return { dmg: dmg, n: u.name + '發動「' + sk[0] + '」' };
+}
+function msTrait(u) {
+  var t = MS_TRAIT[u.msb.el];
+  if (t[1] === 'heal') enemyHeal(u, u.max * t[2]); else if (t[1] !== 'cut') msHaz(t[1], t[2], 1);
+  return t[0];
+}
+function msTick(f) {
+  (f.msHz || []).forEach(function (h) { if (--h[2] <= 0 && BT.hazards[h[0]] === h[1]) delete BT.hazards[h[0]]; });
+  f.msHz = (f.msHz || []).filter(function (h) { return h[2] > 0; });
+  (f.units || []).forEach(function (u) {
+    var m = u.msb; if (!m || u.hp <= 0) return;
+    if (m.guard > 0) m.guard--;
+    if (m.lite) return;
+    var g = u.hp / u.max, ph = m.d >= 4 ? (g <= .2 ? 4 : g <= .4 ? 3 : g <= .7 ? 2 : 1) : m.rh && g <= m.rh / 100 ? 2 : 1;
+    var jumped = m.ph < ph;
+    while (m.ph < ph) { // 階段只會往前，不會因回血退回；狂暴只觸發一次，倍率不疊加
+      m.ph++;
+      var cd = u.cd0, note;
+      if (m.d >= 4) {
+        if (m.ph === 2) { cd = Math.max(1, m.cd - 1); note = msTrait(u) + '・' + m.sh + ' Combo 護盾'; }
+        if (m.ph === 3) { u.msAtkX = 1.5; note = '龍帝怒吼・攻擊 ×1.5'; }
+        if (m.ph === 4) { cd = m.rcd; u.msAtkX = 1.8; note = '毀滅狂暴・攻擊 ×1.8・CD ' + m.rcd; }
+      } else { cd = m.rcd; u.msAtkX = 1.5; note = '狂暴・攻擊 ×1.5・CD ' + m.rcd; }
+      if (cd < u.cd0) { u.cd0 = cd; u.cd = Math.min(u.cd, cd); }
+      msAlert(u.name + '・' + note); f.note = note;
+      if (u === f.units[0] && m.sh) f.shield = msShieldOn(u) ? [m.sh, 0] : null;
     }
-  }, next: function () { return { label: '下一層', go: function () { CG.eTrial(e); } }; } });
+    if (!jumped && m.d >= 4 && m.ph >= 2 && f.age % 3 === 0) f.note = msTrait(u); // 切換階段那回合已放過特性，不重複
+  });
+}
+function msAlert(txt) { // 階段切換／技能的警告字幕
+  var st = $('cgStage'); if (!st) return;
+  var a = document.createElement('div'); a.className = 'ms-alert'; a.textContent = '⚠ ' + txt; st.appendChild(a);
+  stageShake(6); setTimeout(function () { a.remove(); }, 1800);
+}
+function msWarn(panel) { // 下回合會攻擊或技能蓄力中的怪物警告
+  var w = panel.querySelector('.ms-warn'), live = enemies().filter(function (u) { return u.hp > 0; }), txt = '';
+  var ch = live.filter(function (u) { return u.msb && u.msb.scd0 && u.msb.scd === 1; })[0], soon = live.filter(function (u) { return u.cd === 1; });
+  if (ch) txt = '⚠ ' + ch.name + '正在蓄力「' + (ch.msb.sk === 'smash' ? '毀滅重擊（攻擊 ×2.5）' : MS_ESK[ch.msb.sk][0]) + '」';
+  else if (soon.length && live.length > 1) txt = '⚠ ' + soon.sort(function (a, b) { return unitAttack(b) - unitAttack(a); })[0].name + '即將發動攻擊，建議優先擊倒！';
+  if (!txt) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElement('div'); w.className = 'ms-warn'; panel.appendChild(w); }
+  w.textContent = txt;
+}
+function msDesc(u) { // BOSS 登場與敵人面板上的機制說明
+  var m = u && u.msb; if (!m) return '';
+  var a = ['攻擊 CD ' + m.cd];
+  if (m.conv) a.push('攻擊後把 ' + m.conv + ' 顆符石變成' + ELEMENTS[m.el].name + '珠');
+  if (m.sh) a.push(m.sh + ' Combo 護盾' + (m.d >= 4 ? '（70% 以下）' : ''));
+  if (m.sk) a.push((m.sk === 'smash' ? '毀滅重擊：蓄力後攻擊 ×2.5' : MS_ESK[m.sk][0] + '：' + MS_ESK[m.sk][4]) + '（技能 CD ' + m.scd0 + '）');
+  if (m.lite) return a.join('・');
+  if (m.d >= 4) a.push('70% ' + MS_TRAIT[m.el][0] + '・40% 攻擊 ×1.5・20% 攻擊 ×1.8、CD ' + m.rcd);
+  else if (m.rh) a.push('生命 ' + m.rh + '% 以下狂暴：攻擊 ×1.5、CD ' + m.rcd);
+  return a.join('・');
+}
+CG.msGo = function (k, i) {
+  if (BT) return;
+  var s = msStage(k), D = msDiff(i), now = msNow(), tp = teamPower(activeTeam());
+  document.querySelectorAll('.cg-modal').forEach(function (m) { m.remove(); });
+  if (!msOpen(s, now.dow)) return A.toast('這個關卡今天沒有開放');
+  if ((msDay()[k] || 0) >= msLim()) return A.toast('今天這個關卡的挑戰次數已經用完了，明天 00:00 重置');
+  if (tp < D.pw) return powerGate({ min: D.pw, rec: Math.round(D.pw * 1.3) }, tp);
+  var th = TW_TH[MS_TH[s.el]];
+  startBattle({ name: s.name + '・' + D.name, ms: k, bg: 'bt-el-' + s.el, el: s.el, lv: isleLvOf(D.pw), hpX: D.hp / 100, atkX: D.atk / 100, waves: msWaves(s, D), squad: th[0] + '魔物',
+    onWin: function (res) { msWin(s, D, res); },
+    next: function () { return (msDay()[k] || 0) < msLim() && msOpen(s, msNow().dow) ? { label: '再挑戰一次', go: function () { CG.msGo(k, i); } } : null; } });
+};
+function msRoll(s, D, day) { // 本機模式的掉落（雲端模式由雲端決定）
+  var x = msDbl(day), out = [{ k: s.drop, n: (D.lo + Math.floor(Math.random() * (D.hi - D.lo + 1))) * x }];
+  if (s.trial && Math.random() < D.heart) out.push({ k: 'eh_' + s.el, n: x });
+  return out.filter(function (d) { return d.n > 0; });
+}
+function msGive(list) { list.forEach(function (d) { if (ITEMS[d.k] && d.n > 0) addItem(d.k, Math.min(999, Math.round(d.n))); }); }
+function msWin(s, D, res) {
+  var now = msNow(), u = msDay(), fk = s.k + '|' + D.i;
+  u[s.k] = (u[s.k] || 0) + 1;
+  if (s.trial) { S.prog.etrial = S.prog.etrial || {}; S.prog.etrial[s.el] = (S.prog.etrial[s.el] || 0) + 1; } else S.prog.matStages[s.el] = (S.prog.matStages[s.el] || 0) + 1;
+  if (!s.trial && Math.random() < .3) { var ex = exDrop(s.el, false); if (ex) res.rewards.push(ex); } // 角色專屬素材
+  if (cloudOn()) {
+    res.rewards.push('素材（雲端確認後放進背包）');
+    setTimeout(function () { // 等這場戰鬥的金幣記進錢包後再送出
+      cloudTx('matClear', { k: s.k, d: D.i }).then(function (j) {
+        if (!j.dup) msGive(j.drops || []);
+        if (j.used != null) msDay()[s.k] = j.used;
+        if (j.first) msFirst()[fk] = 1;
+        save();
+        A.toast(j.dup ? '已同步素材關卡紀錄' : '💎 ' + s.name + '・' + D.name + ' 獲得：' + msDropTxt(j.drops || []) + (j.first && (j.first[0] || j.first[1]) ? '・首通獎勵 ' + msRwTxt(j.first) : ''));
+        if (S.page === 'mats' && !BT) render();
+      }).catch(function (e) { u[s.k] = Math.max(0, (u[s.k] || 1) - 1); save(); A.toast('⚠️ 素材沒有發放：' + e.message); });
+    }, 0);
+    return;
+  }
+  var drops = msRoll(s, D, now.day); msGive(drops); res.rewards.push(msDropTxt(drops));
+  if (!msFirst()[fk]) { msFirst()[fk] = 1; if (D.first[0]) A.coin.add(D.first[0]); if (D.first[1]) A.wallet.add('starGem', D.first[1]); if (D.first[0] || D.first[1]) res.rewards.push('首通獎勵 ' + msRwTxt(D.first)); }
+}
+CG.matstBase = function () { // GM 管理中心：素材關卡的原始設定（不含 GM 覆寫）
+  var keep = MSC; MSC = {};
+  try {
+    var st = {}; ['m', 't'].forEach(function (t) { EKEYS.forEach(function (e) { var s = msStage(t + '_' + e); st[s.k] = { name: s.name, day: s.day, skills: s.skills, drop: ITEMS[s.drop].zh, el: ELEMENTS[e].name }; }); });
+    return { diff: MS_DIFF.map(function (_, i) { return msDiff(i); }), st: st, lim: MS_LIM, wk: MS_WK.slice(), skills: FOREST_SKILLS.slice(), heartName: EKEYS.map(function (e) { return ITEMS['eh_' + e].zh; }), bname: MS_BNAME, esk: MS_ESK, trait: MS_TRAIT };
+  } finally { MSC = keep; }
 };
 
 /* ---------- 收藏 ---------- */
@@ -5817,7 +6103,7 @@ CG.battle = function (isle, idx) {
   if (tp < s.min && !s.stars) return powerGate({ min: s.min, rec: s.rec }, tp); // 已通關的關卡可以重新挑戰拿三星
   startBattle({ name: (k + 1) + '-' + (idx + 1) + ' ' + s.name + (d ? '・' + D[0] : ''), isle: isle, bg: ISLE_BG[isle], el: m[3], lv: s.lv, boss: s.boss, elite: s.elite,
     hpX: D[2], atkX: D[3], shieldN: D[4], moveT: D[5], isleDiff: d,
-    waves: isleWaves(isle, idx), squad: m[2] + '魔物', goals: s.goals, onWin: function (res) {
+    waves: cdTierWaves(isleWaves(isle, idx), CD_TIER.isle[d] != null ? CD_TIER.isle[d] : 1, m[3], s.lv), squad: m[2] + '魔物', goals: s.goals, onWin: function (res) {
     var arr = isleArr(isle, d, true), was = Number(arr[idx]) || 0;
     arr[idx] = Math.max(was, res.stars); // 星數以歷史最佳為準
     if (!was) {
@@ -6078,6 +6364,7 @@ function enemies() { return BT.foe.units || [BT.foe]; }
 function prepareEnemies() { enemies().forEach(prepareEnemy); }
 function foePhase(u) {
   var t = ORB_CD.foes[u.ftype], ratio = u.hp / (u.max || u.hpM);
+  if (u.fixCd) { if (t.aoeBelow && ratio < t.aoeBelow && !(u.msb && !u.msb.lite)) u.aoe = true; return; }
   var cd = Math.max(1, t.cd - enemyCdCut(u.lv));
   t.phases.forEach(function (p) { if (ratio < p[0]) cd = Math.min(cd, Math.max(1, p[1] - enemyCdCut(u.lv))); });
   // 狂暴只會加速，不會因為治療恢復而解除。
@@ -6253,15 +6540,20 @@ function enemyTurn() {
   prepareEnemies();
   var list = enemies().filter(function (u) { return u.hp > 0; }), dmg = 0, aoe = false;
   list.forEach(function (u) { foePhase(u); u.cd = Math.max(0, u.cd - 1); });
+  var cast = [];
   list.forEach(function (u, i) {
-    if (u.cd || BT.hp <= 0) return;
+    if (BT.hp <= 0) return;
+    var m = u.msb;
+    if (m && m.scd0) { m.scd = Math.max(0, m.scd - 1); if (!m.scd) { m.scd = m.scd0; u.cd = u.cd0; var r = msCast(u, i); dmg += r.dmg; cast.push(r.n); return; } } // 特殊技能取代本回合普通攻擊，避免沒預警的雙重傷害
+    if (u.cd) return;
     u.cd = u.cd0; aoe = aoe || u.aoe;
     dmg += foeStrike(u, i, u.skills ? unitAttack(u) : u.atk);
+    if (m && m.conv) cast.push(msConv(u, m.conv));
   });
   if (BT.hp > 0) enemyRecoveryTurn();
   if (BT.opt.waves) showWave();
   if (dmg) Sfx.play('hurt');
-  return dmg ? '敵人攻擊' + (aoe ? '（範圍）' : '') + ' −' + fmt(dmg) + ' HP' : '';
+  return cast.concat(dmg ? ['敵人攻擊' + (aoe ? '（範圍）' : '') + ' −' + fmt(dmg) + ' HP'] : []).join('・');
 }
 function paintClocks() {
   var nearest=Infinity;
@@ -6281,8 +6573,8 @@ function paintClocks() {
     if (!meter) {meter=document.createElement('div');meter.className='rt-meter'; node.appendChild(meter);}
     meter.style.setProperty('--fill',100*(1-u.cd/u.cd0)+'%');
     meter.classList.toggle('soon',u.cd<=1);
-    var ue=ELEMENTS[u.el]; if (ue) meter.style.setProperty('--ec',ue.color);
-    meter.textContent=(u.cd<=1?'⚠ ':'')+(ue?ue.name+'・':'')+'攻擊 '+u.cd+'／CD '+u.cd0+(u.aoe?' · 範圍':'');
+    var ue=ELEMENTS[u.el]; meter.style.setProperty('--ec', CD_COLOR[Math.min(4, u.cd)]); // CD 4+ 綠、3 藍、2 橙、1 紅
+    meter.textContent=(u.cd<=1?'⚠ 下回合攻擊':(ue?ue.name+'・':'')+'攻擊 '+u.cd+'／CD '+u.cd0)+(u.aoe?' · 範圍':'')+(u.msb&&u.msb.scd0?' · 技能 '+u.msb.scd:'');
     meter.title = 'L' + u.lv + '｜攻擊 ' + u.atk + '｜回復 ' + u.rec + '｜治療倒數 ' + u.healCd;
   });
   var panel = document.querySelector('#cgStage .enemy'), details = panel.querySelector('.enemy-level-details');
@@ -6298,6 +6590,7 @@ function paintClocks() {
       (healing ? '<br>治療倒數 ' + u.healCd + ' · CD ' + u.healCd0 + ' 回合' : '') +
       (ORB_CD.foes[u.ftype].phases.length ? '<br>半血後加速，最低 CD 1' : '') + '</p>';
   }).join('');
+  msWarn(panel);
   $('cgFoeCd').textContent=isFinite(nearest)?nearest:'—';
   $('cgFoeCd').classList.toggle('soon',nearest<=1);
   $('rtStatus').textContent=BT.barrier?'護盾 '+BT.barrier:'';
@@ -7576,7 +7869,7 @@ var WQ = (function () {
     if (/冒險者經驗/.test(name)) return 'assets/wq/star.png';
     if (/星光水晶/.test(name)) return 'assets/item-crystal.png';
     for (var k in ITEMS) if (ITEMS[k].zh === name) return itemFace(k);
-    for (var m in MATS) if (MATS[m] === name && /^(fire|water|wood|light|dark)$/.test(m)) return 'assets/summon/mats/el-' + m + '.png';
+    for (var m in MATS) if (MATS[m] === name && /^(fire|water|wood|light|dark)$/.test(m)) return 'assets/matstage/mic-' + m + '.webp';
     return 'assets/item-chest.png';
   }
   function rewardCards(list) { // 通關獎勵：圖示卡
@@ -8390,9 +8683,11 @@ async function resolve() {
   var g0 = BT.foe.units && BT.foe.units[0], gr0 = g0 ? g0.hp / g0.max : 1;
   if (g0 && bossMech(g0).some(function (m) { return m.shield; })) BT.foe.shield = mechActive(g0).some(function (m) { return m.shield; }) ? [BT.opt.shieldN || 5, 0] : null;
   else if (g0 && (hasPower('連擊護盾') || hasPower('夢海覺醒') || hasPower('未來覺醒'))) BT.foe.shield = (hasPower('連擊護盾') ? gr0 <= .7 : gr0 < .3) ? [BT.opt.shieldN || 5, 0] : null; // 守護魔王護盾：未達指定 Combo 傷害歸零
+  if (g0 && g0.msb && g0.msb.sh) BT.foe.shield = msShieldOn(g0) ? [g0.msb.sh, 0] : null; // 素材關卡 BOSS：未達指定 Combo 傷害歸零
   var shield = BT.foe.shield, blocked = shield && combo < shield[0];
   total = Math.round(total * (BT.grammar ? 1.5 : 1) * (blocked ? shield[1] : 1) * (hasPower('高防禦') ? .5 : 1) * (BT.opt.defCut ? 1 - BT.opt.defCut : 1) * (g0 && hasPower('夢境連結') && gr0 > .7 ? .6 : 1));
   if (g0) mechActive(g0).forEach(function (m) { if (m.cut) total = Math.round(total * m.cut); if (m.need && !(m.need === 'heal' ? heal : dmgBy[m.need])) total = Math.round(total * .5); }); // 星座守護魔王減傷／指定珠
+  if (g0 && g0.msb) total = Math.round(total * msCut(g0));
   if (hasPower('屬性盾') && BT.foe.units) { // 消除敵人屬性符石才能破盾；未破盾傷害歸零
     if (!BT.foe.shieldDown && dmgBy[BT.foe.el]) { BT.foe.shieldDown = true; $('cgMsg').textContent = ELEMENTS[BT.foe.el].name + '屬性盾已解除！'; if (BT.opt.waves) showWave(); }
     if (!BT.foe.shieldDown) total = 0;
@@ -8625,7 +8920,7 @@ function win() {
   if (opt.waves) grantLoot(rewards);
   if (cloudOn() && !opt.practice) { // 戰鬥結果回報雲端稽核（背景執行，不影響結算畫面）
     try {
-      cloudTx('battle', { kind: opt.isle ? 'isle' : opt.tower ? 'tower' : opt.mat ? 'mat' : opt.waves ? 'story' : 'orb',
+      cloudTx('battle', { kind: opt.isle ? 'isle' : opt.tower ? 'tower' : opt.mat || opt.ms ? 'mat' : opt.waves ? 'story' : 'orb',
         stage: opt.name, lv: opt.lv, diff: opt.diff != null ? opt.diff : 1, stars: stars, turns: turns, combo: BT.maxCombo }).catch(function () {});
     } catch (e) {}
   }
@@ -8785,6 +9080,7 @@ function applyBattleCfg(c) {
   ISLES.forEach(function (m, i) { var b = GB.isles[i], ov = (st.isles || {})[m[0]] || {}; m[2] = ov.area ? safe(ov.area) : b[2]; m[3] = ELEMENTS[ov.el] ? ov.el : b[3]; });
   if (WQ.cfgApply) WQ.cfgApply(c, GB.monNames);
   TWC = c.tower && typeof c.tower === 'object' ? c.tower : {}; // 星座試煉塔（GM 設定）
+  MSC = c.matst && typeof c.matst === 'object' ? c.matst : {}; // 星辰素材關卡（GM 設定）
 }
 CG.wordBase = function () { return WQ.wordBase(); };
 CG.wqLevel = function (r, id) { return WQ.levelOf(r, id); };

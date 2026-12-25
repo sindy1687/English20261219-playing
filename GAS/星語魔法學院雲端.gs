@@ -22,7 +22,7 @@ var PERMS = {   // 每種管理員身分可以用的功能（後端檢查，前�
   art: ['dash', 'images', 'layout']
 };
 
-var SH = { user: '帳號', item: '商品', mail: '訊息', news: '公告', wallet: '錢包', claim: '領取紀錄', log: '操作紀錄', setting: '系統設定', tx: '交易紀錄', txa: '交易封存', rank: '排行資料', rwd: '獎勵發放', friend: '好友', block: '封鎖名單', dm: '密語', dma: '密語封存', report: '社交檢舉', mkt: '交易上架', mbox: '交易信箱', mtx: '交易成交', bagw: '背包紀錄', want: '交易求購', bc: '世界廣播', onl: '在線紀錄', ledg: '資源紀錄', ledga: '資源紀錄封存', tk: '客服回報', tkm: '客服訊息', mdel: '信件刪除', tw: '試煉塔紀錄', tdef: '稱號設定', pt: '玩家稱號', tlog: '稱號紀錄', teq: '稱號佩戴', ld: '每日學習', rd: '閱讀紀錄', rdm: '閱讀星數獎勵', rart: '閱讀文章', rlog: '閱讀作答紀錄', rnote: '讀後心得', rch: '班級閱讀挑戰', ral: '課文朗讀', rps: '閱讀護照', rcl: '共讀喜歡', rev: '主題閱讀活動', revc: '閱讀活動領取', rrv: '智慧複習', rwl: '分享牆喜歡', rdq: '閱讀闖關紀錄', qa: '正式測驗', lp: '課程成績', asg: '班級任務', asr: '任務成績', cmt: '學習評語', tcls: '教師班級' };
+var SH = { user: '帳號', item: '商品', mail: '訊息', news: '公告', wallet: '錢包', claim: '領取紀錄', log: '操作紀錄', setting: '系統設定', tx: '交易紀錄', txa: '交易封存', rank: '排行資料', rwd: '獎勵發放', friend: '好友', block: '封鎖名單', dm: '密語', dma: '密語封存', report: '社交檢舉', mkt: '交易上架', mbox: '交易信箱', mtx: '交易成交', bagw: '背包紀錄', want: '交易求購', bc: '世界廣播', onl: '在線紀錄', ledg: '資源紀錄', ledga: '資源紀錄封存', tk: '客服回報', tkm: '客服訊息', mdel: '信件刪除', tw: '試煉塔紀錄', tdef: '稱號設定', pt: '玩家稱號', tlog: '稱號紀錄', teq: '稱號佩戴', ld: '每日學習', rd: '閱讀紀錄', rdm: '閱讀星數獎勵', rart: '閱讀文章', rlog: '閱讀作答紀錄', rnote: '讀後心得', rch: '班級閱讀挑戰', ral: '課文朗讀', rps: '閱讀護照', rcl: '共讀喜歡', rev: '主題閱讀活動', revc: '閱讀活動領取', rrv: '智慧複習', rwl: '分享牆喜歡', rdq: '閱讀闖關紀錄', qa: '正式測驗', lp: '課程成績', asg: '班級任務', asr: '任務成績', cmt: '學習評語', tcls: '教師班級', ms: '素材關卡首通' };
 var HEAD = {
   user: ['帳號', 'salt', 'hash', 'token', '身分', '建立時間', '最後登入', '角色名稱', '等級', '存檔時間', '存檔版本', '星語ID'],
   item: ['分頁', '道具', '數量', '價格', '貨幣', '原價', '限購', '上限', '標籤', '開始', '結束', '上架'],
@@ -78,7 +78,8 @@ var HEAD = {
   asg: ['任務編號', '建立時間', '建立者', '狀態', '任務名稱', '種類', '對象', '設定', '更新時間', '更新者'],
   asr: ['任務編號', '帳號', '狀態', '作答次數', '首次分數', '最高分', '錯題', '紀錄', '已發獎勵', '更新時間', '確認者'],
   cmt: ['id', '時間', '老師', '學生', '內容', '已讀'],
-  tcls: ['教師帳號', '負責班級（用逗號分開）', '更新時間', '更新者']
+  tcls: ['教師帳號', '負責班級（用逗號分開）', '更新時間', '更新者'],
+  ms: ['帳號', '關卡', '難度', '首通時間', '交易編號']
 };
 var TX_KEEP_DAYS = 35; // 「交易紀錄」只留最近幾天（要涵蓋每週限購），更早的每天凌晨搬到「交易封存」
 var SETTING_ROWS = [['維護模式', false, '打勾後一般玩家不能登入，已登入的玩家 1 分鐘內會看到維護畫面；管理員不受影響'],
@@ -2932,7 +2933,7 @@ function setup() {
     PropertiesService.getScriptProperties().setProperty('SHEET_ID', nb.getId());
     Logger.log('已建立雲端資料夾「星語魔法學院雲端」和試算表：' + nb.getUrl());
   }
-  ['user', 'item', 'mail', 'news', 'wallet', 'claim', 'log', 'setting', 'tx', 'rank', 'rwd', 'friend', 'block', 'dm', 'report', 'mkt', 'mbox', 'mtx', 'bagw', 'want', 'bc', 'onl', 'ledg', 'tk', 'tkm', 'mdel', 'tw', 'tdef', 'pt', 'tlog', 'teq', 'ld', 'rd', 'rdm', 'rart', 'rlog', 'rnote', 'rch', 'ral', 'rps', 'rcl', 'rev', 'revc', 'rrv', 'rwl', 'rdq', 'qa', 'lp', 'asg', 'asr', 'cmt', 'tcls'].forEach(sheet);
+  ['user', 'item', 'mail', 'news', 'wallet', 'claim', 'log', 'setting', 'tx', 'rank', 'rwd', 'friend', 'block', 'dm', 'report', 'mkt', 'mbox', 'mtx', 'bagw', 'want', 'bc', 'onl', 'ledg', 'tk', 'tkm', 'mdel', 'tw', 'tdef', 'pt', 'tlog', 'teq', 'ld', 'rd', 'rdm', 'rart', 'rlog', 'rnote', 'rch', 'ral', 'rps', 'rcl', 'rev', 'revc', 'rrv', 'rwl', 'rdq', 'qa', 'lp', 'asg', 'asr', 'cmt', 'tcls', 'ms'].forEach(sheet);
   var sst = sheet('setting'), have = rows('setting').map(function (r) { return String(r[0]); });
   SETTING_ROWS.forEach(function (r) { if (have.indexOf(r[0]) < 0) sst.appendRow(r); });
   var mr = findSettingRow('維護模式'); if (mr) sst.getRange(mr, 2).insertCheckboxes();
@@ -4302,7 +4303,7 @@ function cleanCfg(c) {
   if (typeof s.ev === 'boolean') out.summon.ev = s.ev;
   out.images = cleanImages(c.images); out.layout = cleanLayout(c.layout);
   out.words = cleanWords(c.words); out.quiz = cleanQuiz(c.quiz);
-  out.battle = cleanBattle(c.battle); out.stages = cleanStages(c.stages); out.monsters = cleanMonsters(c.monsters); out.tower = cleanTower(c.tower);
+  out.battle = cleanBattle(c.battle); out.stages = cleanStages(c.stages); out.monsters = cleanMonsters(c.monsters); out.tower = cleanTower(c.tower); out.matst = cleanMatst(c.matst);
   return out;
 }
 function cfgFlat(c) {
@@ -4311,7 +4312,7 @@ function cfgFlat(c) {
   (c.added || []).forEach(function (a) { Object.keys(a).forEach(function (f) { if (f !== 'id') o['added.' + a.id + '.' + f] = a[f]; }); });
   var s = c.summon || {};
   Object.keys(s).forEach(function (k) { if (s[k] && typeof s[k] === 'object') Object.keys(s[k]).forEach(function (r) { o['summon.' + k + '.' + r] = s[k][r]; }); else o['summon.' + k] = s[k]; });
-  ['battle', 'stages', 'monsters', 'words', 'quiz', 'images', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
+  ['battle', 'stages', 'monsters', 'tower', 'matst', 'words', 'quiz', 'images', 'layout'].forEach(function (sec) { if (c[sec]) flatAny(sec, c[sec], o, 0); });
   return o;
 }
 function cfgDiff(a, b) {
@@ -4424,7 +4425,7 @@ function cleanQuiz(q) {
   return out;
 }
 /* 遊戲設定每一部分由誰負責：沒有那個權限的人送來的修改會被忽略，沿用目前的版本 */
-var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
+var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', matst: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
 var CFG_PERMS = ['content', 'study', 'images', 'layout'];
 function studyOnly(u) { var h = PERMS[u.role] || []; return Object.keys(SEC_PERM).some(function (k) { return h.indexOf(SEC_PERM[k]) < 0; }); }
 function mergeStudy(base, mine, u) {
@@ -4642,3 +4643,90 @@ function adminTkSet(b) { // 改狀態、標記重要、處理結果、負責 GM�
 }
 ACTIONS.tkNew = tkNew; ACTIONS.tkMine = tkMine; ACTIONS.tkReply = tkReply; ACTIONS.tkRead = tkRead; ACTIONS.tkImg = tkImg;
 ACTIONS.adminTk = adminTk; ACTIONS.adminTkGet = adminTkGet; ACTIONS.adminTkReply = adminTkReply; ACTIONS.adminTkSet = adminTkSet;
+
+/* ================= 星辰素材關卡（屬性素材採集＋元素族試煉） =================
+   通關後遊戲送 matClear：雲端確認關卡今天有開放（台灣時間）、今天的挑戰次數、是否首通，掉落數量由雲端決定；
+   素材由遊戲依回傳結果放進背包（和召喚一樣），首通的金幣、星鑽直接加進雲端錢包。設定和 cardgame.js 的 MS_DIFF 等相同，GM 可在「星辰素材關卡管理」覆寫（cfgPub().matst） */
+var MS_DIFF = [['初級', 3000, 3, 1, 2, 100, 100, [500, 5]], ['中級', 8000, 5, 2, 4, 100, 100, [1000, 10]], ['高級', 18000, 5, 4, 6, 100, 100, [2000, 20]], ['超級', 30000, 7, 6, 10, 100, 100, [4000, 30]], ['地獄級', 50000, 10, 10, 15, 100, 100, [8000, 50]]];
+var MS_HEART = [.05, .12, .25, .45, .8], MS_LIM = 10, MS_TDAYS = [1, 2, 3, 4, 5], MS_WK = [6, 0], MS_EL = ['fire', 'water', 'wood', 'light', 'dark'];
+var MS_TNAME = { fire: '烈焰試煉', water: '潮汐試煉', wood: '森林試煉', light: '聖光試煉', dark: '幻影試煉' }, MS_MNAME = { fire: '火焰之羽', water: '海靈晶', wood: '碧靈花', light: '星晶石', dark: '月影之珠' };
+function msNumG(v, lo, hi) { v = +v; return v === v && v >= lo && v <= hi ? v : null; }
+function msCfg() { var c = cfgPub() || {}; return c.matst && typeof c.matst === 'object' ? c.matst : {}; }
+function msDiffG(i, C) {
+  var b = MS_DIFF[i], o = (C.diff || [])[i] || {}, lo = msNumG(o.lo, 0, 999), hi = msNumG(o.hi, 0, 999);
+  if (lo === null || hi === null || lo > hi) { lo = b[3]; hi = b[4]; }
+  var f = Array.isArray(o.first) && o.first.length === 2 && o.first.every(function (x) { return msNumG(x, 0, 1e7) !== null; }) ? o.first.map(Math.round) : b[7];
+  return { name: b[0], lo: lo, hi: hi, first: f, heart: msNumG(o.heart, 0, 1) !== null ? +o.heart : MS_HEART[i] };
+}
+function msStageG(k, C) {
+  var m = /^([mt])_(fire|water|wood|light|dark)$/.exec(String(k || '')); if (!m) return null;
+  var trial = m[1] === 't', el = m[2], o = (C.st || {})[k] || {};
+  return { k: k, el: el, trial: trial, off: !!o.off, name: cleanTxt(o.name, 20) || (trial ? MS_TNAME[el] : MS_MNAME[el]),
+    day: trial ? (msNumG(o.day, 0, 6) !== null ? +o.day : MS_TDAYS[MS_EL.indexOf(el)]) : -1, drop: trial ? 'es_' + el : 'mat_' + el };
+}
+function msToday() { var d = new Date(); return { day: Utilities.formatDate(d, 'Asia/Taipei', 'yyyy-MM-dd'), dow: +Utilities.formatDate(d, 'Asia/Taipei', 'u') % 7 }; }
+function msOpenG(s, dow, C) { var wk = Array.isArray(C.wk) ? C.wk : MS_WK; return !s.off && (!s.trial || s.day === dow || wk.indexOf(dow) >= 0); }
+function msDblG(C, day) { var d = C.dbl; return d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1; }
+function msUsed(name, day) { var o = {}; rows('tx').forEach(function (r) { if (String(r[1]) === name && String(r[2]) === 'matst' && dstr(r[7]) === day) { var k = String(r[3]).split(' ')[0]; o[k] = (o[k] || 0) + 1; } }); return o; }
+function msFirsts(name) { return rows('ms').filter(function (r) { return String(r[0]) === name; }).map(function (r) { return String(r[1]) + '|' + (+r[2] || 0); }); }
+function cleanMatst(m) {
+  m = m || {}; var o = {}, st = {}, day = /^\d{4}-\d{2}-\d{2}$/;
+  if (msNumG(m.lim, 1, 99) !== null) o.lim = Math.round(+m.lim);
+  if (Array.isArray(m.wk)) o.wk = m.wk.map(Number).filter(function (d, i, L) { return d >= 0 && d <= 6 && d === Math.round(d) && L.indexOf(d) === i; });
+  if (m.dbl && day.test(m.dbl.from) && day.test(m.dbl.to) && m.dbl.from <= m.dbl.to) o.dbl = { from: m.dbl.from, to: m.dbl.to, x: +m.dbl.x === 3 ? 3 : 2 };
+  if (Array.isArray(m.diff)) {
+    var D = [], any = false;
+    for (var i = 0; i < 5; i++) {
+      var x = m.diff[i] || {}, d = {};
+      [['pw', 1, 99999999], ['fl', 1, 12], ['hp', 10, 1000], ['atk', 10, 1000]].forEach(function (f) { var v = msNumG(x[f[0]], f[1], f[2]); if (v !== null) d[f[0]] = Math.round(v); });
+      var lo = msNumG(x.lo, 0, 999), hi = msNumG(x.hi, 0, 999); if (lo !== null && hi !== null && lo <= hi) { d.lo = Math.round(lo); d.hi = Math.round(hi); }
+      if (Array.isArray(x.first) && x.first.length === 2 && x.first.every(function (v) { return msNumG(v, 0, 1e7) !== null; })) d.first = x.first.map(function (v) { return Math.round(+v); });
+      var h = msNumG(x.heart, 0, 1); if (h !== null) d.heart = Math.round(h * 100) / 100;
+      var cr = function (v) { return Array.isArray(v) && v.length === 2 && v.every(function (q) { return msNumG(q, 1, 9) !== null; }) && +v[0] <= +v[1] ? v.map(function (q) { return Math.round(+q); }) : null; }; // 怪物攻擊 CD 範圍
+      if (cr(x.mcd)) d.mcd = cr(x.mcd); if (cr(x.ecd)) d.ecd = cr(x.ecd);
+      if (x.boss && typeof x.boss === 'object') { var bo = {}; [['hp', 1, 1e8], ['atk', 1, 1e7], ['cd1', 1, 9], ['cd', 1, 9], ['sh', 0, 12], ['rh', 0, 90], ['rcd', 1, 9], ['scd', 0, 9]].forEach(function (q) { var v = msNumG(x.boss[q[0]], q[1], q[2]); if (v !== null) bo[q[0]] = Math.round(v); }); if (Object.keys(bo).length) d.boss = bo; }
+      if (Object.keys(d).length) any = true; D.push(d);
+    }
+    if (any) o.diff = D;
+  }
+  Object.keys(m.st || {}).forEach(function (k) {
+    if (!/^[mt]_(fire|water|wood|light|dark)$/.test(k)) return; var x = m.st[k] || {}, d = {};
+    if (cleanTxt(x.name, 20).trim()) d.name = cleanTxt(x.name, 20).trim();
+    if (cleanPath(x.img)) d.img = cleanPath(x.img);
+    if (x.off === true) d.off = true;
+    if (k.charAt(0) === 't' && msNumG(x.day, 0, 6) !== null) d.day = Math.round(+x.day);
+    if (Array.isArray(x.skills)) d.skills = x.skills.filter(function (sk) { return TW_SKILLS.indexOf(sk) >= 0; }).slice(0, 8);
+    if (Object.keys(d).length) st[k] = d;
+  });
+  if (Object.keys(st).length) o.st = st;
+  return o;
+}
+ACTIONS.matInfo = function (b) { var u = auth(b), t = msToday(); return { success: true, day: t.day, used: msUsed(u.name, t.day), first: msFirsts(u.name) }; };
+ACTIONS.matClear = function (b) {
+  var u = auth(b);
+  return withLock(function () {
+    var old = txFind(u.name, b.txid); if (old) { old.dup = true; return old; }
+    if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
+    var C = msCfg(), s = msStageG(b.k, C), di = Math.round(+b.d), t = msToday();
+    if (!s) throw new Error('沒有這個素材關卡');
+    if (!(di >= 0 && di <= 4)) throw new Error('難度不正確');
+    if (!msOpenG(s, t.dow, C)) throw new Error('這個關卡今天沒有開放');
+    var used = msUsed(u.name, t.day), lim = msNumG(C.lim, 1, 99) !== null ? Math.round(+C.lim) : MS_LIM, n0 = used[s.k] || 0;
+    if (n0 >= lim) throw new Error('今天這個關卡的挑戰次數已經用完了（每天 ' + lim + ' 次），明天 00:00 重置');
+    var D = msDiffG(di, C), x = msDblG(C, t.day), drops = [], n = (D.lo + Math.floor(Math.random() * (D.hi - D.lo + 1))) * x;
+    if (n > 0) drops.push({ k: s.drop, n: n });
+    if (s.trial && Math.random() < D.heart) drops.push({ k: 'eh_' + s.el, n: x });
+    var fk = s.k + '|' + di, first = msFirsts(u.name).indexOf(fk) < 0, res = { success: true, k: s.k, d: di, drops: drops, x: x, used: n0 + 1, lim: lim, first: null };
+    if (first) {
+      sheet('ms').appendRow([u.name, s.k, di, new Date(), String(b.txid || '')]); res.first = D.first;
+      if (D.first[0] || D.first[1]) {
+        var w = getWallet(u.name), wl = walletOf(w), at = Math.max(Date.now(), w ? w.at + 1 : 0);
+        wl.starCoin += D.first[0]; wl.starGem += D.first[1];
+        putWallet(u.name, wl, at, w, '星辰素材關卡首通', b.txid, s.name + ' ' + D.name); res.wallet = wl; res.at = at;
+      }
+    }
+    mktAllowAdd(u.name, drops.reduce(function (a, d) { return a + (MKT_BASE[d.k] ? d.n * MKT_BASE[d.k][0] : 0); }, MKT_BASE.ex[0])); // 雲端發的素材（和可能掉的角色專屬素材）不算背包可疑增加
+    txAdd(u.name, 'matst', s.k + ' ' + D.name, 1, 0, '', "'" + t.day, b.txid, res);
+    return res;
+  });
+};
