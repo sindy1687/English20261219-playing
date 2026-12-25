@@ -2147,7 +2147,7 @@ function pgSummon() {
     (A.isTeacher && A.isTeacher() ? '<a class="sm-gm" href="gm.html" target="_blank" rel="noopener">⚒ GM管理中心</a>' : '') + '</div></div>';
 }
 
-CG.pool = function (i) { poolIdx = i; render(); };
+CG.pool = function (i) { poolIdx = i; if (S.page === 'summon') Sfx.scene('summon'); render(); }; // 切換卡池時一起換音樂（節慶召喚有專屬音樂）
 CG.featPage = function (dir, to) { var p = featPg[poolIdx] || 0; featPg[poolIdx] = (to != null) ? to : p + dir; render(); };
 CG.moreHist = function () {
   var hist = S.inv.hist, all = hist.slice(-50).reverse();
@@ -2250,8 +2250,7 @@ function smPreload() {
   smPre.at = Date.now();
   var src = ['assets/summon/backgrounds/summon-bg.jpg', 'assets/summon/circles/circle-glow.png', 'assets/summon/cards/card-back.png',
     'assets/summon/summon-01.jpg', 'assets/summon/summon-02.jpg', 'assets/summon/summon-03.jpg', 'assets/summon/summon-04.jpg'];
-  ['normal', 'rare', 'epic', 'legend'].forEach(function (c) { src.push('assets/summon/circles/circle-' + c + '.webp'); });
-  ['white', 'blue', 'purple', 'gold'].forEach(function (c) { src.push('assets/summon/effects/glow-' + c + '.webp'); });
+  // 稀有度光環、光芒特效目前用 SVG／CSS 畫（circle-*.webp、glow-*.webp 圖檔沒有做），不預載以免主控台出現找不到檔案
   ['reveal_bg', 'reveal_card_frame', 'reveal_card_frame_full', 'reveal_magic_circle', 'reveal_mascot_fox', 'reveal_name_plate', 'reveal_side_emblem', 'reveal_top_emblem', 'reveal_title_ribbon', 'reveal_star', 'reveal_stars_row', 'reveal_feather', 'reveal_feather_gold', 'reveal_feather_pink', 'reveal_feather_purple', 'reveal_sparkle_gold', 'reveal_sparkle_purple', 'reveal_btn_close', 'reveal_btn_gold', 'reveal_btn_purple', 'reveal_btn_replay'].forEach(function (f) { src.push('assets/summon/reveal/' + f + '.png'); });
   ['dark', 'fire', 'light', 'water', 'wood'].forEach(function (e) { src.push('assets/summon/reveal/reveal_element_' + e + '.png', 'assets/summon/elements/icon-' + e + '.png'); });
   src.push('assets/summon/elements/leaves.png');
@@ -2394,8 +2393,8 @@ var Sfx = (function () {
     team:[0,.47,[0,7,4,9,7,12,11,7]], collection:[7,.60,[0,4,7,11,14,11,7,4]]
   };
   var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {}, mediaCache = {};
-  var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3"};
-  var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1};
+  var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3","summon-ny":"bgm/hitslab-chinese-new-year-652533.mp3"}; // summon-ny：節慶主題召喚的新年音樂
+  var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1,'summon-ny':1};
   var scene = null, unlocked = false, battleOpt = {}, activeBattle = false;
   var audioStatus = 'idle', audioError = '';
   var quietReasons = {};
@@ -2582,7 +2581,7 @@ var Sfx = (function () {
     tick(); track.iv = setInterval(tick,100); reportMusic(failedTracks[scene] ? 'fallback' : 'synth', failedTracks[scene] ? '音檔載入失敗，使用備用配樂' : ''); applyMusicFocus(track);
   }
   // All in-game pages share one live player, so navigation never pauses or seeks it.
-  function resolveScene() { scene = activeBattle && battleSceneName ? battleSceneName : baseScene || overlays.length ? 'home' : null; refreshMusic(); }
+  function resolveScene() { scene = activeBattle && battleSceneName ? battleSceneName : baseScene === 'summon-ny' ? 'summon-ny' : baseScene || overlays.length ? 'home' : null; refreshMusic(); } // 節慶召喚有專屬音樂，其他頁面維持原本的首頁音樂
   function chooseScene(name) { baseScene = name; resolveScene(); }
   function enterOverlay(id, theme) { quietReasons['overlay:'+id] = !/^(library|collection|home)$/.test(theme); if (!quietReasons['overlay:'+id]) delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); overlays.push({id:id,theme:theme}); resolveScene(); }
   function leaveOverlay(id) { delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); resolveScene(); }
@@ -2593,6 +2592,7 @@ var Sfx = (function () {
     delete quietReasons.battle;
     if (page === 'summon') quietReasons['summon-page'] = true;
     else delete quietReasons['summon-page'];
+    if (page === 'summon' && typeof poolIdx !== 'undefined' && poolIdx === 5) { delete quietReasons['interactive-page']; delete quietReasons['summon-page']; return chooseScene('summon-ny'); } // 節慶主題召喚：播新年音樂
     chooseScene(({home:'home',dex:'library',cards:'collection',team:'team',power:'forge',evolve:'forge',ascend:'forge',col:'collection',menu:'menu',summon:'summon',shop:'shop',wish:'shop',adv:'explore',wq:'explore',isles:'sea',tower:'dark',mats:'forest'})[page] || 'menu');
   }
   function unlock() {
@@ -2982,7 +2982,7 @@ function smCircle(rar, el) {
       (rk >= 3 ? '<circle cx="200" cy="200" r="104" class="ln th"/><path class="ln ec" d="' + star(8, 100, 30) + '"/>' : '') + '</g>' +
     '<g class="c"><path class="fill" d="' + star(4, rk >= 3 ? 70 : 52, 14) + '"/><circle cx="200" cy="200" r="' + (rk >= 3 ? 34 : 22) + '" class="ln ec"/></g></svg>';
   return '<div class="sms-circle rr-' + rar + '" style="--rc:' + SM_COL[rar] + ';--ec:' + (SM_ELC[el] || '#fff') + '">' +
-    '<img src="assets/summon/circles/circle-' + SM_CIRCLE[rar] + '.webp" alt="" onload="this.parentNode.classList.add(\'has-img\')" onerror="this.remove()">' + svg + '</div>';
+    svg + '</div>'; // 光環用 SVG 畫（沒有 circle-*.webp 圖檔）
 }
 function smBack() { // 卡背：優先使用 assets/summon/cards/card-back.webp，其次 assets/cg/card-back.png，都沒有時用 CSS 畫的星辰羅盤
   return '<div class="sc-back"><i class="cb"><b>✦</b></i><img src="assets/summon/cards/card-back.png" alt="" onload="this.parentNode.classList.add(\'has-img\')" onerror="this.remove()"></div>';
@@ -2997,7 +2997,7 @@ function smCard(g, i) {
       (g.it ? '' : '<span class="lv">Lv.<b>' + (g.inst ? g.inst.lv : 1) + '</b></span>') +
       (g.it ? '<img class="elb sv-eli" src="' + face + '" alt="">' : '<img class="elb" src="assets/battle/badge-' + d.el + '.png" alt="">') + '<span class="nm">' + esc(d.zh) + '</span></div></div>' +
     '</div>' +
-    '<i class="sc-burst"><img src="assets/summon/effects/glow-' + SM_GLOW[rar] + '.webp" alt="" onerror="this.remove()"></i>' +
+    '<i class="sc-burst"></i>' + // 光芒用 CSS 畫（沒有 glow-*.webp 圖檔）
     (g.it ? '<span class="sc-tag qty">' + (g.capped ? '已達上限' : '×' + g.qty) + '</span>' : (g.frag || g.dup) ? '<span class="sc-tag dup">' + dupTxt(g, 1) + '</span>' : '<span class="sc-tag new"><img src="assets/summon/ui/ribbon-new.png" alt=""><b>NEW</b></span>') + '</button>';
 }
 function shatterFx(el, rar) { // 翻牌瞬間：擴散光環＋羽毛飄落（天界碎裂），SR 以上多一圈、SSR 羽毛更多
