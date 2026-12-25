@@ -5336,3 +5336,7 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .rc-preview:empty, .rc-error:empty { display: none; }
 .rc-error { color: #a02d24; font-weight: bold; }
 .rc-empty { padding: 24px 0; }
+/* 快速召喚：不播開場，卡背立刻出現 */
+.sms.fast .sc { transition: transform .3s cubic-bezier(.2,.9,.3,1.05), opacity .2s ease 0s !important; }
+.sms.fast[data-state="waiting-for-flip"] .sms-dim { animation: none; opacity: .45; }
+.sms.fast .sv-key { display: none !important; }

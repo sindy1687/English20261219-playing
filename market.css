@@ -148,3 +148,11 @@ body.is-staff #marketSide { display: none !important; }
 /* 市場上自己上架的商品 */
 .mk-card.mymkt { border-color: #b98cf0; box-shadow: 0 6px 0 rgba(0,0,0,.25), 0 0 16px rgba(170, 120, 240, .5); }
 .mk-card.mymkt .mk-ref { color: #7a4ac8; font-weight: 800; }
+/* 上架物品：分類篩選＋搜尋，物品格子在框內捲動，選好後表單就在下面 */
+.mk-scroll { max-height: 340px; overflow-y: auto; padding: 4px; border-radius: 14px; background: rgba(58, 36, 8, .04); }
+.mk-sq { height: 40px; width: 200px; padding: 0 12px; border: 2px solid #c8a060; border-radius: 999px; background: #fff; color: #3a2408; font: inherit; font-size: 17px; margin-left: auto; }
+.mk-chip small { font-size: 14px; opacity: .8; margin-left: 4px; }
+.mk-pickhint { margin: 6px 0; padding: 14px 18px; border: 2px dashed #c8a060; border-radius: 14px; color: #7a5a30; font-size: 22px; font-weight: 800; text-align: center; }
+.mk-nrow { display: inline-flex; gap: 8px; align-items: center; }
+.mk-form .mk-nrow input { width: 120px; text-align: center; }
+.mk-nrow .mk-btn { height: 56px; min-width: 56px; padding: 0 14px; font-size: 22px; }

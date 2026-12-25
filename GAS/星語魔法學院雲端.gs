@@ -88,6 +88,7 @@ function walletColumn(k) { return WALLET_KEYS.indexOf(k) + 1; }
 function walletRow(name,w,at) { return [name,w.wishTicket||0,w.starShard||0,w.starCoin||0,w.starGem||0,w.pityCount||0,at,new Date(at).toISOString()]; }
 var WALLET_WARN = { wishTicket: 30, starShard: 5000, starCoin: 30000, starGem: 2000 }; // 玩家錢包一次增加超過這些數字，會在操作紀錄留下「錢包異常增加」提醒
 var SUMMON_BASE = { rate: { N: 0.5, R: 0.35, SR: 0.12, SSR: 0.03 }, ratio: { SSR: 0.2, SR: 0.4, R: 0.5, N: 0.6 }, pity: 50, gem: 50 }; // 和 cardgame.js 內建的召喚設定相同
+var SUMMON_SHARD = { p: 0.3, n: { N: 20, R: 50, SR: 120, SSR: 300 } }; // 抽到道具時有 30% 改成星辰碎片（由雲端直接加進錢包）；和 cardgame.js 的 SUMMON_SHARD 相同
 var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag', 'start', 'end', 'on'];
 
 /* ================= 入口 ================= */
@@ -981,18 +982,20 @@ var ACTIONS = {
         wl.starGem -= gems; wl.wishTicket += lack;
       }
       wl.wishTicket -= n;
-      var p = wl.pityCount, hi = false, pulls = [];
+      var p = wl.pityCount, hi = false, pulls = [], shards = 0;
       for (var i = 0; i < n; i++) {
         var r = Math.random(), cum = 0, rar = 'N';
         ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += rate[k]; if (r <= cum && rar === 'N') rar = k; });
         if (p >= pity - 1) rar = 'SSR'; // 保底
         else if (n === 10 && i === 9 && !hi) rar = Math.random() < rate.SSR / (rate.SSR + rate.SR) ? 'SSR' : 'SR'; // 十連第 10 抽 SR 以上
-        pulls.push({ rar: rar, item: Math.random() < ratio[rar], a: Math.random(), b: Math.random(), c: Math.random() });
+        var isIt = Math.random() < ratio[rar], sh = isIt && Math.random() < SUMMON_SHARD.p ? SUMMON_SHARD.n[rar] : 0; // 星辰碎片
+        if (sh) { isIt = false; shards += sh; }
+        pulls.push({ rar: rar, item: isIt, sh: sh, a: Math.random(), b: Math.random(), c: Math.random() });
         p = rar === 'SSR' ? 0 : p + 1; if (rar === 'SR' || rar === 'SSR') hi = true;
       }
-      wl.pityCount = p;
+      wl.pityCount = p; wl.starShard += shards;
       var at = Math.max(Date.now(), w ? w.at + 1 : 0); putWallet(u.name, wl, at, w, '星願召喚', b.txid, n + ' 連');
-      mktAllowAdd(u.name, pulls.reduce(function (t, x) { return t + (MKT_ALLOW.pull[x.rar] || 0); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加
+      mktAllowAdd(u.name, pulls.reduce(function (t, x) { return t + (x.sh ? 0 : MKT_ALLOW.pull[x.rar] || 0); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加
       var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems };
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;

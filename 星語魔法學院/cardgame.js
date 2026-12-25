@@ -132,12 +132,15 @@ ITEMS.wq_feather = { zh: '提示羽毛', en: 'Hint Feather', rar: 'R', w: 0, cat
 ITEMS.wq_hourglass = { zh: '時光沙漏', en: 'Time Hourglass', rar: 'R', w: 0, cat: '戰鬥道具', ic: '⏳', el: 'water', desc: '敵人的攻擊延後 10 秒', sen: 'Slow down the sand, slow down the time.' };
 ITEMS.wq_charm = { zh: '守護護符', en: 'Guard Charm', rar: 'R', w: 0, cat: '戰鬥道具', ic: '🛡', el: 'light', desc: '擋下 1 次攻擊，答錯 1 次也不會中斷連擊', sen: 'This charm keeps you safe.' };
 var ITEM_RATIO = { SSR: .2, SR: .4, R: .5, N: .6 }; // 各稀有度抽到「道具」的比例（其餘為角色）
+var SUMMON_SHARD = { p: .3, n: { N: 20, R: 50, SR: 120, SSR: 300 } }; // 抽到道具時有 30% 改成星辰碎片（數量依稀有度）；角色機率不變。要和雲端 GAS 的 SUMMON_SHARD 相同
+var SHARD_IT = { zh: '星辰碎片', en: 'Star Shard', cat: '星辰碎片', desc: '可以到碎片商店兌換指定角色、星願券和素材。', lim: false };
+function shardD(rar) { return { id: 0, ik: 'shard', isItem: true, zh: '星辰碎片', en: 'Star Shard', rar: rar, el: 'light', race: '道具', job: '道具', word: 'item' }; }
 var EVENT_LIMITED = true;                            // 活動期間：限定強化素材可抽到；活動結束改 false，已取得的數量保留
 var ITEM_MAX = 999, ITEM_CATS = ['經驗書', '升星道具', '屬性素材', '進化素材', '強化素材', '戰鬥道具', '特殊道具'];
 var ITEM_BG = { N: ['#eef1f8', '#9aa4bc'], R: ['#d6f0ff', '#3a8ae0'], SR: ['#f0e0ff', '#8a4ae0'], SSR: ['#fff4c8', '#e0a020'] };
-function itemFace(k) { var it = ITEMS[k]; return it && it.mat ? 'assets/summon/mats/el-' + it.mat + '.png' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
+function itemFace(k) { if (k === 'shard') return 'assets/cg/ic-crystal2.png'; var it = ITEMS[k]; return it && it.mat ? 'assets/summon/mats/el-' + it.mat + '.png' : it && it.face ? it.face : 'assets/summon/items/' + k + '.png' + (/^wq_/.test(k) || k === 'rename' ? '?v=2' : ''); } // 道具圖示（透明背景）；face 為暫代圖
 function itemD(k) { var it = ITEMS[k]; return { id: 0, ik: k, isItem: true, zh: it.zh, en: it.en, rar: it.rar, el: it.el, race: '道具', job: '道具', word: 'item' }; }
-function itemCnt(k) { var it = ITEMS[k]; if (it && it.mat) return (S.inv && S.inv.mats && S.inv.mats[it.mat]) || 0; return (S.items && S.items[k]) || 0; } // 屬性素材與素材關卡共用 S.inv.mats
+function itemCnt(k) { if (k === 'shard') return (W() || {}).starShard || 0; var it = ITEMS[k]; if (it && it.mat) return (S.inv && S.inv.mats && S.inv.mats[it.mat]) || 0; return (S.items && S.items[k]) || 0; } // 屬性素材與素材關卡共用 S.inv.mats
 function addItem(k, n) { // 不轉碎片，直接疊加，上限 999
   S.items = S.items || {}; var before = itemCnt(k), after = Math.min(ITEM_MAX, before + n);
   if (ITEMS[k] && ITEMS[k].mat) S.inv.mats[ITEMS[k].mat] = after; else S.items[k] = after; return { got: after - before, capped: before + n > ITEM_MAX };
@@ -2040,7 +2043,7 @@ function ago(t) {
 var POOL_ICONS = ['pool2-0', 'pool2-1', 'ic-orbs4b', 'pool2-3', 'pool2-4', 'pool2-5'];
 var RATE_ROWS = [['ssr', '傳說', 5, '3.00%'], ['sr', '史詩', 4, '12.00%'], ['r', '稀有', 3, '35.00%'], ['n', '普通', 2, '50.00%']];
 function histFace(h) {
-  if (h && h.item && ITEMS[h.item]) return itemFace(h.item);
+  if (h && h.item && (ITEMS[h.item] || h.item === 'shard')) return itemFace(h.item);
   var n = typeof h === 'string' ? h.replace(/（.*$/, '') : h.n;
   var d = CARDS.find(function (c) { return c.zh === n; });
   return d ? faceOf(d) : 'assets/cg/card-sil.png';
@@ -2163,7 +2166,9 @@ function itemRates() {
   ['SSR', 'SR', 'R', 'N'].forEach(function (r) {
     var ks = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === r && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     var tw = ks.reduce(function (t, k) { return t + ITEMS[k].w; }, 0);
-    ks.forEach(function (k) { out.push({ k: k, p: RARITY[r].rate * ITEM_RATIO[r] * ITEMS[k].w / tw }); });
+    var ip = RARITY[r].rate * ITEM_RATIO[r];
+    out.push({ k: 'shard', sh: SUMMON_SHARD.n[r], r: r, p: ip * SUMMON_SHARD.p });
+    ks.forEach(function (k) { out.push({ k: k, p: ip * (1 - SUMMON_SHARD.p) * ITEMS[k].w / tw }); });
   });
   return out.sort(function (x, y) { return y.p - x.p; });
 }
@@ -2184,12 +2189,12 @@ CG.rateHelp = function () {
       '<h4>角色與道具的實際機率</h4><table><tr><th>稀有度</th><th>機率</th><th>角色比例</th><th>道具比例</th><th>角色實際</th><th>道具實際</th></tr>' + rows +
       '<tr class="sum"><td>合計</td><td>100%</td><td>—</td><td>—</td><td>' + pc(cT) + '</td><td>' + pc(iT) + '</td></tr></table>' +
       '<h4>道具細項機率</h4><table class="it">' + itemRates().map(function (x) {
-        var it = ITEMS[x.k];
+        var it = x.sh ? { zh: '星辰碎片 ×' + x.sh, rar: x.r } : ITEMS[x.k];
         return '<tr><td><span class="nm"><img src="' + itemFace(x.k) + '" alt="">' + it.zh + (it.lim ? '<small>活動限定</small>' : '') + '</span></td><td><em class="rb ' + it.rar.toLowerCase() + '">' + it.rar + '</em></td><td>' + pc(x.p) + '</td></tr>';
       }).join('') + '</table>' +
       '<h4>保底規則</h4><ul><li><b>第 ' + PITY_SSR + ' 抽保底</b>：連續 ' + (PITY_SSR - 1) + ' 抽未出 SSR，第 ' + PITY_SSR + ' 抽必定為 SSR（角色或道具皆算）</li>' +
       '<li><b>十連保底</b>：十連中至少一個 SR 以上</li><li><b>保底重置</b>：抽到 SSR 後計數歸零（目前已累積 ' + W().pityCount + ' 抽）</li></ul>' +
-      '<p class="fine">每次召喚獨立計算。限定卡池中，抽到 SSR 角色必定是該卡池系列的 SSR，其他稀有度則有 50% 機會優先出現主題角色；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
+      '<p class="fine">每次召喚獨立計算。限定卡池中，抽到 SSR 角色必定是該卡池系列的 SSR，其他稀有度則有 50% 機會優先出現主題角色；抽到道具時有 ' + Math.round(SUMMON_SHARD.p * 100) + '% 會是星辰碎片（直接存入錢包）；重複獲得的角色會轉為星辰碎片，道具則直接放入背包（最多 999 個）。</p>' +
     '</details></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('x')) ov.remove(); });
   document.body.appendChild(ov);
@@ -2197,6 +2202,7 @@ CG.rateHelp = function () {
 /* 雲端模式：稀有度、道具或角色、保底都由雲端決定，這裡只依雲端給的亂數挑出是哪一張 */
 function pickPull(x) {
   var rar = RARITY[x.rar] ? x.rar : 'N', fr = function (v, n) { return Math.min(n - 1, Math.max(0, Math.floor((+v || 0) * n))); };
+  if (+x.sh > 0) return { shard: Math.round(+x.sh), rar: rar }; // 星辰碎片：雲端已經加進錢包
   if (x.item) {
     var ip = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === rar && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     if (ip.length) { var tw = ip.reduce(function (a, k) { return a + ITEMS[k].w; }, 0), v = (+x.a || 0) * tw; for (var i = 0; i < ip.length; i++) { v -= ITEMS[ip[i]].w; if (v <= 0) return { item: ip[i] }; } return { item: ip[ip.length - 1] }; }
@@ -2284,6 +2290,7 @@ function rollPull(force) {
   ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += RARITY[k].rate; if (r <= cum && rar === 'N') rar = k; });
   if (force) rar = force;
   if (Math.random() < ITEM_RATIO[rar]) {
+    if (Math.random() < SUMMON_SHARD.p) return { shard: SUMMON_SHARD.n[rar], rar: rar, local: true };
     var pool = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].rar === rar && ITEMS[k].w > 0 && (!ITEMS[k].lim || EVENT_LIMITED); });
     if (pool.length) { var tw = pool.reduce(function (a, k) { return a + ITEMS[k].w; }, 0), x = Math.random() * tw; for (var i = 0; i < pool.length; i++) { x -= ITEMS[pool[i]].w; if (x <= 0) return { item: pool[i] }; } return { item: pool[pool.length - 1] }; }
   }
@@ -2732,7 +2739,12 @@ CG.pull = async function (n) {
 CG.pullOnce = CG.pull;
 function takePull(pr, n, got) { // 把一抽的結果放進背包或卡冊，並記在召喚紀錄
   var d;
-  if (pr.item) { // 道具：不轉碎片，直接疊加
+  if (pr.shard) { // 星辰碎片：雲端模式已由雲端加進錢包，本機模式在這裡加
+    if (pr.local) S.inv.frag += pr.shard;
+    d = shardD(pr.rar);
+    got.push({ d: d, it: SHARD_IT, ik: 'shard', qty: pr.shard, capped: false, frag: 0, sh: pr.shard });
+    S.inv.hist.push({ n: '星辰碎片 ×' + pr.shard, r: d.rar, t: Date.now(), item: 'shard', k: n === 10 ? 'x10' : 'x1' });
+  } else if (pr.item) { // 道具：不轉碎片，直接疊加
     var ir = addItem(pr.item, 1); d = itemD(pr.item);
     got.push({ d: d, it: ITEMS[pr.item], ik: pr.item, qty: 1, capped: ir.capped, frag: 0 });
     S.inv.hist.push({ n: d.zh, r: d.rar, t: Date.now(), item: pr.item, k: n === 10 ? 'x10' : 'x1' });
@@ -2757,7 +2769,7 @@ CG.ticketHelp = function () {
 
 /* ================= 星願召喚動畫（獨立全畫面場景；背景／魔法陣／卡牌／光效／文字各自分層） ================= */
 var SM_RK = { N: 0, R: 1, SR: 2, SSR: 3 };
-var SM_FLIP = { N: [.8, 180], R: [1, 180], SR: [1.5, 540], SSR: [2.5, 900] }; // 翻牌秒數、旋轉角度（結束時一定是正面）
+var SM_FLIP = { N: [.45, 180], R: [.55, 180], SR: [.85, 540], SSR: [1.4, 720] }; // 翻牌秒數、旋轉角度（結束時一定是正面）
 var SM_COL = { N: '#e6ecf8', R: '#6cc4ff', SR: '#c08cff', SSR: '#ffd36a' };
 var SM_ELC = { fire: '#ff8a3d', water: '#5cc8ff', wood: '#7ddc6a', light: '#ffe58a', dark: '#b37dff' };
 var SM_CIRCLE = { N: 'normal', R: 'rare', SR: 'epic', SSR: 'legend' };
@@ -3049,9 +3061,10 @@ var SsrShow = (function () {
   return { open: safeOpen, isOpen: function () { return !!cur; }, log: dlog };
 })();
 var Summon = (function () {
-  var ov, stage, fx, got, multi, state, flipped, talkT, hlT, rec, curI = -1, showZh = true, timers = [], ssxDone = [], ssxSeen = 0, ssxBusy = false, dealt = true;
+  var ov, stage, fx, got, multi, state, flipped, talkT, hlT, rec, curI = -1, showZh = true, timers = [], ssxDone = [], ssxSeen = 0, ssxBusy = false, dealt = true, want = '', waitT = 0;
   function T(fn, ms) { var t = setTimeout(function () { if (ov && ov.isConnected) fn(); }, ms); timers.push(t); return t; }
   function calm() { return Sfx.get('calm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function fast() { return Sfx.get('fast') === true; } // 快速召喚：玩家在設定裡自己打勾才開（預設播完整動畫）
   var scCur = 0;
   function scene(src) { // 六段式場景背景：兩層交叉淡入；'' = 淡出回星空
     if (!ov) return; var els = ov.querySelectorAll('.sms-scene i'); if (els.length < 2) return;
@@ -3091,7 +3104,7 @@ var Summon = (function () {
   function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
   function close(toPage) {
     Sfx.focus('microphone', false); Sfx.duck(false);
-    timers.forEach(clearTimeout); clearInterval(talkT); clearTimeout(hlT); try { speechSynthesis.cancel(); } catch (e) { } try { rec && rec.abort(); } catch (e) { }
+    timers.forEach(clearTimeout); clearInterval(talkT); clearInterval(waitT); clearTimeout(hlT); try { speechSynthesis.cancel(); } catch (e) { } try { rec && rec.abort(); } catch (e) { }
     Sfx.bgm(false); ov.classList.add('out'); var o = ov; setTimeout(function () { o.remove(); }, 350);
     if (toPage) CG.go(toPage); else render();
   }
@@ -3100,13 +3113,13 @@ var Summon = (function () {
     return '<button class="sc rr-N" data-i="' + i + '" style="--i:' + i + '" aria-label="星願凝聚中"><div class="sc-in">' + smBack() + '</div></button>';
   }
   function run(list, pend) {
-    dealt = !pend;
+    dealt = !pend; want = ''; clearInterval(waitT);
     got = list; multi = got.length > 1; flipped = got.map(function () { return false; }); curI = -1;
     ssxDone = got.map(function () { return false; }); ssxSeen = 0; ssxBusy = false;
     var top = got.reduce(function (a, g) { return SM_RK[g.d.rar] > SM_RK[a.d.rar] ? g : a; }, got[0]);
     var old = document.querySelector('.sms'); if (old) old.remove();
     ov = document.createElement('div');
-    ov.className = 'sms ' + (multi ? 'multi' : 'single') + ' top-' + top.d.rar + (calm() ? ' calm' : '');
+    ov.className = 'sms ' + (multi ? 'multi' : 'single') + ' top-' + top.d.rar + (calm() ? ' calm' : '') + (fast() ? ' fast' : '');
     ov.innerHTML = '<div class="sms-bg"><i class="img" style="background-image:url(assets/summon/backgrounds/summon-bg.jpg)"></i><i class="neb"></i></div>' +
       '<div class="sms-scene"><i></i><i></i></div>' +
       '<i class="sms-dim"></i><canvas class="sms-cv"></canvas>' +
@@ -3130,6 +3143,10 @@ var Summon = (function () {
     bind();
     setState('entering'); Sfx.play('summon-start'); Sfx.bgm(true);
     ov.style.setProperty('--m', (got.length - 1) / 2);
+    if (fast()) { // 快速召喚：不播開場，卡背直接出現（雲端請求在背景同時進行）
+      T(function () { setState('waiting-for-flip'); Sfx.play('card-hover'); }, 60);
+      return;
+    }
     if (!calm()) for (var mi = 0; mi < 8; mi++) (function (k) { T(function () { fx.meteor(innerWidth * (.15 + Math.random() * .8), -20, -(4.5 + Math.random() * 3.5), 3.2 + Math.random() * 2, Math.random() < .5 ? '#ffe9a0' : '#d8c8ff'); }, 1400 + k * 160 + Math.random() * 120); })(mi);
     T(function () { setState('circle-activation'); Sfx.play('magic-circle'); var c = center(ov.querySelector('.sms-circle')); fx.gather(c.x, c.y, [20, 35, 60, 100][SM_RK[top.d.rar]], SM_COL[top.d.rar]); }, calm() ? 50 : 1300);
     T(function () { setState('card-rising'); Sfx.play('card-rise'); }, calm() ? 100 : 2300);
@@ -3146,11 +3163,11 @@ var Summon = (function () {
     flipped[i] = true;
     var g = got[i], d = g.d, el = cardEl(i), rar = d.rar, rk = SM_RK[rar], cm = calm();
     var big = rar === 'SSR' && !g.it, f = SM_FLIP[rar === 'SSR' && g.it ? 'SR' : rar]; // SSR 道具：不播暗場、閃光，翻牌速度同 SR
-    var dur = cm ? .45 : quick ? Math.min(.6, f[0]) : f[0];
-    el.style.setProperty('--fd', dur + 's'); el.style.setProperty('--rot', (cm || quick ? 180 : f[1]) + 'deg');
+    var fs = fast(), dur = cm ? .45 : fs ? (quick ? .25 : Math.min(.45, f[0])) : quick ? Math.min(.6, f[0]) : f[0];
+    el.style.setProperty('--fd', dur + 's'); el.style.setProperty('--rot', (cm || quick || fs ? 180 : f[1]) + 'deg');
     if (!multi) setState('card-flipping'); else ov.classList.add('anyflip');
     var pre = 0;
-    if (big && !quick && !cm) { // 傳說角色：畫面變暗→光環聚集→緩慢升高→旋轉
+    if (big && !quick && !cm && !fs) { // 傳說角色：畫面變暗→光環聚集→緩慢升高→旋轉
       pre = 700; ov.classList.add('ssr-go'); var c0 = center(el); fx.gather(c0.x, c0.y, 90, '#ffe08a'); Sfx.play('magic-circle');
     }
     return new Promise(function (done) {
@@ -3164,10 +3181,10 @@ var Summon = (function () {
             if (!cm) shatterFx(el, rar);
             Sfx.play('reveal-' + rar.toLowerCase(), 0, multi && rk < 2);
             if (big && !cm) { ov.classList.add('flash'); T(function () { ov.classList.remove('flash'); }, 700); }
-            if (!multi) reveal(i); else { if (!g.it) { if (rk >= 2 && !quick) CardVoice.say(d, (g.frag || g.dup) ? 'dup' : 'summon', null, false, tierOf(d, g.inst && g.inst.stage)); collectPhrase(d, lineOf(g)); } if (flipped.every(Boolean)) T(function () { summary(); }, quick ? 500 : 1100); }
+            if (!multi) reveal(i); else { if (!g.it) { if (rk >= 2 && !quick) CardVoice.say(d, (g.frag || g.dup) ? 'dup' : 'summon', null, false, tierOf(d, g.inst && g.inst.stage)); collectPhrase(d, lineOf(g)); } if (flipped.every(Boolean)) T(function () { summary(); }, fs ? 250 : quick ? 400 : 700); }
             done();
           }, dur * 1000);
-        }, cm || quick ? 0 : 160);
+        }, cm || quick || fs ? 0 : 160);
       }, pre);
     });
   }
@@ -3236,6 +3253,7 @@ var Summon = (function () {
         (multi ? '' : '<button data-t="go" class="pn-go">繼續 ▶</button>') + '</div></div>';
     p.querySelector('.zh').classList.toggle('hide', !showZh);
     if (!g.it) collectPhrase(d, ln);
+    else if (g.sh) { var tipS = p.querySelector('.pn-tip'); if (tipS) tipS.innerHTML = '<b>星辰碎片 +' + g.sh + '</b>　' + SHARD_IT.desc + '<small>碎片已存入錢包（目前 ' + itemCnt('shard') + '）</small>'; }
     else { var tip0 = p.querySelector('.pn-tip'); if (tip0) tip0.innerHTML = (g.capped ? '<b>道具已達上限 999</b>　' : '') + (g.it.lim ? '<b>限定道具，活動期間限定取得</b>　' : '') + g.it.desc + '<small>' + (g.it.mat || g.it.cat === '進化素材' || g.it.cat === '升星道具' ? '素材已放入背包，可在「卡牌進化」中使用' : '道具已放入背包，可在卡片詳細資訊中使用') + '</small>'; }
     // 星星依序出現
     p.querySelectorAll('.pn-stars i').forEach(function (s, k) { T(function () { s.classList.add('on'); Sfx.play('star-appear', 0, false, k); }, (cm ? 0 : 250) + k * (cm ? 0 : 180)); });
@@ -3285,7 +3303,7 @@ var Summon = (function () {
     if (pendingSsr() >= 0) return queueSsr(summary); // 還沒展示的 SSR 角色先逐張展示
     setState('result'); fx.stopAmbient(); Sfx.play('summon-complete');
     var cnt = { SSR: 0, SR: 0, R: 0, N: 0 }, shard = 0, nw = 0, ni = 0;
-    got.forEach(function (g) { cnt[g.d.rar]++; shard += g.frag; if (g.it) ni++; else if (!g.frag && !g.dup) nw++; });
+    got.forEach(function (g) { cnt[g.d.rar]++; shard += g.frag + (g.sh || 0); if (g.it) ni++; else if (!g.frag && !g.dup) nw++; });
     ov.querySelector('.sms-panel').className = 'sms-panel';
     var tt = ov.querySelector('.sms-title'); tt.className = 'sms-title ten'; tt.innerHTML = '<b>十連召喚結果</b>';
     ov.querySelector('.sv-bub p').innerHTML = '<span>' + (cnt.SSR ? '太棒了！' : cnt.SR ? '好厲害！' : '召喚完成！') + '</span><span>' + (cnt.SSR || cnt.SR ? '這次召喚獲得了' : '這次收集到') + '</span><em>' + (cnt.SSR ? cnt.SSR + ' 個 SSR！' : cnt.SR ? cnt.SR + ' 個 SR！' : nw + ' 位新角色！') + '</em>' + '<small>新角色 ' + nw + ' 名，道具 ' + ni + ' 件，碎片 +' + shard + '</small>';
@@ -3301,12 +3319,12 @@ var Summon = (function () {
   }
   async function flipAll() {
     ov.querySelector('.sms-panel').className = 'sms-panel';
-    for (var i = 0; i < got.length; i++) if (!flipped[i]) { flip(i, true); await new Promise(function (r) { T(r, calm() ? 60 : 180); }); }
+    for (var i = 0; i < got.length; i++) if (!flipped[i]) { flip(i, true); await new Promise(function (r) { T(r, calm() || fast() ? 35 : 90); }); }
   }
   function skip() {
     timers.forEach(clearTimeout); timers = [];
     ov.classList.add('skipped'); setState('waiting-for-flip');
-    if (!dealt) return; // 雲端結果還沒回來：只跳過進場，卡背維持朝下等 deal
+    if (!dealt) { want = 'skip'; waitHint(); return; } // 雲端結果還沒回來：先記下，結果一到直接顯示
     got.forEach(function (g, i) { var el = cardEl(i); flipped[i] = true; el.style.setProperty('--fd', '0s'); el.style.setProperty('--rot', '180deg'); el.classList.add('flipped', 'shown'); });
     if (multi) { got.forEach(function (g) { if (!g.it) collectPhrase(g.d, lineOf(g)); }); summary(); }
     else if (isSsrChar(got[0]) && !ssxDone[0]) { reveal(0); showSsr(0, true, function () { }); } // 跳過：直接顯示展示畫面的最終畫面
@@ -3337,6 +3355,7 @@ var Summon = (function () {
       if ((b = t.closest('.sum-grid button'))) { ov.querySelector('.sms-sum').className = 'sms-sum'; setState('waiting-for-flip'); panel(+b.dataset.i, true); return; }
       if ((b = t.closest('[data-a]'))) {
         var a = b.dataset.a;
+        if (!dealt && (a === 'one' || a === 'all' || a === 'sum')) { want = a === 'one' ? (want || 'one') : 'all'; waitHint(); return; }
         if (a === 'one') { var n0 = flipped.indexOf(false); if (n0 >= 0) flip(n0); }
         else if (a === 'all') flipAll();
         else if (a === 'sum') { if (flipped.every(Boolean)) summary(); else flipAll(); }
@@ -3349,6 +3368,7 @@ var Summon = (function () {
       }
       if ((b = t.closest('.sc'))) {
         var i = +b.dataset.i;
+        if (!dealt) { want = want || 'one'; waitHint(); return; }
         if (!flipped[i]) flip(i);
         else if (multi && b.classList.contains('shown')) panel(i, true);
         else if (!multi && (state === 'dialogue' || state === 'card-revealed')) speak(false);
@@ -3361,19 +3381,26 @@ var Summon = (function () {
     var box = document.createElement('div'); box.className = 'sms-setbox';
     var row = function (k, label) { return '<label>' + label + '<input type="range" min="0" max="100" value="' + Math.round(Sfx.get(k) * 100) + '" data-k="' + k + '"><output>' + Math.round(Sfx.get(k) * 100) + '</output></label>'; };
     box.innerHTML = '<b>音量設定</b>' + row('vMusic', '🎵 背景音樂') + row('vSfx', '✨ 音效') + row('vVoice', '🗣️ 英文語音') +
-      '<label class="ck"><input type="checkbox" data-k="calm"' + (Sfx.get('calm') ? ' checked' : '') + '>減少動態效果</label>';
-    box.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; if (k === 'calm') { Sfx.set('calm', e.target.checked); ov.classList.toggle('calm', e.target.checked); } else { Sfx.set(k, e.target.value / 100); e.target.nextElementSibling.textContent = e.target.value; } });
+      '<label class="ck"><input type="checkbox" data-k="calm"' + (Sfx.get('calm') ? ' checked' : '') + '>減少動態效果</label>' +
+      '<label class="ck"><input type="checkbox" data-k="fast"' + (fast() ? ' checked' : '') + '>快速召喚（跳過開場、快速翻牌）</label>';
+    box.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; if (k === 'calm') { Sfx.set('calm', e.target.checked); ov.classList.toggle('calm', e.target.checked); } else if (k === 'fast') { Sfx.set('fast', e.target.checked); ov.classList.toggle('fast', e.target.checked); } else { Sfx.set(k, e.target.value / 100); e.target.nextElementSibling.textContent = e.target.value; } });
     stage.appendChild(box);
+  }
+  function waitHint() { // 雲端結果還沒回來：顯示等了幾秒，以及已經記下的動作
+    var h = ov && ov.querySelector('.sms-hint'); if (!h || dealt) return;
+    var sec = Math.floor((Date.now() - (+ov.dataset.t0 || Date.now())) / 1000), wt = { one: '結果一到就幫你翻第一張', all: '結果一到就全部翻開', skip: '結果一到就直接顯示' }[want] || '';
+    h.innerHTML = '星願凝聚中…' + (sec >= 3 ? '（雲端處理中 ' + sec + ' 秒）' : '') + '<small>' + (wt || (sec >= 15 ? '網路比較慢，請稍候，不會重複扣星願券' : 'Summoning your wish…')) + '</small>';
   }
   /* ---------- 雲端抽卡：先播完金鑰祭壇進場，雲端結果回來才發牌 ---------- */
   function start(n) {
     var ph = [];
     for (var i = 0; i < (n || 1); i++) ph.push({ ph: 1, d: { id: '', rar: 'SR', el: 'light', zh: '', en: '', race: '' } });
     run(ph, true);
+    ov.dataset.t0 = Date.now(); waitT = setInterval(waitHint, 1000);
     return {
       deal: function (list) {
         if (!ov || !ov.isConnected) return;
-        got = list; multi = got.length > 1; dealt = true;
+        got = list; multi = got.length > 1; dealt = true; clearInterval(waitT);
         flipped = got.map(function () { return false; });
         ssxDone = got.map(function () { return false; }); ssxSeen = 0; ssxBusy = false;
         var top = got.reduce(function (a, g) { return SM_RK[g.d.rar] > SM_RK[a.d.rar] ? g : a; }, got[0]);
@@ -3384,6 +3411,11 @@ var Summon = (function () {
         ov.querySelector('.sms-cards').innerHTML = got.map(smCard).join('');
         var h = ov.querySelector('.sms-hint'); if (h && state === 'waiting-for-flip') h.innerHTML = '點擊卡牌，揭開你的星願命運<small>Tap the card to reveal your destiny!</small>';
         if (state === 'waiting-for-flip') { try { Sfx.play('card-hover'); } catch (e) { } }
+        if (want) { // 等待時按過的動作：結果一到馬上執行
+          var wv = want; want = '';
+          if (wv === 'skip') skip();
+          else { timers.forEach(clearTimeout); timers = []; ov.classList.add('skipped'); setState('waiting-for-flip'); if (wv === 'all') flipAll(); else flip(0); }
+        }
       },
       abort: function () { if (ov) close(); }
     };

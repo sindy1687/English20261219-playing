@@ -65,6 +65,7 @@
     ov.addEventListener('input', function (e) {
       if (e.target.classList.contains('mk-q')) { st.q = e.target.value.trim().toLowerCase(); st.page = 0; paintMain(); }
       if (e.target.classList.contains('mk-wq')) paintWantPick();
+      if (e.target.classList.contains('mk-sq')) paintSellPick();
       if (e.target.closest('.mk-sellform')) paintSellCalc();
       if (e.target.closest('.mk-wantform')) paintWantCalc();
     });
@@ -243,22 +244,35 @@
   function sellPop(toFriend) {
     var own = (CG().mktOwned ? CG().mktOwned() : []).filter(function (o) { return rule(o.key).ok && item(o.key).zh !== o.key; });
     if (!own.length) return pop('<h3>上架物品</h3><p class="mk-empty">背包裡沒有可以交易的道具或素材。<br><small>可以交易：經驗書、強化素材、升星道具、進化素材、屬性素材、角色專屬素材、重複卡（限定道具、星願券、星鑽、改名卡、戰鬥道具和已經練過的角色卡不能交易）</small></p><div class="mk-pact"><button type="button" class="mk-btn ghost" data-act="close-pop">關閉</button></div>');
-    st.pick = null; st.toFriend = !!toFriend;
-    pop('<h3>' + (toFriend ? '送交易給好友' : '上架物品') + '</h3><p class="mk-sub">1. 選擇要賣的物品</p><div class="mk-own">' + own.map(function (o) {
-      var it = item(o.key); return '<button type="button" class="mk-ownb rr-' + esc(it.rar) + '" data-act="pick" data-key="' + esc(o.key) + '" title="' + esc(it.zh) + '">' + pic(it) + '<b>' + esc(it.zh) + '</b><i>×' + o.n + '</i></button>';
-    }).join('') + '</div><div class="mk-sellform"></div>');
+    st.pick = null; st.toFriend = !!toFriend; st.own = own; st.scat = 'all';
+    var cnt = {}; own.forEach(function (o) { var c = item(o.key).cat; cnt[c] = (cnt[c] || 0) + 1; });
+    var cats = CATS.filter(function (c) { return c[0] === 'all' || cnt[c[0]]; }); // 只列背包裡有的分類
+    pop('<h3>' + (toFriend ? '送交易給好友' : '上架物品') + '</h3><p class="mk-sub">1. 選擇要賣的物品（共 ' + own.length + ' 種）</p>' +
+      '<div class="mk-wbar">' + cats.map(function (c) { return '<button type="button" class="mk-chip' + (c[0] === 'all' ? ' on' : '') + '" data-act="scat" data-cat="' + c[0] + '">' + c[2] + ' ' + c[1] + ' <small>' + (c[0] === 'all' ? own.length : cnt[c[0]]) + '</small></button>'; }).join('') +
+      '<input class="mk-sq" type="search" placeholder="🔍 搜尋名稱" maxlength="20"></div>' +
+      '<div class="mk-own mk-scroll mk-sown"></div><div class="mk-sellform"><p class="mk-pickhint">👆 先在上面點一個要賣的物品</p></div>');
+    paintSellPick();
+  }
+  function paintSellPick() {
+    var q = (($('.mk-sq') || {}).value || '').trim().toLowerCase();
+    var L = (st.own || []).filter(function (o) { var it = item(o.key); return (st.scat === 'all' || it.cat === st.scat) && (!q || (it.zh + ' ' + it.en).toLowerCase().indexOf(q) >= 0); });
+    ov.querySelectorAll('[data-act=scat]').forEach(function (b) { b.classList.toggle('on', b.dataset.cat === st.scat); });
+    $('.mk-sown').innerHTML = L.length ? L.map(function (o) {
+      var it = item(o.key); return '<button type="button" class="mk-ownb rr-' + esc(it.rar) + (st.pick === o.key ? ' on' : '') + '" data-act="pick" data-key="' + esc(o.key) + '" title="' + esc(it.zh) + '">' + pic(it) + '<b>' + esc(it.zh) + '</b><i>×' + o.n + '</i></button>';
+    }).join('') : '<p class="mk-sub">找不到符合的物品。</p>';
   }
   function pickItem(key) {
     st.pick = key; ov.querySelectorAll('.mk-ownb').forEach(function (b) { b.classList.toggle('on', b.dataset.key === key); });
     var it = item(key), r = rule(key), hv = have(key), avg = st.info.avg[key], def = avg && avg >= r.min && avg <= r.max ? avg : r.ref, F = st.info.friends;
     $('.mk-sellform').innerHTML = '<p class="mk-sub">2. 設定數量和單價（' + esc(it.zh) + '，背包有 ' + hv + ' 個）</p>' +
-      '<div class="mk-form"><label>數量<input class="mk-sn" type="number" min="1" max="' + hv + '" value="1"></label>' +
+      '<div class="mk-form"><label>數量<span class="mk-nrow"><input class="mk-sn" type="number" min="1" max="' + hv + '" value="1"><button type="button" class="mk-btn ghost" data-act="sq-n" data-d="-1">−</button><button type="button" class="mk-btn ghost" data-act="sq-n" data-d="1">＋</button><button type="button" class="mk-btn ghost" data-act="sq-n" data-d="max">全部</button></span></label>' +
       '<label>單價（金幣）<input class="mk-sp" type="number" min="' + r.min + '" max="' + r.max + '" value="' + def + '"></label>' +
       '<label>賣給<select class="mk-sto">' + (st.toFriend ? '' : '<option value="">所有人（放在市場）</option>') + F.map(function (f) { return '<option value="' + esc(f.sid) + '">🤝 好友：' + esc(f.name) + '</option>'; }).join('') + '</select></label>' +
       '<small>可以設定 ' + fmt(r.min) + '～' + fmt(r.max) + '・參考價 ' + fmt(r.ref) + (avg ? '・近期成交 ' + fmt(avg) : '') + (F.length ? '' : '・加了好友就能指定賣給好友') + '</small></div>' +
       '<p class="mk-total mk-calc"></p><div class="mk-pact"><button type="button" class="mk-btn ghost mk-left" data-act="price" data-key="' + esc(key) + '" data-back="sell">📈 看行情</button><button type="button" class="mk-btn ghost" data-act="close-pop">取消</button><button type="button" class="mk-btn" data-act="sell-go">確認上架</button></div>';
     if (st.toFriend && st.preTo && $('.mk-sto')) $('.mk-sto').value = st.preTo;
     paintSellCalc();
+    var sf = $('.mk-sellform'); if (sf && sf.scrollIntoView) try { sf.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } // 選好物品：表單一定看得到
   }
   function sellVals() { return { n: Math.round(+$('.mk-sn').value || 0), p: Math.round(+$('.mk-sp').value || 0), to: $('.mk-sto') ? $('.mk-sto').value : '' }; }
   function paintSellCalc() {
@@ -272,7 +286,7 @@
   function wantPop() {
     st.wpick = null; st.wcat = 'all';
     pop('<h3>發布求購</h3><p class="mk-sub">1. 選擇想買的物品</p><div class="mk-wbar">' + CATS.filter(function (c) { return c[0] !== 'fav'; }).map(function (c) { return '<button type="button" class="mk-chip' + (c[0] === 'all' ? ' on' : '') + '" data-act="wcat" data-cat="' + c[0] + '">' + c[2] + ' ' + c[1] + '</button>'; }).join('') +
-      '<input class="mk-wq" type="search" placeholder="🔍 搜尋" maxlength="20"></div><div class="mk-own mk-wown"></div><div class="mk-wantform"></div>');
+      '<input class="mk-wq" type="search" placeholder="🔍 搜尋" maxlength="20"></div><div class="mk-own mk-scroll mk-wown"></div><div class="mk-wantform"></div>');
     paintWantPick();
   }
   function paintWantPick() {
@@ -484,6 +498,8 @@
     if (a === 'buy-go') return doBuy(b);
     if (a === 'sell') return sellPop(!!b.dataset.to);
     if (a === 'pick') return pickItem(b.dataset.key);
+    if (a === 'scat') { st.scat = b.dataset.cat; return paintSellPick(); }
+    if (a === 'sq-n') { var sn = $('.mk-sn'), shv = have(st.pick); if (!sn) return; sn.value = b.dataset.d === 'max' ? shv : Math.max(1, Math.min(shv, (Math.round(+sn.value) || 0) + (+b.dataset.d))); return paintSellCalc(); }
     if (a === 'sell-go') return doSell(b);
     if (a === 'want') return wantPop();
     if (a === 'wcat') { st.wcat = b.dataset.cat; return paintWantPick(); }
