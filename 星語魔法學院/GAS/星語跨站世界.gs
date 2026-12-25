@@ -1,5 +1,5 @@
 /**
- * 星語跨站世界（第四階段：和數學世界共用帳號與貨幣，2026/12/25）
+ * 星語跨站世界（第四階段：和數學世界、英打世界共用帳號與貨幣，2026/12/25）
  * ---------------------------------------------------------------
  * 這個檔案要和「星語魔法學院雲端.gs」放在同一個 Apps Script 專案（新增一個指令碼檔案貼上即可）。
  *
@@ -23,10 +23,20 @@
  *   - 跨世界成就＝稱號殿堂裡的「跨世界」稱號（條件 xwl 綁定世界數、xws 數學星星、xwc 數學過關數、xwq 完成雙世界學習週的週數），
  *     由這裡判斷後發放（數學世界同步、綁定、領取任務、打開稱號殿堂時）。管理員帳號不發。
  */
-var XW_WORLDS = { math: '數學世界' };
-var XW_URL = { math: 'https://sindy1687.github.io/math-palaying/' }; // 世界傳送門：每個世界的網址
-var XW_HEAD = ['帳號', '世界', '世界角色編號', '世界角色名稱', '世界登入碼', '憑證雜湊', '綁定時間', '最後同步', '狀態', '最近交易', '世界摘要'];
+/*
+ * 英打世界（2026/12/25）：英打世界沒有自己的雲端，學生的瀏覽器直接連到這裡（js/xingyu-link.js）。
+ *   - 英打世界的「星星」＝星語「金幣」（1:1，同一個餘額，以這裡的錢包為準）。
+ *   - 角色編號由這裡發（一個星語帳號只有一個英打世界角色，換裝置再綁一次就是同一個角色；最多 5 台裝置同時有效）。
+ *   - 第一次綁定時帶入那台裝置原本的星星（同一個星語帳號一輩子只帶入一次，解除後再綁也不會再帶入）。
+ *   - 英打世界的星星只存在學生的瀏覽器，沒辦法驗證，所以「每天從英打世界增加的金幣」有上限（XW_DAY_CAP），
+ *     超過的不算，會寫進資源紀錄和管理紀錄；花費（扣金幣）沒有上限。
+ */
+var XW_WORLDS = { math: '數學世界', type: '英打世界' };
+var XW_URL = { math: 'https://sindy1687.github.io/math-palaying/', type: 'https://sindy1687.github.io/gameplays-Engilsh/' }; // 世界傳送門：每個世界的網址
+var XW_HEAD = ['帳號', '世界', '世界角色編號', '世界角色名稱', '世界登入碼', '憑證雜湊', '綁定時間', '最後同步', '狀態', '最近交易', '世界摘要', '今日增加'];
 var XW_KEEP = 300, XW_OPS = 50;
+var XW_DAY_CAP = { type: 5000 }; // 每個學生每天從這個世界最多增加多少金幣（台灣時間每天 0 點重算）；沒寫的世界不限
+var XW_MULTI = { type: 5 };      // 這個世界一個綁定最多同時有幾台裝置的憑證有效（沒寫＝1，新的憑證會取代舊的）
 
 var XW_FIXED = false;
 function xwInit() { if (!SH.xw) { SH.xw = '跨站綁定'; HEAD.xw = XW_HEAD; SH.xwb = '跨站週基準'; HEAD.xwb = XQ_HEAD_B; SH.xwq = '跨站任務'; HEAD.xwq = XQ_HEAD_C; } if (!XW_FIXED) { XW_FIXED = true; mktHeadFix('xw'); } } // 不在檔案載入時改，避免檔案載入順序不同時出錯；舊的工作表補上「世界摘要」欄
@@ -44,7 +54,7 @@ function xwTok(t) { return hash('xw-link', String(t || '')); }
 function xwRows() {
   xwInit();
   var v = sheet('xw').getDataRange().getValues(), out = [];
-  for (var i = 1; i < v.length; i++) if (v[i][0] !== '' && v[i][0] !== null) out.push({ row: i + 1, name: String(v[i][0]), world: String(v[i][1]), wid: String(v[i][2]), wname: String(v[i][3] || ''), wcode: String(v[i][4] || ''), th: String(v[i][5] || ''), at: v[i][6], last: v[i][7], off: !!String(v[i][8] || ''), offWhy: String(v[i][8] || ''), ids: String(v[i][9] || '').split(' ').filter(String), sum: parse(String(v[i][10] || '')) });
+  for (var i = 1; i < v.length; i++) if (v[i][0] !== '' && v[i][0] !== null) out.push({ row: i + 1, name: String(v[i][0]), world: String(v[i][1]), wid: String(v[i][2]), wname: String(v[i][3] || ''), wcode: String(v[i][4] || ''), th: String(v[i][5] || ''), at: v[i][6], last: v[i][7], off: !!String(v[i][8] || ''), offWhy: String(v[i][8] || ''), ids: String(v[i][9] || '').split(' ').filter(String), sum: parse(String(v[i][10] || '')), day: String(v[i][11] || '') });
   return out;
 }
 function xwOn(L) { return L.filter(function (x) { return !x.off; }); }
@@ -69,10 +79,14 @@ function xwWarn(name, what, d, coin) { var u = findUser(name); if (u && !PERMS[u
 
 /** 數學世界雲端：綁定星語帳號（第一次會把葉子幣加進星語金幣；同一個角色再綁一次只會換新憑證） */
 function xwLink(b) {
-  var w = xwWorld(b), u = xwPw(b), wid = xwWid(b.wid);
+  var w = xwWorld(b), u = xwPw(b), srv = w === 'type', wid = srv ? '' : xwWid(b.wid);
   return withLock(function () {
     var all = xwRows(), on = xwOn(all), sh = sheet('xw');
     var mine = on.filter(function (x) { return x.name === u.name && x.world === w; })[0];
+    if (srv) { // 英打世界：角色編號由這裡發；同一個星語帳號（就算解除過）一直用同一個角色編號，所以星星只會帶入一次
+      var old = all.filter(function (x) { return x.name === u.name && x.world === w; })[0];
+      wid = (mine || old || {}).wid || ('ty' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+    }
     var taken = on.filter(function (x) { return x.world === w && x.wid === wid && x.name !== u.name; })[0];
     if (taken) throw new Error('這個' + XW_WORLDS[w] + '角色已經綁定別的星語帳號了');
     if (mine && mine.wid !== wid) throw new Error('這個星語帳號已經綁定' + XW_WORLDS[w] + '的「' + (mine.wname || mine.wid) + '」了；要換角色請找老師');
@@ -81,15 +95,17 @@ function xwLink(b) {
     var wname = cleanTxt(b.wname, 30).trim(), wcode = xwCode(b.wcode), row = mine || back;
     if (!seen.length) { // 這個數學世界角色第一次綁定：帶入原本的葉子幣（只會有一次）
       imp = Math.max(0, Math.min(1e7, Math.round(+b.leaves || 0)));
-      r = xwDelta(u.name, imp, 'xw|link|' + wid, XW_WORLDS[w] + '綁定', '帶入葉子幣 ' + imp);
-      if (imp > WALLET_WARN.starCoin) xwWarn(u.name, XW_WORLDS[w] + '綁定時帶入葉子幣', imp, r.coin);
+      r = xwDelta(u.name, imp, 'xw|link|' + wid, XW_WORLDS[w] + '綁定', (srv ? '帶入星星 ' : '帶入葉子幣 ') + imp);
+      if (imp > WALLET_WARN.starCoin) xwWarn(u.name, XW_WORLDS[w] + (srv ? '綁定時帶入星星' : '綁定時帶入葉子幣'), imp, r.coin);
     } else r = xwDelta(u.name, 0);
-    var sum = xwSum(b.sum);
+    var sum = w === 'type' ? null : xwSum(b.sum); // 英打世界由瀏覽器直接連線，不收學習摘要（數學世界的摘要由數學世界的雲端送來）
     if (sum) xqBase(u.name, w, row ? row.sum : null, sum);
-    if (row) { sh.getRange(row.row, 4, 1, 6).setValues([[safe(wname || row.wname), wcode || row.wcode, xwTok(tok), row.off ? now : (row.at || now), now, '']]); if (sum) sh.getRange(row.row, 11).setValue(JSON.stringify(sum)); }
-    else sh.appendRow([u.name, w, wid, safe(wname), wcode, xwTok(tok), now, now, '', '', sum ? JSON.stringify(sum) : '']);
+    var keep = XW_MULTI[w] || 1, th = xwTok(tok);
+    if (keep > 1 && mine) th = mine.th.split(' ').filter(String).concat([th]).slice(-keep).join(' '); // 多台裝置：加一張新憑證，舊裝置照常可用
+    if (row) { sh.getRange(row.row, 4, 1, 6).setValues([[safe(wname || row.wname), wcode || row.wcode, th, row.off ? now : (row.at || now), now, '']]); if (sum) sh.getRange(row.row, 11).setValue(JSON.stringify(sum)); }
+    else sh.appendRow([u.name, w, wid, safe(wname), wcode, th, now, now, '', '', sum ? JSON.stringify(sum) : '', '']);
     xqTitles(u.name, null, null, true); // 跨世界成就：綁定世界
-    return Object.assign({ success: true, token: tok, first: !seen.length, imported: imp, name: u.name }, xwPub(r));
+    return Object.assign({ success: true, token: tok, wid: wid, first: !seen.length, imported: imp, name: u.name, cap: XW_DAY_CAP[w] || 0 }, xwPub(r));
   });
 }
 /** 數學世界雲端：同步葉子幣。ops＝[{id, d}]：d 是那段時間葉子幣的變動；同一個 id 只算一次 */
@@ -98,17 +114,21 @@ function xwSync(b) {
   ops.forEach(function (o) { if (!o || !/^[\w-]{8,80}$/.test(String(o.id || '')) || !isFinite(+o.d) || Math.abs(+o.d) > 1e7) throw new Error('交易資料不對'); });
   return withLock(function () {
     var x = xwOn(xwRows()).filter(function (r) { return r.name === String(b.username || '') && r.world === w && r.wid === wid; })[0];
-    if (!x || !b.token || !x.th || x.th !== xwTok(b.token)) return { success: false, unlinked: true, message: '星語帳號的綁定已經失效，請重新綁定' };
-    var ids = x.ids.slice(), fresh = [], d = 0;
+    if (!x || !b.token || !x.th || x.th.split(' ').indexOf(xwTok(b.token)) < 0) return { success: false, unlinked: true, message: '星語帳號的綁定已經失效，請重新綁定' };
+    var ids = x.ids.slice(), fresh = [], d = 0, unit = w === 'type' ? '星星' : '葉子幣';
     ops.forEach(function (o) { var id = String(o.id); if (ids.indexOf(id) < 0) { ids.push(id); fresh.push(id); d += Math.round(+o.d); } });
-    var r = xwDelta(x.name, d, d ? 'xw|' + fresh[0] : '', XW_WORLDS[w], (d > 0 ? '葉子幣增加' : '葉子幣花費') + (fresh.length > 1 ? '（' + fresh.length + ' 筆）' : ''));
-    if (d > WALLET_WARN.starCoin) xwWarn(x.name, XW_WORLDS[w] + '一次增加葉子幣', d, r.coin);
+    var cap = XW_DAY_CAP[w] || 0, today = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd'), dp = x.day.split('|'), used = dp[0] === today ? (+dp[1] || 0) : 0, cut = 0;
+    if (cap && d > 0) { cut = Math.max(0, d - Math.max(0, cap - used)); d -= cut; used += d; }
+    var r = xwDelta(x.name, d, d ? 'xw|' + fresh[0] : '', XW_WORLDS[w], (d > 0 ? unit + '增加' : unit + '花費') + (fresh.length > 1 ? '（' + fresh.length + ' 筆）' : '') + (cut ? '（超過每日上限 ' + cap + '，' + cut + ' 沒有算進去）' : ''));
+    if (cut) { gmLog({ name: x.name, role: 'player' }, '跨站每日上限', x.name, XW_WORLDS[w] + '今天增加超過 ' + cap + '，' + cut + ' 沒有算進去', '', { 金幣: r.coin }); }
+    if (cap && (cut || d > 0)) sheet('xw').getRange(x.row, 12).setValue(today + '|' + used);
+    if (d > WALLET_WARN.starCoin) xwWarn(x.name, XW_WORLDS[w] + '一次增加' + unit, d, r.coin);
     var wcode = xwCode(b.wcode), wname = cleanTxt(b.wname, 30).trim();
     sheet('xw').getRange(x.row, 4, 1, 2).setValues([[safe(wname || x.wname), wcode || x.wcode]]);
     sheet('xw').getRange(x.row, 8).setValue(new Date());
-    var sum = xwSum(b.sum); if (sum) { xqBase(x.name, w, x.sum, sum); sheet('xw').getRange(x.row, 11).setValue(JSON.stringify(sum)); xqTitles(x.name, x.sum, sum, false); }
+    var sum = w === 'type' ? null : xwSum(b.sum); if (sum) { xqBase(x.name, w, x.sum, sum); sheet('xw').getRange(x.row, 11).setValue(JSON.stringify(sum)); xqTitles(x.name, x.sum, sum, false); }
     if (fresh.length) sheet('xw').getRange(x.row, 10).setValue(ids.slice(-XW_KEEP).join(' '));
-    return Object.assign({ success: true, done: ops.map(function (o) { return String(o.id); }), added: fresh.length, d: d, clamp: r.clamp, name: x.name }, xwPub(r));
+    return Object.assign({ success: true, done: ops.map(function (o) { return String(o.id); }), added: fresh.length, d: d, cut: cut, cap: cap, clamp: r.clamp, name: x.name }, xwPub(r));
   });
 }
 /** 數學世界：在新裝置用星語帳號登入（確認密碼後回傳綁定角色的登入碼） */
@@ -227,3 +247,13 @@ function xqTitles(name, old, nw, force) {
     return got;
   } catch (e) { return []; }
 }
+
+/* 補登記動作：如果 Apps Script 裡的「程式碼.gs」還是第五階段以前的版本（沒有 xwQuests / xwQuestClaim），
+   只要更新這個檔案，跨世界任務也能用。「程式碼.gs」已經有的話不會重複登記。 */
+(function () {
+  try {
+    if (typeof ACTIONS !== 'object' || !ACTIONS) return;
+    if (!ACTIONS.xwQuests) ACTIONS.xwQuests = function (b) { return xwQuests(b); };
+    if (!ACTIONS.xwQuestClaim) ACTIONS.xwQuestClaim = function (b) { return xwQuestClaim(b); };
+  } catch (e) {}
+})();

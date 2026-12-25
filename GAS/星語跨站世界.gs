@@ -95,8 +95,8 @@ function xwLink(b) {
     var wname = cleanTxt(b.wname, 30).trim(), wcode = xwCode(b.wcode), row = mine || back;
     if (!seen.length) { // 這個數學世界角色第一次綁定：帶入原本的葉子幣（只會有一次）
       imp = Math.max(0, Math.min(1e7, Math.round(+b.leaves || 0)));
-      r = xwDelta(u.name, imp, 'xw|link|' + wid, XW_WORLDS[w] + '綁定', '帶入葉子幣 ' + imp);
-      if (imp > WALLET_WARN.starCoin) xwWarn(u.name, XW_WORLDS[w] + '綁定時帶入葉子幣', imp, r.coin);
+      r = xwDelta(u.name, imp, 'xw|link|' + wid, XW_WORLDS[w] + '綁定', (srv ? '帶入星星 ' : '帶入葉子幣 ') + imp);
+      if (imp > WALLET_WARN.starCoin) xwWarn(u.name, XW_WORLDS[w] + (srv ? '綁定時帶入星星' : '綁定時帶入葉子幣'), imp, r.coin);
     } else r = xwDelta(u.name, 0);
     var sum = w === 'type' ? null : xwSum(b.sum); // 英打世界由瀏覽器直接連線，不收學習摘要（數學世界的摘要由數學世界的雲端送來）
     if (sum) xqBase(u.name, w, row ? row.sum : null, sum);
@@ -247,3 +247,13 @@ function xqTitles(name, old, nw, force) {
     return got;
   } catch (e) { return []; }
 }
+
+/* 補登記動作：如果 Apps Script 裡的「程式碼.gs」還是第五階段以前的版本（沒有 xwQuests / xwQuestClaim），
+   只要更新這個檔案，跨世界任務也能用。「程式碼.gs」已經有的話不會重複登記。 */
+(function () {
+  try {
+    if (typeof ACTIONS !== 'object' || !ACTIONS) return;
+    if (!ACTIONS.xwQuests) ACTIONS.xwQuests = function (b) { return xwQuests(b); };
+    if (!ACTIONS.xwQuestClaim) ACTIONS.xwQuestClaim = function (b) { return xwQuestClaim(b); };
+  } catch (e) {}
+})();

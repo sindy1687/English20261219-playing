@@ -1,16 +1,17 @@
 /* =====================================================================
    世界傳送門（第四階段，2026/12/25）
    - 首頁右上「設定」面板多一個「🌀 世界傳送門」按鈕
-   - 列出三個世界：星語魔法學院（這裡）、數學世界、英打世界（還沒開放）
+   - 列出三個世界：星語魔法學院（這裡）、數學世界、英打世界
    - 數學世界：顯示有沒有綁定、綁定的角色、最後同步時間、學習摘要（雲端 xwMine，只讀自己的）
+   - 英打世界（2026/12/25）：顯示有沒有綁定、最後同步時間；英打世界的星星＝金幣
    - 傳送門只是開新分頁到那個世界的網站，不會帶任何帳號資料或密碼
    ===================================================================== */
 (function () {
   'use strict';
   var WORLDS = [
     { k: 'here', ic: '🔮', n: '星語魔法學院', d: '英文冒險、卡牌召喚、閱讀探索', url: '' },
-    { k: 'math', ic: '🍃', n: '數學世界', d: '數學小森村：解題、過關、收集葉子幣', url: 'https://sindy1687.github.io/math-palaying/' },
-    { k: 'type', ic: '⌨️', n: '英打世界', d: '英文打字練習（即將開放跨站功能）', url: 'https://sindy1687.github.io/gameplays-Engilsh/', soon: true }
+    { k: 'math', ic: '🍃', n: '數學世界', d: '數學小森村：解題、過關、收集葉子幣', url: 'https://sindy1687.github.io/math-palaying/', coin: '葉子幣', how: '到數學世界點上方的葉子幣，輸入星語帳號和密碼就能綁定；綁定後葉子幣和金幣會共用。' },
+    { k: 'type', ic: '⌨️', n: '英打世界', d: '英文單字、打字、卡牌和希臘神話冒險', url: 'https://sindy1687.github.io/gameplays-Engilsh/', coin: '星星', how: '到英打世界首頁按左下角的「🔗 綁定星語帳號」，輸入星語帳號和密碼就能綁定；綁定後星星和金幣會共用（每天最多從英打世界增加 5,000）。' }
   ];
   function A() { return window.ASTRA; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -61,9 +62,9 @@
     else {
       if (x) {
         var s = x.sum;
-        st = '<span class="wp-st on">已綁定角色「' + esc(x.wname || '—') + '」</span><p>最後同步 ' + tstr(x.last) + '・葉子幣和金幣是同一個錢包</p>' +
+        st = '<span class="wp-st on">已綁定' + (x.wname ? '角色「' + esc(x.wname) + '」' : '') + '</span><p>最後同步 ' + tstr(x.last) + '・' + w.coin + '和金幣是同一個錢包</p>' +
           (s ? '<p>⭐ ' + fmt(s.st) + '・過關 ' + fmt(s.cl) + '・經驗 ' + fmt(s.xp) + (s.bd ? '・徽章 ' + fmt(s.bd) : '') + '</p>' : '');
-      } else st = '<span class="wp-st">' + (info === 'wait' ? '讀取中…' : info === 'err' ? '暫時讀不到綁定狀態' : '還沒有綁定') + '</span>' + (info === 'err' ? '<p>原因：' + esc(why || '連不上雲端') + '</p><p><button type="button" class="wp-retry">🔄 重試</button></p>' : '') + (info === 'none' ? '<p>到數學世界點上方的葉子幣，輸入星語帳號和密碼就能綁定；綁定後葉子幣和金幣會共用。</p>' : '');
+      } else st = '<span class="wp-st">' + (info === 'wait' ? '讀取中…' : info === 'err' ? '暫時讀不到綁定狀態' : '還沒有綁定') + '</span>' + (info === 'err' ? '<p>原因：' + esc(why || '連不上雲端') + '</p><p><button type="button" class="wp-retry">🔄 重試</button></p>' : '') + (info === 'none' ? '<p>' + esc(w.how) + '</p>' : '');
       go = '<a class="wp-go" href="' + esc(w.url) + '" target="_blank" rel="noopener">前往 ↗</a>';
     }
     return '<div class="wp-card ' + w.k + (w.soon ? ' soon' : '') + '"><span class="wp-ic">' + w.ic + '</span><div class="wp-main"><b>' + esc(w.n) + '</b><p>' + esc(w.d) + '</p>' + st + '</div>' + go + '</div>';
@@ -77,7 +78,7 @@
     css();
     var ov = document.createElement('div'); ov.className = 'wp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '世界傳送門');
     ov.innerHTML = '<div class="wp-box"><div class="wp-hd"><h3>🌀 世界傳送門</h3><button type="button" class="wp-x" aria-label="關閉">✕</button></div><div class="wp-list"></div>' +
-      '<div class="wp-q"></div><p class="wp-tip">傳送門會在新分頁打開那個世界；不會把你的帳號或密碼傳過去。各世界的學習進度分開保存，只有綁定後的金幣（葉子幣）是共用的。</p></div>';
+      '<div class="wp-q"></div><p class="wp-tip">傳送門會在新分頁打開那個世界；不會把你的帳號或密碼傳過去。各世界的學習進度分開保存，只有綁定後的金幣（數學世界的葉子幣、英打世界的星星）是共用的。</p></div>';
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
     ov.querySelector('.wp-x').onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); }; document.addEventListener('keydown', key);
@@ -87,7 +88,7 @@
   function load(ov) {
     paint(ov, [], 'wait');
     api('xwMine').then(function (j) {
-      (WORLDS.filter(function (w) { return w.k === 'math'; })[0] || {}).url = (j.urls && j.urls.math) || WORLDS[1].url;
+      WORLDS.forEach(function (w) { if (j.urls && j.urls[w.k]) w.url = j.urls[w.k]; });
       paint(ov, j.list, 'none');
       var m = (j.list || []).filter(function (x) { return x.world === 'math'; })[0], s = (m && m.sum) || {};
       XWC.xwl = (j.list || []).length; XWC.xws = +s.st || 0; XWC.xwc = +s.cl || 0;
