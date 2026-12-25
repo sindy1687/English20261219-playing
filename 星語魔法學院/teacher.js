@@ -4165,6 +4165,57 @@
     }).join('') + ((list || []).length < 10 ? '<button type="button" class="tc-btn ghost gm-sm" data-evadd="' + path + '">＋ 獎勵</button>' : '') + '</div>';
   }
   function evGetP(o, p) { return p.split('.').reduce(function (x, k) { return x == null ? x : x[k]; }, o); }
+  var EV_PICS = [['', '預設魔女'], ['assets/cg/summon-reference/ny-dark.webp', '露娜（新年・暗）'], ['assets/cg/summon-reference/ny-light.webp', '奧瑞斯（新年・光）'], ['assets/cg/summon-reference/ny-wood.webp', '洛恩（新年・木）'], ['assets/cg/ny-fire.jpg', '雷恩（新年・火）'], ['assets/cg/ny-water.jpg', '艾琳（新年・水）'], ['assets/cg/ny-dark.jpg', '露娜卡圖'], ['assets/cg/ny-light.jpg', '奧瑞斯卡圖'], ['assets/cg/ny-wood.jpg', '洛恩卡圖'], ['assets/worldboss/boss-dark.webp', '星蝕龍皇']]; // GM 活動海報快速選圖
+  /* 網站圖片選擇器：用 GitHub 公開 API 讀取 repo 檔案清單，列出 assets/ 底下所有圖片（新上傳的圖自動出現）。
+   * 只列 assets/（雲端只接受 assets/… 路徑）；清單在這個分頁快取 10 分鐘。 */
+  var AP_REPO = { owner: 'sindy1687', repo: 'English20261219-playing', branch: 'main' }, AP_PAGE = 60;
+  function apSite() { // 目前網頁在 repo 裡的資料夾（鏡像站是「星語魔法學院/」）
+    var h = location.hostname, m = /^([^.]+)\.github\.io$/i.exec(h), seg = decodeURIComponent(location.pathname).split('/').filter(Boolean);
+    var owner = m ? m[1] : AP_REPO.owner, repo = m && seg.length ? seg.shift() : AP_REPO.repo;
+    if (!m) { var i = seg.indexOf(AP_REPO.repo); seg = i >= 0 ? seg.slice(i + 1) : []; }
+    seg.pop(); return { owner: owner, repo: repo, pre: seg.length ? seg.join('/') + '/' : '' };
+  }
+  function apList() {
+    var S = apSite(), key = 'gm-aplist:' + S.owner + '/' + S.repo + '/' + S.pre;
+    try { var c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 6e5) return Promise.resolve(c.list); } catch (e) { }
+    return fetch('https://api.github.com/repos/' + S.owner + '/' + S.repo + '/git/trees/' + AP_REPO.branch + '?recursive=1').then(function (r) {
+      if (r.status === 403 || r.status === 429) throw new Error('GitHub 讀取次數暫時用完（每小時 60 次），請過一陣子再試，或直接在欄位輸入路徑');
+      if (!r.ok) throw new Error('讀不到網站檔案清單（' + r.status + '）');
+      return r.json();
+    }).then(function (j) {
+      var P = S.pre + 'assets/', list = (j.tree || []).filter(function (t) { return t.type === 'blob' && t.path.indexOf(P) === 0 && /\.(png|jpe?g|webp|gif|svg)$/i.test(t.path) && !/\s/.test(t.path); })
+        .map(function (t) { return { p: t.path.slice(S.pre.length), kb: Math.round((t.size || 0) / 1024) }; });
+      try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { }
+      return list;
+    });
+  }
+  function assetPicker(cur, done) {
+    var ov = document.createElement('div'); ov.className = 'ap-ov';
+    ov.innerHTML = '<div class="ap-box" role="dialog" aria-label="選擇網站圖片"><header><b>📁 選擇網站圖片</b><small>列出網站 assets/ 資料夾的所有圖片（上傳到 GitHub 後就會出現）</small><button type="button" class="ap-x" aria-label="關閉">✕</button></header>' +
+      '<div class="ap-bar"><select class="gm-mq ap-dir" aria-label="資料夾"><option value="">所有資料夾</option></select><input class="gm-mq ap-q" type="search" placeholder="搜尋檔名，例如 ny、dragon、boss"><span class="ap-n"></span></div>' +
+      '<div class="ap-grid"><p class="tc-wait">讀取圖片清單中…</p></div><div class="ap-more"></div></div>';
+    document.body.appendChild(ov);
+    var L = [], shown = AP_PAGE, q = ov.querySelector('.ap-q'), dir = ov.querySelector('.ap-dir'), grid = ov.querySelector('.ap-grid');
+    var shut = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') shut(); };
+    document.addEventListener('keydown', key);
+    ov.querySelector('.ap-x').onclick = shut; ov.onclick = function (e) { if (e.target === ov) shut(); };
+    function paint() {
+      var w = q.value.trim().toLowerCase(), d = dir.value, R = L.filter(function (x) { return (!d || x.p.indexOf(d) === 0) && (!w || x.p.toLowerCase().indexOf(w) >= 0); });
+      ov.querySelector('.ap-n').textContent = R.length + ' 張';
+      grid.innerHTML = R.length ? R.slice(0, shown).map(function (x) { var n = x.p.split('/'); return '<button type="button" class="ap-it' + (x.p === cur ? ' on' : '') + '" data-p="' + esc(x.p) + '" title="' + esc(x.p) + '"><img src="' + esc(x.p) + '" alt="" loading="lazy"><small>' + esc(n[n.length - 1]) + '</small><em>' + esc(n.slice(1, -1).join('/')) + (x.kb ? '・' + x.kb + 'KB' : '') + '</em></button>'; }).join('') : '<p class="tc-tip">沒有符合的圖片</p>';
+      var mb = ov.querySelector('.ap-more'); mb.innerHTML = R.length > shown ? '<button type="button" class="tc-btn ghost">再顯示 ' + Math.min(AP_PAGE, R.length - shown) + ' 張（還有 ' + (R.length - shown) + ' 張）</button>' : '';
+      if (mb.firstChild) mb.firstChild.onclick = function () { shown += AP_PAGE; paint(); };
+      grid.querySelectorAll('.ap-it').forEach(function (b) { b.onclick = function () { shut(); done(b.dataset.p); }; });
+    }
+    q.oninput = function () { shown = AP_PAGE; paint(); }; dir.onchange = q.oninput;
+    apList().then(function (list) {
+      L = list.slice().sort(function (a, b) { return a.p < b.p ? -1 : 1; });
+      var D = {}; L.forEach(function (x) { var a = x.p.split('/'); for (var i = 2; i < a.length; i++) { var k = a.slice(0, i).join('/') + '/'; D[k] = (D[k] || 0) + 1; } });
+      dir.innerHTML = '<option value="">所有資料夾（' + L.length + '）</option>' + Object.keys(D).sort().map(function (k) { var dep = k.split('/').length - 3; return '<option value="' + esc(k) + '">' + new Array(dep + 1).join('　') + esc(k.replace(/^assets\//, '').replace(/\/$/, '').split('/').pop()) + '（' + D[k] + '）</option>'; }).join('');
+      var cd = cur && cur.lastIndexOf('/') > 0 ? cur.slice(0, cur.lastIndexOf('/') + 1) : ''; if (cd && D[cd]) dir.value = cd;
+      paint(); q.focus();
+    }).catch(function (e) { grid.innerHTML = '<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'; });
+  }
   function evSetP(o, p, v) { var a = p.split('.'), k = a.pop(), x = a.length ? evGetP(o, a.join('.')) : o; if (x) x[k] = v; } // 最外層欄位（活動名稱、說明…）直接存在 o 上
   function paintEvents() {
     if (!evs.j) {
@@ -4232,7 +4283,7 @@
       '<label class="gm-lb">活動說明<textarea class="gm-mq" rows="4" maxlength="1500" data-ev="desc">' + esc(f.desc || '') + '</textarea></label>' +
       '<label class="gm-lb">分類<select class="gm-mq" data-ev="cat">' + Object.keys(j.cats).map(function (k) { return '<option value="' + k + '"' + (f.cat === k ? ' selected' : '') + '>' + esc(j.cats[k]) + '</option>'; }).join('') + '</select></label>' +
       (f.cat === 'matx' ? '<label class="gm-lb">星辰素材關卡掉落倍數<select class="gm-mq" data-ev="matx" data-num="1"><option value="2"' + (+f.matx !== 3 ? ' selected' : '') + '>×2</option><option value="3"' + (+f.matx === 3 ? ' selected' : '') + '>×3</option></select><small class="tc-tip">雲端掉落用；有限定班級或等級的活動不套用加倍（掉落無法分班）</small></label>' : '') +
-      inp('poster', '海報圖片網址（assets/… 或 https://…；留空用預設魔女圖）') + '<div class="bc-row">' + inp('color', '主題色', 'color') + inp('pin', '置頂（0～99，越大越前面）', 'number', ' min="0" max="99"') + '</div>' +
+      inp('poster', '海報圖片網址（assets/… 或 https://…；留空用預設魔女圖）') + '<div class="ev-pics"><small class="tc-tip">快速選圖（點一下就換，記得按儲存）：<button type="button" class="tc-btn ghost gm-sm ev-browse">📁 從網站資料夾選圖…</button></small>' + EV_PICS.map(function (p) { return '<button type="button" class="ev-pic' + (f.poster === p[0] ? ' on' : '') + '" data-evpic="' + esc(p[0]) + '" title="' + esc(p[1]) + '">' + (p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy">' : '<span>預設</span>') + '<small>' + esc(p[1]) + '</small></button>'; }).join('') + '</div><div class="bc-row">' + inp('color', '主題色', 'color') + inp('pin', '置頂（0～99，越大越前面）', 'number', ' min="0" max="99"') + '</div>' +
       '<label class="gm-lb">「前往」按鈕<select class="gm-mq" data-ev="link">' + Object.keys(j.links).map(function (k) { return '<option value="' + k + '"' + ((f.link || '') === k ? ' selected' : '') + '>' + esc(j.links[k]) + '</option>'; }).join('') + '</select></label>' +
       (f.poster ? '<img src="' + esc(f.poster) + '" alt="" style="max-width:160px;max-height:200px;border-radius:10px;margin-top:6px">' : '') + '</section>' +
       '<section class="tc-sec"><h5>🕒 時間與參加條件<small>台灣時間 Asia/Taipei；最長 90 天</small></h5>' +
@@ -4258,6 +4309,8 @@
     var back = function () { evs.f = null; paintEvents(); };
     B.querySelector('.ev-back').onclick = back; B.querySelector('.ev-back2').onclick = back;
     B.querySelectorAll('[data-ev]').forEach(function (x) { x.onchange = function () { var v = x.type === 'number' || x.dataset.num || /\.(n|cost|lim|from|to)$/.test(x.dataset.ev) ? +x.value : x.value; evSetP(f, x.dataset.ev, v); if (/^(cat|poster)$/.test(x.dataset.ev)) paintEvEdit(); }; });
+    B.querySelectorAll('[data-evpic]').forEach(function (x) { x.onclick = function () { f.poster = x.dataset.evpic; paintEvEdit(); }; });
+    B.querySelector('.ev-browse').onclick = function () { assetPicker(f.poster, function (p) { f.poster = p; paintEvEdit(); }); };
     B.querySelectorAll('[data-evt]').forEach(function (x) { x.onchange = function () { f[x.dataset.evt] = evMs(x.value); }; });
     B.querySelectorAll('[data-evcls]').forEach(function (x) { x.onchange = function () { f.cls = [].slice.call(B.querySelectorAll('[data-evcls]:checked')).map(function (c) { return c.dataset.evcls; }); }; });
     B.querySelectorAll('[data-evck]').forEach(function (x) { x.onchange = function () { evSetP(f, x.dataset.evck, x.checked); paintEvEdit(); }; });

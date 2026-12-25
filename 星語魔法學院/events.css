@@ -3,7 +3,7 @@
 .evc-car { position: absolute; inset: 0; }
 .evc-slides { position: absolute; inset: 0; display: flex; transition: transform .5s cubic-bezier(.4, .1, .2, 1); }
 .evc-sl { flex: 0 0 100%; height: 100%; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 30%, var(--evc, #6d4fd8), #1d1240 80%); }
-.evc-sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.evc-sl img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
 .evc-sl.np img { object-fit: contain; padding-top: 6px; box-sizing: border-box; }
 .evc-arw { position: absolute; top: 42%; width: 30px; height: 44px; border: 0; border-radius: 8px; background: rgba(20, 10, 50, .55); color: #fff3cf; font-size: 30px; line-height: 40px; cursor: pointer; z-index: 3; opacity: .75; transition: opacity .2s, background .2s; padding: 0; }
 .evc-arw:hover, .evc-arw:focus-visible { opacity: 1; background: rgba(109, 79, 216, .85); }
@@ -39,7 +39,7 @@
 .evc-card:hover, .evc-card:focus-visible { transform: translateY(-2px); border-color: #fbbf24; }
 .evc-card.lock { opacity: .7; }
 .evc-pic { width: 104px; height: 128px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 30%, var(--evc, #6d4fd8), #1d1240 85%); }
-.evc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.evc-pic img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .evc-pic.np img { object-fit: contain; }
 .evc-ct { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .evc-ct b { font-size: 17px; color: #fff; }
@@ -56,7 +56,7 @@
 .evc-back { border: 0; background: none; color: #c4b5fd; cursor: pointer; font-size: 15px; padding: 0 0 8px; }
 .evc-back:hover { color: #fde68a; }
 .evc-hero { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 14px; border-radius: 14px; background: linear-gradient(120deg, color-mix(in srgb, var(--evc, #6d4fd8) 40%, transparent), rgba(255, 255, 255, .04)); border: 1px solid rgba(251, 191, 36, .35); }
-.evc-hero > img { width: 200px; height: 250px; object-fit: cover; border-radius: 12px; background: #1d1240; }
+.evc-hero > img { width: 200px; height: 250px; object-fit: cover; object-position: center top; border-radius: 12px; background: #1d1240; }
 .evc-hero.np > img { object-fit: contain; }
 .evc-hero h3 { margin: 0 0 4px; font-size: 26px; color: #fde68a; }
 .evc-hero p { margin: 4px 0; color: #e9e3ff; }

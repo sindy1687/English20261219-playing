@@ -9,6 +9,13 @@
   var COND = { wbj: ['累計參與', '次'], wbk: ['成功討伐', '次'], wbl: ['最後一擊', '次'], wbd: ['累計傷害', ''], wbt: ['傷害榜第 1 名', '次'] };
   var TNAME = { wb_j10: ['討伐新星', '🐲'], wb_j50: ['星界守衛者', '🛡️'], wb_k30: ['屠龍勇者', '🗡️'], wb_l10: ['終焉一擊', '💥'], wb_d1e8: ['龍皇征服者', '🐉'], wb_t20: ['世界的支配者', '👑'] };
   var DOW = ['日', '一', '二', '三', '四', '五', '六'];
+  var IMG = 'assets/worldboss/', ART = { dark: IMG + 'boss-dark.webp' }; // 有專屬立繪的屬性；其他屬性沿用卡牌戰鬥的怪物圖
+  var ZOD = '♈♉♊♋♌♍♎♏♐♑♒♓';
+  function ring() { // 十二星座魔法陣（慢慢旋轉）
+    var t = ''; for (var i = 0; i < 12; i++) { var a = (i * 30 - 90) * Math.PI / 180; t += '<text x="' + (100 + 86 * Math.cos(a)).toFixed(1) + '" y="' + (100 + 86 * Math.sin(a)).toFixed(1) + '" transform="rotate(' + (i * 30) + ' ' + (100 + 86 * Math.cos(a)).toFixed(1) + ' ' + (100 + 86 * Math.sin(a)).toFixed(1) + ')">' + ZOD[i] + '\uFE0E</text>'; }
+    var tk = ''; for (var k = 0; k < 48; k++) { var b = k * 7.5 * Math.PI / 180, r1 = k % 4 ? 75 : 72; tk += 'M' + (100 + r1 * Math.cos(b)).toFixed(1) + ' ' + (100 + r1 * Math.sin(b)).toFixed(1) + 'L' + (100 + 78 * Math.cos(b)).toFixed(1) + ' ' + (100 + 78 * Math.sin(b)).toFixed(1); }
+    return '<svg class="wb-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="60" class="th"/><path d="' + tk + '"/><path class="th" d="M100 40L152 130H48ZM100 160L48 70H152Z"/>' + t + '</svg>';
+  }
   var ov = null, J = null, off = 0, tab = 'rank', refT = 0, tickT = 0, busy = false, lastLoad = 0, rtOn = false;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(+n || 0).toLocaleString('en-US'); }
@@ -28,7 +35,7 @@
   function shell() {
     if (ov) return ov;
     ov = document.createElement('div'); ov.className = 'wb-ov';
-    ov.innerHTML = '<div class="wb-panel" role="dialog" aria-label="星辰世界王討伐戰"><header><h2>🐲 星辰世界王討伐戰</h2><span class="wb-st"></span><span class="wb-clock"></span><button type="button" class="wb-x" aria-label="關閉">✕</button></header><div class="wb-body"><p class="wb-wait">讀取世界王中…</p></div></div>';
+    ov.innerHTML = '<div class="wb-panel" role="dialog" aria-label="星辰世界王討伐戰"><i class="wb-cn tl"></i><i class="wb-cn tr"></i><i class="wb-cn bl"></i><i class="wb-cn br"></i><header><img class="wb-emb" src="' + IMG + 'emblem.webp" alt=""><h2>星辰世界王討伐戰</h2><span class="wb-st"></span><span class="wb-clock"></span><button type="button" class="wb-x" aria-label="關閉">✕</button></header><div class="wb-body"><p class="wb-wait">讀取世界王中…</p></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('.wb-x').onclick = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
@@ -52,9 +59,9 @@
       if (x.hp > J.hp) return; // 舊資料：生命只會往下
       J.hp = x.hp; J.hp0 = x.hp0; J.ph = x.ph; J.participants = Math.max(J.participants, x.n || 0);
       var pct = J.hp0 ? J.hp / J.hp0 * 100 : 0, q = function (s) { return ov.querySelector(s); };
-      if (q('.wb-hpbar i')) q('.wb-hpbar i').style.width = pct.toFixed(2) + '%';
-      if (q('.wb-hp b')) q('.wb-hp b').textContent = pct.toFixed(1) + '%';
-      if (q('.wb-hp small')) q('.wb-hp small').textContent = fmt(J.hp) + ' / ' + fmt(J.hp0);
+      if (q('.wb-hpbar i')) q('.wb-hpbar i').style.setProperty('--p', pct.toFixed(2)); if (q('.wb-hpbar span')) q('.wb-hpbar span').textContent = pct.toFixed(1) + '%';
+      if (q('.wb-hpnum b')) q('.wb-hpnum b').textContent = pct.toFixed(1) + '%';
+      if (q('.wb-hpnum small')) q('.wb-hpnum small').textContent = fmt(J.hp) + ' / ' + fmt(J.hp0);
       var kp = ov.querySelectorAll('.wb-kpis b'); if (kp[3]) kp[3].textContent = J.participants + ' 人';
       var ph = q('.wb-phs'); if (ph) ph.innerHTML = phases();
     });
@@ -73,21 +80,21 @@
   function phases() { return (J.phases || []).slice(1).map(function (p, i) { return '<span class="wb-ph' + (J.ph === i + 1 ? ' on' : J.ph > i + 1 ? ' past' : '') + '" title="' + esc(p[1]) + '"><b>' + (i + 1) + '</b>' + esc(p[0]) + '</span>'; }).join(''); }
   function paint() {
     var j = J, b = j.boss, st = STN[j.st] || STN.none, el = b ? ELN[b.el] || ELN.dark : ELN.dark, pct = j.hp0 ? j.hp / j.hp0 * 100 : 0;
-    var sb = ov.querySelector('.wb-st'); sb.textContent = st[0]; sb.style.background = st[1]; clock();
+    var sb = ov.querySelector('.wb-st'); sb.textContent = st[0]; sb.className = 'wb-st st-' + (STN[j.st] ? j.st : 'none'); clock();
     if (!b) { ov.querySelector('.wb-body').innerHTML = '<p class="wb-wait">今天沒有世界王，敬請期待！</p>'; return; }
-    var R = j.rule, maxT = R.tries, leftT = Math.max(0, maxT - j.me.t), pw = window.CG && CG.wbPower ? CG.wbPower() : 0, art = b.art || (window.CG && CG.wbArt ? CG.wbArt(b.el === '*' ? 'dark' : b.el) : '');
+    var R = j.rule, maxT = R.tries, leftT = Math.max(0, maxT - j.me.t), pw = window.CG && CG.wbPower ? CG.wbPower() : 0, ek = b.el === '*' ? 'dark' : b.el, art = b.art || ART[ek] || (window.CG && CG.wbArt ? CG.wbArt(ek) : '');
     var canGo = j.st === 'open' && leftT > 0 && !j.staff && j.lv >= R.minLv && (!pw || pw >= R.minPw);
     var why = j.staff ? '管理員帳號只能觀看' : j.lv < R.minLv ? '需要等級 ' + R.minLv + '（目前 ' + j.lv + '）' : pw && pw < R.minPw ? '隊伍戰力需要 ' + fmt(R.minPw) + '（目前 ' + fmt(pw) + '）' : j.st === 'soon' ? j.open + ' 開放' : j.st === 'dead' ? '世界王已被擊倒' : j.st === 'over' ? '今日討伐已結束' : j.st === 'paused' ? '暫停中' : leftT <= 0 ? '今日次數已用完' : '';
     var claimN = j.earned.filter(function (x) { return !x.got; }).length;
     var h = '<div class="wb-top" style="--wbc:' + el[1] + '">' +
-      '<div class="wb-boss">' + (art ? '<img src="' + esc(art) + '" alt="' + esc(b.name) + '" onerror="this.remove()">' : '') + '<span class="wb-aura"></span></div>' +
-      '<div class="wb-info"><h3>' + esc(b.name) + '</h3><p class="wb-tags"><em style="background:' + el[1] + '">' + el[0] + '屬性</em><em>' + esc(b.race || '') + '</em><em>世界級 BOSS</em></p><p class="wb-desc">' + esc(b.desc || '') + '</p>' +
-      '<div class="wb-hp"><div class="wb-hpbar"><i style="width:' + pct.toFixed(2) + '%"></i></div><b>' + pct.toFixed(1) + '%</b><small>' + fmt(j.hp) + ' / ' + fmt(j.hp0) + '</small></div>' +
+      '<div class="wb-boss">' + ring() + '<img class="wb-floor" src="' + IMG + 'circle.webp" alt="">' + (art ? '<img class="wb-art" src="' + esc(art) + '" alt="' + esc(b.name) + '" onerror="this.remove()">' : '') + '</div>' +
+      '<div class="wb-info"><h3>' + esc(b.name) + '</h3><p class="wb-tags"><em class="t-el" style="--c:' + el[1] + '">' + el[0] + '屬性</em>' + (b.race ? '<em class="t-race">' + esc(b.race) + '</em>' : '') + '<em class="t-gold">世界級 BOSS</em></p><p class="wb-desc">' + esc(b.desc || '') + '</p>' +
+      '<div class="wb-hp"><div class="wb-hpbar" role="meter" aria-label="世界王剩餘生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct.toFixed(1) + '"><i style="--p:' + pct.toFixed(2) + '"></i><span>' + pct.toFixed(1) + '%</span></div><div class="wb-hpnum"><b>' + pct.toFixed(1) + '%</b><small>' + fmt(j.hp) + ' / ' + fmt(j.hp0) + '</small></div></div>' +
       '<div class="wb-phs">' + phases() + '</div>' +
-      '<div class="wb-kpis"><span><small>今日挑戰</small><b>' + j.me.t + ' / ' + maxT + '</b></span><span><small>個人累積傷害</small><b>' + fmt(j.me.dmg) + '</b></span><span><small>全服排名</small><b>' + (j.me.r ? '#' + j.me.r : '—') + '</b></span><span><small>參與人數</small><b>' + j.participants + ' 人</b></span></div>' +
-      '<div class="wb-go"><button type="button" class="wb-btn big" data-go' + (canGo ? '' : ' disabled') + '>⚔ 參與討伐<small>剩餘挑戰次數 ' + leftT + ' 次</small></button>' + (why ? '<span class="wb-why">' + esc(why) + '</span>' : pw && R.recPw && pw < R.recPw ? '<span class="wb-why soft">推薦戰力 ' + fmt(R.recPw) + ' 以上（目前 ' + fmt(pw) + '），低戰力也能參加拿參與獎勵！</span>' : '') +
+      '<div class="wb-kpis"><span class="k-try"><small>今日挑戰</small><b>' + j.me.t + ' / ' + maxT + '</b></span><span class="k-dmg"><small>個人累積傷害</small><b>' + fmt(j.me.dmg) + '</b></span><span class="k-rank"><small>全服排名</small><b>' + (j.me.r ? '#' + j.me.r : '—') + '</b></span><span class="k-ppl"><small>參與人數</small><b>' + j.participants + ' 人</b></span></div>' +
+      '<div class="wb-go"><button type="button" class="wb-gobtn" data-go' + (canGo ? '' : ' disabled') + '><b>參與討伐</b><small>剩餘挑戰次數 ' + leftT + ' 次</small></button>' + (why ? '<span class="wb-why">' + esc(why) + '</span>' : pw && R.recPw && pw < R.recPw ? '<span class="wb-why soft">推薦戰力 ' + fmt(R.recPw) + ' 以上（目前 ' + fmt(pw) + '），低戰力也能參加拿參與獎勵！</span>' : '') +
       (j.killer ? '<span class="wb-kill">💥 最後一擊：' + esc(j.killer) + '</span>' : '') + '</div></div></div>' +
-      '<nav class="wb-tabs">' + [['rank', '🏆 傷害排行'], ['rw', '🎁 討伐獎勵' + (claimN ? '<i>' + claimN + '</i>' : '')], ['bless', '📚 學習祝福'], ['shop', '🛍️ 世界王商店'], ['title', '🎖️ 限定稱號'], ['week', '📅 本週世界王'], ['rule', '📜 規則']].map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav><div class="wb-tab">' + tabHtml() + '</div>';
+      '<nav class="wb-tabs">' + [['rank', '傷害排行'], ['rw', '討伐獎勵' + (claimN ? '<i>' + claimN + '</i>' : '')], ['bless', '學習祝福'], ['shop', '世界王商店'], ['title', '限定稱號'], ['week', '本週世界王'], ['rule', '規則']].map(function (t) { return '<button type="button" data-tab="' + t[0] + '" class="tb-' + t[0] + (tab === t[0] ? ' on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav><div class="wb-tab">' + tabHtml() + '</div>';
     var body = ov.querySelector('.wb-body'), sc = body.scrollTop; body.innerHTML = h; body.scrollTop = sc;
     body.querySelector('[data-go]').onclick = fight;
     body.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { tab = x.dataset.tab; paint(); }; });
@@ -96,7 +103,7 @@
   }
   function tabHtml() {
     var j = J;
-    if (tab === 'rank') return '<ol class="wb-board">' + (j.board.length ? j.board.map(function (x) { return '<li class="' + (x.me ? 'me' : '') + '"><span class="r r' + x.r + '">' + x.r + '</span><b>' + esc(x.cn) + '</b><small>' + esc(x.cls || '') + '</small><em>' + fmt(x.dmg) + '</em></li>'; }).join('') : '<li class="none">還沒有人造成傷害，快來當第一位討伐者！</li>') + '</ol>' +
+    if (tab === 'rank') return '<ol class="wb-board">' + (j.board.length ? j.board.map(function (x) { return '<li class="' + (x.me ? 'me' : '') + '"><span class="r r' + x.r + '">' + x.r + '</span><b>' + esc(x.cn) + '</b><small>' + esc(x.cls || '') + '</small><em>' + fmt(x.dmg) + '</em></li>'; }).join('') : '<li class="none"><span>還沒有人造成傷害，快來當第一位討伐者！</span></li>') + '</ol>' +
       '<p class="wb-note">排名獎勵：' + j.rankRw.map(function (r) { return (r[0] === r[1] ? '第 ' + r[0] + ' 名' : r[1] >= 9999 ? '其他有效參與者' : '第 ' + r[0] + '～' + r[1] + ' 名') + ' ' + rwTxt(wb3(r), r[5]); }).join('；') + '。世界王被擊倒或開放時間結束時結算，自動寄到星語信箱。</p>';
     if (tab === 'rw') {
       var E = j.earned, can = E.filter(function (x) { return !x.got; });
