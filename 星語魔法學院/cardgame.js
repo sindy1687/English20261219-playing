@@ -2821,12 +2821,12 @@ function sqFast(n, useGem, Q) {
   var got = sqApply(pred, n);
   Summon.run(got);
   req.then(function (j) {
-    CG._pulling = false; sqPendSet(null); sqTake(j);
+    CG._pulling = false; sqPendSet(null); sqTake(j); window.dispatchEvent(new Event('zsqready'));
     if (sqSame(j.pulls, pred)) { sqRelease(); return; }
     sqRestore(snap); var got2 = sqApply(j.pulls, n); sqRelease(); // 雲端結果不同：以雲端為準
     Summon.close(); A.toast('卡池設定剛更新，召喚結果以雲端為準'); Summon.run(got2);
   }, function (e) {
-    CG._pulling = false; sqRestore(snap); sqRelease(); Summon.close();
+    CG._pulling = false; window.dispatchEvent(new Event('zsqready')); sqRestore(snap); sqRelease(); Summon.close();
     if (e && e.net) A.toast('⚠️ 連線中斷，這次召喚還沒確認；下次打開召喚會自動向雲端確認，不會重複扣星願券');
     else { sqPendSet(null); A.toast('⚠️ ' + ((e && e.message) || '召喚失敗') + '（這次召喚已取消，沒有扣星願券）'); }
     if (S.page === 'summon') render();
@@ -3095,7 +3095,7 @@ var SsrShow = (function () {
     };
     st.fit(); window.addEventListener('resize', st.fit);
     function ready() {
-      if (st.ready) return; st.ready = true; ov.classList.add('ready');
+      if (st.ready) return; st.ready = true; ov.classList.add('ready'); chargeBtn(ov.querySelector('.ssx-again:not(.poor)'));
       if (!ov.classList.contains('done')) snd('card-hover');
       ov.querySelector('.ssx-ok').focus({ preventScroll: true });
     }
@@ -3107,6 +3107,7 @@ var SsrShow = (function () {
     }
     function again() {
       if (!st.ready) return;
+      var ab = ov.querySelector('.ssx-again'); if (ab.classList.contains('charge')) return chargeNudge(ab);
       if (!afford(n)) { var w = W(); return A.toast('星鑽不足，需要 ' + fmt((n - w.wishTicket) * GEM_PER_TICKET) + ' 星鑽'); }
       close(ov, o.onAgain);
     }
@@ -3179,6 +3180,30 @@ var SsrShow = (function () {
   }
   return { open: safeOpen, isOpen: function () { return !!cur; }, log: dlog };
 })();
+/* 「再抽一次」充能：上一次召喚還在背景跟雲端確認時，按鈕外圈的星光慢慢填滿（看起來是星願回充的特效），確認回來才補滿亮起。
+   用在十連結果頁和 SSR 展示頁的「再抽一次」；充能中按下去只會輕輕晃一下。 */
+function chargeBtn(b) {
+  if (!b || !CG._pulling || b.classList.contains('charge')) return;
+  var sm = b.querySelector('small'), old = sm ? sm.textContent : '', t0 = Date.now(), ready = 0, p0 = 0;
+  b.classList.add('charge'); if (sm) sm.textContent = '星願回充中…';
+  function step() {
+    if (!b.isConnected) return;
+    var t = Date.now() - t0, p;
+    if (!ready) p = p0 = 0.92 * (1 - Math.exp(-t / 1500)); // 一開始快、越來越慢，停在 92% 前等確認
+    else { var k = Math.min(1, (Date.now() - ready) / 420); p = p0 + (1 - p0) * k; if (k >= 1) return lit(); }
+    b.style.setProperty('--agp', (p * 100).toFixed(1) + '%');
+    requestAnimationFrame(step);
+  }
+  function lit() {
+    b.style.setProperty('--agp', '100%'); b.classList.remove('charge'); b.classList.add('lit'); if (sm) sm.textContent = old;
+    try { Sfx.play('card-hover'); } catch (e) { }
+    setTimeout(function () { b.classList.remove('lit'); }, 1100);
+  }
+  function done() { window.removeEventListener('zsqready', done); setTimeout(function () { ready = Date.now(); }, Math.max(0, 1100 - (Date.now() - t0))); } // 至少充能 1.1 秒，看起來是刻意的特效
+  window.addEventListener('zsqready', done);
+  requestAnimationFrame(step);
+}
+function chargeNudge(b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
 var Summon = (function () {
   var ov, stage, fx, got, multi, state, flipped, talkT, hlT, rec, curI = -1, showZh = true, timers = [], ssxDone = [], ssxSeen = 0, ssxBusy = false, dealt = true, want = '', waitT = 0;
   function T(fn, ms) { var t = setTimeout(function () { if (ov && ov.isConnected) fn(); }, ms); timers.push(t); return t; }
@@ -3418,9 +3443,10 @@ var Summon = (function () {
     try { rec.start(); } catch (e) { rec.onend(); }
   }
   /* ---------- 十連：結果總覽 ---------- */
+  function agCharge() { var b = ov && ov.querySelector('.sv-res .ag'); if (b) chargeBtn(b); }
   function summary() {
     if (pendingSsr() >= 0) return queueSsr(summary); // 還沒展示的 SSR 角色先逐張展示
-    setState('result'); fx.stopAmbient(); Sfx.play('summon-complete');
+    setState('result'); fx.stopAmbient(); Sfx.play('summon-complete'); agCharge();
     var cnt = { SSR: 0, SR: 0, R: 0, N: 0 }, shard = 0, cfn = 0, nw = 0, ni = 0;
     got.forEach(function (g) { cnt[g.d.rar]++; shard += g.frag; if (g.cf) cfn += g.cf; if (g.it) ni++; else if (!g.frag && !g.dup) nw++; });
     ov.querySelector('.sms-panel').className = 'sms-panel';
@@ -3479,6 +3505,7 @@ var Summon = (function () {
         else if (a === 'all') flipAll();
         else if (a === 'sum') { if (flipped.every(Boolean)) summary(); else flipAll(); }
         else if (a === 'back') { setState('completed'); close(); }
+        else if (a === 'again' && b.classList.contains('charge')) chargeNudge(b);
         else if (a === 'again') { setState('completed'); close(); setTimeout(function () { CG.pull(10); }, 380); }
         else if (a === 'dex') { setState('completed'); close('cards'); }
         else if (a === 'book') CG.phraseBook();

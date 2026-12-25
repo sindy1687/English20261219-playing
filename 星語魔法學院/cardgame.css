@@ -1816,6 +1816,33 @@
 .sv-res span { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .sv-res small { font-size: 18px; font-weight: 700; opacity: .9; }
 .sv-res button:hover { filter: brightness(1.1); }
+/* 再抽一次：星願回充特效 */
+.sv-res .ag, .ssx-again { position: relative; --agp: 0%; }
+.sv-res .ag::before, .ssx-again::before { content: ''; position: absolute; inset: -15px; border-radius: 64px; padding: 10px; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: conic-gradient(from -90deg, #fffbe6, #ffd25e calc(var(--agp) - 6%), #fff6c4 var(--agp), rgba(16,6,40,.88) var(--agp));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 10px rgba(255,214,110,1)) drop-shadow(0 0 22px rgba(255,190,80,.6)); }
+.sv-res .ag::after, .ssx-again::after { content: ''; position: absolute; inset: -6px; border-radius: 56px; pointer-events: none; opacity: 0; box-shadow: 0 0 0 0 rgba(255,226,140,.9); }
+.sv-res .ag.charge, .ssx-again.charge { cursor: default; background: linear-gradient(180deg, #5e4699, #2f1766); border-color: #b99a52; }
+.sv-res .ag.charge > span, .ssx-again.charge > span { opacity: .9; }
+.sv-res .ag.charge::before, .ssx-again.charge::before { opacity: 1; }
+.sv-res .ag.charge i, .ssx-again.charge span i { animation: agSpin 1.1s linear infinite; color: #ffe49a; text-shadow: 0 0 12px #ffd25e; }
+.sv-res .ag.charge small, .ssx-again.charge small { color: #ffe49a; font-size: 20px; opacity: 1; letter-spacing: .14em; text-shadow: 0 0 10px rgba(255,210,94,.8); animation: agBlink 1.4s ease-in-out infinite; }
+.sv-res .ag.lit::before, .ssx-again.lit::before { opacity: 0; transition: opacity .8s .25s; }
+.sv-res .ag.lit, .ssx-again.lit { animation: agLit 1s ease-out; }
+.sv-res .ag.lit::after, .ssx-again.lit::after { animation: agRing .9s ease-out; }
+.sv-res .ag.nudge, .ssx-again.nudge { animation: agNudge .35s ease-in-out; }
+@keyframes agSpin { to { transform: rotate(360deg); } }
+@keyframes agBlink { 50% { opacity: .55; } }
+@keyframes agLit { 0% { filter: brightness(1.9) saturate(1.3); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+@keyframes agRing { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,226,140,.95); } 100% { opacity: 0; box-shadow: 0 0 0 38px rgba(255,226,140,0); } }
+@keyframes agNudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ssx-again::before { inset: 5px 9px; border-radius: 74px; z-index: 2; padding: 12px; }
+.ssx-again::after { inset: 14px 18px; border-radius: 66px; z-index: 2; }
+.ssx-btns .ssx-again.charge { background: none; border-color: transparent; }
+.ssx-again.charge img { filter: saturate(.6) brightness(.72); }
+.ssx-again.charge small { font-size: 22px; }
+@media (prefers-reduced-motion: reduce) { .sv-res .ag.charge i, .sv-res .ag.charge small, .sv-res .ag.lit, .sv-res .ag.lit::after, .ssx-again.charge span i, .ssx-again.charge small, .ssx-again.lit, .ssx-again.lit::after { animation: none; } }
 .sms.multi[data-state="result"] .sv-witch, .sms.multi[data-state="result"] .sv-bub, .sms.multi[data-state="result"] .sv-res { opacity: 1; transform: none; pointer-events: auto; }
 .sms.multi[data-state="result"] .sms-bar { display: none; }
 
