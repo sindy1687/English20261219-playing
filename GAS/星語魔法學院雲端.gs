@@ -968,6 +968,10 @@ var ACTIONS = {
       return res;
     });
   },
+  summonQ: function (b) { // 召喚預抽：接下來 SQ_N 抽要用的亂數（只給本人；種子不外流，所以最多只看得到接下來 SQ_N 抽）
+    var u = auth(b);
+    return withLock(function () { var sq = sqState(u.name); return { success: true, k: sq.k, next: sqTuples(sq, SQ_N) }; });
+  },
   summon: function (b) { // 召喚：雲端扣星願券（不足用星鑽補）、決定稀有度和保底，遊戲只負責依結果顯示是哪一張卡
     var u = auth(b);
     return withLock(function () {
@@ -984,21 +988,12 @@ var ACTIONS = {
         wl.starGem -= gems; wl.wishTicket += lack;
       }
       wl.wishTicket -= n;
-      var p = wl.pityCount, hi = false, pulls = [];
-      for (var i = 0; i < n; i++) {
-        var r = Math.random(), cum = 0, rar = 'N';
-        ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += rate[k]; if (r <= cum && rar === 'N') rar = k; });
-        if (p >= pity - 1) rar = 'SSR'; // 保底
-        else if (n === 10 && i === 9 && !hi) rar = Math.random() < rate.SSR / (rate.SSR + rate.SR) ? 'SSR' : 'SR'; // 十連第 10 抽 SR 以上
-        var isIt = Math.random() < ratio[rar], sh = isIt && Math.random() < SUMMON_SHARD.p ? SUMMON_SHARD.n[rar] : 0; // 角色卡片碎片
-        if (sh) isIt = false;
-        pulls.push({ rar: rar, item: isIt, sh: sh, a: Math.random(), b: Math.random(), c: Math.random() });
-        p = rar === 'SSR' ? 0 : p + 1; if (rar === 'SR' || rar === 'SSR') hi = true;
-      }
-      wl.pityCount = p;
+      var sq = sqState(u.name), rl = sumRoll(sqTuples(sq, n), n, wl.pityCount, rate, ratio, pity), pulls = rl.pulls; // 預抽：用雲端保存的亂數序列（遊戲先看到同一串亂數，可以馬上翻牌；結果仍由雲端計算）
+      sq.k += n; sqPut(u.name, sq);
+      wl.pityCount = rl.p;
       var at = Math.max(Date.now(), w ? w.at + 1 : 0); putWallet(u.name, wl, at, w, '星願召喚', b.txid, n + ' 連');
       mktAllowAdd(u.name, pulls.reduce(function (t, x) { var a = MKT_ALLOW.pull[x.rar] || 0; return t + (x.sh ? Math.ceil(a * x.sh / (SUMMON_SHARD.need[x.rar] || 20)) : a); }, 0)); // 召喚抽到的道具、重複卡不算可疑增加；角色碎片集滿合成的重複卡也照比例算進額度
-      var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems };
+      var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems, k: sq.k, next: sqTuples(sq, SQ_N), same: +b.k === sq.k - n };
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;
     });
@@ -4666,7 +4661,7 @@ function msStageG(k, C) {
 }
 function msToday() { var d = new Date(); return { day: Utilities.formatDate(d, 'Asia/Taipei', 'yyyy-MM-dd'), dow: +Utilities.formatDate(d, 'Asia/Taipei', 'u') % 7 }; }
 function msOpenG(s, dow, C) { var wk = Array.isArray(C.wk) ? C.wk : MS_WK; return !s.off && (!s.trial || s.day === dow || wk.indexOf(dow) >= 0); }
-function msDblG(C, day) { var d = C.dbl; return d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1; }
+function msDblG(C, day) { var d = C.dbl, x = d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1, ev = typeof evMatX === 'function' ? evMatX() : 1; return Math.max(x, ev); } // GM 雙倍設定＋活動中心「素材加倍」活動（取較大的）
 function msUsed(name, day) { var o = {}; rows('tx').forEach(function (r) { if (String(r[1]) === name && String(r[2]) === 'matst' && dstr(r[7]) === day) { var k = String(r[3]).split(' ')[0]; o[k] = (o[k] || 0) + 1; } }); return o; }
 function msFirsts(name) { return rows('ms').filter(function (r) { return String(r[0]) === name; }).map(function (r) { return String(r[1]) + '|' + (+r[2] || 0); }); }
 function cleanMatst(m) {
@@ -4730,3 +4725,36 @@ ACTIONS.matClear = function (b) {
     return res;
   });
 };
+
+/* ---------- 召喚預抽（2026/12/25）：每位玩家一組雲端種子＋計數器，第 k 抽的亂數 = SHA-256(種子:k)。
+ * 遊戲拿到「接下來 SQ_N 抽」的亂數後可以馬上自己算出結果並翻牌；同時送出召喚，雲端用同一串亂數重新計算、扣券、存檔。
+ * 卡池機率或保底若剛好改變，以雲端結果為準（遊戲會修正畫面）。種子存在指令碼屬性，不會傳給遊戲。 */
+var SQ_N = 10;
+function sqKey(name) { return 'SQ_' + hash('sq', name).slice(0, 24); }
+function sqState(name) {
+  var p = PropertiesService.getScriptProperties(), v = p.getProperty(sqKey(name)), m = v ? String(v).split('|') : null;
+  if (m && m.length === 2 && m[0] && +m[1] >= 0) return { s: m[0], k: +m[1] };
+  var o = { s: Utilities.getUuid().replace(/-/g, ''), k: 0 }; sqPut(name, o); return o;
+}
+function sqPut(name, o) { PropertiesService.getScriptProperties().setProperty(sqKey(name), o.s + '|' + o.k); }
+function sqTuple(seed, k) { // 7 個 0～1 的亂數：稀有度、十連保底、道具、碎片、挑卡 a/b/c
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed + ':' + k, Utilities.Charset.UTF_8), out = [];
+  for (var i = 0; i < 7; i++) { var v = 0; for (var j = 0; j < 4; j++) v = v * 256 + ((d[i * 4 + j] + 256) % 256); out.push(Math.floor(v / 4294967296 * 1e6) / 1e6); }
+  return out;
+}
+function sqTuples(sq, n) { var o = []; for (var i = 0; i < n; i++) o.push(sqTuple(sq.s, sq.k + i)); return o; }
+/** 用亂數序列算出召喚結果（cardgame.js 的 sqRoll 用一模一樣的算法） */
+function sumRoll(q, n, p, rate, ratio, pity) {
+  var hi = false, pulls = [];
+  for (var i = 0; i < n; i++) {
+    var t = q[i], r = t[0], cum = 0, rar = 'N';
+    ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += rate[k]; if (r <= cum && rar === 'N') rar = k; });
+    if (p >= pity - 1) rar = 'SSR'; // 保底
+    else if (n === 10 && i === 9 && !hi) rar = t[1] < rate.SSR / (rate.SSR + rate.SR) ? 'SSR' : 'SR'; // 十連第 10 抽 SR 以上
+    var isIt = t[2] < ratio[rar], sh = isIt && t[3] < SUMMON_SHARD.p ? SUMMON_SHARD.n[rar] : 0; // 角色卡片碎片
+    if (sh) isIt = false;
+    pulls.push({ rar: rar, item: isIt, sh: sh, a: t[4], b: t[5], c: t[6] });
+    p = rar === 'SSR' ? 0 : p + 1; if (rar === 'SR' || rar === 'SSR') hi = true;
+  }
+  return { pulls: pulls, p: p };
+}

@@ -984,6 +984,7 @@ function tsCards() { // SSR 卡種類數、最高隊伍戰力
 function tsAdd(k, n) { if (!S.prog) return; var t = tsOf(); t[k] += n || 1; }
 window.addEventListener('daily-task', function (e) { try { var st = e.detail && e.detail.state; if (st && st.word >= 10 && S.prog && S.user === A.user()) tsStudy(); } catch (x) { } });
 function save() {
+  if (sqHold) { sqDirty = true; return; } // 召喚結果等雲端確認中：確認後再一起存
   if (S.user && S.user !== A.user()) return; // 記憶體裡是別的帳號的資料：不要寫進目前帳號
   try { tsCards(); } catch (e) { }
   ['cards', 'inv', 'teams', 'prog', 'support', 'words'].forEach(function (n) {
@@ -1072,7 +1073,7 @@ function render() {
   if (wqb && r.querySelector('.wq2-body')) { r.querySelector('.wq2-body').scrollTop = wqTop; if (wqSx >= 0 && r.querySelector('.wq-scroll')) r.querySelector('.wq-scroll').scrollLeft = wqSx; }
   if (r.classList.contains('pg-menu')) fitHub();
   if (r.classList.contains('pg-team')) fitTeam();
-  if (S.page === 'summon') fitSummon();
+  if (S.page === 'summon') { fitSummon(); sqWarm(); }
   if (S.page === 'dex') fitDex();
   if (S.page === 'isles' && !advIsle) fitIsles();
   if (S.page === 'isles' && advIsle) fitIsleMap();
@@ -2229,7 +2230,7 @@ function pickPull(x) {
 /* 雲端交易：先把本機錢包送上去，再請雲端檢查並扣款；網路斷掉時用同一個交易編號重送一次（不會重複扣款） */
 function cloudOn() { return !!(A.cloud && A.cloud.on && A.cloud.api); }
 function cloudTx(action, data) {
-  data.txid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  data.txid = data.txid || Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   var send = function () { return A.cloud.api(action, data); };
   var pend = A.cloud.pending ? A.cloud.pending() : null; // 還沒上傳的錢包變動：跟這次交易一起送，不用多等一趟
   if (pend) data.push = pend;
@@ -2238,7 +2239,7 @@ function cloudTx(action, data) {
       if (!j || !j.success) { var e = new Error((j && j.message) || '雲端沒有回應，請稍後再試'); e.changed = !!(j && j.changed); throw e; }
       if (j.wallet) A.cloud.setWallet(j.wallet, j.at);
       return j;
-    }, function (e) { if (pend && A.cloud.later) A.cloud.later(); throw new Error(/過期/.test(String(e && e.message)) ? e.message : '連不上雲端，請確認網路後再試一次'); });
+    }, function (e) { if (pend && A.cloud.later) A.cloud.later(); var x = new Error(/過期/.test(String(e && e.message)) ? e.message : '連不上雲端，請確認網路後再試一次'); x.net = !/過期/.test(String(e && e.message)); throw x; });
 }
 /* 召喚素材預載：進召喚頁時用閒置時間在背景載入動畫素材和卡池立繪，之後翻牌零等待；瀏覽器快取，檔案沒變就不會重抓 */
 var smPre = { at: 0 };
@@ -2719,9 +2720,12 @@ CG.pull = async function (n) {
   }
   var got = [];
   if (cloudOn()) { // 雲端模式：由雲端扣券、決定稀有度與保底
-    CG._pulling = true; var w = Summon.start(n); // 進場動畫先跑，雲端結果回來才發牌
+    if (sqPendGet()) { await sqResume(true); return; } // 上次召喚還沒確認（網路中斷或關掉網頁）：先完成那一次
+    var Q = sqGet();
+    if (Q && Q.q.length >= n) return sqFast(n, useGem, Q); // 預抽：馬上翻牌，背景向雲端確認
+    CG._pulling = true; var w = Summon.start(n); // 還沒有預抽亂數：進場動畫先跑，雲端結果回來才發牌
     var j; try { j = await cloudTx('summon', { n: n, useGem: useGem }); } catch (e) { CG._pulling = false; w.abort(); return A.toast('⚠️ ' + e.message); }
-    CG._pulling = false;
+    CG._pulling = false; sqTake(j);
     j.pulls.forEach(function (x) { takePull(pickPull(x), n, got); });
     save();
     got.forEach(function (g) { if (!g.inst && !g.it) g.inst = S.cards.find(function (c) { return c.cid === g.d.id; }); });
@@ -2744,6 +2748,79 @@ CG.pull = async function (n) {
   Summon.run(got);
 };
 CG.pullOnce = CG.pull;
+/* ---------- 召喚預抽：雲端先給「接下來 10 抽」的亂數，按下去用同一套算法馬上算出結果翻牌；
+ * 同時送出召喚，雲端用同一串亂數計算、扣券、存檔。雲端確認前不寫入存檔；結果不同（例如 GM 剛改機率）以雲端為準修正。 */
+var sqHold = false, sqDirty = false, sqWarmAt = 0;
+function sqLsKey(k) { return 'zodiac_' + k + '_' + A.user(); }
+function sqGet() { try { var o = JSON.parse(localStorage.getItem(sqLsKey('sq')) || 'null'); return o && Array.isArray(o.q) ? o : null; } catch (e) { return null; } }
+function sqSet(o) { try { if (o) localStorage.setItem(sqLsKey('sq'), JSON.stringify(o)); else localStorage.removeItem(sqLsKey('sq')); } catch (e) { } }
+function sqTake(j) { if (j && Array.isArray(j.next) && !j.dup) sqSet({ k: j.k, q: j.next }); else sqSet(null); }
+function sqPendGet() { try { return JSON.parse(localStorage.getItem(sqLsKey('sqpend')) || 'null'); } catch (e) { return null; } }
+function sqPendSet(o) { try { if (o) localStorage.setItem(sqLsKey('sqpend'), JSON.stringify(o)); else localStorage.removeItem(sqLsKey('sqpend')); } catch (e) { } }
+function sqRoll(q, n, p) { // 和雲端 sumRoll 一模一樣的算法
+  var rate = {}, hi = false, pulls = [];
+  ['N', 'R', 'SR', 'SSR'].forEach(function (k) { rate[k] = RARITY[k].rate; });
+  for (var i = 0; i < n; i++) {
+    var t = q[i], r = t[0], cum = 0, rar = 'N';
+    ['SSR', 'SR', 'R', 'N'].forEach(function (k) { cum += rate[k]; if (r <= cum && rar === 'N') rar = k; });
+    if (p >= PITY_SSR - 1) rar = 'SSR';
+    else if (n === 10 && i === 9 && !hi) rar = t[1] < rate.SSR / (rate.SSR + rate.SR) ? 'SSR' : 'SR';
+    var isIt = t[2] < ITEM_RATIO[rar], sh = isIt && t[3] < SUMMON_SHARD.p ? SUMMON_SHARD.n[rar] : 0;
+    if (sh) isIt = false;
+    pulls.push({ rar: rar, item: isIt, sh: sh, a: t[4], b: t[5], c: t[6] });
+    p = rar === 'SSR' ? 0 : p + 1; if (rar === 'SR' || rar === 'SSR') hi = true;
+  }
+  return pulls;
+}
+function sqSame(a, b) { return a.length === b.length && a.every(function (x, i) { var y = b[i]; return x.rar === y.rar && !!x.item === !!y.item && (+x.sh || 0) === (+y.sh || 0) && x.a === y.a && x.b === y.b && x.c === y.c; }); }
+var SQ_KEYS = ['cards', 'inv', 'teams', 'prog', 'support', 'words', 'items'];
+function sqSnap() { var o = {}; SQ_KEYS.forEach(function (k) { o[k] = S[k] === undefined ? undefined : JSON.stringify(S[k]); }); return o; }
+function sqRestore(o) { SQ_KEYS.forEach(function (k) { if (o[k] !== undefined) S[k] = JSON.parse(o[k]); }); }
+function sqApply(pulls, n) { var got = []; pulls.forEach(function (x) { takePull(pickPull(x), n, got); }); got.forEach(function (g) { if (!g.inst && !g.it) g.inst = S.cards.find(function (c) { return c.cid === g.d.id; }); }); return got; }
+function sqRelease() { sqHold = false; sqDirty = false; save(); }
+function sqFast(n, useGem, Q) {
+  if (CG._pulling) return A.toast('上一次召喚正在跟雲端確認，請稍等一下');
+  CG._pulling = true;
+  var data = { n: n, useGem: useGem, k: Q.k, txid: 'sq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+  var pred = sqRoll(Q.q, n, W().pityCount), snap = sqSnap();
+  sqPendSet({ n: n, useGem: useGem, k: Q.k, txid: data.txid, at: Date.now() }); sqSet(null); // 這串亂數用掉了；雲端回來會給下一串
+  var req = cloudTx('summon', data); // 先送出，再翻牌
+  sqHold = true;
+  var got = sqApply(pred, n);
+  Summon.run(got);
+  req.then(function (j) {
+    CG._pulling = false; sqPendSet(null); sqTake(j);
+    if (sqSame(j.pulls, pred)) { sqRelease(); return; }
+    sqRestore(snap); var got2 = sqApply(j.pulls, n); sqRelease(); // 雲端結果不同：以雲端為準
+    Summon.close(); A.toast('卡池設定剛更新，召喚結果以雲端為準'); Summon.run(got2);
+  }, function (e) {
+    CG._pulling = false; sqRestore(snap); sqRelease(); Summon.close();
+    if (e && e.net) A.toast('⚠️ 連線中斷，這次召喚還沒確認；下次打開召喚會自動向雲端確認，不會重複扣星願券');
+    else { sqPendSet(null); A.toast('⚠️ ' + ((e && e.message) || '召喚失敗') + '（這次召喚已取消，沒有扣星願券）'); }
+    if (S.page === 'summon') render();
+  });
+}
+function sqResume(show) { // 續傳上次沒確認的召喚（同一個交易編號：雲端已處理過就直接拿回結果，不會重複扣）
+  var pd = sqPendGet(); if (!pd || !cloudOn() || CG._pulling) return Promise.resolve();
+  CG._pulling = true;
+  return cloudTx('summon', { n: pd.n, useGem: pd.useGem, k: pd.k, txid: pd.txid }).then(function (j) {
+    CG._pulling = false; sqPendSet(null); sqSet(null);
+    var got = sqApply(j.pulls, pd.n); save();
+    A.toast('✨ 上次的召喚已完成確認');
+    if (show) Summon.run(got); else if (S.page === 'summon') render();
+  }, function (e) {
+    CG._pulling = false;
+    if (!(e && e.net)) { sqPendSet(null); A.toast('⚠️ 上次的召喚沒有成功：' + ((e && e.message) || '') + '（沒有扣星願券）'); }
+    else if (show) A.toast('⚠️ 還是連不上雲端，請確認網路後再試一次');
+  });
+}
+function sqWarm() { // 進召喚頁：先拿好預抽亂數，之後按召喚就能馬上翻牌
+  if (!cloudOn() || !A.user()) return;
+  if (sqPendGet()) { sqResume(false); return; }
+  if (sqGet() || Date.now() - sqWarmAt < 30000) return;
+  sqWarmAt = Date.now();
+  A.cloud.api('summonQ', {}).then(function (j) { if (j && j.success && Array.isArray(j.next)) sqSet({ k: j.k, q: j.next }); }).catch(function () { });
+}
 function takePull(pr, n, got) { // 把一抽的結果放進背包或卡冊，並記在召喚紀錄
   var d;
   if (pr.cf) { // 角色卡片碎片：放進背包，集滿就合成那張角色卡
@@ -3430,7 +3507,7 @@ var Summon = (function () {
       abort: function () { if (ov) close(); }
     };
   }
-  return { run: run, start: start };
+  return { run: run, start: start, close: function () { if (ov) close(); } };
 })();
 
 /* ---------- 碎片兌換 ---------- */
@@ -4032,6 +4109,7 @@ function pgPower() {
       }).join('') + '</div>') + '</div></div>';
 }
 CG.selPower = function (u) { pwUid = u; render(); };
+CG.myPower = function () { try { return teamPower(activeTeam()) || 0; } catch (e) { return 0; } }; // 活動中心：顯示戰力門檻用
 CG.unsel = function () { pwUid = null; render(); };
 CG.power = function (k) {
   var inst = findInst(pwUid); if (!inst || S.inv.cry[k] <= 0) return;
@@ -5834,7 +5912,7 @@ function msNow() { var d = new Date(Date.now() + 8 * 3600000); return { day: d.t
 function msWk() { return Array.isArray(MSC.wk) ? MSC.wk : MS_WK; }
 function msOpen(s, dow) { return !s.off && (!s.trial || s.day === dow || msWk().indexOf(dow) >= 0); }
 function msLim() { return Math.round(msNum(MSC.lim, 1, 99) || MS_LIM); }
-function msDbl(day) { var d = MSC.dbl; return d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1; }
+function msDbl(day) { var d = MSC.dbl, x = d && d.from <= day && day <= d.to ? (+d.x === 3 ? 3 : 2) : 1, ev = window.ZEvents && ZEvents.matx ? ZEvents.matx() : 1; return Math.max(x, ev || 1); } // GM 雙倍＋活動中心「素材加倍」活動（雲端掉落另外由雲端判定）
 function msDay() { var t = msNow().day, m = S.prog.msDay; if (!m || m.d !== t) m = S.prog.msDay = { d: t, n: {} }; return m.n; } // 今天各關用掉的次數（雲端模式以雲端為準）
 function msFirst() { return S.prog.msFirst = S.prog.msFirst || {}; }
 function msRwTxt(r) { return [r[0] ? '金幣 ×' + fmt(r[0]) : '', r[1] ? '星鑽 ×' + fmt(r[1]) : ''].filter(Boolean).join('、'); }
