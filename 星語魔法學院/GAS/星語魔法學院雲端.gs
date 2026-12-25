@@ -3384,11 +3384,12 @@ function mktCardRar(cid) { // 卡牌稀有度須和 cardgame.js 的內建卡一�
   if (!MKT_RAR_MEMO) {
     var c = cfgPub() || {}, m = {}, cards = c.cards || {};
     for (var i = 1; i <= 50; i++) m[i] = MKT_CARD_RAR[(i - 1) % 10];
-    for (var z = 51; z <= 62; z++) m[z] = 'SSR'; // 十二星座
+    for (var el = 51; el <= 60; el++) m[el] = el % 2 ? 'SR' : 'SSR';
+    for (var z = 61; z <= 72; z++) m[z] = 'SSR'; // 十二星座
     var side = ['N', 'R', 'SR', 'N', 'R', 'N', 'SR', 'R', 'SR', 'N', 'R', 'SR', 'SR', 'N', 'R', 'N'];
-    side.forEach(function (rar, j) { m[63 + j] = rar; }); // 星座眷屬
-    for (var ny = 79; ny <= 83; ny++) m[ny] = 'SSR'; // 新年星使
-    for (var pet = 84; pet <= 89; pet++) m[pet] = 'N'; // 新年眷屬（小熊貓至小海豹）
+    side.forEach(function (rar, j) { m[73 + j] = rar; }); // 星座眷屬
+    for (var ny = 89; ny <= 93; ny++) m[ny] = 'SSR'; // 新年星使
+    for (var pet = 94; pet <= 99; pet++) m[pet] = 'N'; // 新年眷屬（小熊貓至小海豹）
     Object.keys(cards).forEach(function (id) { if (!m[id]) return; if (cards[id].off) m[id] = ''; else if (RARS.indexOf(cards[id].rar) >= 0) m[id] = cards[id].rar; });
     (c.added || []).forEach(function (a) { m[a.id] = a.off ? '' : RARS.indexOf(a.rar) >= 0 ? a.rar : m[a.from] || ''; });
     MKT_RAR_MEMO = m;
