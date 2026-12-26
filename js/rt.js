@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var C = window.ZODIAC_CLOUD || {}, URL = String(C.rtdb || '').replace(/\/+$/, '');
-  var data = {}, subs = {}, es = null, live = false, first = true, hideT = 0;
+  var held = false, data = {}, subs = {}, es = null, live = false, first = true, hideT = 0;
   function emit(k, init) { (subs[k] || []).forEach(function (f) { try { f(data[k], init); } catch (e) { } }); }
   function setPath(p, v) { // p：['wb','hp']
     if (!p.length) return;
@@ -19,7 +19,7 @@
     setPath(p, v); emit(p[0], init);
   }
   function open() {
-    if (!URL || !window.EventSource || es) return;
+    if (!URL || !window.EventSource || es || held) return;
     first = true;
     try { es = new EventSource(URL + '/pub.json'); } catch (e) { es = null; return; }
     es.onopen = function () { live = true; };
@@ -52,6 +52,7 @@
     on: function (k, f) { (subs[k] = subs[k] || []).push(f); if (data[k] !== undefined) try { f(data[k], true); } catch (e) { } },
     get: function (k) { return data[k]; },
     live: function () { return live; },
+    hold: function (v) { held = !!v; if (held) shut(); else open(); }, // 多人遊戲會自己連線：期間先放掉這一條，避免一個人佔兩個名額
     url: function () { return URL; }
   };
   window.ZRT.on('bc', onBc); window.ZRT.on('bcSig', onSig);

@@ -281,7 +281,7 @@
   var V = { view: 'home' };
   var MENU = [['home', 'm-plan', '學習總覽'], ['course', 'ar-grammar', '我的課程'], ['cards', 'ar-vocab', '單字卡'], ['book', 'm-time', '錯題本'], ['quiz', 'm-quiz', '小測驗'], ['pron', 'ar-pron', '發音練習']];
   var MENU2 = [['record', 'assets/learn/hm-bars.webp', '學習紀錄'], ['class', 'assets/learn/hm-shield.webp', '班級任務']];
-  var AREAS = [['wq', 'ar-vocab', '單字冒險', '關卡學習單字'], ['grammar', 'ar-grammar', '文法魔法書', '文法小練習'], ['read', 'ar-read', '閱讀探索', '閱讀理解'], ['pron', 'ar-pron', '發音練習', '聽與跟讀'], ['game', 'ar-game', '遊戲挑戰', '即將開放']];
+  var AREAS = [['wq', 'ar-vocab', '單字冒險', '關卡學習單字'], ['grammar', 'ar-grammar', '文法魔法書', '文法小練習'], ['read', 'ar-read', '閱讀探索', '閱讀理解'], ['pron', 'ar-pron', '發音練習', '聽與跟讀'], ['game', 'ar-game', '星辰遊樂園', '休閒小遊戲']];
   function open(view) {
     if (!user()) return toast('請先登入');
     if (window.CG && CG.learn) CG.learn.ready();
@@ -338,7 +338,7 @@
       '<div class="zl-chest' + (allGot && !s.claim.chest ? ' can' : '') + (s.claim.chest ? ' got' : '') + '"><img src="' + IMG + 'chest.webp" alt=""><div><b>今日學習寶箱</b><span>完成並領取 5 項任務後開啟</span></div>' +
       '<span class="zl-rw"><img src="assets/tower/rw-coin.webp" alt="">' + CHEST.coin + '</span><span class="zl-rw"><img src="assets/mail/gem.webp" alt="">' + CHEST.gem + '</span>' + chestBtn + '</div></section>' +
       '<div class="zl-row2"><section class="zl-card zl-cont"><h3><img src="' + IMG + 'hm-amulet.webp" alt="">繼續學習' + abChip() + '</h3>' + cont + '</section>' +
-      '<section class="zl-card zl-areas"><h3><img src="' + IMG + 'hm-quill.webp" alt="">學習區域</h3><div class="zl-ag">' + AREAS.map(function (a) { return '<button type="button" data-area="' + a[0] + '"' + (a[0] === 'game' ? ' class="soon"' : '') + '><img src="' + IMG + a[1] + '.webp" alt=""><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join('') + '</div></section></div>';
+      '<section class="zl-card zl-areas"><h3><img src="' + IMG + 'hm-quill.webp" alt="">學習區域</h3><div class="zl-ag">' + AREAS.map(function (a) { return '<button type="button" data-area="' + a[0] + '"><img src="' + IMG + a[1] + '.webp" alt=""><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join('') + '</div></section></div>';
   }
   function abChip() { // 有聲書圖書館的入口：聽到一半就顯示進度
     var c = window.ZBook && ZBook.cont ? ZBook.cont() : null; if (!window.ZBook) return ''; return '<button type="button" class="zl-abc" data-area="ab" title="有聲書圖書館">🎧 ' + (c && c.id && !c.done ? '續聽 ' + c.pct + '%' : '有聲書') + '</button>';
@@ -973,7 +973,7 @@
     if (k === 'wq' || k === 'word') { close(); var b = document.getElementById('wordAdventure'); if (b) b.click(); setLast('wq', '單字冒險'); return; }
     if (k === 'ab') { if (!window.ZBook) return toast('有聲書圖書館載入中，請稍後再試'); var ac = ZBook.cont(); return ZBook.open({ from: 'learn', id: ac && !ac.done ? ac.id : '', go: 1 }); }
     if (k === 'read') { if (window.ZRead) ZRead.open({ from: isOpen() ? 'learn' : 'home' }); else toast('閱讀探索載入中，請稍後再試'); return; }
-    if (k === 'game') return toast('「遊戲挑戰」會在之後的階段開放');
+    if (k === 'game') return window.ZPark ? ZPark.open() : toast('遊樂園沒有載入，請重新整理網頁');
     practice(k);
   }
   function todo(name) { // 首頁按鈕
