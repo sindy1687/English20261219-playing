@@ -49,7 +49,8 @@ for (const b of books) {
 if (err.length) { console.error('❌ 有 ' + err.length + ' 個地方要修正，沒有寫出任何檔案：\n' + err.join('\n')); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 const secs = b => Math.max(180, Math.round(b.wordCount / 110 * 60 * 2 + b.vocabulary.length * 8 + b.shadow.length * 3 * 6 + 240)); // 預估學習時間
-const idx = { v: 1, books: books.map(b => { const s = JSON.stringify(b), file = b.bookId + '.json'; fs.writeFileSync(path.join(OUT, file), s); return { id: b.bookId, t: b.titleEn, zt: b.titleZh, lv: b.difficulty, c: b.category, cv: b.cover, d: b.description, wc: b.wordCount, sn: b.sentences.length, vn: b.vocabulary.length, min: Math.round(secs(b) / 60), rw: b.rewards, on: b.enabled, v: hash(s).toString(36) }; }) };
-fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(idx));
+function local(n, s) { fs.writeFileSync(path.join(OUT, n + '.js'), '(window.ZABD=window.ZABD||{})[' + JSON.stringify(n) + ']=' + s + ';'); } // 同樣內容的 .js：直接點開 index.html（file://）時用，瀏覽器不准那種開法讀 .json
+const idx = { v: 1, books: books.map(b => { const s = JSON.stringify(b), file = b.bookId + '.json'; fs.writeFileSync(path.join(OUT, file), s); local(b.bookId, s); return { id: b.bookId, t: b.titleEn, zt: b.titleZh, lv: b.difficulty, c: b.category, cv: b.cover, d: b.description, wc: b.wordCount, sn: b.sentences.length, vn: b.vocabulary.length, min: Math.round(secs(b) / 60), rw: b.rewards, on: b.enabled, v: hash(s).toString(36) }; }) };
+fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(idx)); local('index', JSON.stringify(idx));
 books.forEach(b => console.log(`${b.bookId}　${b.wordCount} 字　${b.sentences.length} 句　單字 ${b.vocabulary.length}　跟讀 ${b.shadow.length}　題庫 ${b.questions.w.length + b.questions.q.length + b.questions.tf.length + b.questions.s.length + b.questions.a.length}　${b.cover ? '有封面' : '文字封面'}　${b.titleEn}`));
 console.log('✅ 共 ' + books.length + ' 本，索引 ' + (fs.statSync(path.join(OUT, 'index.json')).size / 1024).toFixed(1) + ' KB');

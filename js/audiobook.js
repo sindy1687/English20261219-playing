@@ -87,7 +87,14 @@
 
   /* ---------- 書單和故事 ---------- */
   var IDX = null, BOOKS = {}, loading = null;
-  function getJson(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('網站回應 ' + r.status); return r.json(); }); }
+  function getLocal(u) { // 直接點開 index.html（file://）：瀏覽器不准讀 .json，改載入同內容的 .js
+    var n = u.replace(/^.*\//, '').replace(/\.json.*$/, ''); return new Promise(function (ok, no) {
+      var e = document.createElement('script'); e.src = DIR + n + '.js'; e.onload = function () { e.remove(); var j = (window.ZABD || {})[n]; j ? ok(j) : no(new Error('資料格式不對')); }; e.onerror = function () { e.remove(); no(new Error('找不到檔案 ' + n + '.js')); }; document.head.appendChild(e);
+    });
+  }
+  function getJson(u) {
+    if (location.protocol === 'file:') return getLocal(u);
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error('網站回應 ' + r.status); return r.json(); }); }
   function loadIndex() { return loading || (loading = getJson(DIR + 'index.json?t=' + Math.floor(Date.now() / 600000)).then(function (j) { IDX = (j.books || []).filter(function (b) { return b.on !== false; }); return IDX; }).catch(function (e) { loading = null; throw e; })); }
   function meta(id) { return (IDX || []).filter(function (b) { return b.id === id; })[0] || null; }
   function loadBook(id) { var m = meta(id); if (!m) return Promise.reject(new Error('沒有這本書')); if (BOOKS[id]) return Promise.resolve(BOOKS[id]); return getJson(DIR + id + '.json?v=' + m.v).then(function (b) { return BOOKS[id] = b; }); }
