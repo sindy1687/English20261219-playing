@@ -1,6 +1,6 @@
 /* 星光森林：測試地圖。格式說明見 文件/星語大陸開發說明.md。改完執行 node tests/world.check.cjs，會檢查平台跳不跳得到、出生點有沒有懸空 */
 (function (root, map) { if (typeof module === 'object' && module.exports) module.exports = map; else { var A = root.AW = root.AW || {}; (A.maps = A.maps || {})[map.id] = map; } })(this, {
-  id: 'star-forest', name: '星光森林', w: 4800, h: 1580, spawn: [260, 1340],
+  id: 'star-forest', name: '星光森林', w: 4800, h: 1580, spawn: [260, 1340], lv: 1, tile: 'tile', rock: 'rock', mood: 'forest',
   // 視差背景：由遠到近，rate 越小動得越慢
   bg: [{ img: 'bg-far', rate: .12 }],
   // 實心方塊 [左, 上, 寬, 高]：四面都擋住
@@ -16,13 +16,15 @@
     { x: 1260, y1: 880, y2: 1120, type: 'ladder' }, { x: 1840, y1: 800, y2: 1060, type: 'rope' }, { x: 2480, y1: 900, y2: 1220, type: 'ladder' },
     { x: 3420, y1: 680, y2: 1000, type: 'rope' }, { x: 3840, y1: 1000, y2: 1340, type: 'ladder' }, { x: 4300, y1: 820, y2: 1180, type: 'rope' }
   ],
-  // 傳送門：站在上面按 ↑，到 to 那一座
-  portals: [{ id: 'gate-a', x: 120, y: 1340, to: 'gate-b' }, { id: 'gate-b', x: 4560, y: 820, to: 'gate-a' }, { id: 'gate-c', x: 1420, y: 880, to: 'gate-d' }, { id: 'gate-d', x: 2960, y: 900, to: 'gate-c' }],
+  // 傳送門：站在上面按 ↑，到 to 那一座；有 map 的會換到另一張地圖
+  portals: [{ id: 'gate-a', x: 120, y: 1340, to: 'gate-b' }, { id: 'gate-b', x: 4560, y: 820, to: 'gate-a' }, { id: 'gate-c', x: 1420, y: 880, to: 'gate-d' }, { id: 'gate-d', x: 2960, y: 900, to: 'gate-c' }, { id: 'gate-lib', x: 4730, y: 1340, map: 'moon-library', to: 'lib-in' }],
+  // 人物：站在旁邊按 ↑ 說話；shop 是在這裡賣的東西
+  npcs: [{ id: 'lumi', x: 390, y: 1340, shop: ['pot-hp', 'pot-mp', 'book-1', 'shield-1', 'crown-1', 'book-2'] }, { id: 'owl', x: 510, y: 1340 }],
   // 怪物出生點：每一筆是一隻，各自計算重生；只在 x1～x2 之間活動
   spawns: [
-    { mob: 'slime', x1: 560, x2: 1000, y: 1340 }, { mob: 'slime', x1: 900, x2: 1500, y: 1340 }, { mob: 'slime', x1: 560, x2: 920, y: 1230 }, { mob: 'slime', x1: 900, x2: 1280, y: 1120 }, { mob: 'slime', x1: 2020, x2: 2700, y: 1340 },
+    { mob: 'slime', x1: 640, x2: 1080, y: 1340 }, { mob: 'slime', x1: 900, x2: 1500, y: 1340 }, { mob: 'slime', x1: 560, x2: 920, y: 1230 }, { mob: 'slime', x1: 900, x2: 1280, y: 1120 }, { mob: 'slime', x1: 2020, x2: 2700, y: 1340 },
     { mob: 'bee', x1: 940, x2: 1400, y: 830 }, { mob: 'bee', x1: 1720, x2: 2240, y: 1000 }, { mob: 'bee', x1: 2180, x2: 2600, y: 1160 }, { mob: 'bee', x1: 2420, x2: 3060, y: 840 }, { mob: 'bee', x1: 3320, x2: 3860, y: 940 },
-    { mob: 'treant', x1: 2740, x2: 3320, y: 1340 }, { mob: 'treant', x1: 3900, x2: 4700, y: 1340 }, { mob: 'treant', x1: 4050, x2: 4550, y: 1180 }
+    { mob: 'treant', x1: 2740, x2: 3320, y: 1340 }, { mob: 'treant', x1: 3900, x2: 4460, y: 1340 }, { mob: 'treant', x1: 4050, x2: 4550, y: 1180 }
   ],
   decor: [{ img: 'tree', x: 330, y: 1340, h: 230 }, { img: 'crystal', x: 1770, y: 1260, h: 150 }, { img: 'tree', x: 2560, y: 1340, h: 250 }, { img: 'crystal', x: 3540, y: 1230, h: 160 }, { img: 'tree', x: 4100, y: 820, h: 210 }]
 });

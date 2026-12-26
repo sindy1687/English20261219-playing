@@ -5,16 +5,16 @@
  */
 var DIF = [['e', '簡單'], ['n', '普通'], ['h', '困難']]; // 動作遊戲的難度：分數分別 ×0.7、×1、×1.4
 window.PARK_GAMES = [
-  { id: 'merge', v: 1, name: '星辰合成', cat: 'puzzle', check: 'replay', diff: 1, modes: [['e', '簡單・5×5 棋盤'], ['n', '普通・4×4 棋盤'], ['h', '困難・每次多兩顆']], stars: [800, 3000, 9000], min: 5, quit: 1, tag: '2048 合成',
+  { id: 'merge', v: 1, art: 'merge', name: '星辰合成', cat: 'puzzle', check: 'replay', diff: 1, modes: [['e', '簡單・5×5 棋盤'], ['n', '普通・4×4 棋盤'], ['h', '困難・每次多兩顆']], stars: [800, 3000, 9000], min: 5, quit: 1, tag: '2048 合成',
     desc: '把兩個一樣的星物推在一起，合成更高階的寶物，最後變成星辰王冠！',
     how: [['電腦', '方向鍵或 WASD 推動全部方塊'], ['手機', '在棋盤上往上、下、左、右滑動'], ['目標', '同樣的方塊相撞會合成；棋盤塞滿又不能合成就結束']] },
-  { id: 'memory', v: 1, name: '單字翻翻牌', cat: 'english', check: 'replay', stars: [1, 1, 1], min: 4, tag: '圖文配對', modes: [['a', '入門・6 對'], ['b', '普通・8 對'], ['c', '進階・10 對'], ['d', '大師・15 對']],
+  { id: 'memory', v: 1, art: 'memory', name: '單字翻翻牌', cat: 'english', check: 'replay', stars: [1, 1, 1], min: 4, tag: '圖文配對', modes: [['a', '入門・6 對'], ['b', '普通・8 對'], ['c', '進階・10 對'], ['d', '大師・15 對']],
     desc: '一張是圖、一張是英文，翻開兩張找到同一個單字，邊玩邊記單字。',
     how: [['電腦', '滑鼠點牌；也可用方向鍵移動、空白鍵翻牌'], ['手機', '點一下牌就會翻開'], ['目標', '翻錯越少、越快完成，分數越高']] },
-  { id: 'mines', v: 1, name: '暗影探測', cat: 'puzzle', check: 'replay', stars: [1, 1, 1], min: 1, tag: '踩地雷', modes: [['a', '初級・8 隻'], ['b', '中級・15 隻'], ['c', '高級・28 隻']],
+  { id: 'mines', v: 1, art: 'mines', name: '暗影探測', cat: 'puzzle', check: 'replay', stars: [1, 1, 1], min: 1, tag: '踩地雷', modes: [['a', '初級・8 隻'], ['b', '中級・15 隻'], ['c', '高級・28 隻']],
     desc: '草地下躲著暗影小獸。看數字推理牠們的位置，把安全的格子全部翻開。',
     how: [['電腦', '左鍵翻開、右鍵插盾牌'], ['手機', '點一下翻開；長按，或切到「盾牌」再點，插上盾牌'], ['目標', '數字代表周圍 8 格有幾隻；第一下一定安全']] },
-  { id: 'sokoban', v: 1, name: '魔法推箱子', cat: 'puzzle', check: 'replay', stars: [1, 1, 1], min: 1, sum: 1, tag: '推箱子', modes: [['1', '第 1 關'], ['2', '第 2 關'], ['3', '第 3 關'], ['4', '第 4 關'], ['5', '第 5 關'], ['6', '第 6 關'], ['7', '第 7 關'], ['8', '第 8 關'], ['9', '第 9 關'], ['10', '第 10 關'], ['11', '第 11 關'], ['12', '第 12 關']],
+  { id: 'sokoban', v: 1, art: 'sokoban', name: '魔法推箱子', cat: 'puzzle', check: 'replay', stars: [1, 1, 1], min: 1, sum: 1, tag: '推箱子', modes: [['1', '第 1 關'], ['2', '第 2 關'], ['3', '第 3 關'], ['4', '第 4 關'], ['5', '第 5 關'], ['6', '第 6 關'], ['7', '第 7 關'], ['8', '第 8 關'], ['9', '第 9 關'], ['10', '第 10 關'], ['11', '第 11 關'], ['12', '第 12 關']],
     desc: '帶著你的角色把寶箱推到魔法陣上。只能推、不能拉，先想好再走！',
     how: [['電腦', '方向鍵或 WASD 移動，Z 退一步'], ['手機', '用畫面下方的方向鈕，或在棋盤上滑動'], ['目標', '所有寶箱都推到魔法陣；步數越接近最佳步數，星星越多']] },
   { id: 'whack', v: 1, name: '單字打地鼠', cat: 'english', check: 'limit', stars: [150, 400, 750], min: 55, rate: 40, cap: 2600, tag: '反應＋單字', modes: [['e', '國小單字'], ['j', '國中單字']],
@@ -29,12 +29,19 @@ window.PARK_GAMES = [
   { id: 'survivor', v: 1, name: '星辰生存戰', cat: 'action', check: 'limit', diff: 1, modes: DIF, stars: [700, 3000, 7000], min: 5, rate: 170, cap: 60000, quit: 1, tag: '動作 RPG',
     desc: '四面八方都是魔物！自動施放魔彈，升級時挑選新能力，撐到最後打敗深淵龍。',
     how: [['電腦', 'WASD 或方向鍵移動，空白鍵放星爆'], ['手機', '左邊拖曳搖桿移動，右下按鈕放星爆'], ['目標', '撿經驗寶石升級、三選一強化；第 5 分鐘打倒深淵龍就過關']] },
-  { id: 'breakout', v: 1, name: '水晶打磚塊', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [600, 1800, 4200], min: 5, rate: 200, cap: 20000, quit: 1, tag: '打磚塊',
+  { id: 'breakout', v: 1, art: 'breakout', name: '水晶打磚塊', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [600, 1800, 4200], min: 5, rate: 200, cap: 20000, quit: 1, tag: '打磚塊',
     desc: '用魔法板彈回星球，敲碎所有元素水晶。五個關卡，還有會亂跑的史萊姆！',
     how: [['電腦', '滑鼠或 ← → 移動，點擊或空白鍵發球'], ['手機', '手指左右拖曳移動，點一下發球'], ['目標', '接住掉下來的魔法道具；3 顆心用完就結束']] },
   { id: 'jump', v: 1, name: '星光小貓跳高高', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [600, 1800, 4000], min: 3, rate: 160, cap: 90000, quit: 1, tag: '往上跳',
     desc: '踩著雲朵一直往高塔上跳！彈簧雲會飛很高，黑雲踩一次就會散掉。',
     how: [['電腦', '← → 或 A D 左右移動（會自動跳）'], ['手機', '按住畫面左半邊或右半邊移動'], ['目標', '跳越高越好；可以從上面踩怪物，碰到側面會受傷']] }
+];
+/* 大廳：art＝使用 games/shared/img/lobby/g-<art>.webp 當封面；PARK_SHOW＝排在最前面的順序，沒寫到的接在後面；PARK_SOON＝製作中的遊戲，做好後移到上面的 PARK_GAMES */
+window.PARK_SHOW = ['merge', 'memory', 'mines', 'sokoban', 'breakout', 's-race', 's-board', 's-farm'];
+window.PARK_SOON = [
+  { id: 's-race', soon: 1, art: 'race', name: '星辰賽車聯盟', cat: 'race' },
+  { id: 's-board', soon: 1, art: 'board', name: '魔法棋盤大冒險', cat: 'board' },
+  { id: 's-farm', soon: 1, art: 'farm', name: '星光農場物語', cat: 'tycoon' }
 ];
 window.PARK_CATS = [['casual', '休閒遊戲'], ['action', '動作冒險'], ['puzzle', '益智解謎'], ['race', '競速運動'], ['tycoon', '經營養成'], ['board', '棋盤遊戲'], ['party', '多人同樂'], ['english', '英文挑戰'], ['math', '數學挑戰'], ['event', '限時活動']];
 /* 線上多人遊戲：真人對戰，規則在 games/<id>/rules.js、畫面在 games/<id>/online.js */

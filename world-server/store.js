@@ -6,16 +6,19 @@ class FileStore {
   constructor(dir) { this.dir = dir; fs.mkdirSync(dir, { recursive: true }); }
   file(uid) { if (!/^[\w-]{1,64}$/.test(uid)) throw new Error('uid'); return path.join(this.dir, uid + '.json'); }
   async load(uid) { try { return JSON.parse(fs.readFileSync(this.file(uid), 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } }
+  loadDoc(k) { return this.load('_' + k); } saveDoc(k, d) { return this.save('_' + k, d); }
   async save(uid, d) { const f = this.file(uid); fs.writeFileSync(f + '.tmp', JSON.stringify(d)); fs.renameSync(f + '.tmp', f); }
 }
 class FireStore {
-  constructor(sa, { col = 'test_worldPlayers', fetch: f = fetch } = {}) { this.sa = sa; this.fetch = f; this.base = 'https://firestore.googleapis.com/v1/projects/' + sa.project_id + '/databases/(default)/documents/' + col + '/'; this.tok = ''; this.until = 0; }
+  constructor(sa, { col = 'test_worldPlayers', fetch: f = fetch } = {}) { this.sa = sa; this.fetch = f; this.base = 'https://firestore.googleapis.com/v1/projects/' + sa.project_id + '/databases/(default)/documents/'; this.col = col + '/'; this.tok = ''; this.until = 0; }
   async token() {
     if (Date.now() < this.until) return this.tok; const n = Math.floor(Date.now() / 1000), e = o => Buffer.from(JSON.stringify(o)).toString('base64url'), h = e({ alg: 'RS256', typ: 'JWT' }) + '.' + e({ iss: this.sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: n, exp: n + 3600 });
     const r = await this.fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + h + '.' + crypto.sign('RSA-SHA256', Buffer.from(h), this.sa.private_key).toString('base64url'), signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error('Firestore 登入失敗 ' + r.status); const j = await r.json(); this.tok = j.access_token; this.until = Date.now() + (j.expires_in - 120) * 1000; return this.tok;
   }
-  async call(uid, method, body, q = '') { if (!/^[\w-]{1,64}$/.test(uid)) throw new Error('uid'); return this.fetch(this.base + uid + q, { method, headers: { authorization: 'Bearer ' + await this.token(), 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(8000) }); }
+  async call(uid, method, body, col = this.col) { if (!/^[\w-]{1,64}$/.test(uid)) throw new Error('uid'); return this.fetch(this.base + col + uid, { method, headers: { authorization: 'Bearer ' + await this.token(), 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(8000) }); }
+  async loadDoc(k) { const r = await this.call(k, 'GET', undefined, 'worldConfig/'); if (r.status === 404) return null; if (!r.ok) throw new Error('Firestore 讀取失敗 ' + r.status); return JSON.parse((await r.json()).fields.data.stringValue); } // 設定、檢舉、禁言
+  async saveDoc(k, d) { const r = await this.call(k, 'PATCH', JSON.stringify({ fields: { data: { stringValue: JSON.stringify(d) } } }), 'worldConfig/'); if (!r.ok) throw new Error('Firestore 寫入失敗 ' + r.status); }
   async load(uid) { const r = await this.call(uid, 'GET'); if (r.status === 404) return null; if (!r.ok) throw new Error('Firestore 讀取失敗 ' + r.status); return JSON.parse((await r.json()).fields.data.stringValue); }
   async save(uid, d) { const r = await this.call(uid, 'PATCH', JSON.stringify({ fields: { lv: { integerValue: String(d.lv) }, up: { integerValue: String(Date.now()) }, data: { stringValue: JSON.stringify(d) } } })); if (!r.ok) throw new Error('Firestore 寫入失敗 ' + r.status); }
 }

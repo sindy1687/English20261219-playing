@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>星語大陸 Astra World</title>
-<link rel="stylesheet" href="client/world.css?v=1">
+<link rel="stylesheet" href="client/world.css?v=2">
 </head>
 <body>
 <div id="view"></div>
@@ -13,14 +13,15 @@
   <section class="quick" id="quick"></section>
   <section class="acts"><button data-h="hit" class="big">攻擊</button><button data-a="pick">撿取</button><button data-h="jump">跳</button><button data-a="bag"><img src="img/bag.webp" alt="背包"></button></section>
   <section class="pad"><button data-k="1">◀</button><span><button data-k="4">▲</button><button data-k="8">▼</button></span><button data-k="2">▶</button></section>
-  <div id="tip" role="status"></div>
+  <div id="track" hidden></div><div id="team" hidden></div><button id="log" data-a="log" aria-label="聊天"></button><button id="talk" data-a="talk" hidden></button><div id="inv" hidden></div>
+  <div id="ann" role="status" hidden></div><div id="tip" role="status"></div>
   <div id="dead" hidden><b>你倒下了</b><button data-a="live" disabled></button></div>
 </div>
 <div id="panel" hidden></div>
 <div id="gate"><div><h1>星語大陸</h1><p id="msg">載入中…</p><div class="row"><button data-a="retry" hidden>再試一次</button><a href="../index.html">回學院</a></div></div></div>
 <script src="../js/cloud-config.js"></script>
 <script src="vendor/phaser.min.js?v=3.90.0"></script><script src="vendor/colyseus.js?v=0.18.10"></script>
-<script src="shared/physics.js?v=1"></script><script src="shared/data.js?v=1"></script><script src="shared/maps/star-forest.js?v=1"></script>
-<script src="client/net.js?v=1"></script><script src="client/scene.js?v=1"></script><script src="client/ui.js?v=1"></script>
+<script src="shared/physics.js?v=2"></script><script src="shared/data.js?v=2"></script><script src="shared/maps/star-forest.js?v=2"></script><script src="shared/maps/moon-library.js?v=1"></script>
+<script src="client/net.js?v=2"></script><script src="client/scene.js?v=2"></script><script src="client/ui.js?v=2"></script><script src="client/sound.js?v=1"></script><script src="client/more.js?v=1"></script>
 </body>
 </html>

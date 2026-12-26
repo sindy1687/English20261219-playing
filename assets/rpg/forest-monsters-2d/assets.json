@@ -1,0 +1,282 @@
+{
+  "monsters": [
+    {
+      "id": "wild-dog",
+      "name": "山野野狗",
+      "level": 1,
+      "location": "蘑菇谷",
+      "motion": "低頭嗅聞 → 抬頭 → 小跳 → 落地",
+      "animated": "monsters/wild-dog.webp",
+      "sheet": "monsters/wild-dog-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "mist-wolf",
+      "name": "迷霧狼",
+      "level": 3,
+      "location": "螢火苔光林",
+      "motion": "警戒 → 壓低身體 → 霧尾擺動 → 回復",
+      "animated": "monsters/mist-wolf.webp",
+      "sheet": "monsters/mist-wolf-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "forest-viper",
+      "name": "毒蛇",
+      "level": 4,
+      "location": "蘆葦溪谷",
+      "motion": "盤伏 → 抬頭 → 探出 → 收回",
+      "animated": "monsters/forest-viper.webp",
+      "sheet": "monsters/forest-viper-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "badger-bandit",
+      "name": "山賊小頭目",
+      "level": 6,
+      "location": "蘑菇谷深處",
+      "motion": "持刀 → 抬刀 → 揮刀 → 收勢",
+      "animated": "monsters/badger-bandit.webp",
+      "sheet": "monsters/badger-bandit-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "rock-beast",
+      "name": "岩石獸",
+      "level": 8,
+      "location": "月光石窟",
+      "motion": "待機 → 抬臂 → 砸地 → 回復",
+      "animated": "monsters/rock-beast.webp",
+      "sheet": "monsters/rock-beast-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "water-sprite",
+      "name": "水波妖",
+      "level": 9,
+      "location": "蘆葦溪谷上游",
+      "motion": "浮動 → 上升 → 撥水 → 下沉",
+      "animated": "monsters/water-sprite.webp",
+      "sheet": "monsters/water-sprite-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "nightwing",
+      "name": "夜翅精",
+      "level": 10,
+      "location": "螢火苔光林深處",
+      "motion": "合翼 → 抬翼 → 展翼 → 收翼",
+      "animated": "monsters/nightwing.webp",
+      "sheet": "monsters/nightwing-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "redhorn-bull",
+      "name": "赤角牛",
+      "level": 12,
+      "location": "風鈴山徑",
+      "motion": "待機 → 鼻息 → 踏地 → 回復",
+      "animated": "monsters/redhorn-bull.webp",
+      "sheet": "monsters/redhorn-bull-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "snow-fox",
+      "name": "雪狐",
+      "level": 14,
+      "location": "風鈴山徑高處",
+      "motion": "蹲伏 → 躍起 → 落地 → 回復",
+      "animated": "monsters/snow-fox.webp",
+      "sheet": "monsters/snow-fox-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    },
+    {
+      "id": "serpent-king",
+      "name": "地底蛇王",
+      "level": 18,
+      "location": "月光石窟深處",
+      "motion": "盤踞 → 抬首 → 探身 → 收勢",
+      "animated": "monsters/serpent-king.webp",
+      "sheet": "monsters/serpent-king-sheet.webp",
+      "frames": 4,
+      "columns": 4,
+      "frameWidth": 320,
+      "frameHeight": 320,
+      "frameMs": 145,
+      "loop": true
+    }
+  ],
+  "loot": [
+    {
+      "id": "wild-dog-meat",
+      "name": "野狗肉",
+      "file": "loot/wild-dog-meat.webp"
+    },
+    {
+      "id": "hide",
+      "name": "獸皮",
+      "file": "loot/hide.webp"
+    },
+    {
+      "id": "wolf-fang",
+      "name": "狼牙",
+      "file": "loot/wolf-fang.webp"
+    },
+    {
+      "id": "venom",
+      "name": "毒液",
+      "file": "loot/venom.webp"
+    },
+    {
+      "id": "snake-gall",
+      "name": "蛇膽",
+      "file": "loot/snake-gall.webp"
+    },
+    {
+      "id": "coin-purse",
+      "name": "錢袋",
+      "file": "loot/coin-purse.webp"
+    },
+    {
+      "id": "iron-armor",
+      "name": "鐵製護具",
+      "file": "loot/iron-armor.webp"
+    },
+    {
+      "id": "rock-heart",
+      "name": "石心",
+      "file": "loot/rock-heart.webp"
+    },
+    {
+      "id": "foundation-stone",
+      "name": "礎石",
+      "file": "loot/foundation-stone.webp"
+    },
+    {
+      "id": "water-crystal",
+      "name": "水晶",
+      "file": "loot/water-crystal.webp"
+    },
+    {
+      "id": "fish-scale",
+      "name": "魚鱗",
+      "file": "loot/fish-scale.webp"
+    },
+    {
+      "id": "moon-pearl",
+      "name": "夜明珠",
+      "file": "loot/moon-pearl.webp"
+    },
+    {
+      "id": "night-feather",
+      "name": "羽毛",
+      "file": "loot/night-feather.webp"
+    },
+    {
+      "id": "beef",
+      "name": "牛肉",
+      "file": "loot/beef.webp"
+    },
+    {
+      "id": "bull-horn",
+      "name": "牛角",
+      "file": "loot/bull-horn.webp"
+    },
+    {
+      "id": "snow-ginseng",
+      "name": "雪參",
+      "file": "loot/snow-ginseng.webp"
+    },
+    {
+      "id": "fox-pelt",
+      "name": "狐皮",
+      "file": "loot/fox-pelt.webp"
+    },
+    {
+      "id": "serpent-gall",
+      "name": "蛇王膽",
+      "file": "loot/serpent-gall.webp"
+    },
+    {
+      "id": "jade-treasure",
+      "name": "稀有玉佩",
+      "file": "loot/jade-treasure.webp"
+    },
+    {
+      "id": "revival-elixir",
+      "name": "復活丹",
+      "file": "loot/revival-elixir.webp"
+    }
+  ],
+  "effects": [
+    {
+      "id": "revive",
+      "name": "復活光效",
+      "animated": "effects/revive.webp",
+      "sheet": "effects/revive-sheet.webp",
+      "frames": 8,
+      "columns": 4,
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "frameMs": 90,
+      "loop": false
+    },
+    {
+      "id": "xp-gain",
+      "name": "經驗星光",
+      "animated": "effects/xp-gain.webp",
+      "sheet": "effects/xp-gain-sheet.webp",
+      "frames": 8,
+      "columns": 4,
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "frameMs": 90,
+      "loop": false
+    }
+  ]
+}
