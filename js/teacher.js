@@ -378,10 +378,11 @@
   function ensureBox() {
     if (el('mbOv')) return;
     var d = document.createElement('div'); d.id = 'mbOv'; d.className = 'mb-ov'; d.hidden = true;
-    d.innerHTML = '<div class="mb-box mb2" role="dialog" aria-label="星語信箱"><header class="mb-hd"><img class="mb-hdic" src="' + MB_IMG + 'envelope.webp" alt=""><h3>星語信箱</h3>' +
-      '<span class="mb-sky" aria-hidden="true"></span><button class="mb-x" aria-label="關閉">✕</button></header>' +
+    d.innerHTML = '<div class="mb-box mb2" role="dialog" aria-label="星語信箱"><span class="mb-sky" aria-hidden="true"></span><header class="mb-hd"><img class="mb-hdic" src="' + MB_IMG + 'mb-env.webp" alt=""><h3><img src="' + MB_IMG + 'mb-title.webp" alt="星語信箱"></h3>' +
+      '<button class="mb-x" aria-label="關閉"></button></header>' +
       '<div class="mb-tabs"><button data-t="mail"></button><button data-t="news"></button><button data-t="sys"></button></div>' +
-      '<div class="mb-frame"><div class="mb-tools"></div><div class="mb-main"><div class="mb-lcol"><div class="mb-list"></div><div class="mb-foot"></div></div><div class="mb-view"></div></div></div>' +
+      '<div class="mb-frame"><div class="mb-main"><div class="mb-side"><div class="mb-tools"></div><div class="mb-lcol"><div class="mb-list"></div><div class="mb-foot"></div></div></div><div class="mb-view"></div></div></div>' +
+      '<span class="mb-fr" aria-hidden="true"></span><span class="mb-orn t" aria-hidden="true"></span><span class="mb-orn b" aria-hidden="true"></span>' +
       '<div class="mb-cf" hidden></div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (e) {
@@ -406,14 +407,27 @@
       if (e.target.hasAttribute('data-ckall')) { box.chk = {}; if (e.target.checked) box.mails.forEach(function (m) { if (canDel(m)) box.chk[m.id] = 1; }); return paint(); }
     });
   }
-  function openBox(tab, id) { ensureBox(); box.tab = tab || box.tab; box.sel = id || null; box.chk = {}; cfClose(); sortMails(); el('mbOv').hidden = false; paint(); refresh(); }
+  /* 電腦版照站長設計圖的尺寸（1881×836）排版，再依視窗等比例縮放；比較方的視窗把信箱加高，900px 以下用手機版面（不縮放） */
+  function mbFit() {
+    var d = el('mbOv'); if (!d || d.hidden) return;
+    var w = window.innerWidth, h = window.innerHeight, b = d.querySelector('.mb-box');
+    if (w <= 900) { b.style.cssText = ''; return; }
+    var z = Math.min(1.5, Math.max(.62, Math.min((w - 20) / 1881, (h - 20) / 836)));
+    b.style.zoom = z; b.style.setProperty('--mw', Math.min(1881, (w - 20) / z) + 'px'); b.style.setProperty('--mh', Math.min(w / h < 1.6 ? 1040 : 836, (h - 20) / z) + 'px');
+  }
+  window.addEventListener('resize', mbFit);
+  function mbFont() { // 標題用的明體字：第一次開信箱才載入；載不到就用電腦內建的字
+    if (el('mbFont')) return;
+    var l = document.createElement('link'); l.id = 'mbFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap'; document.head.appendChild(l);
+  }
+  function openBox(tab, id) { ensureBox(); mbFont(); box.tab = tab || box.tab; box.sel = id || null; box.chk = {}; cfClose(); sortMails(); el('mbOv').hidden = false; mbFit(); paint(); refresh(); }
   function closeBox() { if (el('mbOv')) el('mbOv').hidden = true; badge(); }
   function cfClose() { var c = el('mbOv') && el('mbOv').querySelector('.mb-cf'); if (c) { c.hidden = true; c.innerHTML = ''; } box.cfGo = null; }
   function delAsk(ids, gotOnly) { // 刪除確認視窗
     ids = ids.filter(function (id) { return canDel(box.mails.find(function (m) { return m.id === id; })); });
     if (!ids.length) return toast(gotOnly ? '沒有已領取的信件可以刪除' : '獎勵還沒領取的信件不能刪除');
     var c = el('mbOv').querySelector('.mb-cf');
-    c.innerHTML = '<div class="mb-cfbox" role="alertdialog" aria-labelledby="mbCfT"><img src="' + MB_IMG + 'envelope.webp" alt=""><h4 id="mbCfT">確認刪除信件</h4>' +
+    c.innerHTML = '<div class="mb-cfbox" role="alertdialog" aria-labelledby="mbCfT"><img src="' + MB_IMG + 'mb-env.webp" alt=""><h4 id="mbCfT">確認刪除信件</h4>' +
       '<p>確定要刪除' + (ids.length > 1 ? '這 ' + ids.length + ' 封' : '這封') + (gotOnly ? '已領取的' : '') + '信件嗎？</p><small>刪除後無法復原，已領取的獎勵不受影響。</small>' +
       '<div class="mb-cfbtn"><button class="mb-cf-no">取消</button><button class="mb-cf-ok">確認刪除</button></div></div>';
     c.hidden = false; box.cfGo = function () { delMails(ids); };
@@ -439,10 +453,18 @@
   function tabCount(t, s) {
     return t === 'mail' ? box.mails.filter(function (m) { return !s.read[m.id] || (hasRw(m) && !box.got[m.id]); }).length : t === 'sys' ? bcUnread(s) : box.news.filter(function (x) { return !s.seen[x.id]; }).length;
   }
+  function mdstr(iso) { return dstr(iso).split(' ')[0]; }
+  function DOT(t) { return '<i class="mb-pt' + (t ? ' on" title="' + t + '" aria-label="' + t + '"' : '"') + '></i>'; }
+  function mbHead(ic, title, from, at, extra) { // 閱讀區上方：圖示＋標題、寄件者＋日期
+    return '<h4>' + ic + '<span>' + esc(title || '(無標題)') + '</span></h4><div class="mb-meta"><span class="fe" aria-hidden="true"></span><span class="fr">寄件者：' + from + '</span>' + (extra || '') + '<time title="' + dstr(at) + '">' + mdstr(at) + '</time></div>';
+  }
   function paint() {
     var ov = el('mbOv'); if (!ov) return;
     var s = st(), tab = box.tab, sys = tab === 'sys', mail = tab === 'mail', list = mail ? box.mails : sys ? box.bc : box.news;
     box.chk = box.chk || {};
+    if (!box.sel && list.length) box.sel = list[0].id;
+    var cur = list.find(function (x) { return x.id === box.sel; });
+    if (cur) { if (mail) s.read[cur.id] = 1; else if (sys) s.bcs[cur.id] = 1; else s.seen[cur.id] = 1; stSave(s); }
     ov.querySelectorAll('.mb-tabs button').forEach(function (b) {
       var t = b.dataset.t, n = tabCount(t, s);
       b.className = tab === t ? 'on' : ''; b.innerHTML = '<span class="ti ti-' + t + '" aria-hidden="true"></span>' + (t === 'mail' ? '信件' : t === 'sys' ? '系統' : '公告') + (n ? '<i>' + n + '</i>' : '');
@@ -450,61 +472,58 @@
     var nChk = Object.keys(box.chk).length, delAble = box.mails.filter(canDel), gotN = box.mails.filter(function (m) { return hasRw(m) && box.got[m.id]; }).length;
     var canAll = box.mails.some(function (m) { return hasRw(m) && !box.got[m.id]; });
     ov.querySelector('.mb-tools').innerHTML = mail ?
-      '<label class="mb-ckall"><input type="checkbox" data-ckall' + (delAble.length && nChk === delAble.length ? ' checked' : '') + (delAble.length ? '' : ' disabled') + '> 全選</label><i class="mb-sep"></i>' +
-      '<button class="mb-tb mb-all"' + (canAll && !box.busy ? '' : ' disabled') + '><span class="tic dl"></span>一鍵領取</button><i class="mb-sep"></i>' +
-      '<button class="mb-tb mb-delgot"' + (gotN && !box.busy ? '' : ' disabled') + '><span class="tic tr"></span>刪除已領取</button>' +
-      (nChk ? '<button class="mb-tb red mb-delsel"' + (box.busy ? ' disabled' : '') + '><span class="tic tr"></span>刪除選取（' + nChk + '）</button>' : '') :
+      '<label class="mb-ckall"><input type="checkbox" data-ckall' + (delAble.length && nChk === delAble.length ? ' checked' : '') + (delAble.length ? '' : ' disabled') + '>全選</label><i class="mb-sep"></i>' +
+      '<button class="mb-tb mb-all"' + (canAll && !box.busy ? '' : ' disabled') + '><span class="tic dl"></span>一鍵領取</button>' +
+      (nChk ? '<button class="mb-tb red mb-delsel"' + (box.busy ? ' disabled' : '') + '><span class="tic tr"></span>刪除選取（' + nChk + '）</button>' :
+        '<button class="mb-tb mb-delgot"' + (gotN && !box.busy ? '' : ' disabled') + '><span class="tic tr"></span>刪除已領取</button>') :
       '<button class="mb-tb mb-readall"' + (tabCount(tab, s) ? '' : ' disabled') + '>✓ 全部標為已讀</button><span class="mb-tip">' + (sys ? '系統通知保留最近 30 天' : '全服公告不能刪除，可以標記為已讀') + '</span>';
-    if (!box.sel && list.length) box.sel = list[0].id;
-    var cur = list.find(function (x) { return x.id === box.sel; });
-    if (cur) { if (mail) s.read[cur.id] = 1; else if (sys) s.bcs[cur.id] = 1; else s.seen[cur.id] = 1; stSave(s); }
     var Zb = window.ZBroadcast;
     ov.querySelector('.mb-list').innerHTML = list.length ? list.map(function (x) {
       var on = x.id === box.sel, newish = mail ? !s.read[x.id] : sys ? (!s.bcs[x.id] && !/^gm_/.test(x.kind)) : !s.seen[x.id], st0 = '', ic;
       if (mail) {
-        st0 = hasRw(x) ? (box.got[x.id] ? '<em class="mb-st got">已領取</em>' : '<em class="mb-st gift">待領取</em>') : newish ? '<em class="mb-st new">未讀</em>' : '<em class="mb-st read">已讀</em>';
-        ic = '<img class="ic" src="' + MB_IMG + 'envelope.webp" alt="">';
-      } else if (sys) { ic = '<span class="ic nb sb k-' + esc(String(x.kind || 'msg').replace(/[^a-z_]/g, '')) + '">' + (Zb ? Zb.icon(x.kind) : '📡') + '</span>'; st0 = newish ? '<em class="mb-st new">未讀</em>' : /^gm_/.test(x.kind) ? '<em class="mb-st gmk">GM</em>' : '<em class="mb-st read">已讀</em>'; }
-      else { ic = '<span class="ic nb' + (x.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>'; st0 = newish ? '<em class="mb-st new">未讀</em>' : '<em class="mb-st read">已讀</em>'; }
+        st0 = hasRw(x) ? (box.got[x.id] ? '<img class="mb-ok" src="' + MB_IMG + 'check.webp" alt="已領取" title="已領取">' : DOT('獎勵還沒領取')) : DOT(newish && '未讀');
+        ic = '<img class="ic" src="' + MB_IMG + 'mb-env.webp" alt="">';
+      } else if (sys) { ic = '<span class="ic nb sb k-' + esc(String(x.kind || 'msg').replace(/[^a-z_]/g, '')) + '">' + (Zb ? Zb.icon(x.kind) : '📡') + '</span>'; st0 = !newish && /^gm_/.test(x.kind) ? '<em class="mb-st gmk">GM</em>' : DOT(newish && '未讀'); }
+      else { ic = '<span class="ic nb' + (x.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>'; st0 = DOT(newish && '未讀'); }
       return '<div class="mb-it' + (on ? ' on' : '') + (newish ? ' new' : '') + '" data-id="' + esc(x.id) + '" role="button" tabindex="0" aria-current="' + on + '">' +
         (mail ? '<label class="mb-ck" title="' + (canDel(x) ? '勾選' : '獎勵還沒領取，不能刪除') + '"><input type="checkbox" data-ck="' + esc(x.id) + '"' + (box.chk[x.id] ? ' checked' : '') + (canDel(x) ? '' : ' disabled') + ' aria-label="勾選：' + esc(x.title || '') + '"></label>' : '') +
-        ic + '<span class="tx"><b>' + (sys && x.rw ? '<em class="mb-pin gift">獎勵</em>' : '') + (!mail && !sys && x.pop ? '<em class="mb-pin">重要</em>' : '') + (mail && isRank(x) ? '<img class="tro" src="' + MB_IMG + 'trophy.webp" alt="">' : '') + esc(x.title || '(無標題)') + '</b><small>' + dstr(x.at) + '</small></span>' + st0 + '</div>';
-    }).join('') : '<p class="mb-empty"><img src="' + MB_IMG + 'envelope.webp" alt="">' + (box.err ? '⚠️ ' + esc(box.err) : box.loaded ? (mail ? '目前沒有信件' : sys ? '目前沒有系統通知' : '目前沒有公告') : '讀取中…') + '</p>';
+        ic + '<span class="tx"><b>' + (sys && x.rw ? '<em class="mb-pin gift">獎勵</em>' : '') + (!mail && !sys && x.pop ? '<em class="mb-pin">重要</em>' : '') + esc(x.title || '(無標題)') + '</b><small title="' + dstr(x.at) + '">' + mdstr(x.at) + '</small></span>' + st0 + '</div>';
+    }).join('') : '<p class="mb-empty"><img src="' + MB_IMG + 'mb-env.webp" alt="">' + (box.err ? '⚠️ ' + esc(box.err) : box.loaded ? (mail ? '目前沒有信件' : sys ? '目前沒有系統通知' : '目前沒有公告') : '讀取中…') + '</p>';
     ov.querySelector('.mb-foot').innerHTML = '<span class="fe" aria-hidden="true"></span>共 ' + list.length + (mail ? ' 封信件' : sys ? ' 則通知' : ' 則公告');
     var v = ov.querySelector('.mb-view');
     if (sys) { paintSysView(v, cur); badge(); return; }
-    if (!cur) { v.innerHTML = '<div class="mb-none"><img src="' + MB_IMG + 'envelope.webp" alt=""><p>點左邊的信件來閱讀</p></div>'; badge(); return; }
+    if (!cur) { v.innerHTML = '<div class="mb-none"><img src="' + MB_IMG + 'mb-env.webp" alt=""><p>點左邊的信件來閱讀</p></div>'; badge(); return; }
     if (!mail) { paintNewsView(v, cur); badge(); return; }
     var got = !!box.got[cur.id], rw = mail && hasRw(cur), gm = /^星辰管理者/.test(cur.fromName || '');
-    v.innerHTML = '<div class="mb-paper"><h4>' + (mail && isRank(cur) ? '<img class="tro" src="' + MB_IMG + 'trophy.webp" alt="">' : '') + esc(cur.title || '(無標題)') + '</h4>' +
-      '<small class="mb-meta">' + (mail ? '來自 ' + (gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師')) + '・' : '') + dstr(cur.at) + (cur.end ? '・期限到 ' + esc(cur.end) : '') + '</small>' +
+    v.innerHTML = '<div class="mb-paper">' + mbHead('<img class="tro" src="' + MB_IMG + (isRank(cur) ? 'mb-trophy' : 'mb-env') + '.webp" alt="">', cur.title, gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師'), cur.at, cur.end ? '<span class="due">期限到 ' + esc(cur.end) + '</span>' : '') +
       '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
-      (rw ? '<div class="mb-gift"><b>✦ 附件獎勵</b><div class="mb-grow"><div class="mb-gl">' + rwHtml(cur.rewards) + '</div><i class="mb-gsep"></i>' +
-        (got ? '<span class="mb-done"><img src="' + MB_IMG + 'check.webp" alt="">已領取</span>' : '<button class="mb-claim"' + (box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button>') + '</div>' +
-        (got ? '<small class="mb-gnote">獎勵已存入背包／錢包</small>' : '<small class="mb-gnote">領取後才能刪除這封信</small>') + '</div>' : '') +
-      (mail ? '<div class="mb-vf"><button class="mb-delone"' + (canDel(cur) && !box.busy ? '' : ' disabled title="獎勵還沒領取，不能刪除"') + '><span class="tic tr"></span>刪除信件</button></div>' : '') + '</div>';
+      (rw ? '<div class="mb-gift"><b><span class="tic gf"></span>附件獎勵</b><div class="mb-gl' + (cur.rewards.length > 2 ? ' many' : '') + '">' + mbRw(cur.rewards) + '</div></div>' : '') +
+      '<div class="mb-vf">' + (!rw ? '' : got ? '<span class="mb-done"><img src="' + MB_IMG + 'check.webp" alt="">獎勵已領取</span>' : '<button class="mb-claim"' + (box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button>') +
+      '<button class="mb-delone"' + (canDel(cur) ? (box.busy ? ' disabled' : '') : ' disabled title="獎勵還沒領取，不能刪除"') + '><span class="tic tr"></span>刪除信件</button></div></div>';
     badge();
+  }
+  function mbRw(list) { // 附件：圖示方框＋名稱 ×數量（星鑽、金幣用設計圖的圖示）
+    var own = { starGem: 'mb-gem', starCoin: 'mb-coin' };
+    return (list || []).map(function (r) { var ic = own[r.k] ? MB_IMG + own[r.k] + '.webp' : rwIcon(r.k); return '<span class="mb-rw"><i class="' + (own[r.k] ? 'own' : '') + '">' + (ic ? '<img src="' + ic + '" alt="">' : '🎁') + '</i>' + esc(rwName(r.k)) + ' ×' + fmt(r.n) + '</span>'; }).join('');
   }
   function paintNewsView(v, cur) { // 公告：羊皮紙＋活動期間（全服公告不能刪除，打開就算已讀）
     var td = new Date(), today = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0') + '-' + String(td.getDate()).padStart(2, '0');
     var st1 = cur.start && today < cur.start ? ['soon', '即將開始'] : cur.end && today > cur.end ? ['over', '已結束'] : ['on', '進行中'];
-    v.innerHTML = '<div class="mb-paper"><h4><span class="nb big' + (cur.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>' + esc(cur.title || '(無標題)') + '</h4>' +
-      '<small class="mb-meta">來自 星語魔法學院・' + dstr(cur.at) + (cur.pop ? '　<em class="mb-pin">重要公告</em>' : '') + '</small>' +
+    v.innerHTML = '<div class="mb-paper">' + mbHead('<span class="nb big' + (cur.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>', cur.title, '星語魔法學院', cur.at, cur.pop ? '<em class="mb-pin">重要公告</em>' : '') +
       '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
-      (cur.start || cur.end ? '<div class="mb-gift mb-period"><b>✦ 活動期間</b><div class="mb-grow"><span class="mb-rw"><span class="cal" aria-hidden="true"></span>' + esc((cur.start || '即日起').replace(/-/g, '/')) + ' ～ ' + esc((cur.end || '另行通知').replace(/-/g, '/')) + '</span><i class="mb-gsep"></i><span class="mb-pst ' + st1[0] + '">' + st1[1] + '</span></div></div>' : '') +
+      (cur.start || cur.end ? '<div class="mb-gift mb-period"><b><span class="cal" aria-hidden="true"></span>活動期間</b><div class="mb-grow"><span class="mb-rw">' + esc((cur.start || '即日起').replace(/-/g, '/')) + ' ～ ' + esc((cur.end || '另行通知').replace(/-/g, '/')) + '</span><i class="mb-gsep"></i><span class="mb-pst ' + st1[0] + '">' + st1[1] + '</span></div></div>' : '') +
       '<div class="mb-vf"><span class="mb-readmark"><img src="' + MB_IMG + 'check.webp" alt="">已讀・全服公告不能刪除</span></div></div>';
   }
   var SYS_KIND = { gm_on: 'GM 上線', gm_off: 'GM 離線', gm_st: 'GM 狀態', maint: '系統維護', msg: '世界廣播', notice: '公告', reward: '獎勵發送', event: '活動', shop: '商店', summon: '召喚', guild: '公會', boss: '魔王', task: '任務' };
   function paintSysView(v, cur) { // 系統頻道：GM 降臨、世界廣播的紀錄（最近 30 天）＋本機通知設定
     var Zb = window.ZBroadcast, fx = bcFx(), k = cur ? String(cur.kind || 'msg').replace(/[^a-z_]/g, '') : '';
-    var set = '<div class="mb-gift mb-bcset2"><b>✦ 通知設定<small>只影響這台裝置</small></b><div class="mb-sw">' +
+    var set = '<div class="mb-gift mb-bcset2"><b><span class="ti ti-sys" aria-hidden="true"></span>通知設定</b><small class="mb-only">只影響這台裝置</small><div class="mb-sw">' +
       '<label><input type="checkbox" data-fx="anim"' + (fx.anim ? ' checked' : '') + '><span class="tg"></span>魔法動畫特效</label>' +
       '<label><input type="checkbox" data-fx="sound"' + (fx.sound ? ' checked' : '') + '><span class="tg"></span>提示音效</label></div></div>';
-    v.innerHTML = '<div class="mb-paper">' + (cur ? '<h4><span class="nb big sb k-' + k + '">' + (Zb ? Zb.icon(cur.kind) : '📡') + '</span>' + esc(cur.title || '(無標題)') + '</h4>' +
-      '<small class="mb-meta">' + (cur.gm ? '來自 ' + gmFrom('星辰管理者・' + cur.gm) : '來自 星語魔法學院') + '・' + dstr(cur.at) + '　<em class="mb-kind">' + esc(SYS_KIND[k] || '系統通知') + '</em></small>' +
+    v.innerHTML = '<div class="mb-paper">' + (cur ? mbHead('<span class="nb big sb k-' + k + '">' + (Zb ? Zb.icon(cur.kind) : '📡') + '</span>', cur.title, cur.gm ? gmFrom('星辰管理者・' + cur.gm) : '星語魔法學院', cur.at, '<em class="mb-kind">' + esc(SYS_KIND[k] || '系統通知') + '</em>') +
       '<div class="mb-bcbody c-' + esc(cur.color || 'purple') + '">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
-      (cur.rw ? '<p class="mb-rwtip"><img src="' + MB_IMG + 'envelope.webp" alt="">這則廣播的獎勵已經寄到「信件」，記得去領取喔！</p>' : '') :
-      '<div class="mb-none"><img src="' + MB_IMG + 'envelope.webp" alt=""><p>目前沒有系統通知</p></div>') + set + '</div>';
+      (cur.rw ? '<p class="mb-rwtip"><img src="' + MB_IMG + 'mb-env.webp" alt="">這則廣播的獎勵已經寄到「信件」，記得去領取喔！</p>' : '') :
+      '<div class="mb-none"><img src="' + MB_IMG + 'mb-env.webp" alt=""><p>目前沒有系統通知</p></div>') + set + '</div>';
   }
   /* 領取：先把錢包同步到雲端，再由雲端確認沒領過、把貨幣加進雲端錢包；道具在本機發放（box.busy 防止連點重複領取） */
   function claimIds(ids) {

@@ -515,3 +515,7 @@ mark { background: linear-gradient(180deg, transparent 35%, #fde68a 35%); color:
 .zr-ov:not(.fit) .zr-ev { flex-wrap: wrap; } .zr-ov:not(.fit) .zr-evh { flex-basis: calc(100% - 90px); }
 .zr-ov:not(.fit) .zr-bk { max-height: none; } .zr-ov:not(.fit) .zr-bks > p { font-size: 22px; } .zr-ov:not(.fit) .zr-bks { padding-left: 50px; }
 .zr-ov:not(.fit) .zr-rvh { position: static; margin: 4px 0; } .zr-ov:not(.fit) .zr-wall { grid-template-columns: 1fr; }
+/* 有聲書圖書館入口 */
+.zr-tab.t5 { left: 40px; top: 669px; width: 283px; height: 94px; }
+/* 手機：有聲書排在第二個，不用往右滑就看得到 */
+.zr-ov:not(.fit) .zr-tab.t1 { order: -2; } .zr-ov:not(.fit) .zr-tab.t5 { order: -1; width: 130px; }

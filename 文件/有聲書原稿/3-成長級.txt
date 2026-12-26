@@ -1,0 +1,133 @@
+=== ab3-1 | The Whispering Library | 會說悄悄話的圖書館 | 奇幻 | 夜裡的圖書館傳來小小的聲音，原來是一本沒有結局的書……
+Every Friday, Nora cleaned the old library after school. | 每個星期五放學後，諾拉都會打掃老圖書館。
+She liked the quiet rooms and the smell of paper. | 她喜歡安靜的房間和紙的味道。
+One evening, she heard a small voice. | 有一天傍晚，她聽見一個小小的聲音。
+"Please help me," it whispered. | 「請幫幫我。」它小聲地說。
+Nora looked under the tables, but nobody was there. | 諾拉看了看桌子底下，但是沒有人。
+Then a blue book moved on the shelf. | 這時，書架上一本藍色的書動了。
+"I have no ending," said the book. | 「我沒有結局。」那本書說。
+"My writer was tired, so he stopped." | 「我的作者累了，所以他停下來了。」
+"Nobody wants to read a story without an ending." | 「沒有人想讀一個沒有結局的故事。」
+Nora opened the book. | 諾拉打開了書。
+It was about a dragon who was afraid of the dark. | 故事是關於一隻怕黑的龍。
+The last ten pages were white. | 最後十頁是空白的。
+Nora sat down and took out her pencil. | 諾拉坐下來，拿出她的鉛筆。
+She thought about her own little brother. | 她想到了自己的弟弟。
+He was afraid of the dark, too. | 他也很怕黑。
+She wrote about a friend who gave the dragon a lamp. | 她寫了一個朋友送給龍一盞燈的故事。
+When she finished, the book felt warm in her hands. | 她寫完的時候，書在她手中變得暖暖的。
+The next Friday, a boy was reading the blue book. | 下一個星期五，有個男孩正在讀那本藍色的書。
+"This ending is great," he told his mother. | 「這個結局好棒。」他告訴媽媽。
+On the shelf, the other books began to whisper. | 書架上，其他的書開始說起悄悄話。
+@v quiet | 安靜的
+@v voice | 聲音
+@v whispered | 小聲地說
+@v shelf | 書架
+@v ending | 結局
+@v dragon | 龍
+@v afraid | 害怕的
+@v lamp | 燈
+@w Who | Who wrote the new ending? | 誰寫了新的結局？ | Nora / The boy / The first writer | Nora sat down and took out her pencil.
+@w What | What was the problem with the blue book? | 藍色的書有什麼問題？ | It had no ending / It was too old / It was lost | "I have no ending," said the book.
+@w When | When did Nora clean the library? | 諾拉什麼時候打掃圖書館？ | Every Friday / Every Monday / Every morning | Every Friday, Nora cleaned the old library after school.
+@w Where | Where was the blue book? | 藍色的書在哪裡？ | On the shelf / Under the table / In a bag | Then a blue book moved on the shelf.
+@w Why | Why did the first writer stop? | 第一位作者為什麼停下來？ | Because he was tired / Because he was angry / Because he lost his pencil | "My writer was tired, so he stopped."
+@w How | How did the friend help the dragon? | 朋友怎麼幫助龍？ | By giving it a lamp / By singing a song / By closing the door | She wrote about a friend who gave the dragon a lamp.
+@q What was the story in the blue book about? | A dragon afraid of the dark / A boy in a library / A lost pencil / A tired mother | It was about a dragon who was afraid of the dark.
+@q How many pages were white? | Ten / Five / Twenty / Two | The last ten pages were white.
+@q Who did Nora think about when she wrote? | Her little brother / Her teacher / Her mother / Her friend | She thought about her own little brother.
+@q What will probably happen next? | Other books will ask Nora for help / The library will close / The boy will clean the library / The dragon will come to school | On the shelf, the other books began to whisper.
+@tf Nora found a person under the table. | F | Nora looked under the tables, but nobody was there.
+@tf Nora's brother was afraid of the dark. | T | He was afraid of the dark, too.
+@tf The boy liked the new ending. | T | "This ending is great," he told his mother.
+@s One evening, she heard a small voice. / Nora opened the book. / She wrote about a friend who gave the dragon a lamp. / The next Friday, a boy was reading the blue book.
+@a What did the friend give the dragon? | The friend gave the dragon a lamp. | lamp | She wrote about a friend who gave the dragon a lamp.
+
+=== ab3-2 | Leo at the Night Market | 里歐的夜市之夜 | 文化 | 里歐第一次在夜市幫阿嬤賣蔥油餅，卻把糖當成了鹽！
+On Saturday night, Leo went to the night market with his grandmother. | 星期六晚上，里歐和阿嬤一起去夜市。
+She sold hot pancakes with green onions. | 她賣熱騰騰的蔥油餅。
+"Tonight, you are my helper," she said. | 「今晚你是我的小幫手。」她說。
+Leo was very proud. | 里歐非常驕傲。
+He washed the plates and gave people their change. | 他洗盤子，還幫忙找零錢。
+At eight o'clock, the line was very long. | 八點的時候，隊伍排得很長。
+"Leo, add some salt, please!" called Grandma. | 「里歐，請加一點鹽！」阿嬤喊道。
+Leo took a white jar and worked fast. | 里歐拿了一個白色罐子，動作很快。
+A tall man took one bite and stopped. | 一個高高的男人咬了一口，停了下來。
+"This pancake is sweet!" he said. | 「這個餅是甜的！」他說。
+Leo's face turned red. | 里歐的臉變紅了。
+He had used sugar, not salt. | 他用的是糖，不是鹽。
+"I am so sorry," he said. | 「我真的很抱歉。」他說。
+But the man took another bite and smiled. | 可是那個男人又咬了一口，笑了。
+"I like it," he said. | 「我喜歡。」他說。
+"May I have two more?" | 「可以再給我兩個嗎？」
+Soon, everyone wanted a sweet pancake. | 很快地，每個人都想要甜的餅。
+Grandma laughed and made a new sign. | 阿嬤笑著做了一個新的牌子。
+It said, "Leo's Lucky Pancakes." | 上面寫著：「里歐的幸運煎餅」。
+On the way home, Leo carried the sign like a gold medal. | 回家的路上，里歐像拿著金牌一樣拿著那個牌子。
+@v market | 市場
+@v grandmother | 祖母；阿嬤
+@v proud | 驕傲的
+@v change | 零錢
+@v salt | 鹽
+@v sugar | 糖
+@v bite | 一口
+@v sign | 牌子
+@w Who | Who tried the sweet pancake first? | 誰最先吃到甜的餅？ | A tall man / Leo / Grandma | A tall man took one bite and stopped.
+@w What | What did Leo use by mistake? | 里歐用錯了什麼？ | Sugar / Milk / Water | He had used sugar, not salt.
+@w When | When was the line very long? | 隊伍什麼時候排得很長？ | At eight o'clock / At noon / At ten o'clock | At eight o'clock, the line was very long.
+@w Where | Where did Grandma sell pancakes? | 阿嬤在哪裡賣餅？ | At the night market / At school / At the farm | On Saturday night, Leo went to the night market with his grandmother.
+@w Why | Why did Leo's face turn red? | 里歐的臉為什麼變紅？ | Because he made a mistake / Because he was cold / Because he was hungry | He had used sugar, not salt.
+@w How | How did Leo carry the sign? | 里歐怎麼拿那個牌子？ | Like a gold medal / Like a heavy box / Like an umbrella | On the way home, Leo carried the sign like a gold medal.
+@q What did Leo do to help at first? | He washed the plates / He cooked the pancakes / He made a sign / He called his friends | He washed the plates and gave people their change.
+@q What did the tall man ask for? | Two more pancakes / His money back / A glass of water / Some salt | "May I have two more?"
+@q What did the new sign say? | Leo's Lucky Pancakes / Grandma's Kitchen / Sweet Night Market / No More Sugar | It said, "Leo's Lucky Pancakes."
+@q What does the story teach us? | A mistake can become something good / Sugar is better than salt / Children cannot help / Markets are too noisy | Soon, everyone wanted a sweet pancake.
+@tf The story happens on Saturday night. | T | On Saturday night, Leo went to the night market with his grandmother.
+@tf Grandma was angry about the sugar. | F | Grandma laughed and made a new sign.
+@tf Leo said sorry to the man. | T | "I am so sorry," he said.
+@s He washed the plates and gave people their change. / Leo took a white jar and worked fast. / "This pancake is sweet!" he said. / Grandma laughed and made a new sign.
+@a What did Leo use, sugar or salt? | He used sugar. | sugar | He had used sugar, not salt.
+
+=== ab3-3 | The Robot Who Could Not Laugh | 不會笑的機器人 | 科學 | 機器人七號什麼都會，就是不會笑。孩子們決定教它。
+Robot Seven lived in a science room at school. | 七號機器人住在學校的科學教室裡。
+It could count, draw, and speak five languages. | 它會數數、畫畫，還會說五種語言。
+But it could not laugh. | 但是它不會笑。
+"What is a laugh?" it asked the children. | 「笑是什麼？」它問孩子們。
+"It is a happy sound," said Amy. | 「那是一種快樂的聲音。」艾咪說。
+Tim told the robot a joke, but it only blinked. | 提姆講了一個笑話給機器人聽，但它只是眨眨眼。
+Amy made a funny face, but it only took a picture. | 艾咪做了一個鬼臉，但它只是拍了一張照片。
+The children tried all week. | 孩子們試了一整個星期。
+On Friday, Tim fell asleep and put his nose in the paint. | 星期五，提姆睡著了，鼻子碰到了顏料。
+When he woke up, he had a green nose. | 他醒來的時候，有一個綠色的鼻子。
+He did not know why everyone was looking at him. | 他不知道為什麼大家都在看他。
+Robot Seven rolled closer. | 七號機器人滾近了一點。
+Its lights turned yellow, then pink. | 它的燈變成黃色，然後變成粉紅色。
+"Beep... beep... ha!" it said. | 「嗶……嗶……哈！」它說。
+The children jumped and cheered. | 孩子們跳起來歡呼。
+Then the robot picked up the brush. | 然後機器人拿起了畫筆。
+It painted its own nose green. | 它把自己的鼻子塗成綠色。
+"Now we are the same," it told Tim. | 「現在我們一樣了。」它告訴提姆。
+Tim laughed the loudest of all. | 提姆笑得最大聲。
+@v science | 科學
+@v languages | 語言
+@v laugh | 笑
+@v joke | 笑話
+@v asleep | 睡著的
+@v paint | 顏料
+@v closer | 更靠近
+@v cheered | 歡呼
+@w Who | Who told the robot a joke? | 誰講笑話給機器人聽？ | Tim / Amy / The teacher | Tim told the robot a joke, but it only blinked.
+@w What | What could the robot not do? | 機器人不會做什麼？ | Laugh / Count / Draw | But it could not laugh.
+@w When | When did Tim fall asleep? | 提姆什麼時候睡著？ | On Friday / On Monday / On Sunday | On Friday, Tim fell asleep and put his nose in the paint.
+@w Where | Where did Robot Seven live? | 七號機器人住在哪裡？ | In a science room / In a library / In a kitchen | Robot Seven lived in a science room at school.
+@w Why | Why was Tim's nose green? | 提姆的鼻子為什麼是綠色的？ | Because it was in the paint / Because he was sick / Because he ate a cake | On Friday, Tim fell asleep and put his nose in the paint.
+@w How | How many languages could the robot speak? | 機器人會說幾種語言？ | Five / Seven / Two | It could count, draw, and speak five languages.
+@q What did the robot do when Amy made a funny face? | It took a picture / It laughed / It ran away / It painted her | Amy made a funny face, but it only took a picture.
+@q What colors did the robot's lights turn? | Yellow, then pink / Green, then blue / Red, then white / Pink, then black | Its lights turned yellow, then pink.
+@q Why did the robot paint its nose? | To be the same as Tim / To be beautiful / To clean the brush / To make Amy angry | "Now we are the same," it told Tim.
+@q What is the best word for the robot? | Kind / Lazy / Angry / Greedy | "Now we are the same," it told Tim.
+@tf The children tried for only one day. | F | The children tried all week.
+@tf The robot could draw. | T | It could count, draw, and speak five languages.
+@tf Tim was angry with the robot at the end. | F | Tim laughed the loudest of all.
+@s Tim told the robot a joke, but it only blinked. / When he woke up, he had a green nose. / "Beep... beep... ha!" it said. / It painted its own nose green.
+@a What color was Tim's nose? | It was green. | green | When he woke up, he had a green nose.

@@ -1,0 +1,167 @@
+=== ab4-1 | The Lighthouse Keeper's Daughter | 燈塔守護人的女兒 | 冒險 | 暴風雨的夜裡，爸爸不在，燈塔的燈卻熄了。
+# The Dark Lamp | 熄滅的燈
+Mara lived in a white lighthouse with her father. | 瑪拉和爸爸住在一座白色的燈塔裡。
+Every evening, he lit the great lamp, and ships came home safely. | 每天傍晚，他點亮巨大的燈，船隻就能平安回家。
+One afternoon, he rowed to the village to buy oil. | 有一天下午，他划船去村子裡買油。
+"I will be back before dark," he promised. | 「天黑以前我就會回來。」他保證。
+But a storm came in from the sea. | 但是，一場暴風雨從海上來了。
+The waves were as tall as houses, and no small boat could cross them. | 海浪像房子一樣高，沒有小船能渡過。
+Mara looked out the window and saw a tiny light far away. | 瑪拉望向窗外，看見遠處有一點小小的光。
+It was a fishing boat, and it was moving toward the rocks. | 那是一艘漁船，而且正朝著礁石前進。
+She ran up all ninety-nine steps to the lamp. | 她跑上九十九級階梯，來到燈的旁邊。
+She turned the key again and again, but the lamp was empty. | 她一次又一次地轉動鑰匙，但是燈裡沒有油了。
+# A Hundred Small Lights | 一百個小小的光
+Mara did not cry. | 瑪拉沒有哭。
+She thought about everything in the house that could shine. | 她想著家裡所有能發光的東西。
+She carried up candles, old mirrors, and her mother's silver plates. | 她把蠟燭、舊鏡子和媽媽的銀盤子搬了上去。
+She put the candles in a circle and set the mirrors behind them. | 她把蠟燭排成一圈，再把鏡子放在後面。
+One candle was weak, but the mirrors made it look like a hundred. | 一根蠟燭很微弱，但是鏡子讓它看起來像一百根。
+A warm, golden light reached across the black water. | 溫暖的金色光芒穿過了黑色的海水。
+Slowly, the fishing boat turned away from the rocks. | 慢慢地，那艘漁船轉離了礁石。
+All night, Mara changed the candles and cleaned the smoke from the mirrors. | 整個晚上，瑪拉不停更換蠟燭，擦掉鏡子上的煙灰。
+Her hands hurt, but she did not stop. | 她的手很痛，但是她沒有停下來。
+In the morning, the sea was calm. | 到了早上，大海平靜了。
+The fishing boat was at the dock, and her father was on it. | 那艘漁船停在碼頭，而她的爸爸就在船上。
+The fishermen had found him in the storm. | 漁夫們在暴風雨中找到了他。
+"We saw your light," said the captain. | 「我們看見了你的光。」船長說。
+"It was not very big, but it was enough." | 「它不是很大，但是已經足夠了。」
+Her father held her close and looked at the plates and mirrors. | 爸爸緊緊抱著她，看著那些盤子和鏡子。
+From that day, there were two keepers in the white lighthouse. | 從那天起，白色燈塔裡有了兩位守護人。
+@v lighthouse | 燈塔
+@v promised | 保證；承諾
+@v storm | 暴風雨
+@v waves | 海浪
+@v rocks | 岩石
+@v candles | 蠟燭
+@v mirrors | 鏡子
+@v weak | 微弱的
+@v calm | 平靜的
+@v enough | 足夠的
+@w Who | Who was on the fishing boat in the morning? | 早上誰在漁船上？ | Mara's father / Mara's mother / A teacher | The fishing boat was at the dock, and her father was on it.
+@w What | What did Mara put behind the candles? | 瑪拉在蠟燭後面放了什麼？ | Mirrors / Books / Windows | She put the candles in a circle and set the mirrors behind them.
+@w When | When did her father plan to come back? | 爸爸原本打算什麼時候回來？ | Before dark / The next week / At midnight | "I will be back before dark," he promised.
+@w Where | Where was the fishing boat going at first? | 漁船一開始朝哪裡前進？ | Toward the rocks / Toward the village / Toward the sky | It was a fishing boat, and it was moving toward the rocks.
+@w Why | Why didn't the great lamp work? | 大燈為什麼不亮？ | Because it had no oil / Because the key was lost / Because the window was open | She turned the key again and again, but the lamp was empty.
+@w How | How did Mara make a brighter light? | 瑪拉怎麼做出更亮的光？ | With candles and mirrors / With a big fire / With a radio | One candle was weak, but the mirrors made it look like a hundred.
+@q Why did Mara's father go to the village? | To buy oil / To see a doctor / To sell fish / To find a boat | One afternoon, he rowed to the village to buy oil.
+@q How many steps were there to the lamp? | Ninety-nine / One hundred / Nineteen / Nine | She ran up all ninety-nine steps to the lamp.
+@q What did Mara do all night? | She changed candles and cleaned mirrors / She slept by the lamp / She rowed a boat / She wrote to her father | All night, Mara changed the candles and cleaned the smoke from the mirrors.
+@q What did the captain mean by "it was enough"? | Her small light saved them / They had enough food / The storm was over / He wanted more candles | "It was not very big, but it was enough."
+@q Who were the "two keepers" at the end? | Mara and her father / The captain and Mara / Two fishermen / Her father and mother | From that day, there were two keepers in the white lighthouse.
+@tf The waves were very tall. | T | The waves were as tall as houses, and no small boat could cross them.
+@tf Mara stopped because her hands hurt. | F | Her hands hurt, but she did not stop.
+@tf The fishermen found Mara's father in the storm. | T | The fishermen had found him in the storm.
+@s One afternoon, he rowed to the village to buy oil. / She turned the key again and again, but the lamp was empty. / Slowly, the fishing boat turned away from the rocks. / "We saw your light," said the captain.
+@a What did Mara use to make light? | She used candles and mirrors. | candle,mirror | She put the candles in a circle and set the mirrors behind them.
+
+=== ab4-2 | The Bicycle with Three Owners | 三個主人的腳踏車 | 成長 | 一輛生鏽的舊腳踏車，連起了三個不認識的人。
+# The Rusty Bicycle | 生鏽的腳踏車
+Jun wanted a new bicycle more than anything in the world. | 俊最想要的，就是一輛新的腳踏車。
+His friends rode shiny bikes to school, but he always walked. | 他的朋友都騎閃亮的腳踏車上學，只有他總是走路。
+One Sunday, he found an old bicycle behind the repair shop. | 有一個星期天，他在修車店後面找到一輛舊腳踏車。
+It was rusty, and one wheel was bent. | 它生鏽了，還有一個輪子彎掉了。
+"You can have it," said Mr. Wu, the owner of the shop. | 「你可以拿去。」老闆吳先生說。
+"But you must fix it yourself, and I will show you how." | 「但是你必須自己修，我會教你怎麼做。」
+Every day after school, Jun cleaned, cut, and painted. | 每天放學後，俊又是清潔、又是裁切、又是上漆。
+He learned the name of every small part. | 他學會了每個小零件的名稱。
+Sometimes he made mistakes and had to begin again. | 有時候他會做錯，只好重新開始。
+But Mr. Wu never laughed at him. | 但是吳先生從來不會笑他。
+"Good hands learn slowly," he always said. | 「好的手藝要慢慢學。」他總是這麼說。
+After six weeks, the bicycle was dark blue, and it ran like the wind. | 六個星期後，腳踏車變成深藍色，跑起來像風一樣快。
+# The Name Under the Seat | 坐墊下的名字
+While he was cleaning the seat, Jun saw some small letters. | 俊在清潔坐墊的時候，看見一些小小的字。
+"This bicycle belongs to Hana, 1985," they said. | 上面寫著：「這輛腳踏車屬於花，1985年。」
+Mr. Wu remembered her at once. | 吳先生馬上就想起了她。
+"She delivered bread to old people on this bicycle," he said. | 「她騎這輛腳踏車送麵包給老人家。」他說。
+"She still lives near the bridge." | 「她現在還住在橋的附近。」
+Jun rode there and knocked on a green door. | 俊騎到那裡，敲了敲一扇綠色的門。
+A gray-haired woman opened it and put her hand over her mouth. | 一位灰髮的婦人打開門，用手摀住了嘴巴。
+"My old friend!" she said, and she touched the bell softly. | 「我的老朋友！」她說著，輕輕地摸了摸車鈴。
+She told Jun about snowy mornings and hot bread. | 她告訴俊關於下雪的早晨和熱騰騰的麵包的故事。
+"My legs are weak now," she said, "but some people still need bread." | 「我的腿現在沒有力氣了，」她說，「但還是有人需要麵包。」
+Jun looked at the bicycle, and then he looked at her. | 俊看看腳踏車，又看看她。
+"I am free on Saturday mornings," he said. | 「我星期六早上有空。」他說。
+Now, every Saturday, a dark blue bicycle crosses the bridge with a warm basket. | 現在，每個星期六，一輛深藍色的腳踏車都會載著溫暖的籃子過橋。
+Under the seat, there are three names: Hana, Mr. Wu, and Jun. | 坐墊下有三個名字：花、吳先生，還有俊。
+@v bicycle | 腳踏車
+@v repair | 修理
+@v rusty | 生鏽的
+@v wheel | 輪子
+@v mistakes | 錯誤
+@v belongs | 屬於
+@v delivered | 運送
+@v bridge | 橋
+@v knocked | 敲
+@v basket | 籃子
+@w Who | Who used the bicycle in 1985? | 1985 年是誰使用這輛腳踏車？ | Hana / Jun / Jun's father | "This bicycle belongs to Hana, 1985," they said.
+@w What | What did Hana deliver to old people? | 花送什麼給老人家？ | Bread / Milk / Letters | "She delivered bread to old people on this bicycle," he said.
+@w When | When does Jun deliver the bread now? | 俊現在什麼時候送麵包？ | On Saturday mornings / On Sunday nights / Every day after school | "I am free on Saturday mornings," he said.
+@w Where | Where did Jun find the old bicycle? | 俊在哪裡找到舊腳踏車？ | Behind the repair shop / Under the bridge / At school | One Sunday, he found an old bicycle behind the repair shop.
+@w Why | Why couldn't Hana deliver bread anymore? | 花為什麼不能再送麵包了？ | Because her legs were weak / Because she moved away / Because she lost her basket | "My legs are weak now," she said, "but some people still need bread."
+@w How | How long did it take to fix the bicycle? | 修好腳踏車花了多久？ | Six weeks / Six days / One year | After six weeks, the bicycle was dark blue, and it ran like the wind.
+@q What was wrong with the bicycle? | It was rusty and a wheel was bent / It had no seat / It was too small / It was painted green | It was rusty, and one wheel was bent.
+@q What did Mr. Wu ask Jun to do? | Fix the bicycle himself / Pay for the bicycle / Find Hana first / Clean the shop | "But you must fix it yourself, and I will show you how."
+@q How did Hana feel when she saw the bicycle? | Surprised and happy / Angry / Bored / Afraid | "My old friend!" she said, and she touched the bell softly.
+@q Why did Jun say, "I am free on Saturday mornings"? | He wanted to help deliver bread / He wanted to sleep / He wanted to sell the bicycle / He had no homework | "I am free on Saturday mornings," he said.
+@q What is the main idea of the story? | Old things can bring people together / New bicycles are the best / Bread is easy to make / Repair shops are dirty | Under the seat, there are three names: Hana, Mr. Wu, and Jun.
+@tf Jun never made a mistake when he fixed the bicycle. | F | Sometimes he made mistakes and had to begin again.
+@tf Hana lived near the bridge. | T | "She still lives near the bridge."
+@tf Jun painted the bicycle dark blue. | T | After six weeks, the bicycle was dark blue, and it ran like the wind.
+@s One Sunday, he found an old bicycle behind the repair shop. / While he was cleaning the seat, Jun saw some small letters. / Jun rode there and knocked on a green door. / "I am free on Saturday mornings," he said.
+@a What did Hana deliver on the bicycle? | She delivered bread. | bread | "She delivered bread to old people on this bicycle," he said.
+
+=== ab4-3 | The Night the River Shone | 河川發光的夜晚 | 環保 | 螢火蟲不見了，一個班級決定把河川找回來。
+# No More Fireflies | 螢火蟲不見了
+When Mina's mother was a child, the river was full of fireflies. | 米娜的媽媽小時候，河邊到處都是螢火蟲。
+"They looked like stars that came down to drink," she said. | 「牠們看起來就像下來喝水的星星。」她說。
+But now the water was brown, and there were bags and bottles everywhere. | 但是現在水是褐色的，到處都是袋子和瓶子。
+Mina had never seen one firefly in her whole life. | 米娜這輩子從來沒有看過一隻螢火蟲。
+At school, she asked her teacher why they had left. | 在學校，她問老師為什麼牠們離開了。
+"Young fireflies need clean water and dark nights," said Mr. Lin. | 「小螢火蟲需要乾淨的水和黑暗的夜晚。」林老師說。
+"We have taken both of them away." | 「而我們把這兩樣都拿走了。」
+The classroom became very quiet. | 教室變得非常安靜。
+Then Mina raised her hand and asked, "Can we give them back?" | 這時米娜舉起手問：「我們可以還給牠們嗎？」
+# One Year of Work | 一年的努力
+The class made a plan with four steps. | 全班訂了一個有四個步驟的計畫。
+They drew it on a big piece of paper and put it on the wall. | 他們把它畫在一張大紙上，貼在牆上。
+First, they picked up trash every Wednesday afternoon. | 第一，他們每個星期三下午撿垃圾。
+Next, they planted tall grass along the river. | 接著，他們沿著河邊種了高高的草。
+Then they asked a restaurant to stop pouring dirty water into the river. | 然後，他們請一家餐廳不要再把髒水倒進河裡。
+The owner said no at first, but thirty letters from children changed his mind. | 老闆一開始拒絕，但是孩子們的三十封信讓他改變了主意。
+Finally, the town agreed to turn off the river lights after nine o'clock. | 最後，小鎮同意在九點以後關掉河邊的燈。
+Winter came, and nothing seemed to change. | 冬天來了，似乎什麼都沒有改變。
+Some students became tired and wanted to stop. | 有些學生累了，想要放棄。
+"Seeds sleep before they grow," said Mina, and she kept working. | 「種子在長大之前會先睡覺。」米娜說，並且繼續努力。
+One warm night in May, the whole class sat beside the river. | 五月一個溫暖的夜晚，全班坐在河邊。
+At nine o'clock, the lights went out. | 九點鐘，燈熄了。
+For a long time, there was only darkness. | 有很長一段時間，只有一片黑暗。
+Then a small green light blinked in the grass. | 然後，草叢裡有一點小小的綠光閃了一下。
+Another one answered, and then ten more. | 另一點光回應了，接著又有十幾點。
+Mina's mother held her hand and did not say a word. | 媽媽握著米娜的手，一句話也沒說。
+The stars had come down to drink again. | 星星又下來喝水了。
+@v bottles | 瓶子
+@v whole | 整個的
+@v raised | 舉起
+@v plan | 計畫
+@v trash | 垃圾
+@v planted | 種植
+@v restaurant | 餐廳
+@v agreed | 同意
+@v seeds | 種子
+@v darkness | 黑暗
+@w Who | Who said no at first? | 一開始誰拒絕了？ | The owner of the restaurant / Mr. Lin / Mina's mother | The owner said no at first, but thirty letters from children changed his mind.
+@w What | What do young fireflies need? | 小螢火蟲需要什麼？ | Clean water and dark nights / Warm milk and bread / Bright lights | "Young fireflies need clean water and dark nights," said Mr. Lin.
+@w When | When did the class pick up trash? | 全班什麼時候撿垃圾？ | Every Wednesday afternoon / Every Sunday morning / Once a year | First, they picked up trash every Wednesday afternoon.
+@w Where | Where did they plant tall grass? | 他們把高高的草種在哪裡？ | Along the river / Behind the school / In the restaurant | Next, they planted tall grass along the river.
+@w Why | Why did the owner change his mind? | 老闆為什麼改變主意？ | Because he got thirty letters / Because he moved away / Because it was winter | The owner said no at first, but thirty letters from children changed his mind.
+@w How | How did the town help? | 小鎮怎麼幫忙？ | By turning off the river lights / By building a bridge / By buying bottles | Finally, the town agreed to turn off the river lights after nine o'clock.
+@q What was the river like at the beginning? | Brown and full of trash / Clean and full of fish / Dry / Frozen | But now the water was brown, and there were bags and bottles everywhere.
+@q How many steps were in the class's plan? | Four / Three / Nine / Thirty | The class made a plan with four steps.
+@q What did Mina mean by "Seeds sleep before they grow"? | Good results take time / Seeds need beds / Winter is for sleeping / Plants are lazy | "Seeds sleep before they grow," said Mina, and she kept working.
+@q When did they see the fireflies? | One night in May / One morning in winter / On a Wednesday afternoon / At school | One warm night in May, the whole class sat beside the river.
+@q What does "The stars had come down to drink again" mean? | The fireflies came back / The stars fell into the river / It started to rain / The lights turned on | The stars had come down to drink again.
+@tf Mina had seen many fireflies before. | F | Mina had never seen one firefly in her whole life.
+@tf Some students wanted to stop in winter. | T | Some students became tired and wanted to stop.
+@tf The first light in the grass was green. | T | Then a small green light blinked in the grass.
+@s First, they picked up trash every Wednesday afternoon. / Finally, the town agreed to turn off the river lights after nine o'clock. / Winter came, and nothing seemed to change. / Then a small green light blinked in the grass.
+@a What do young fireflies need? | They need clean water and dark nights. | clean water,dark | "Young fireflies need clean water and dark nights," said Mr. Lin.

@@ -1,0 +1,216 @@
+=== ab5-1 | The Map Inside the Violin | 小提琴裡的地圖 | 冒險 | 外婆留下的小提琴裡，藏著一張手繪地圖。
+# A Strange Sound | 奇怪的聲音
+When Clara's grandmother died, she left her a violin instead of money. | 克萊拉的外婆過世時，留給她的不是錢，而是一把小提琴。
+It was old and brown, and it had a deep scratch near the strings. | 它又舊又褐，琴弦附近有一道很深的刮痕。
+Clara tried to play it, but something inside made a soft, dry sound. | 克萊拉試著拉琴，但裡面有東西發出輕輕的、乾乾的聲音。
+She shook it gently and looked through the narrow hole. | 她輕輕搖了搖，從狹窄的孔往裡面看。
+There was a piece of paper, folded many times. | 裡面有一張摺了很多次的紙。
+It took her an hour to pull it out with a bent wire. | 她用一根彎鐵絲花了一個小時才把它拉出來。
+It was a map of her own town, drawn by hand in blue ink. | 那是一張她自己小鎮的地圖，用藍色墨水手繪的。
+There were five small crosses on it, and under each cross was a line of music. | 上面有五個小叉叉，每個叉叉底下都有一行樂譜。
+# Five Places | 五個地方
+The next morning, Clara took the violin and the map and went outside. | 第二天早上，克萊拉帶著小提琴和地圖出門了。
+The first cross was at the train station. | 第一個叉叉在火車站。
+She felt shy, but she stood under the clock and played the first line. | 她覺得害羞，但她站在時鐘下，拉了第一行旋律。
+An old guard stopped walking. | 一位老站務員停下了腳步。
+"Your grandmother played that here when my son went to war," he said. | 「我兒子去打仗的時候，你外婆在這裡拉過這首曲子。」他說。
+"She came every week until he returned." | 「她每個星期都來，直到他回來。」
+He wiped his eyes and asked her to play it one more time. | 他擦了擦眼睛，請她再拉一次。
+The second cross was at the hospital, and the third was at the school. | 第二個叉叉在醫院，第三個在學校。
+At each place, someone knew the music and told her a story. | 在每個地方，都有人認得這段音樂，並告訴她一個故事。
+A nurse remembered a winter night when the lights went out. | 一位護理師記得一個停電的冬夜。
+Her grandmother had played in the dark until the children were not afraid. | 外婆在黑暗中一直拉琴，直到孩子們不再害怕。
+A teacher remembered a boy who would not speak, but who sang with the violin. | 一位老師記得一個不肯說話的男孩，但他會跟著小提琴唱歌。
+At the fourth cross, a small bakery, the owner cried and gave Clara warm bread. | 在第四個叉叉，一家小麵包店，老闆哭了，還給了克萊拉溫暖的麵包。
+Clara began to understand that this was not a map of treasure. | 克萊拉開始明白，這不是一張藏寶圖。
+It was a map of kindness. | 這是一張善意的地圖。
+Her grandmother had never told anyone about these visits. | 外婆從來沒有告訴任何人這些拜訪。
+# The Last Cross | 最後一個叉叉
+The fifth cross was on a hill above the town. | 第五個叉叉在小鎮上方的山丘上。
+Nobody was there, only a wooden bench under a tree. | 那裡沒有人，只有樹下的一張木頭長椅。
+Clara read the last line of music, but it was not finished. | 克萊拉讀了最後一行樂譜，但是它沒有寫完。
+After four notes, the paper was empty. | 四個音符之後，紙上就是空白的。
+On the back of the bench, she found some words cut into the wood. | 在長椅的椅背上，她找到刻在木頭上的字。
+"For Clara, who will know what comes next." | 「給克萊拉，她會知道接下來是什麼。」
+She sat there for a long time and watched the evening lights. | 她在那裡坐了很久，看著傍晚的燈光。
+Then she lifted the violin and played the four notes. | 然後她舉起小提琴，拉了那四個音符。
+This time she did not stop. | 這一次，她沒有停下來。
+She played the train station, the hospital, the school, and the smell of bread. | 她拉出了火車站、醫院、學校，還有麵包的香味。
+Down in the town, people opened their windows to listen. | 山下的小鎮裡，人們打開窗戶聆聽。
+When she went home, Clara took a pen and drew a sixth cross on the map. | 回家以後，克萊拉拿起筆，在地圖上畫了第六個叉叉。
+@v violin | 小提琴
+@v scratch | 刮痕
+@v narrow | 狹窄的
+@v folded | 摺疊的
+@v guard | 警衛；站務員
+@v returned | 回來
+@v hospital | 醫院
+@v remembered | 記得
+@v treasure | 寶藏
+@v kindness | 善意
+@v bench | 長椅
+@v notes | 音符
+@w Who | Who gave Clara warm bread? | 誰給了克萊拉溫暖的麵包？ | The owner of a bakery / A nurse / An old guard | At the fourth cross, a small bakery, the owner cried and gave Clara warm bread.
+@w What | What was hidden inside the violin? | 小提琴裡藏著什麼？ | A map drawn by hand / Some money / A small key | It was a map of her own town, drawn by hand in blue ink.
+@w When | When did Clara start to visit the places? | 克萊拉什麼時候開始拜訪那些地方？ | The next morning / The next year / At midnight | The next morning, Clara took the violin and the map and went outside.
+@w Where | Where was the fifth cross? | 第五個叉叉在哪裡？ | On a hill above the town / At the school / Under the train station | The fifth cross was on a hill above the town.
+@w Why | Why did her grandmother play at the hospital? | 外婆為什麼在醫院拉琴？ | So the children were not afraid / So she could make money / So she could sleep | Her grandmother had played in the dark until the children were not afraid.
+@w How | How did Clara get the paper out? | 克萊拉怎麼把紙拿出來？ | With a bent wire / With her fingers / By breaking the violin | It took her an hour to pull it out with a bent wire.
+@q What did Clara's grandmother leave her? | A violin / A lot of money / A house / A piano | When Clara's grandmother died, she left her a violin instead of money.
+@q What was under each cross on the map? | A line of music / A person's name / A number / A picture of a house | There were five small crosses on it, and under each cross was a line of music.
+@q Why did her grandmother go to the train station every week? | She played until the guard's son came back / She worked there / She waited for Clara / She sold tickets | "She came every week until he returned."
+@q Why was the last line of music not finished? | Clara was meant to finish it herself / The ink was gone / Someone cut the paper / It was a mistake | "For Clara, who will know what comes next."
+@q What does the sixth cross probably mean? | Clara will continue the kindness / Clara got lost / There is gold on the hill / The map was wrong | When she went home, Clara took a pen and drew a sixth cross on the map.
+@tf The map showed a town far away from Clara's home. | F | It was a map of her own town, drawn by hand in blue ink.
+@tf Clara felt shy at the train station. | T | She felt shy, but she stood under the clock and played the first line.
+@tf Many people were waiting on the hill. | F | Nobody was there, only a wooden bench under a tree.
+@tf People in the town listened to Clara's music. | T | Down in the town, people opened their windows to listen.
+@s It took her an hour to pull it out with a bent wire. / She felt shy, but she stood under the clock and played the first line. / On the back of the bench, she found some words cut into the wood. / When she went home, Clara took a pen and drew a sixth cross on the map.
+@a What did Clara draw on the map at the end? | She drew a sixth cross. | cross | When she went home, Clara took a pen and drew a sixth cross on the map.
+
+=== ab5-2 | The Baker of Moon Street | 月光街的麵包師 | 奇幻 | 他的麵包能讓人想起最快樂的一天，但他自己卻沒有這樣的一天。
+# Bread for Memories | 回憶麵包
+On Moon Street, there was a bakery that opened only at midnight. | 在月光街上，有一家只在半夜營業的麵包店。
+The baker, Mr. Finch, was a quiet man with flour on his sleeves. | 麵包師芬奇先生是個安靜的人，袖子上總是沾著麵粉。
+He used moonlight, salt, and a little honey in his bread. | 他在麵包裡放月光、鹽和一點點蜂蜜。
+Whoever ate a piece remembered the happiest day of their life. | 不管是誰，只要吃了一片，就會想起一生中最快樂的那一天。
+A tired driver remembered swimming with his brothers. | 一位疲憊的司機想起和兄弟們一起游泳。
+A lonely teacher remembered her first class of children. | 一位寂寞的老師想起她教的第一班孩子。
+People laughed and cried, and they always said thank you. | 人們又哭又笑，而且總是會說謝謝。
+Then they walked home slowly, with warm hands and bright eyes. | 然後他們慢慢走回家，雙手溫暖，眼睛明亮。
+But Mr. Finch never ate his own bread. | 但是芬奇先生從來不吃自己做的麵包。
+When people asked him why, he said that he was not hungry. | 有人問他為什麼，他就說他不餓。
+# A Question | 一個問題
+One cold night, a girl named Tess came in with only two coins. | 一個寒冷的夜晚，一個叫黛絲的女孩帶著僅有的兩枚硬幣走了進來。
+"My grandfather is forgetting everything," she said. | 「我的爺爺正在忘記所有的事。」她說。
+"Yesterday, he forgot my name." | 「昨天，他忘了我的名字。」
+She put her coins on the table and tried not to cry. | 她把硬幣放在桌上，努力不哭出來。
+Mr. Finch wrapped a warm loaf and pushed her coins back. | 芬奇先生包好一條溫暖的麵包，把她的硬幣推了回去。
+Tess looked at him carefully. | 黛絲仔細地看著他。
+"What do you remember when you eat it?" she asked. | 「你吃的時候會想起什麼？」她問。
+The baker turned away and cleaned a table that was already clean. | 麵包師轉過身，擦著一張已經很乾淨的桌子。
+"I am afraid to try," he said at last. | 「我不敢試。」他終於說。
+"Perhaps I have no happy day, and then I would know it." | 「也許我沒有快樂的一天，那樣我就會知道了。」
+Tess did not know what to say, so she only touched his hand. | 黛絲不知道該說什麼，所以她只是碰了碰他的手。
+Then she ran home through the snow with the bread under her coat. | 然後她把麵包藏在外套裡，穿過雪地跑回家。
+# The Empty Plate | 空盤子
+The next night, the door opened again. | 第二天晚上，門又打開了。
+Mr. Finch looked up from his flour. | 芬奇先生從麵粉堆中抬起頭。
+Tess was there, and an old man in a gray coat was beside her. | 黛絲站在那裡，旁邊是一位穿著灰色外套的老人。
+"This is Tess, my granddaughter," the old man said proudly to the baker. | 「這是黛絲，我的孫女。」老人驕傲地對麵包師說。
+"She pulled me home on a sled when I was sick." | 「我生病的時候，她用雪橇把我拉回家。」
+"That was my happiest day, because I knew that somebody loved me." | 「那是我最快樂的一天，因為我知道有人愛我。」
+Tess put a plate in front of Mr. Finch. | 黛絲在芬奇先生面前放了一個盤子。
+On it was a small, burned piece of bread that she had made herself. | 上面是一小片烤焦的麵包，是她自己做的。
+"There is no moonlight in it," she said, "but we can eat together." | 「裡面沒有月光，」她說，「但是我們可以一起吃。」
+The baker looked at the ugly bread for a long time. | 麵包師看著那片難看的麵包，看了很久。
+Then he sat down with them and took a bite. | 然後他和他們一起坐下，咬了一口。
+The old man poured three cups of tea. | 老人倒了三杯茶。
+It was hard, and it tasted like smoke. | 它很硬，吃起來像煙的味道。
+He closed his eyes and waited, but no memory came. | 他閉上眼睛等待，但是沒有任何回憶出現。
+There was only the warm kitchen, the snow outside, and two people smiling at him. | 只有溫暖的廚房、外面的雪，還有兩個對著他微笑的人。
+"Well?" asked Tess. "What do you remember?" | 「怎麼樣？」黛絲問，「你想起了什麼？」
+"Nothing," said Mr. Finch, and he began to laugh. | 「什麼都沒有。」芬奇先生說著，笑了起來。
+"I think it is happening now." | 「我想，它正在發生。」
+@v bakery | 麵包店
+@v midnight | 半夜
+@v flour | 麵粉
+@v honey | 蜂蜜
+@v lonely | 寂寞的
+@v coins | 硬幣
+@v forgetting | 忘記
+@v wrapped | 包裝
+@v carefully | 仔細地
+@v granddaughter | 孫女
+@v burned | 烤焦的
+@v memory | 回憶
+@w Who | Who came to the bakery with two coins? | 誰帶著兩枚硬幣來麵包店？ | A girl named Tess / A tired driver / A lonely teacher | One cold night, a girl named Tess came in with only two coins.
+@w What | What happened to people who ate the bread? | 吃了麵包的人會怎麼樣？ | They remembered their happiest day / They fell asleep / They forgot their names | Whoever ate a piece remembered the happiest day of their life.
+@w When | When did the bakery open? | 麵包店什麼時候營業？ | Only at midnight / Every morning / At noon | On Moon Street, there was a bakery that opened only at midnight.
+@w Where | Where was the bakery? | 麵包店在哪裡？ | On Moon Street / On a mountain / Near the sea | On Moon Street, there was a bakery that opened only at midnight.
+@w Why | Why didn't Mr. Finch eat his own bread? | 芬奇先生為什麼不吃自己的麵包？ | He was afraid he had no happy day / He did not like honey / He was always full | "Perhaps I have no happy day, and then I would know it."
+@w How | How did Tess's bread taste? | 黛絲的麵包吃起來怎麼樣？ | Like smoke / Like honey / Like fruit | It was hard, and it tasted like smoke.
+@q What did Mr. Finch put in his bread? | Moonlight, salt, and honey / Milk, eggs, and sugar / Flowers and snow / Cheese and rice | He used moonlight, salt, and a little honey in his bread.
+@q What was the problem with Tess's grandfather? | He was forgetting everything / He was very hungry / He was lost in the snow / He could not walk | "My grandfather is forgetting everything," she said.
+@q What was the grandfather's happiest day? | When Tess pulled him home on a sled / When he opened a bakery / When he swam with his brothers / When he became a teacher | "She pulled me home on a sled when I was sick."
+@q Why did Mr. Finch push the coins back? | He wanted to help Tess / He wanted more money / The coins were old / He was angry | Mr. Finch wrapped a warm loaf and pushed her coins back.
+@q What did Mr. Finch mean by "I think it is happening now"? | This moment is his happiest day / The bread is burning / The snow is starting / His memory is going away | "I think it is happening now."
+@tf Mr. Finch was a loud man. | F | The baker, Mr. Finch, was a quiet man with flour on his sleeves.
+@tf Tess made the burned bread herself. | T | On it was a small, burned piece of bread that she had made herself.
+@tf The grandfather remembered Tess the next night. | T | "This is Tess, my granddaughter," the old man said proudly to the baker.
+@tf Tess's bread had moonlight in it. | F | "There is no moonlight in it," she said, "but we can eat together."
+@s One cold night, a girl named Tess came in with only two coins. / "I am afraid to try," he said at last. / Tess put a plate in front of Mr. Finch. / "Nothing," said Mr. Finch, and he began to laugh.
+@a What did Tess's bread taste like? | It tasted like smoke. | smoke | It was hard, and it tasted like smoke.
+
+=== ab5-3 | Waiting for the Snow Leopard | 等待雪豹 | 自然 | 攝影師和女兒在雪山上等了二十天，只為了看見牠一眼。
+# The Mountain | 雪山
+Dawa's father was a photographer who loved animals more than cities. | 達瓦的爸爸是一位攝影師，比起城市，他更愛動物。
+For ten years, he had wanted to take a picture of a snow leopard. | 十年來，他一直想拍到一張雪豹的照片。
+"People call them the ghosts of the mountain," he told her. | 「人們稱牠們為山中的幽靈。」他告訴她。
+"There are very few left, and they do not want to be found." | 「剩下的已經非常少了，而且牠們不想被找到。」
+This winter, Dawa was finally old enough to go with him. | 今年冬天，達瓦終於夠大，可以跟他一起去了。
+They climbed for three days with heavy bags and hot tea. | 他們背著沉重的背包、帶著熱茶，爬了三天。
+At night, the stars were so bright that they did not need a lamp. | 晚上星星非常明亮，他們根本不需要燈。
+At last, they put up a small white tent between two rocks. | 最後，他們在兩塊岩石之間搭起一個小小的白色帳篷。
+"Now we wait," said her father, "and waiting is the hardest part." | 「現在我們要等待，」爸爸說，「等待是最難的部分。」
+# Twenty Days | 二十天
+On the first day, Dawa thought it was exciting. | 第一天，達瓦覺得很刺激。
+On the fifth day, she was bored, and her fingers were cold. | 第五天，她覺得無聊，手指也凍僵了。
+On the tenth day, she asked, "What if it never comes?" | 第十天，她問：「如果牠永遠不來怎麼辦？」
+Her father gave her a notebook. | 爸爸給了她一本筆記本。
+"Write down everything you can see," he said. | 「把你看得見的東西都寫下來。」他說。
+At first, she wrote only two words: snow and rocks. | 一開始，她只寫了兩個詞：雪和岩石。
+But the longer she looked, the more she found. | 但是她看得越久，發現的就越多。
+She saw blue sheep walking on a cliff like dancers. | 她看見岩羊像舞者一樣走在懸崖上。
+She saw a fox jump into the snow with its nose first. | 她看見一隻狐狸鼻子朝下跳進雪裡。
+She learned the sound of the wind before a storm. | 她學會了分辨暴風雨來臨前的風聲。
+By the eighteenth day, her notebook was almost full. | 到了第十八天，她的筆記本幾乎寫滿了。
+She was still cold, but she was not bored anymore. | 她還是很冷，但是已經不覺得無聊了。
+# The Ghost | 幽靈
+On the twentieth morning, Dawa woke up early and looked outside. | 第二十天早上，達瓦很早就醒來，向外看。
+Something was different, but she did not know what it was. | 有什麼不一樣了，但她不知道是什麼。
+She looked at her drawing of the cliff and counted the rocks. | 她看著自己畫的懸崖，數了數岩石。
+There were seven rocks in the drawing, but now there were eight. | 畫裡有七塊岩石，但現在有八塊。
+The eighth rock opened its pale green eyes. | 第八塊岩石張開了牠淡綠色的眼睛。
+Dawa could not breathe. | 達瓦無法呼吸。
+Slowly, she touched her father's arm, and he picked up his camera. | 她慢慢地碰了碰爸爸的手臂，他拿起了相機。
+The snow leopard looked straight at them, calm and beautiful. | 雪豹直直地看著他們，平靜又美麗。
+One second passed, and then another. | 一秒過去了，又一秒過去了。
+Dawa waited for the sound of the camera. | 達瓦等著相機的聲音。
+But there was no click. | 但是，沒有快門聲。
+Her father had put the camera down, and his eyes were wet. | 爸爸已經放下了相機，他的眼睛濕濕的。
+The great cat turned, and its long tail followed it into the snow. | 那隻大貓轉過身，長長的尾巴跟著牠消失在雪中。
+"Why didn't you take the picture?" Dawa asked. | 「你為什麼不拍照？」達瓦問。
+"I had waited ten years to see it," he said. | 「我等了十年，就為了看見牠。」他說。
+"I did not want to see it through a piece of glass." | 「我不想透過一片玻璃看牠。」
+That evening, Dawa opened her notebook to the last page. | 那天傍晚，達瓦把筆記本翻到最後一頁。
+She drew eight rocks, and she gave one of them green eyes. | 她畫了八塊岩石，並且替其中一塊畫上綠色的眼睛。
+@v photographer | 攝影師
+@v leopard | 豹
+@v ghosts | 幽靈
+@v climbed | 攀爬
+@v tent | 帳篷
+@v exciting | 刺激的
+@v notebook | 筆記本
+@v cliff | 懸崖
+@v different | 不同的
+@v breathe | 呼吸
+@v camera | 相機
+@v tail | 尾巴
+@w Who | Who saw the snow leopard first? | 誰最先看見雪豹？ | Dawa / Her father / A fox | There were seven rocks in the drawing, but now there were eight.
+@w What | What did her father give Dawa? | 爸爸給了達瓦什麼？ | A notebook / A camera / A tent | Her father gave her a notebook.
+@w When | When did they see the snow leopard? | 他們什麼時候看見雪豹？ | On the twentieth morning / On the first day / On the tenth night | On the twentieth morning, Dawa woke up early and looked outside.
+@w Where | Where did they put up the tent? | 他們把帳篷搭在哪裡？ | Between two rocks / Under a tree / Beside a river | At last, they put up a small white tent between two rocks.
+@w Why | Why didn't her father take the picture? | 爸爸為什麼沒有拍照？ | He wanted to see it with his own eyes / His camera was broken / It was too dark | "I did not want to see it through a piece of glass."
+@w How | How did Dawa find the snow leopard? | 達瓦怎麼發現雪豹的？ | She counted the rocks / She heard a click / She followed its tail | She looked at her drawing of the cliff and counted the rocks.
+@q How long had her father wanted a picture of a snow leopard? | Ten years / Twenty days / Three days / One winter | For ten years, he had wanted to take a picture of a snow leopard.
+@q What is the hardest part, according to her father? | Waiting / Climbing / Carrying bags / Making tea | "Now we wait," said her father, "and waiting is the hardest part."
+@q Why did her father give her the notebook? | To help her look more carefully / To do her homework / To write to her mother / To draw a map | "Write down everything you can see," he said.
+@q What was the "eighth rock"? | The snow leopard / A new tent / A blue sheep / A fox | The eighth rock opened its pale green eyes.
+@q What lesson does Dawa learn? | Patience helps us see more / Cameras are too heavy / Mountains are boring / Animals are dangerous | But the longer she looked, the more she found.
+@tf There are many snow leopards left. | F | "There are very few left, and they do not want to be found."
+@tf Dawa was bored on the fifth day. | T | On the fifth day, she was bored, and her fingers were cold.
+@tf Dawa saw a fox jump into the snow. | T | She saw a fox jump into the snow with its nose first.
+@tf The leopard ran at them angrily. | F | The snow leopard looked straight at them, calm and beautiful.
+@s They climbed for three days with heavy bags and hot tea. / Her father gave her a notebook. / The eighth rock opened its pale green eyes. / She drew eight rocks, and she gave one of them green eyes.
+@a What did Dawa draw on the last page? | She drew eight rocks. | rock,eyes,leopard | She drew eight rocks, and she gave one of them green eyes.

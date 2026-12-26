@@ -50,6 +50,9 @@
     d.sec = Math.round((d.sec + sec) * 10) / 10; d.ask++; if (ok) d.ok++; if (isNew) d.nw++;
     logSave(L); DT().time(sec);
   }
+  function addTime(sec) { // 有聲書：真的播放或讀完一句的秒數（由 audiobook.js 計算，已限制重複和掛機）
+    sec = Math.max(0, Math.min(60, +sec || 0)); if (!sec || !user() || !DT()) return; var L = logRead(), d = dayRec(L, today()); d.sec = Math.round((d.sec + sec) * 10) / 10; logSave(L); DT().time(sec);
+  }
   function setLast(k, label) { if (!user()) return; var L = logRead(); L.last = { k: k, label: label, at: Date.now() }; logSave(L); }
   function noteTasks() { // 每天完成幾項計畫（學習紀錄用）
     if (!user() || !DT()) return; var L = logRead(), d = dayRec(L, today()), n = PLAN.filter(function (p) { return done(p.k); }).length;
@@ -276,9 +279,9 @@
 
   /* ---------- 版面 ---------- */
   var V = { view: 'home' };
-  var MENU = [['home', 'm-plan', '學習總覽'], ['course', 'm-report', '我的課程'], ['cards', 'ar-vocab', '單字卡'], ['book', 'm-time', '錯題本'], ['quiz', 'm-quiz', '小測驗'], ['pron', 'ar-pron', '發音練習']];
-  var MENU2 = [['record', 'assets/cg/menu-record.png', '學習紀錄'], ['class', 'assets/cg/menu-class.png', '班級任務']];
-  var AREAS = [['wq', 'ar-vocab', '單字冒險', '關卡闖關背單字'], ['grammar', 'ar-grammar', '文法魔法書', '文法小練習'], ['read', 'ar-read', '閱讀探索', '魔法圖書館'], ['pron', 'ar-pron', '發音練習', '聽與跟讀'], ['game', 'ar-game', '遊戲挑戰', '即將開放']];
+  var MENU = [['home', 'm-plan', '學習總覽'], ['course', 'ar-grammar', '我的課程'], ['cards', 'ar-vocab', '單字卡'], ['book', 'm-time', '錯題本'], ['quiz', 'm-quiz', '小測驗'], ['pron', 'ar-pron', '發音練習']];
+  var MENU2 = [['record', 'assets/learn/hm-bars.webp', '學習紀錄'], ['class', 'assets/learn/hm-shield.webp', '班級任務']];
+  var AREAS = [['wq', 'ar-vocab', '單字冒險', '關卡學習單字'], ['grammar', 'ar-grammar', '文法魔法書', '文法小練習'], ['read', 'ar-read', '閱讀探索', '閱讀理解'], ['pron', 'ar-pron', '發音練習', '聽與跟讀'], ['game', 'ar-game', '遊戲挑戰', '即將開放']];
   function open(view) {
     if (!user()) return toast('請先登入');
     if (window.CG && CG.learn) CG.learn.ready();
@@ -296,7 +299,8 @@
     var ov = document.getElementById('zlOv'), stg = ov && ov.querySelector('.zl-stage'); if (!stg) return;
     var w = window.innerWidth, h = window.innerHeight, big = w >= 900 && w / h > 1.2;
     ov.classList.toggle('fit', big);
-    stg.style.setProperty('--k', big ? Math.min(w / 1920, h / 1080) : 1);
+    var k = big ? Math.min(w / 1920, h / 1080) : 1;
+    stg.style.setProperty('--k', k); stg.style.setProperty('--sw', Math.min(2018, Math.round(w / k)) + 'px'); // 寬螢幕：版面跟著加寬一點
   }
   window.addEventListener('resize', fit);
   function wkDay() { var d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + '日一二三四五六'[d.getDay()] + '）'; }
@@ -304,14 +308,14 @@
     var ov = document.getElementById('zlOv'); if (!ov || ov.hidden) return;
     noteTasks();
     var L = logRead(), c = (A().character && A().character()) || {}, lv = window.PlayerLevel && PlayerLevel.get ? PlayerLevel.get() : null;
-    var left = '<aside class="zl-l"><div class="zl-me"><div class="zl-av">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '🧙') + '</div><b>' + esc(c.name || user()) + '</b>' +
-      (lv && lv.lv ? '<small>冒險等級 Lv.' + lv.lv + '</small>' : '') + '<p class="zl-stk"><img src="assets/cg/learn-ic-fire.png" alt="">連續學習 <b>' + streak(L) + '</b> 天</p></div>' +
+    var left = '<aside class="zl-l"><div class="zl-me"><div class="zl-avw"><div class="zl-av">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '🧙') + '</div></div><b>' + esc(c.name || user()) + '</b>' +
+      (lv && lv.lv ? '<small class="zl-lvn">冒險等級 Lv.' + lv.lv + '</small>' : '') + '<p class="zl-stk"><img src="assets/cg/learn-ic-fire.png" alt="">連續學習 <b>' + streak(L) + '</b> 天</p></div>' +
       '<nav class="zl-menu">' + MENU.map(function (m) { return '<button type="button" data-v="' + m[0] + '" class="' + (V.view === m[0] ? 'on' : '') + '"><img src="' + IMG + m[1] + '.webp" alt="">' + m[2] + (m[0] === 'book' && wrongIds().length ? '<i>' + Math.min(99, wrongIds().length) + '</i>' : '') + '</button>'; }).join('') +
       '<hr>' + MENU2.map(function (m) { return '<button type="button" data-v="' + m[0] + '" class="' + (V.view === m[0] ? 'on' : '') + '"><img src="' + m[1] + '" alt="">' + m[2] + (m[0] === 'class' && agBadge() ? '<i>' + Math.min(99, agBadge()) + '</i>' : '') + '</button>'; }).join('') + '</nav></aside>';
     var wide = { record: recordHtml, cards: cardsHtml, book: bookHtml, course: courseHtml, pron: pronPageHtml, class: classPageHtml }[V.view];
     var body = wide ? wide(L) : '<main class="zl-c">' + centerHtml(L) + '</main><section class="zl-r">' + rightHtml(L) + '</section>';
-    ov.innerHTML = '<div class="zl-stage"><header class="zl-hd"><div class="zl-plq"><img src="' + IMG + 'ar-grammar.webp" alt=""><b>我的學習</b></div><span class="zl-date">' + wkDay() + '</span>' +
-      '<button type="button" class="zl-x" aria-label="關閉">✕</button></header><div class="zl-body' + (wide ? ' rec' : '') + (V.view === 'pron' ? ' pron' : '') + '">' + left + body + '</div></div>';
+    ov.innerHTML = '<div class="zl-stage"><header class="zl-hd"><p class="zl-sub">✦ Astra English Academy 星語魔法學院 ✦</p><div class="zl-plq"><img src="' + IMG + 'ar-grammar.webp" alt=""><b>我的學習</b></div><span class="zl-date"><img src="' + IMG + 'hm-cal.webp" alt="">' + wkDay() + '</span>' +
+      '<button type="button" class="zl-x" aria-label="關閉">✕</button></header><div class="zl-body' + (wide ? ' rec' : V.view === 'home' ? ' home' : '') + (V.view === 'pron' ? ' pron' : '') + '">' + left + body + '</div></div>';
     bind(ov); fit();
   }
   function centerHtml(L) {
@@ -324,26 +328,29 @@
       else btn = '<button type="button" class="zl-btn" data-go="' + p.k + '">前往</button>';
       return '<div class="zl-task' + (d ? ' done' : '') + (got ? ' got' : '') + '"><img class="zl-tico" src="' + IMG + p.ico + '.webp" alt="">' +
         '<div class="zl-tinfo"><b>' + p.name + '<small>' + p.goal + ' ' + p.unit + '</small></b><span class="zl-tip">' + p.tip + '</span>' +
-        '<div class="zl-bar"><i style="width:' + Math.round(n / p.goal * 100) + '%"></i><em>' + n + ' / ' + p.goal + '</em></div></div>' +
+        '<div class="zl-bar"><i style="width:' + Math.round(n / p.goal * 100) + '%"></i><em>' + n + '/' + p.goal + '</em></div></div>' +
         '<span class="zl-rw"><img src="assets/tower/rw-coin.webp" alt="">' + p.coin + '</span>' + btn + '</div>';
     }).join('');
     var chestBtn = s.claim.chest ? '<span class="zl-got"><img src="' + IMG + 'check.webp" alt="">已開啟</span>'
       : '<button type="button" class="zl-btn gold" data-claim="chest"' + (allGot && !busy.chest ? '' : ' disabled') + '>' + (busy.chest ? '開啟中…' : '開啟寶箱') + '</button>';
     var cont = contHtml(L);
-    return '<section class="zl-card zl-plan"><h3>今日學習計畫<small>完成 ' + nDone + ' / 5 項　今天有效學習 ' + Math.round((s.sec || 0) / 60) + ' 分鐘</small></h3>' + rows +
+    return '<section class="zl-card zl-plan"><h3><img src="' + IMG + 'hm-quill.webp" alt="">今日學習計畫<small>完成 ' + nDone + ' / 5 項　今天有效學習 ' + Math.round((s.sec || 0) / 60) + ' 分鐘</small></h3>' + rows +
       '<div class="zl-chest' + (allGot && !s.claim.chest ? ' can' : '') + (s.claim.chest ? ' got' : '') + '"><img src="' + IMG + 'chest.webp" alt=""><div><b>今日學習寶箱</b><span>完成並領取 5 項任務後開啟</span></div>' +
       '<span class="zl-rw"><img src="assets/tower/rw-coin.webp" alt="">' + CHEST.coin + '</span><span class="zl-rw"><img src="assets/mail/gem.webp" alt="">' + CHEST.gem + '</span>' + chestBtn + '</div></section>' +
-      '<div class="zl-row2"><section class="zl-card zl-cont"><h3>繼續學習</h3>' + cont + '</section>' +
-      '<section class="zl-card zl-areas"><h3>學習區域</h3><div class="zl-ag">' + AREAS.map(function (a) { return '<button type="button" data-area="' + a[0] + '"' + (a[0] === 'game' ? ' class="soon"' : '') + '><img src="' + IMG + a[1] + '.webp" alt=""><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join('') + '</div></section></div>';
+      '<div class="zl-row2"><section class="zl-card zl-cont"><h3><img src="' + IMG + 'hm-amulet.webp" alt="">繼續學習' + abChip() + '</h3>' + cont + '</section>' +
+      '<section class="zl-card zl-areas"><h3><img src="' + IMG + 'hm-quill.webp" alt="">學習區域</h3><div class="zl-ag">' + AREAS.map(function (a) { return '<button type="button" data-area="' + a[0] + '"' + (a[0] === 'game' ? ' class="soon"' : '') + '><img src="' + IMG + a[1] + '.webp" alt=""><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join('') + '</div></section></div>';
+  }
+  function abChip() { // 有聲書圖書館的入口：聽到一半就顯示進度
+    var c = window.ZBook && ZBook.cont ? ZBook.cont() : null; if (!window.ZBook) return ''; return '<button type="button" class="zl-abc" data-area="ab" title="有聲書圖書館">🎧 ' + (c && c.id && !c.done ? '續聽 ' + c.pct + '%' : '有聲書') + '</button>';
   }
   function contHtml(L) {
     var pa = agTodo()[0]; // 老師指定的任務優先
     if (pa) return '<div class="zl-cbox"><img src="' + IMG + AG_IC[pa.kind] + '.webp" alt=""><div><small class="zl-agk">📋 老師指定的任務</small><b class="zl-ell">' + esc(pa.title) + '</b><small>' + esc(agDue(pa).replace(/繳交期限 /, '')) + '</small></div></div><button type="button" class="zl-btn big" data-asg="' + pa.id + '">▶ 開始任務</button>';
-    var last = L.last, sg = window.CG && CG.learn ? CG.learn.stage() : null, NAME = { read: '閱讀探索', course: '我的課程', wq: '單字冒險', grammar: '文法小練習', pron: '發音練習', psent: '句子跟讀', pair: '聽音辨字', quiz: '小測驗', book: '錯題本複習', review: '單字複習', card: '單字卡練習' };
+    var last = L.last, sg = window.CG && CG.learn ? CG.learn.stage() : null, NAME = { read: '閱讀探索', course: '我的課程', wq: '單字冒險', grammar: '文法小練習', pron: '發音練習', psent: '句子跟讀', pair: '聽音辨字', quiz: '小測驗', book: '錯題本複習', review: '單字複習', card: '單字卡練習', ab: '有聲書圖書館' };
     var k = last && NAME[last.k] ? last.k : 'wq', label = k === 'wq' ? (sg ? '單字冒險　第 ' + sg.n + ' 關' : '單字冒險') : last.label || NAME[k];
     var sub = k === 'wq' && sg ? '已通過 ' + sg.cleared + ' / ' + sg.total + ' 關' : last ? '上次學習：' + new Date(last.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '從第一關開始吧！';
     var pct = k === 'wq' && sg ? Math.round(sg.cleared / sg.total * 100) : 0;
-    return '<div class="zl-cbox"><img src="' + IMG + ({ read: 'ar-read', course: 'm-report', psent: 'ar-pron', pair: 'ar-pron', wq: 'ar-vocab', grammar: 'ar-grammar', pron: 'ar-pron', quiz: 'm-quiz', book: 'm-time', review: 'm-time', card: 'ar-vocab' })[k] + '.webp" alt=""><div><b>' + esc(label) + '</b><small>' + esc(sub) + '</small>' +
+    return '<div class="zl-cbox"><img src="' + IMG + ({ read: 'ar-read', course: 'm-report', psent: 'ar-pron', pair: 'ar-pron', wq: 'ar-vocab', grammar: 'ar-grammar', pron: 'ar-pron', quiz: 'm-quiz', book: 'm-time', review: 'm-time', card: 'ar-vocab', ab: 'ar-read' })[k] + '.webp" alt=""><div><b>' + esc(label) + '</b><small>' + esc(sub) + '</small>' +
       (k === 'wq' && sg ? '<div class="zl-bar"><i style="width:' + pct + '%"></i><em>' + pct + '%</em></div>' : '') + '</div></div><button type="button" class="zl-btn big" data-area="' + k + '">▶ 繼續學習</button>';
   }
   function rightHtml(L) {
@@ -353,7 +360,7 @@
     return '<section class="zl-card zl-res"><h3><img src="' + IMG + 'trophy.webp" alt="">學習成果</h3><div class="zl-tiles">' +
       tile(Math.round((s.sec || 0) / 60), '分鐘', '今天學習') + tile(Math.round(wk / 60), '分鐘', '最近 7 天') + tile(ask ? Math.round(ok / ask * 100) : 0, '%', '7 天正確率') + tile(learned, '個', '學過的單字') + '</div>' +
       barsHtml(D, true) + masteryHtml(M) + '</section>' + (ag ? classHtml() : '') +
-      '<section class="zl-card zl-rv"><h3>需要複習的單字<small>' + (wr.length ? '今天要複習的錯題 ' + wr.length + ' 個' : '今天沒有要複習的錯題') + '</small></h3>' +
+      '<section class="zl-card zl-rv"><h3><img src="' + IMG + 'ar-grammar.webp" alt="">需要複習的單字<small>' + (wr.length ? '今天要複習的錯題 ' + wr.length + ' 個' : '今天沒有要複習的錯題') + '</small></h3>' +
       (rv.length ? '<ul>' + rv.map(function (id) { var w = m[id], l = lvOf(id); return '<li><button type="button" class="zl-say" data-say="' + esc(w.en) + '" aria-label="播放發音">🔊</button><b>' + esc(w.en) + '</b><span>' + esc(zhOf(w)) + '</span>' + (wr.indexOf(id) >= 0 ? '<em class="bad">錯題</em>' : '<em title="' + LV_NAME[l] + '">' + '★'.repeat(l) + '☆'.repeat(5 - l) + '</em>') + '</li>'; }).join('') + '</ul>' +
         '<button type="button" class="zl-btn" data-pr="review">開始複習</button>' : '<p class="zl-empty">還沒有需要複習的單字，先去單字冒險學新單字吧！</p>') + '</section>' + (ag ? '' : classHtml());
   }
@@ -417,7 +424,7 @@
   function agRw(a) { return (a.rw[0] ? '<span class="zl-rw"><img src="assets/tower/rw-coin.webp" alt="">' + fmt(a.rw[0]) + '</span>' : '') + (a.rw[1] ? '<span class="zl-rw"><img src="assets/mail/gem.webp" alt="">' + fmt(a.rw[1]) + '</span>' : ''); }
   function classHtml() { // 首頁右邊：老師指定的學習任務
     var L = agTodo(), all = asRead().list, un = agUnread();
-    return '<section class="zl-card zl-cls"><h3><img src="assets/cg/menu-class.png" alt="">老師指定的學習任務' + (L.length ? '<small>還有 ' + L.length + ' 個</small>' : '') + '</h3>' +
+    return '<section class="zl-card zl-cls"><h3><img src="' + IMG + 'm-quiz.webp" alt="">老師指定的學習任務' + (L.length ? '<small>還有 ' + L.length + ' 個</small>' : '') + '</h3>' +
       (un ? '<button type="button" class="zl-cmtn" data-v="class">💬 老師給你 ' + un + ' 則新的學習建議</button>' : '') +
       (L.length ? '<ul class="zl-agl">' + L.slice(0, 2).map(function (a) { var s = agSt(a); return '<li><img src="' + IMG + AG_IC[a.kind] + '.webp" alt=""><div><b>' + esc(a.title) + '</b><small>' + esc(agInfo(a)) + '</small><small class="' + (/截止/.test(agDue(a)) && !/還有/.test(agDue(a)) ? 'due' : '') + '">' + esc(agDue(a)) + '</small></div>' + agTag(s) + '<button type="button" class="zl-btn" data-asg="' + a.id + '">' + (s === 'todo' ? '開始' : s === 'fix' ? '訂正' : '繼續') + '</button></li>'; }).join('') + '</ul>'
         : '<p class="zl-empty">' + (all.length ? '老師的任務都完成了，太棒了！🎉' : '老師派的作業會出現在這裡。') + '</p>') + '</section>';
@@ -964,6 +971,7 @@
     if (k === 'pron' || k === 'psent' || k === 'pair') { V.view = 'pron'; return paint(); }
     if (k === 'course') { V.view = 'course'; var lu = cRead().last; V.cu = lu && units().m[lu] ? lu : ''; return paint(); }
     if (k === 'wq' || k === 'word') { close(); var b = document.getElementById('wordAdventure'); if (b) b.click(); setLast('wq', '單字冒險'); return; }
+    if (k === 'ab') { if (!window.ZBook) return toast('有聲書圖書館載入中，請稍後再試'); var ac = ZBook.cont(); return ZBook.open({ from: 'learn', id: ac && !ac.done ? ac.id : '', go: 1 }); }
     if (k === 'read') { if (window.ZRead) ZRead.open({ from: isOpen() ? 'learn' : 'home' }); else toast('閱讀探索載入中，請稍後再試'); return; }
     if (k === 'game') return toast('「遊戲挑戰」會在之後的階段開放');
     practice(k);
@@ -1479,5 +1487,5 @@
   window.addEventListener('daily-task', function () { if (isOpen() && !P && !E) paint(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var cd = document.getElementById('zlCd'); if (cd && !cd.hidden) { cd.hidden = true; cd.innerHTML = ''; } else if (E) { if (E.res) examClose(); } else if (P) prClose(); else if (isOpen()) close(); } });
   if (window.ZC) ZC.use(crsQuiz, crsGrade); // 本機預覽模式的班級任務測驗：用和雲端相同的出題、改分規則
-  window.ZLearn = { open: open, close: close, ans: ans, say: say, tx: tx, cloudOn: cloudOn, setLast: setLast, refresh: function () { if (isOpen() && !P) paint(); }, practice: practice, todo: todo, claim: claim, PLAN: PLAN, CHEST: CHEST, GRAM: GRAM, units: function () { return units().list; }, exam: examStart, step: stepGo, asgSync: asgSync, readDone: readDone, asgReadIds: asgReadIds, setVoice: function (v) { var o = pRead(); o.set.voice = String(v || ''); pSave(o); }, voiceKey: function () { return user() ? pSet().voice : ''; }, scoreSent: scoreSent, srOK: function () { return !!SR && pSet().sr; } };
+  window.ZLearn = { open: open, close: close, ans: ans, say: say, tx: tx, cloudOn: cloudOn, setLast: setLast, time: addTime, refresh: function () { if (isOpen() && !P) paint(); }, practice: practice, todo: todo, claim: claim, PLAN: PLAN, CHEST: CHEST, GRAM: GRAM, units: function () { return units().list; }, exam: examStart, step: stepGo, asgSync: asgSync, readDone: readDone, asgReadIds: asgReadIds, setVoice: function (v) { var o = pRead(); o.set.voice = String(v || ''); pSave(o); }, voiceKey: function () { return user() ? pSet().voice : ''; }, scoreSent: scoreSent, srOK: function () { return !!SR && pSet().sr; } };
 })();

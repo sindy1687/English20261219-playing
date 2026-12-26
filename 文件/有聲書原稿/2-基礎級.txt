@@ -1,0 +1,108 @@
+=== ab2-1 | The Lost Owl | 迷路的貓頭鷹 | 奇幻 | 學院的小信差貓頭鷹迷路了，牠會把信送到嗎？
+Pip is a little owl. | 皮皮是一隻小貓頭鷹。
+He works at a magic school. | 他在一所魔法學校工作。
+Every night, he takes letters to the students. | 每天晚上，他送信給學生。
+One night, there is a lot of fog. | 有一天晚上，霧很大。
+Pip cannot see the school. | 皮皮看不見學校。
+He sits in a tall tree and cries. | 他坐在一棵高高的樹上哭。
+A firefly hears him. | 一隻螢火蟲聽見了他。
+"Do not cry," she says. | 「別哭。」她說。
+"My light is small, but I have many friends." | 「我的光很小，但是我有很多朋友。」
+Soon, a hundred fireflies fly in a line. | 很快地，一百隻螢火蟲排成一條線飛行。
+They make a bright road in the sky. | 他們在天空中排出一條明亮的路。
+Pip follows the light. | 皮皮跟著光飛。
+He is home, and the letters are safe. | 他回到家了，信也都平安。
+@v owl | 貓頭鷹
+@v letters | 信
+@v fog | 霧
+@v firefly | 螢火蟲
+@v bright | 明亮的
+@v follows | 跟著
+@v safe | 安全的
+@w Who | Who helps Pip? | 誰幫忙皮皮？ | The fireflies / The students / The teachers | Soon, a hundred fireflies fly in a line.
+@w What | What does Pip take to the students? | 皮皮送什麼給學生？ | Letters / Books / Food | Every night, he takes letters to the students.
+@w When | When does Pip work? | 皮皮什麼時候工作？ | Every night / Every morning / On Sunday | Every night, he takes letters to the students.
+@w Where | Where does Pip sit and cry? | 皮皮坐在哪裡哭？ | In a tall tree / On the road / In the school | He sits in a tall tree and cries.
+@w Why | Why can't Pip see the school? | 皮皮為什麼看不見學校？ | Because there is a lot of fog / Because he is sleeping / Because the school is small | One night, there is a lot of fog.
+@w How | How do the fireflies help? | 螢火蟲怎麼幫忙？ | They make a bright road / They take the letters / They call a teacher | They make a bright road in the sky.
+@q What is Pip? | An owl / A firefly / A student / A teacher | Pip is a little owl.
+@q How many fireflies fly in a line? | A hundred / Ten / Two / A thousand | Soon, a hundred fireflies fly in a line.
+@q What does Pip do at the end? | He follows the light home / He sleeps in the tree / He loses the letters / He leaves the school | Pip follows the light.
+@tf The firefly has many friends. | T | "My light is small, but I have many friends."
+@tf Pip loses all the letters. | F | He is home, and the letters are safe.
+@tf Pip works at a magic school. | T | He works at a magic school.
+@s Pip cannot see the school. / A firefly hears him. / They make a bright road in the sky. / Pip follows the light.
+@a Why does Pip cry? | He cannot see the school. | see,fog,lost,school | Pip cannot see the school.
+
+=== ab2-2 | Lunch for Grandpa | 給爺爺的午餐 | 家庭 | 莉莉要送午餐去田裡給爺爺，路上卻遇到了好多肚子餓的朋友。
+Lily has a big lunch box. | 莉莉有一個大餐盒。
+It is for Grandpa. | 那是要給爺爺的。
+He works on the farm today. | 他今天在農場工作。
+Lily walks down the road. | 莉莉沿著路走。
+A hungry dog looks at her. | 一隻飢餓的狗看著她。
+She gives him one sausage. | 她給了他一根香腸。
+Then she meets a hungry boy. | 接著她遇到一個飢餓的男孩。
+She gives him one sandwich. | 她給了他一個三明治。
+At the farm, Lily opens the box. | 到了農場，莉莉打開餐盒。
+There is only one apple! | 裡面只剩一顆蘋果！
+"I am sorry, Grandpa," she says. | 「對不起，爺爺。」她說。
+Grandpa laughs and cuts the apple. | 爺爺笑了，把蘋果切開。
+"One half for you, and one half for me," he says. | 「一半給你，一半給我。」他說。
+"This is the best lunch!" | 「這是最棒的午餐！」
+@v lunch | 午餐
+@v farm | 農場
+@v hungry | 飢餓的
+@v sandwich | 三明治
+@v opens | 打開
+@v laughs | 笑
+@v half | 一半
+@w Who | Who is the lunch box for? | 餐盒是給誰的？ | Grandpa / The dog / A teacher | It is for Grandpa.
+@w What | What does Lily give the boy? | 莉莉給男孩什麼？ | A sandwich / A sausage / An apple | She gives him one sandwich.
+@w When | When does Grandpa work on the farm? | 爺爺什麼時候在農場工作？ | Today / Last year / At night | He works on the farm today.
+@w Where | Where is Grandpa? | 爺爺在哪裡？ | On the farm / At school / At the shop | He works on the farm today.
+@w Why | Why does Lily say sorry? | 莉莉為什麼說對不起？ | Because there is only one apple / Because she is late / Because the box is lost | There is only one apple!
+@w How | How do they eat the apple? | 他們怎麼吃蘋果？ | They cut it in half / They cook it / They give it to the dog | "One half for you, and one half for me," he says.
+@q What does Lily give the dog? | A sausage / A sandwich / An apple / Some milk | She gives him one sausage.
+@q What is in the box at the farm? | Only one apple / Two sandwiches / A big cake / Nothing | There is only one apple!
+@q How does Grandpa feel about the lunch? | He loves it / He is angry / He is sad / He is afraid | "This is the best lunch!"
+@tf Lily meets a dog before she meets a boy. | T | Then she meets a hungry boy.
+@tf Grandpa is angry with Lily. | F | Grandpa laughs and cuts the apple.
+@tf Lily walks to the farm. | T | Lily walks down the road.
+@s A hungry dog looks at her. / Then she meets a hungry boy. / At the farm, Lily opens the box. / Grandpa laughs and cuts the apple.
+@a What is in the lunch box at the farm? | There is only one apple. | apple | There is only one apple!
+
+=== ab2-3 | The Slow Turtle Bus | 慢慢來的烏龜公車 | 生活 | 所有人都搭快車，只有諾亞搭上了最慢的烏龜公車。
+In Noah's town, there are two buses. | 諾亞住的小鎮有兩輛公車。
+One bus is a fast rabbit. | 一輛是很快的兔子公車。
+The other bus is a slow turtle. | 另一輛是很慢的烏龜公車。
+Everyone takes the rabbit bus. | 每個人都搭兔子公車。
+Today, Noah is late, and the rabbit bus is gone. | 今天諾亞遲到了，兔子公車已經走了。
+So he gets on the turtle bus. | 所以他搭上了烏龜公車。
+It is very slow. | 它非常慢。
+But Noah sees yellow flowers. | 可是諾亞看見了黃色的花。
+He sees ducks in the river. | 他看見河裡的鴨子。
+An old woman tells him a funny story. | 一位老奶奶講了一個有趣的故事給他聽。
+At school, his teacher asks, "Why are you smiling?" | 到了學校，老師問：「你為什麼在笑？」
+"I took the slow bus," says Noah. | 「我搭了慢慢的公車。」諾亞說。
+"And I saw my town for the first time!" | 「而且我第一次看見我的小鎮！」
+@v town | 小鎮
+@v fast | 快的
+@v turtle | 烏龜
+@v late | 遲到的
+@v flowers | 花
+@v river | 河
+@v funny | 有趣的
+@w Who | Who tells Noah a story? | 誰講故事給諾亞聽？ | An old woman / His teacher / The turtle | An old woman tells him a funny story.
+@w What | What does Noah see in the river? | 諾亞在河裡看見什麼？ | Ducks / Fish / Boats | He sees ducks in the river.
+@w When | When does Noah take the turtle bus? | 諾亞什麼時候搭烏龜公車？ | When the rabbit bus is gone / When it is raining / When school is over | Today, Noah is late, and the rabbit bus is gone.
+@w Where | Where does Noah go on the bus? | 諾亞搭車去哪裡？ | To school / To the farm / To the sea | At school, his teacher asks, "Why are you smiling?"
+@w Why | Why is Noah smiling? | 諾亞為什麼在笑？ | Because he saw his town / Because he was early / Because he won a game | "And I saw my town for the first time!"
+@w How | How is the turtle bus? | 烏龜公車怎麼樣？ | Very slow / Very fast / Very loud | It is very slow.
+@q Which bus does everyone take? | The rabbit bus / The turtle bus / The duck bus / The old bus | Everyone takes the rabbit bus.
+@q What color are the flowers? | Yellow / Red / White / Blue | But Noah sees yellow flowers.
+@q What does Noah learn? | Slow can be good / Buses are bad / Ducks are fast / School is far | "And I saw my town for the first time!"
+@tf There are two buses in the town. | T | In Noah's town, there are two buses.
+@tf Noah gets on the rabbit bus today. | F | So he gets on the turtle bus.
+@tf The old woman's story is funny. | T | An old woman tells him a funny story.
+@s Today, Noah is late, and the rabbit bus is gone. / So he gets on the turtle bus. / An old woman tells him a funny story. / At school, his teacher asks, "Why are you smiling?"
+@a What does Noah see in the river? | He sees ducks. | duck | He sees ducks in the river.

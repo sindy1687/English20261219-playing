@@ -1,0 +1,87 @@
+=== ab1-1 | A Star in My Hand | 手心裡的星星 | 奇幻 | 草地上有一顆又冷又難過的小星星，你會怎麼幫它？
+I see a small star. | 我看見一顆小星星。
+It is on the grass. | 它在草地上。
+It is cold and sad. | 它又冷又難過。
+I put it in my hand. | 我把它放在手心裡。
+Now it is warm. | 現在它暖和了。
+The star opens its eyes. | 星星張開眼睛。
+"Thank you," it says. | 「謝謝你。」它說。
+The star goes up, up, up. | 星星往上飛、往上飛、一直往上飛。
+Good night, little star! | 晚安，小星星！
+@v star | 星星
+@v grass | 草地
+@v cold | 冷的
+@v hand | 手
+@v warm | 溫暖的
+@v eyes | 眼睛
+@w Who | Who says "Thank you"? | 誰說「謝謝你」？ | The star / The cat / The teacher | "Thank you," it says.
+@w What | What is on the grass? | 草地上有什麼？ | A small star / A big dog / A red hat | It is on the grass.
+@w When | When is the star warm? | 星星什麼時候變暖和？ | When it is in the hand / When it is on the grass / When it is in the rain | Now it is warm.
+@w Where | Where is the star at first? | 一開始星星在哪裡？ | On the grass / In a box / On the bed | It is on the grass.
+@w Why | Why does the star say "Thank you"? | 星星為什麼說謝謝？ | Because the child makes it warm / Because it has a new hat / Because it is at school | I put it in my hand.
+@w How | How is the star at first? | 一開始星星怎麼樣？ | Cold and sad / Warm and happy / Big and red | It is cold and sad.
+@q What does the child do with the star? | Puts it in a hand / Puts it in a bag / Eats it / Gives it to a cat | I put it in my hand.
+@q What does the star open? | Its eyes / A door / A book / A window | The star opens its eyes.
+@q Where does the star go at the end? | Up / To school / Under the bed / Into the water | The star goes up, up, up.
+@tf The star is small. | T | I see a small star.
+@tf The star is warm on the grass. | F | It is cold and sad.
+@s I see a small star. / I put it in my hand. / The star opens its eyes. / The star goes up, up, up.
+@a How is the star at first? | It is cold and sad. | cold,sad | It is cold and sad.
+
+=== ab1-2 | The Red Umbrella | 紅色雨傘 | 動物 | 下雨天，一隻濕答答的小貓坐在門邊。
+It is a rainy day. | 今天是下雨天。
+Mia has a red umbrella. | 米亞有一把紅色雨傘。
+A wet cat sits by the door. | 一隻濕答答的貓坐在門邊。
+"Come here, cat," says Mia. | 「過來，小貓。」米亞說。
+They walk home under the umbrella. | 他們撐著雨傘走回家。
+Mia gives the cat some milk. | 米亞給小貓一些牛奶。
+Now the cat is dry and happy. | 現在小貓又乾又開心。
+@v rainy | 下雨的
+@v umbrella | 雨傘
+@v wet | 濕的
+@v door | 門
+@v milk | 牛奶
+@v dry | 乾的
+@w Who | Who has a red umbrella? | 誰有紅色雨傘？ | Mia / The cat / Mom | Mia has a red umbrella.
+@w What | What does Mia give the cat? | 米亞給小貓什麼？ | Some milk / A fish / A hat | Mia gives the cat some milk.
+@w When | When does Mia see the cat? | 米亞什麼時候看見小貓？ | On a rainy day / On a hot day / At night | It is a rainy day.
+@w Where | Where does the cat sit? | 小貓坐在哪裡？ | By the door / On the bed / In a tree | A wet cat sits by the door.
+@w Why | Why is the cat wet? | 小貓為什麼濕了？ | Because it is raining / Because it is swimming / Because it is sleeping | It is a rainy day.
+@w How | How is the cat at the end? | 最後小貓怎麼樣？ | Dry and happy / Wet and cold / Sad and hungry | Now the cat is dry and happy.
+@q What color is the umbrella? | Red / Blue / Green / Yellow | Mia has a red umbrella.
+@q Where do Mia and the cat walk? | Home / To school / To the park / To the zoo | They walk home under the umbrella.
+@q What is by the door? | A wet cat / A big dog / A red bag / A small bird | A wet cat sits by the door.
+@tf Mia and the cat walk under the umbrella. | T | They walk home under the umbrella.
+@tf It is a sunny day. | F | It is a rainy day.
+@s A wet cat sits by the door. / They walk home under the umbrella. / Mia gives the cat some milk. / Now the cat is dry and happy.
+@a What does Mia give the cat? | She gives the cat some milk. | milk | Mia gives the cat some milk.
+
+=== ab1-3 | Ben's Big Cake | 班的大蛋糕 | 家庭 | 媽媽生日，班想做一個大蛋糕，可是他放了好多蛋……
+Today is Mom's birthday. | 今天是媽媽的生日。
+Ben makes a big cake. | 班做了一個大蛋糕。
+He puts ten eggs in the bowl. | 他把十顆蛋放進碗裡。
+Oh no! | 糟糕！
+That is too many! | 那太多了！
+Dad helps Ben. | 爸爸幫忙班。
+They make a new cake. | 他們做了一個新的蛋糕。
+It is small, but it is good. | 它小小的，但是很好吃。
+Mom smiles and eats the cake. | 媽媽微笑著吃蛋糕。
+@v birthday | 生日
+@v cake | 蛋糕
+@v eggs | 蛋
+@v bowl | 碗
+@v helps | 幫忙
+@v smiles | 微笑
+@w Who | Who helps Ben? | 誰幫忙班？ | Dad / Mom / The teacher | Dad helps Ben.
+@w What | What does Ben make? | 班做了什麼？ | A cake / A card / A toy | Ben makes a big cake.
+@w When | When does Ben make a cake? | 班什麼時候做蛋糕？ | On Mom's birthday / On Dad's birthday / On a school day | Today is Mom's birthday.
+@w Where | Where does Ben put the eggs? | 班把蛋放在哪裡？ | In the bowl / In the bag / On the bed | He puts ten eggs in the bowl.
+@w Why | Why do they make a new cake? | 他們為什麼做新的蛋糕？ | Because Ben uses too many eggs / Because Mom is not home / Because the cake is red | That is too many!
+@w How | How is the new cake? | 新蛋糕怎麼樣？ | Small but good / Big and bad / Cold and old | It is small, but it is good.
+@q How many eggs does Ben put in the bowl? | Ten / Two / Five / One | He puts ten eggs in the bowl.
+@q Who eats the cake at the end? | Mom / The cat / The baby / The bird | Mom smiles and eats the cake.
+@q Whose birthday is it? | Mom's / Dad's / Ben's / Grandma's | Today is Mom's birthday.
+@tf The new cake is small. | T | It is small, but it is good.
+@tf Mom helps Ben make a new cake. | F | Dad helps Ben.
+@s Ben makes a big cake. / He puts ten eggs in the bowl. / Dad helps Ben. / Mom smiles and eats the cake.
+@a Who helps Ben? | Dad helps Ben. | dad | Dad helps Ben.

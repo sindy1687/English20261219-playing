@@ -133,6 +133,7 @@
   }
   var _loaded = 0;
   function art(id) { arts(); return _arts.m[id] || null; }
+  function artW(w) { return art(w.id) || w.a || null; } // 錯題的文章：有聲書的錯題自己帶著線索句（w.a）
   function inTab(a, tab) { var t = TABS.filter(function (x) { return x[0] === tab; })[0]; return !!(t && t[2] && t[2].indexOf(a.lv) >= 0); }
   function words(a) { return String(a.p).split(/\s+/).filter(String).length; }
   function qCount(a) { return (LV[a.lv] || LV[1])[2]; }
@@ -319,7 +320,7 @@
     var tabs = '<nav class="zr-tabs">' + TABS.map(function (t, i) {
       var on = V.tab === t[0];
       return '<button type="button" class="zr-tab t' + (i + 1) + (on ? ' on' : '') + '" data-tab="' + t[0] + '"><img src="' + UI + 'tab' + (i + 1) + '.webp" alt=""><span>' + t[1] + '</span>' + (t[0] === 'wrong' && wn ? '<i class="zr-dot">' + Math.min(99, wn) + '</i>' : '') + '</button>';
-    }).join('') + '</nav>';
+    }).join('') + '<button type="button" class="zr-tab t5" data-tab="book"><img src="' + UI + 'tab2.webp" alt=""><span>有聲書</span></button></nav>';
     var body = V.S ? (V.S.voc ? vocSessHtml() : V.S.aloud ? alSessHtml() : V.S.book ? bkHtml() : V.S.rv ? rvSessHtml() : sessHtml()) : V.tab === 'wrong' ? ({ shelf: shelfHtml, pass: passHtml, rv: rvHtml, voc: vocHtml, wrong: wrongHtml }[wtCur()] || shelfHtml)() : libHtml();
     ov.innerHTML = '<div class="zr-stage"><img class="zr-bg" src="' + UI + 'bg.webp" alt=""><img class="zr-frame" src="' + UI + 'frame.webp" alt="">' +
       '<header class="zr-hd">' + head + '</header>' + tabs + '<img class="zr-owl" src="' + UI + 'owl.webp" alt="">' + body + '</div>';
@@ -364,9 +365,9 @@
 
   /* 我的錯題 */
   function wrongHtml() {
-    var L = rd().wrong.filter(function (w) { return art(w.id); });
+    var L = rd().wrong.filter(artW);
     var rows = L.length ? L.map(function (w, i) {
-      var a = art(w.id), q = w.q;
+      var a = artW(w), q = w.q;
       return '<li>' + (a.c ? '<img src="' + esc(a.c) + '" alt="">' : '<i class="zr-noc">📖</i>') + '<div><small><em>' + QT[q.t] + '</em>' + esc(a.zt) + '・' + esc(a.t) + (w.fx ? '<span class="zr-fx">已訂正過</span>' : '') + '</small><b>' + esc(q.t === 'order' ? q.zh : q.q) + '</b></div><button type="button" class="zr-x1" data-wdel="' + i + '" title="移除">✕</button></li>';
     }).join('') : '';
     return '<section class="zr-c st">' + cHead('我的書房', 0, 0) + subTabs() + (L.length ? '<ul class="zr-wl">' + rows + '</ul>' : '<div class="zr-empty"><img src="' + UI + 'dragon.webp" alt=""><b>目前沒有錯題</b><p>閱讀挑戰答錯的題目會放在這裡，<br>回到課文找到答案、再答對一次就會移除。</p></div>') + '</section>' +
@@ -412,7 +413,7 @@
   function vocMark(w, ok) { var o = rd(); (o.voc || []).forEach(function (x) { if (x.w !== w) return; if (ok) { x.ok = (x.ok || 0) + 1; if (x.ok >= 2) x.m = 1; } else { x.bad = (x.bad || 0) + 1; x.ok = 0; x.m = 0; } x.lt = Date.now(); }); save(o); }
   function vocBtn(w, z, id) { var has = vocHas(w); return '<button type="button" class="zr-vadd' + (has ? ' on' : '') + '" data-vadd="' + esc(w) + '" data-vz="' + esc(z) + '" data-vid="' + esc(id || '') + '" title="' + (has ? '已經在生字本' : '加到生字本') + '">' + (has ? '★' : '☆') + '</button>'; }
   function wtCur() { return V.wt || 'shelf'; }
-  function subTabs() { var vn = vocOf().filter(function (x) { return !x.m; }).length, wn = rd().wrong.filter(function (w) { return art(w.id); }).length; return '<div class="zr-sub">' + [['shelf', '📚 書架', 0], ['pass', '🛂 護照', psCan().length], ['rv', '🧠 複習', rvLeft()], ['voc', '📒 生字本', vn], ['wrong', '📕 錯題', wn]].map(function (t) { return '<button type="button" data-wt="' + t[0] + '"' + (wtCur() === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[2] ? '<i>' + t[2] + '</i>' : '') + '</button>'; }).join('') + '</div>'; }
+  function subTabs() { var vn = vocOf().filter(function (x) { return !x.m; }).length, wn = rd().wrong.filter(artW).length; return '<div class="zr-sub">' + [['shelf', '📚 書架', 0], ['pass', '🛂 護照', psCan().length], ['rv', '🧠 複習', rvLeft()], ['voc', '📒 生字本', vn], ['wrong', '📕 錯題', wn]].map(function (t) { return '<button type="button" data-wt="' + t[0] + '"' + (wtCur() === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[2] ? '<i>' + t[2] + '</i>' : '') + '</button>'; }).join('') + '</div>'; }
   function vocHtml() {
     var L = vocOf(), mm = L.filter(function (x) { return x.m; }).length;
     var rows = L.map(function (x) { var a = x.id && art(x.id); return '<li class="' + (x.m ? 'm' : '') + '"><button type="button" class="zr-say" data-say="' + esc(x.w) + '" aria-label="播放發音">🔊</button><div><b>' + esc(x.w) + '</b><span>' + esc(x.z) + '</span>' + (a ? '<small>出自《' + esc(a.zt) + '》</small>' : '') + '</div><em title="連續答對 2 次就算記住">' + (x.m ? '✅ 記住了' : '●'.repeat(Math.min(2, x.ok || 0)) + '○'.repeat(2 - Math.min(2, x.ok || 0))) + '</em><button type="button" class="zr-x1" data-vdel="' + esc(x.w) + '" title="移除">✕</button></li>'; }).join('');
@@ -682,7 +683,7 @@
   function dayAdd(n) { return tday(Date.now() + n * 864e5); }
   function rvAll() { // 可以複習的：錯題（文章還在）＋還沒記住的生字
     var o = rd(), R = rvOf(o), out = [];
-    o.wrong.forEach(function (w) { if (art(w.id)) out.push({ k: 'w', rk: 'w:' + w.key, w0: w, st: R.it['w:' + w.key] || {} }); });
+    o.wrong.forEach(function (w) { if (artW(w)) out.push({ k: 'w', rk: 'w:' + w.key, w0: w, st: R.it['w:' + w.key] || {} }); });
     vocOf().forEach(function (x) { var k = 'v:' + String(x.w).toLowerCase(); if (!x.m) out.push({ k: 'v', rk: k, v0: x, st: R.it[k] || {} }); });
     return out;
   }
@@ -733,7 +734,7 @@
       return '<section class="zr-c sess">' + cHead('智慧複習', n, n) + '<div class="zr-done"><img src="' + UI + 'dragon.webp" alt=""><b>複習完成！</b><p>第一次就答對 ' + S.ok + ' / ' + n + ' 題' + (m ? '，有 ' + m + ' 題已經完全記住了 🎉' : '') + '<br>答對的題目會在 1、3、7 天後再出現；答錯的明天再複習一次。</p></div></section>' + side(rvBoxes());
     }
     var body;
-    if (it.k === 'w') { var a = art(it.id), q = it.q; body = '<div class="zr-fix"><div class="zr-psg"><b>📕 錯題・《' + esc(a ? a.zt : '') + '》：答案藏在發光的句子裡</b><p>' + (a ? sents(a).map(function (s, i) { return i === q.ev ? '<mark id="zrEv">' + esc(s) + '</mark>' : esc(s); }).join(' ') : '') + '</p></div><div class="zr-q">' + qBody(q, 'fix') + '</div></div>'; }
+    if (it.k === 'w') { var a = artW(it), q = it.q; body = '<div class="zr-fix"><div class="zr-psg"><b>📕 錯題・《' + esc(a ? a.zt : '') + '》：答案藏在發光的句子裡</b><p>' + (a ? sents(a).map(function (s, i) { return i === q.ev ? '<mark id="zrEv">' + esc(s) + '</mark>' : esc(s); }).join(' ') : '') + '</p></div><div class="zr-q">' + qBody(q, 'fix') + '</div></div>'; }
     else body = '<div class="zr-vs"><div class="zr-fc"><b>' + esc(it.w) + '</b><small>📒 生字：選出正確的中文</small><button type="button" class="zr-say" data-say="' + esc(it.w) + '" aria-label="播放發音">🔊</button></div><div class="zr-vopts">' + it.o.map(function (z, i) { return '<button type="button" data-vq="' + i + '"' + (it.bad && it.bad.indexOf(i) >= 0 ? ' class="wrong" disabled' : '') + '>' + esc(z) + '</button>'; }).join('') + '</div><p class="zr-fb" id="zrFb"></p></div>';
     return '<section class="zr-c sess">' + cHead('智慧複習', S.i, n, '第 ' + (S.i + 1) + ' 題') + body + '</section>' + side('<div class="zr-wsum"><b>' + (n - S.i) + '</b><span>題要複習</span></div><p class="zr-best">這題在：' + RV_BOX[Math.min(3, it.bx)] + '</p>');
   }
@@ -1050,15 +1051,15 @@
 
   /* 我的錯題：訂正模式 */
   function wrongStart() {
-    var L = rd().wrong.filter(function (w) { return art(w.id); }).slice(0, 10); if (!L.length) return;
-    V.S = { wrongMode: true, list: L.map(function (w) { var q = JSON.parse(JSON.stringify(w.q)); q.bad = []; q.typed = []; if (q.tiles) q.tiles = q.opt ? shuffle(q.opt.map(function (x, i) { return i; })) : scramble(q.tk); return { id: w.id, key: w.key, q: q }; }), i: 0, ok: 0 };
+    var L = rd().wrong.filter(artW).slice(0, 10); if (!L.length) return;
+    V.S = { wrongMode: true, list: L.map(function (w) { var q = JSON.parse(JSON.stringify(w.q)); q.bad = []; q.typed = []; if (q.tiles) q.tiles = q.opt ? shuffle(q.opt.map(function (x, i) { return i; })) : scramble(q.tk); return { id: w.id, a: w.a, key: w.key, q: q }; }), i: 0, ok: 0 };
     paint();
   }
   function wrongSessHtml() {
     var S = V.S, it = S.list[S.i];
     if (!it) return '<section class="zr-c sess">' + cHead('錯題訂正', S.list.length, S.list.length) + '<div class="zr-done"><img src="' + UI + 'dragon.webp" alt=""><b>訂正完成！</b><p>第一次就答對 ' + S.ok + ' 題，已從錯題移除。</p></div></section>' +
       '<aside class="zr-r sess"><div class="zr-rh"><img src="' + UI + 'rhead.webp" alt=""><b>錯題訂正</b><i>Review</i></div><div class="zr-wsum"><b>' + rd().wrong.length + '</b><span>題還要訂正</span></div><button type="button" class="zr-go" data-zr="wback"><img src="' + UI + 'start.webp" alt=""><span>回到我的錯題</span></button></aside>';
-    var a = art(it.id), q = it.q;
+    var a = artW(it), q = it.q;
     return '<section class="zr-c sess">' + cHead('錯題訂正', S.i, S.list.length, '第 ' + (S.i + 1) + ' 題') + '<div class="zr-fix"><div class="zr-psg"><b>📖 ' + esc(a.zt) + '：答案藏在發光的句子裡</b><p>' + sents(a).map(function (s, i) { return i === q.ev ? '<mark id="zrEv">' + esc(s) + '</mark>' : esc(s); }).join(' ') + '</p></div><div class="zr-q">' + qBody(q, 'fix') + '</div></div></section>' +
       '<aside class="zr-r sess"><div class="zr-rh"><img src="' + UI + 'rhead.webp" alt=""><b>錯題訂正</b><i>' + esc(a.t) + '</i></div><div class="zr-cover sm">' + (a.c ? '<img src="' + esc(a.c) + '" alt="">' : '<i>📖</i>') + '</div><div class="zr-wsum"><b>' + (S.list.length - S.i) + '</b><span>題要訂正</span></div>' +
       '<button type="button" class="zr-go" data-zr="wback"><img src="' + UI + 'start.webp" alt=""><span>先停在這裡</span></button></aside>';
@@ -1066,7 +1067,7 @@
   function addWrong(a, q) {
     var o = rd(), k = a.id + ':' + q.id; o.wrong = o.wrong.filter(function (w) { return w.key !== k; });
     var c = JSON.parse(JSON.stringify(q)); delete c.bad; delete c.typed;
-    o.wrong.unshift({ key: k, id: a.id, q: c, at: Date.now() }); o.wrong = o.wrong.slice(0, 200); if (o.rv && o.rv.it) delete o.rv.it['w:' + k]; save(o);
+    var nw = { key: k, id: a.id, q: c, at: Date.now() }; if (a.ab) nw.a = a; o.wrong.unshift(nw); o.wrong = o.wrong.slice(0, 200); if (o.rv && o.rv.it) delete o.rv.it['w:' + k]; save(o);
   }
   function markFixed(k) { var o = rd(); o.wrong.forEach(function (w) { if (w.key === k) w.fx = 1; }); save(o); }
   function dropWrong(k) { var o = rd(); o.wrong = o.wrong.filter(function (w) { return w.key !== k; }); save(o); }
@@ -1241,7 +1242,7 @@
       if (k === 'rvgo' || k === 'rvmore') return rvStart(k === 'rvmore');
       if (k === 'rvback') { if (V.S && V.S.rv) rvFlush(V.S); V.S = null; V.tab = 'wrong'; V.wt = 'rv'; return paint(); }
     });
-    on('[data-tab]', function (b) { alStop(); if (V.S && !V.S.wrongMode && V.S.step < 5) keep(); V.S = null; V.tab = b.dataset.tab; if (V.tab !== 'wrong') V.sel = firstTodo(V.tab); paint(); });
+    on('[data-tab]', function (b) { alStop(); if (b.dataset.tab === 'book') { if (V.S && !V.S.wrongMode && V.S.step < 5) keep(); ttsStop(); shStop(); V.S = null; if (window.ZBook) ZBook.open({ from: 'read' }); else toast('有聲書圖書館載入中，請稍後再試'); return; } if (V.S && !V.S.wrongMode && V.S.step < 5) keep(); V.S = null; V.tab = b.dataset.tab; if (V.tab !== 'wrong') V.sel = firstTodo(V.tab); paint(); });
     on('[data-sel]', function (b) { var a = art(b.dataset.sel); if (!a) return; if (!isOpenArt(a)) toast(lvOpen(a.lv) ? '先完成前一篇才能開始這一篇' : lvLockText(a.lv)); V.sel = a.id; var o = rd(); o.last = a.id; save(o); var g = document.getElementById('zrGrid'), y = g ? g.scrollTop : 0; paint(); var g2 = document.getElementById('zrGrid'); if (g2) g2.scrollTop = y; if (!ov.classList.contains('fit')) try { ov.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { ov.scrollTop = 0; } });
     on('[data-say]', function (b) { if (TTS.on) ttsStop(); shStop(); if (!b.dataset.say) return; try { speechSynthesis.cancel(); } catch (e) { } speak(b.dataset.say); });
     on('[data-rall]', function () { shStop(); ttsAll(); });
@@ -1287,7 +1288,7 @@
     ov.querySelectorAll('[data-voice]').forEach(function (sel) { sel.onclick = function (e) { e.stopPropagation(); }; sel.onchange = function () { if (ZL().setVoice) ZL().setVoice(sel.value); ttsStop(); if (V.S && V.S.book) { bkStop(); bkMark(); } speak('Hello! Let\'s read a story together.'); }; });
     on('[data-rate]', function (b) { try { localStorage.setItem('astra_readrate', b.dataset.rate); } catch (e) { } ov.querySelectorAll('[data-rate]').forEach(function (x) { x.classList.toggle('on', x === b); }); });
     on('[data-sh]', function (b) { shadow(+b.dataset.sh, b); });
-    on('[data-wdel]', function (b) { var o = rd(), L = o.wrong.filter(function (w) { return art(w.id); }), w = L[+b.dataset.wdel]; if (!w || !confirm('把這題從錯題移除？')) return; o.wrong = o.wrong.filter(function (x) { return x.key !== w.key; }); save(o); paint(); });
+    on('[data-wdel]', function (b) { var o = rd(), L = o.wrong.filter(artW), w = L[+b.dataset.wdel]; if (!w || !confirm('把這題從錯題移除？')) return; o.wrong = o.wrong.filter(function (x) { return x.key !== w.key; }); save(o); paint(); });
     on('[data-vw]', function (b) { ov.querySelectorAll('.zr-vw.on').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); var t = document.getElementById('zrVtip'); if (t) { t.innerHTML = '<b>' + esc(b.dataset.vw) + '</b>　' + esc(b.dataset.vz) + ' ' + vocBtn(b.dataset.vw, b.dataset.vz, V.S && V.S.id).replace('>☆<', '>☆ 加到生字本<').replace('>★<', '>★ 已在生字本<'); bindVadd(t); } say(b.dataset.vw.replace(/\//g, ' ')); });
     on('[data-zh]', function (b) { V.S.zh[b.dataset.zh] = !V.S.zh[b.dataset.zh]; keep(); paint(); if (TTS.on) ttsMark(TTS.i); });
     on('[data-zhall]', function () { V.S.zhAll = !V.S.zhAll; keep(); paint(); if (TTS.on) ttsMark(TTS.i); });
@@ -1320,5 +1321,8 @@
   }
   function afterSess(ov) { var ev = ov.querySelector('#zrEv'); if (ev && ev.scrollIntoView) try { ev.scrollIntoView({ block: 'center' }); } catch (e) { } }
 
-  window.ZRead = { open: open, close: close, isOpen: isOpen, arts: arts, art: art, stars: stars, totalStars: totalStars, MILE: MILE, LV: LV, RW: RW, load: loadArts, logs: function () { return rd().log || []; } };
+  function extDone(lg, cloud) { // 有聲書通過測驗：也算讀完一篇（連續天數、每日閱讀獎勵；雲端用自己的紀錄確認）
+    var o = rd(); o.log = (Array.isArray(o.log) ? o.log : []).concat([lg]).slice(-150); save(o); if (cloud) { rdTitleSync(); autoDaily(); }
+  }
+  window.ZRead = { wrongAdd: addWrong, wrongFixed: markFixed, vocAdd: vocAdd, vocHas: vocHas, extDone: extDone, refresh: function () { if (isOpen() && !V.S) paint(); }, open: open, close: close, isOpen: isOpen, arts: arts, art: art, stars: stars, totalStars: totalStars, MILE: MILE, LV: LV, RW: RW, load: loadArts, logs: function () { return rd().log || []; } };
 })();

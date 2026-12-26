@@ -527,3 +527,85 @@ body.zl-open { overflow: hidden; }
 .zl-pdiff { display: block; margin-top: 6px; } .zl-pdiff b { display: block; font-size: 26px; letter-spacing: 2px; } .zl-pdiff small, .zl-ptip { display: block; color: #b91c1c; font-size: 14px; }
 .zl-pdiff u.pbad, .zl-prl u.pbad { color: #dc2626; background: #fee2e2; text-decoration: underline wavy #dc2626; border-radius: 4px; }
 .zl-prl li .zl-ptip { flex-basis: 100%; }
+
+/* ========== 2026/12/26 改版：照站長的設計圖（金色花邊外框、標題牌、左欄合成一整塊） ==========
+   hm-*.webp 都是從站長的設計圖裁下來的 */
+.zl-ov { color: #1d1230; } .zl-ov::before { background: linear-gradient(180deg, rgba(38,12,92,.42), rgba(52,18,116,.28) 40%, rgba(30,8,76,.5)); }
+.zl-ov.fit .zl-stage { width: var(--sw, 1920px); padding: 0 30px 46px; }
+.zl-sub { margin: 0; font-family: Georgia, "Noto Serif TC", "PMingLiU", serif; font-size: 20px; letter-spacing: 1px; color: #f0cf96; text-shadow: 0 2px 6px #12052c; white-space: nowrap; }
+.zl-date { display: flex; align-items: center; gap: 12px; } .zl-date img { width: 32px; height: 32px; object-fit: contain; }
+.zl-card { border: 3px solid #b98546; background: linear-gradient(180deg, #fffaf0, #fdf1dd); box-shadow: 0 0 0 2px #5a3414, 0 10px 24px rgba(10,2,34,.5), inset 0 0 0 3px #f7dfb0, inset 0 0 0 5px #fffaf0; }
+.zl-card h3 { color: #3a1a80; } .zl-card h3 small { color: #2c1d45; }
+.zl-btn { border-color: #b79bf0; background: linear-gradient(180deg, #6a3fd0, #4420a4 55%, #381890); border-radius: 18px; box-shadow: 0 0 0 1px #2c1170, 0 3px 6px rgba(30,8,76,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+.zl-btn.gold { border-color: #fff0bd; box-shadow: 0 0 0 1px #92400e, 0 3px 6px rgba(80,40,0,.4); }
+.zl-tip, .zl-tile span, .zl-bc span, .zl-cap, .zl-cbox small, .zl-ag small, .zl-empty, .zl-rv li span { color: #2f2145; }
+.zl-tinfo b, .zl-rv li b, .zl-bc em, .zl-bar em { color: #1d1230; } .zl-tinfo b small, .zl-tile b small { color: #2f2145; font-weight: 600; }
+.zl-tile b, .zl-mst b, .zl-ag b { color: #3a1a80; } .zl-ag b { color: #1d1230; }
+.zl-rw { color: #3f2608; } .zl-bc i, .zl-bc i.now { background: linear-gradient(180deg, #a873ff, #8450ea); }
+.zl-bar { background: #e6d3b1; border-color: #b7925c; } .zl-bar i { background: linear-gradient(180deg, #a76bff, #7c3fe4); }
+.l1 { background: #c3a8f5; } .l2 { background: #a985f0; } .l3 { background: #8a5ce6; } .l4 { background: #6a35d6; } .l5 { background: #32127a; }
+
+@media (min-width: 901px) {
+  .zl-hd { height: 108px; align-items: flex-end; box-sizing: border-box; }
+  .zl-sub { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); }
+  .zl-plq { position: relative; top: 6px; z-index: 2; width: 690px; height: 78px; box-sizing: border-box; justify-content: center; gap: 14px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: url(../assets/learn/hm-plaque.webp) center / 100% 100% no-repeat; }
+  .zl-plq img { width: 66px; height: 54px; } .zl-plq b { font-size: 40px; letter-spacing: 6px; color: #ffeec0; }
+  .zl-date { left: 10px; top: 24px; height: 52px; padding: 0 24px; box-sizing: border-box; background: rgba(28,8,60,.72); color: #ffeec0; font-size: 25px; }
+  .zl-x { top: 12px; width: 64px; height: 64px; border-width: 4px; border-color: #e3b569; background: radial-gradient(circle at 50% 35%, #7a4fd8, #3a1890); font-size: 30px; }
+  .zl-body { grid-template-columns: minmax(0, 20.8fr) minmax(0, 48.4fr) minmax(0, 30.8fr); gap: 22px; }
+  .zl-body.rec, .zl-body.rec.pron { grid-template-columns: minmax(0, 20.8fr) minmax(0, 79.2fr); }
+  .zl-body::after { content: none; }
+  /* 左欄 */
+  .zl-l { gap: 0; }
+  .zl-me { position: relative; z-index: 1; height: 330px; flex: none; gap: 4px; padding: 22px 16px 0; box-sizing: border-box; border: 0; border-radius: 30px; background: linear-gradient(180deg, #3a1c78, #24104f); box-shadow: 0 8px 22px rgba(10,2,34,.5); }
+  .zl-me::after { content: ''; position: absolute; inset: -16px -4px -4px; background: url(../assets/learn/hm-me.webp) center / 100% 100% no-repeat; pointer-events: none; }
+  .zl-avw { width: 242px; height: 158px; display: grid; place-items: center; background: url(../assets/learn/hm-laurel.webp) center 74% / 100% auto no-repeat; }
+  .zl-av { width: 156px; height: 156px; box-sizing: border-box; border: 4px solid #e8bf74; box-shadow: 0 0 0 2px #6b4218; }
+  .zl-me > b { font-size: 29px; color: #ffeec0; letter-spacing: 1px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zl-lvn { display: flex; align-items: center; gap: 12px; width: 88%; justify-content: center; font-size: 21px !important; color: #cdb2f7 !important; white-space: nowrap; }
+  .zl-lvn::before, .zl-lvn::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, #c99b55); } .zl-lvn::after { transform: scaleX(-1); }
+  .zl-stk { height: 42px; box-sizing: border-box; padding: 0 18px; border: 2px solid #a87a45; background: #2a1158; font-size: 20px; color: #ffeec0; } .zl-stk b { font-size: 28px; color: #ffc766; } .zl-stk img { width: 32px; height: 32px; }
+  .zl-menu { flex: 1; min-height: 0; margin-top: -26px; padding: 38px 20px 36px; gap: 8px; box-sizing: border-box; border-radius: 0 0 30px 30px; background: url(../assets/learn/hm-foot.webp) center calc(100% + 10px) / calc(100% + 8px) 136px no-repeat, linear-gradient(180deg, #24104f, #2e1564); box-shadow: inset 5px 0 0 -1px #a87a45, inset -5px 0 0 -1px #a87a45, 0 10px 24px rgba(10,2,34,.5); }
+  .zl-menu hr { display: none; }
+  .zl-menu button { flex: 1; min-height: 0; max-height: 64px; height: auto; margin: 0 4px; padding: 0 22px 0 28px; gap: 24px; border: 2px solid #9a7bd6; border-radius: 20px; background: linear-gradient(180deg, #5a35ad, #3b1c86); font-size: 25px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 5px rgba(10,2,34,.5); }
+  .zl-menu button img { width: 50px; height: 44px; }
+  .zl-menu button.on { margin: 0 -4px; padding-left: 34px; border: 3px solid #ffe3a0; background: linear-gradient(180deg, #ffe08a, #f0b440 55%, #dc962a); color: #1d1230; box-shadow: 0 0 0 2px #7a4a10, 0 3px 8px rgba(10,2,34,.5); }
+  .zl-menu button i { min-width: 46px; box-sizing: border-box; font-size: 20px; line-height: 30px; background: #e5383b; }
+  /* 卡片角飾 */
+  .zl-body.home .zl-card::before { content: ''; position: absolute; inset: 2px; border: 28px solid transparent; border-image: url(../assets/learn/hm-corner.webp) 50% / 28px; pointer-events: none; }
+  .zl-body.home .zl-card { padding: 16px 20px 14px; border-radius: 26px; } .zl-body.home .zl-card h3 { margin-bottom: 8px; gap: 12px; font-size: 29px; letter-spacing: 1px; } .zl-body.home .zl-card h3 img { width: 48px; height: 42px; } .zl-body.home .zl-card h3 small { font-size: 20px; letter-spacing: 0; }
+  /* 中欄 */
+  .zl-body.home .zl-c { gap: 16px; overflow: visible; } .zl-body.home .zl-r { gap: 14px; }
+  .zl-body.home .zl-plan { flex: 1 1 auto; display: flex; flex-direction: column; gap: 5px; } .zl-body.home .zl-plan h3 { margin: 0 6px 2px; min-height: 46px; }
+  .zl-body.home .zl-task { flex: 1; grid-template-columns: 78px 1fr auto 126px; gap: 16px 22px; margin: 0; padding: 3px 16px 3px 20px; border: 2px solid #e3c793; border-radius: 20px; background: linear-gradient(180deg, #fffefa, #fffaf0); }
+  .zl-body.home .zl-task.done { background: #fff4cf; border-color: #f0b440; } .zl-body.home .zl-task.got { background: #f0fdf4; border-color: #86efac; }
+  .zl-body.home .zl-tico { width: 78px; height: 66px; } .zl-body.home .zl-tinfo { gap: 2px; } .zl-body.home .zl-tinfo > b { font-size: 25px; line-height: 1.2; } .zl-body.home .zl-tinfo b small { font-size: 20px; } .zl-body.home .zl-tip { font-size: 17px; line-height: 1.2; }
+  .zl-body.home .zl-bar { height: 21px; box-sizing: border-box; } .zl-body.home .zl-bar em { font-size: 16px; line-height: 17px; }
+  .zl-body.home .zl-rw { font-size: 26px; gap: 6px; } .zl-body.home .zl-rw img { width: 36px; height: 34px; }
+  .zl-body.home .zl-task .zl-btn, .zl-body.home .zl-chest .zl-btn { height: 54px; font-size: 24px; letter-spacing: 1px; }
+  .zl-body.home .zl-chest { flex: none; height: 94px; box-sizing: border-box; grid-template-columns: 104px 1fr auto auto 156px; gap: 24px; margin: 4px 0 0; padding: 0 22px 0 28px; border: 3px solid #d9a85c; border-radius: 20px; background: linear-gradient(180deg, #5630b4, #41209a); box-shadow: 0 0 0 2px #4a2708, inset 0 0 0 3px #32147c; }
+  .zl-body.home .zl-chest > img { width: 104px; height: 84px; filter: none; } .zl-body.home .zl-chest b { font-size: 28px; letter-spacing: 1px; } .zl-body.home .zl-chest span:not(.zl-rw) { font-size: 18px; color: #fff; } .zl-body.home .zl-chest .zl-rw { color: #fff; }
+  .zl-chest .zl-btn.gold:disabled { opacity: 1; border-color: #d5a9a0; background: linear-gradient(180deg, #b98a90, #a3727e); color: #5a2f4a; box-shadow: none; }
+  .zl-body.home .zl-row2 { flex: none; height: 224px; grid-template-columns: minmax(0, 40.5fr) minmax(0, 59.5fr); gap: 16px; }
+  .zl-body.home .zl-cont { display: flex; flex-direction: column; } .zl-body.home .zl-cbox { flex: 1; min-height: 0; margin: 0 0 8px; gap: 18px; padding-left: 6px; } .zl-body.home .zl-cbox > img { width: 78px; height: 72px; } .zl-body.home .zl-cbox b { font-size: 22px; } .zl-body.home .zl-cbox small { font-size: 16px; white-space: nowrap; }
+  .zl-body.home .zl-cont .zl-btn { height: 58px; flex: none; font-size: 24px; border-radius: 20px; }
+  .zl-body.home .zl-areas { display: flex; flex-direction: column; } .zl-body.home .zl-ag { flex: 1; min-height: 0; gap: 9px; } .zl-body.home .zl-ag button { min-width: 0; justify-content: flex-start; gap: 3px; padding: 6px 2px; border-color: #e0bf88; border-radius: 18px; background: linear-gradient(180deg, #fffefa, #fdf3e0); } .zl-body.home .zl-ag img { width: 66px; height: 58px; } .zl-body.home .zl-ag b { font-size: 17px; } .zl-body.home .zl-ag small { font-size: 16px; line-height: 1.15; white-space: nowrap; } .zl-body.home .zl-ag button:first-child small { white-space: normal; max-width: 4.3em; }
+  .zl-body.home .zl-ag button.soon { filter: none; opacity: .85; }
+  /* 右欄 */
+  .zl-body.home .zl-r { overflow-y: auto; padding: 0 2px 2px; margin: 0 -2px -2px; }
+  .zl-body.home .zl-r > .zl-card { flex: none; } .zl-body.home .zl-r > .zl-card:last-child { flex: 1 0 auto; }
+  .zl-body.home .zl-tiles { gap: 10px; margin-bottom: 8px; } .zl-body.home .zl-tile { padding: 9px 2px 7px; border-color: #e3c793; border-radius: 18px; background: #fffdf8; } .zl-body.home .zl-tile b { font-size: 34px; } .zl-body.home .zl-tile b small { font-size: 18px; } .zl-body.home .zl-tile span { font-size: 17px; }
+  .zl-body.home .zl-chart { margin-bottom: 4px; } .zl-body.home .zl-bars { height: 102px; border-bottom-color: #cdb78e; } .zl-body.home .zl-bc i { width: 56%; max-width: 42px; border-radius: 6px 6px 0 0; min-height: 3px; } .zl-body.home .zl-bc i:not(.now)[style="height:0%"] { min-height: 0; } .zl-body.home .zl-bc em { font-size: 17px; } .zl-body.home .zl-bc span { font-size: 15px; bottom: -23px; } .zl-body.home .zl-cap { margin-top: 25px; font-size: 16px; }
+  .zl-body.home .zl-mst b { font-size: 21px; } .zl-body.home .zl-seg { height: 20px; margin: 3px 0 8px; border-radius: 10px; } .zl-body.home .zl-leg { flex-wrap: nowrap; justify-content: space-between; gap: 4px; font-size: 14.5px; white-space: nowrap; } .zl-body.home .zl-leg i { width: 14px; height: 14px; border-radius: 4px; }
+  .zl-body.home .zl-rv ul { gap: 4px; margin-bottom: 10px; } .zl-body.home .zl-rv li { height: 38px; box-sizing: border-box; grid-template-columns: 44px auto 1fr auto; gap: 12px; padding: 0 8px 0 12px; border-radius: 10px; background: #fffdf8; font-size: 19px; } .zl-body.home .zl-rv li b { font-size: 23px; font-weight: 700; } .zl-body.home .zl-rv li em.bad { padding: 0 12px; font-size: 15px; line-height: 24px; font-weight: 700; background: #e5383b; }
+  .zl-body.home .zl-say { width: 32px; height: 32px; padding: 0; border: 2px solid #c9a46a; font-size: 15px; line-height: 1; } .zl-body.home .zl-rv .zl-btn { height: 52px; font-size: 24px; letter-spacing: 1px; }
+}
+@media (max-width: 900px) {
+  .zl-date { display: none; } .zl-hd { flex-direction: column; align-items: flex-start; } .zl-sub { font-size: 12px; } .zl-plq { padding: 4px 14px; border-radius: 16px; border: 2px solid #e3b569; } .zl-plq img { height: 28px; } .zl-plq b { font-size: 21px; }
+  .zl-card { box-shadow: 0 0 0 1px #5a3414, 0 6px 14px rgba(10,2,34,.4), inset 0 0 0 2px #f7dfb0; }
+  .zl-chest .zl-btn.gold:disabled { opacity: 1; background: #a3727e; border-color: #d5a9a0; color: #fff; }
+}
+.zl-ov .zl-c.wide { width: auto; } /* index.html 的 main.wide 會限制寬度 */
+@media (max-width: 900px) { .zl-row2 { grid-template-columns: minmax(0, 1fr); } .zl-units { grid-template-columns: minmax(0, 1fr); } .zl-row2 > *, .zl-c > * { min-width: 0; max-width: 100%; box-sizing: border-box; } .zl-sd i { flex: 0 1 26px; } .zl-sd i.lock { min-width: 0; } }
+/* 有聲書入口：放在「繼續學習」標題右邊，不改變原本版面 */
+.zl-cont h3 { position: relative; } .zl-abc { position: absolute; right: 0; top: 50%; transform: translateY(-50%); min-height: 34px; padding: 3px 14px; border-radius: 18px; border: 2px solid #d9b56a; background: linear-gradient(180deg, #6d3bc4, #41207f); color: #ffe9a8; font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; } .zl-abc:hover { filter: brightness(1.15); }

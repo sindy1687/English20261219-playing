@@ -1,0 +1,173 @@
+/* 星語信箱（2026/12/26 改版：照站長的設計圖）
+ * 載入順序在 teacher.css、ui-unify.css 之後，覆蓋舊版 .mb2 的樣式。
+ * 圖片 assets/mail/mb-*.webp 都是從站長的設計圖裁下來的。
+ * 電腦版尺寸＝設計圖 1881×836，由 teacher.js 的 mbFit() 設 zoom 等比例縮放；900px 以下是手機版面。 */
+.mb-ov { --serif: "Noto Serif TC","Source Han Serif TC","Noto Serif CJK TC","Microsoft JhengHei","PingFang TC",serif; padding: 10px; }
+.mb-ov .mb-box.mb2 { width: var(--mw, 100%) !important; height: var(--mh, 100%) !important; max-width: none; max-height: none; flex: none; overflow: hidden; border: 0; border-radius: 22px; color: #35155f;
+  background: linear-gradient(180deg, #22103f 0, #2a1450 22%, #321760 60%, #2a1250 100%); box-shadow: 0 0 0 1px #160a30, 0 24px 60px rgba(0,0,0,.6); }
+.mb2 .mb-sky { inset: 20px 19px auto auto; left: auto; width: 1300px; max-width: calc(100% - 38px); height: 186px; background: url(../assets/mail/mb-castle.webp) right top/1300px 186px no-repeat; }
+.mb2 .mb-fr { position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 90px solid transparent; border-image: url(../assets/mail/mb-frame.webp) 90 / 90px stretch;
+  -webkit-mask: linear-gradient(90deg, #000 calc(50% - 128px), transparent 0, transparent calc(50% + 128px), #000 0); mask: linear-gradient(90deg, #000 calc(50% - 128px), transparent 0, transparent calc(50% + 128px), #000 0); }
+.mb2 .mb-orn { position: absolute; left: 50%; z-index: 3; width: 268px; margin-left: -134px; pointer-events: none; background: center/100% 100% no-repeat; }
+.mb2 .mb-orn.t { top: 0; height: 48px; background-image: url(../assets/mail/mb-orn-t.webp); }
+.mb2 .mb-orn.b { bottom: 0; height: 46px; background-image: url(../assets/mail/mb-orn-b.webp); }
+
+/* 標題、關閉、分頁 */
+.mb2 .mb-hd { flex: none; z-index: 1; height: 135px; padding: 0; gap: 0; }
+.mb2 .mb-hdic { width: 140px; margin: 17px 0 0 60px; transform: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+.mb2 .mb-hd h3 { margin: 30px 0 0 14px; font-size: 0; }
+.mb2 .mb-hd h3 img { display: block; width: 346px; filter: drop-shadow(0 2px 2px rgba(20,5,45,.6)) drop-shadow(0 0 10px rgba(220,150,255,.35)); }
+.mb2 .mb-x { top: 41px; right: 45px; width: 76px; height: 76px; border: 5px solid #e3aa4c; background: radial-gradient(circle at 50% 35%, #7a35b4, #4a1c82 60%, #38146a); box-shadow: 0 0 0 1px #7a4a18, inset 0 1px 0 1px rgba(255,220,150,.35), 0 4px 10px rgba(0,0,0,.45); }
+.mb2 .mb-x::before, .mb2 .mb-x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 6px; margin: -3px 0 0 -16px; border-radius: 2px; background: #fff; transform: rotate(45deg); }
+.mb2 .mb-x::after { transform: rotate(-45deg); }
+.mb2 .mb-tabs { position: relative; z-index: 1; flex: none; height: 76px; gap: 14px; margin: 0; padding: 0 62px; }
+.mb2 .mb-tabs button { width: 294px; min-width: 0; height: 76px; padding: 0 0 6px; gap: 18px; border: 3px solid #9a5ad8; border-bottom: 0; border-radius: 28px 28px 0 0; background: linear-gradient(180deg, #55248e, #3f1b76 55%, #331562); color: #f4eaff; box-shadow: none;
+  font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: 6px; text-shadow: 0 2px 2px rgba(20,5,50,.5); }
+.mb2 .mb-tabs button:hover:not(.on) { filter: brightness(1.18); }
+.mb2 .mb-tabs button.on { border-color: #e0a742; background: linear-gradient(180deg, #ffe9a8, #f6cf72 48%, #df9f3a); color: #4a1e10; text-shadow: none; }
+.mb2 .mb-tabs button i { top: -10px; right: 6px; min-width: 32px; height: 32px; padding: 0 8px; font: 800 19px/32px "Microsoft JhengHei",sans-serif; }
+.mb2 .mb-tabs .ti { width: 40px; height: 32px; }
+.mb2 .ti-mail, .mb2 .fe { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cg fill='none' stroke='%23000' stroke-width='4' stroke-linejoin='round'%3E%3Crect x='2.5' y='2.5' width='35' height='25' rx='1.5'/%3E%3Cpath d='M3 4l17 13L37 4'/%3E%3C/g%3E%3C/svg%3E"); }
+.mb2 .fe { display: inline-block; flex: none; width: 34px; height: 26px; background: currentColor; -webkit-mask: var(--m) center/contain no-repeat !important; mask: var(--m) center/contain no-repeat !important; }
+.mb2 .tic.gf { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 7h10v5H1zM13 7h10v5H13zM2.5 13.5H11V23H2.5zM13 13.5h8.500V23H13z'/%3E%3Cpath d='M12 6C9 6 6 5 6.500 2.800 7.500.500 11 2 12 6c1-4 4.500-5.500 5.500-3.200C18 5 15 6 12 6z' fill='none' stroke='%23000' stroke-width='1.800'/%3E%3C/svg%3E"); }
+
+/* 內框 */
+.mb2 .mb-frame { position: relative; z-index: 1; margin: -1px 43px 47px; padding: 0; border: 5px solid #e6ad4a; border-radius: 30px; background: linear-gradient(180deg, #44207a, #371a66 40%, #30155a); box-shadow: 0 0 0 1px #6a3a18, inset 0 0 0 1px rgba(40,10,70,.9), inset 0 0 0 3px rgba(130,70,190,.25); }
+.mb2 .mb-main { grid-template-columns: 656px minmax(0, 1fr); gap: 21px; padding: 15px 17px 15px 19px; }
+.mb2 .mb-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* 工具列 */
+.mb2 .mb-tools { flex: none; justify-content: space-between; gap: 10px; min-height: 66px; height: 66px; margin-bottom: 14px; padding: 0 8px 0 21px; }
+.mb2 .mb-ckall { gap: 20px; font-size: 27px; font-weight: 700; color: #f6eedd; letter-spacing: 1px; white-space: nowrap; }
+.mb2 .mb-sep { height: 46px; background: rgba(214,170,220,.35); }
+.mb2 .mb-tb { height: 62px; padding: 0 26px; gap: 12px; border: 3px solid #d39a4a; background: linear-gradient(180deg, #4d2560, #35174c 60%, #3a1a55); color: #fbe7ae; font-size: 26px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 1px #5a3015, inset 0 0 0 1px rgba(255,220,150,.15), 0 3px 6px rgba(0,0,0,.35); }
+.mb2 .mb-tb.mb-all { background: linear-gradient(180deg, #4d2560, #35174c 60%, #3a1a55); }
+.mb2 .mb-tb.red { border-color: #e79aa8; background: linear-gradient(180deg, #a83258, #7a1c40); color: #fff; }
+.mb2 .mb-tb .tic { width: 31px; height: 31px; }
+.mb2 .mb-tip { font-size: 21px; }
+.mb2 input[type=checkbox][data-ck], .mb2 input[type=checkbox][data-ckall] { -webkit-appearance: none; appearance: none; flex: none; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; width: 32px; height: 32px; margin: 0; border: 3px solid #8a5fb0; border-radius: 5px; background: rgba(255,255,255,.3) center/24px no-repeat; cursor: pointer; }
+.mb2 input[type=checkbox][data-ckall] { border-color: #c9b0dc; background-color: rgba(30,8,60,.35); }
+.mb2 input[type=checkbox][data-ck]:checked, .mb2 input[type=checkbox][data-ckall]:checked { border-color: #e0a742; background-color: #6a2fb0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.mb2 input[type=checkbox][data-ck]:disabled, .mb2 input[type=checkbox][data-ckall]:disabled { opacity: .55; cursor: not-allowed; }
+
+/* 信件列表 */
+.mb2 .mb-lcol { flex: 1; border: 0; border-radius: 20px; background: linear-gradient(180deg, #efe4fc, #dfccf8); box-shadow: inset 0 0 0 2px rgba(255,255,255,.45), 0 0 0 1px #c3a4e6; }
+.mb2 .mb-list { gap: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #a98ad0 transparent; }
+.mb2 .mb-it { height: 82px; box-sizing: border-box; gap: 0; padding: 0 16px 0 23px; border: 0; border-bottom: 2px solid #cbb0ea; border-radius: 0; background: none; box-shadow: none; outline-offset: -4px; }
+.mb2 .mb-it:hover { background: rgba(255,255,255,.35); }
+.mb2 .mb-it.on { height: 94px; border: 4px solid #e9b450; border-radius: 18px; padding: 0 12px 0 19px; background: linear-gradient(180deg, #f4dcfb, #ddbdf6); box-shadow: 0 0 0 1px #8a5a20, inset 0 0 0 3px rgba(255,255,255,.6); }
+.mb2 .mb-it .mb-ck { width: 34px; height: 60px; margin: 0 16px 0 0; }
+.mb2 .mb-it .ic:not(.nb) { width: 80px; margin-right: 15px; transform: none; filter: drop-shadow(0 2px 3px rgba(80,40,140,.3)); }
+.mb2 .mb-it .ic.nb { width: 56px; height: 56px; margin: 0 20px 0 4px; }
+.mb2 .mb-it .tx { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 14px; }
+.mb2 .mb-it .tx b { flex: 1; min-width: 0; font-size: 28px; font-weight: 700; line-height: 1.2; color: #35155f; }
+.mb2 .mb-it .tx small { flex: none; margin: 0; font-size: 24px; color: #56397c; }
+.mb2 .mb-pin { font-size: 17px; vertical-align: 4px; }
+.mb2 .mb-pt { flex: none; width: 24px; height: 24px; margin-left: 16px; }
+.mb2 .mb-pt.on { box-sizing: border-box; border: 3px solid #fff0c0; border-radius: 50%; background: radial-gradient(circle at 45% 38%, #ffd678, #eda22c 70%); box-shadow: 0 0 0 1px #c98a3a, 0 0 8px rgba(255,190,80,.8); }
+.mb2 .mb-ok { flex: none; width: 28px; margin-left: 12px; }
+.mb2 .mb-st { margin-left: 10px; font-size: 16px; padding: 2px 9px; }
+.mb2 .mb-foot { gap: 20px; height: 62px; box-sizing: border-box; padding: 0 30px; border-top: 2px solid #c4a6e6; background: linear-gradient(180deg, #e6d6fb, #d8c1f7); color: #35155f; font-size: 26px; font-weight: 700; } .mb2 .mb-foot .fe { width: 34px; height: 26px; }
+.mb2 .mb-empty { font-size: 24px; } .mb2 .mb-empty img, .mb2 .mb-none img { width: 170px; }
+.mb2 .mb-none { font-size: 26px; opacity: .6; }
+
+/* 網站字型設定預設是黑體（index.html 的 data-ff，有 !important），設計圖的標題是明體，所以信箱標題另外指定；玩家選圓體時照玩家的 */
+body:not([data-ff="round"]):not([data-ff="kai"]) .mb2 .mb-tabs button, body:not([data-ff="round"]):not([data-ff="kai"]) .mb2 .mb-view h4, body:not([data-ff="round"]):not([data-ff="kai"]) .mb2 .mb-view h4 > span:last-child, body:not([data-ff="round"]):not([data-ff="kai"]) .mb2 .mb-cfbox h4 { font-family: var(--serif) !important; }
+.mb2 .mb-ckall, .mb2 .mb-sw label { margin: 0; }
+
+/* 羊皮紙閱讀區 */
+.mb2 .mb-view { position: relative; padding: 0; overflow: hidden; border: 0; border-radius: 22px; background: radial-gradient(ellipse at 45% 40%, #fdf3e1 0, #f9ead2 55%, #efd9b8 100%); box-shadow: inset 0 0 0 2px #fff3dc, inset 0 0 30px rgba(190,140,80,.3); }
+.mb2 .mb-view::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 80px solid transparent; border-image: url(../assets/mail/mb-paper.webp) 80 / 80px stretch; }
+.mb2 .mb-view::before { content: ''; position: absolute; right: 18px; bottom: 78px; width: 152px; height: 182px; pointer-events: none; background: url(../assets/mail/mb-mark.webp) center/contain no-repeat; }
+.mb2 .mb-paper { position: relative; height: 100%; min-height: 0; overflow-y: auto; padding: 15px 54px 22px 62px; }
+.mb2 .mb-view h4 { position: relative; flex: none; min-height: 72px; gap: 20px; font-family: var(--serif); font-size: 38px; font-weight: 700; line-height: 1.2; letter-spacing: 1px; color: #35155f; }
+.mb2 .mb-view h4 > span:last-child { flex: 1; min-width: 0; padding-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mb2 .mb-view h4 .tro { width: 112px; max-height: 72px; object-fit: contain; }
+.mb2 .mb-view h4::after { content: ''; position: absolute; left: 100px; right: 60px; bottom: -9px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0l2 8 8 2-8 2-2 8-2-8-8-2 8-2z' fill='%23bd8a55'/%3E%3C/svg%3E") center/20px no-repeat, linear-gradient(90deg, transparent, #c39a6c 25%, #c39a6c calc(50% - 20px), transparent calc(50% - 20px), transparent calc(50% + 20px), #c39a6c calc(50% + 20px), #c39a6c 75%, transparent) center/100% 2px no-repeat; }
+.mb2 .mb-meta { position: relative; flex: none; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 4px 0 7px; border: 0; color: #54304a; font-size: 24px; font-weight: 500; }
+.mb2 .mb-meta .fe { width: 29px; height: 22px; } .mb2 .mb-meta .fr { min-width: 0; color: #46235a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb2 .mb-meta time { margin-left: auto; font-size: 23px; } .mb2 .mb-meta .due { color: #a04a2a; font-size: 21px; white-space: nowrap; }
+.mb2 .mb-meta .mb-pin, .mb2 .mb-meta .mb-kind { font-size: 18px; white-space: nowrap; }
+.mb2 .mb-meta::after { content: ''; position: absolute; left: -14px; right: -4px; bottom: -6px; height: 12px; --d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1l5 5-5 5-5-5z' fill='%23f3dcc0' stroke='%23a8744e' stroke-width='2'/%3E%3C/svg%3E"); background: var(--d) left/12px no-repeat, var(--d) right/12px no-repeat, linear-gradient(#b98a62, #b98a62) center/calc(100% - 24px) 2px no-repeat; }
+.mb2 .mb-body { flex: 1 1 auto; min-height: 72px; overflow-y: auto; margin: 11px 0 0; padding: 0 0 0 11px; font-size: 24.5px; line-height: 1.48; color: #35204e; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: #cfa878 transparent; }
+
+/* 附件獎勵 */
+.mb2 .mb-gift { position: relative; flex: none; width: 750px; max-width: calc(100% - 130px); box-sizing: border-box; min-height: 121px; margin: 29px 0 0; padding: 22px 20px 8px; border: 2px solid #d9b487; border-radius: 12px; background: rgba(255,250,238,.35); box-shadow: inset 0 0 0 3px rgba(255,246,228,.6), inset 0 0 0 4px rgba(217,180,135,.4); }
+.mb2 .mb-gift > b { position: absolute; left: -8px; top: -25px; display: flex; align-items: center; justify-content: center; gap: 13px; width: 206px; height: 45px; margin: 0; background: url(../assets/mail/mb-badge.webp) center/100% 100% no-repeat; color: #fbe7ae; font-size: 22px; font-weight: 700; white-space: nowrap; }
+.mb2 .mb-gift > b .tic, .mb2 .mb-gift > b .ti, .mb2 .mb-gift > b .cal { width: 25px; height: 25px; background: currentColor; }
+.mb2 .mb-gl { display: flex; flex-wrap: wrap; margin: 0; gap: 8px 0; max-height: 128px; overflow-y: auto; scrollbar-width: thin; }
+.mb2 .mb-gl .mb-rw { flex: 1 1 50%; }
+.mb2 .mb-gl .mb-rw:nth-child(even)::before, .mb2 .mb-gl .mb-rw:nth-child(3n)::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: #dcbc94; }
+.mb2 .mb-gl .mb-rw:nth-child(3n)::before { content: none; }
+.mb2 .mb-gl .mb-rw:nth-child(6n)::before { content: ''; }
+.mb2 .mb-rw { position: relative; box-sizing: border-box; gap: 21px; padding: 0 12px 0 42px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 25px; font-weight: 600; color: #35155f; }
+.mb2 .mb-rw i { flex: none; display: grid; place-items: center; width: 80px; height: 73px; border-radius: 14px; overflow: hidden; font-style: normal; font-size: 40px; }
+.mb2 .mb-rw i:not(.own) { box-sizing: border-box; border: 3px solid #e2c08c; background: radial-gradient(circle at 50% 45%, #cdb0b4, #a98a8c); box-shadow: 0 0 0 1px #a88060; }
+.mb2 .mb-rw i img { width: 56px; height: 56px; object-fit: contain; } .mb2 .mb-rw i.own img { width: 80px; height: 73px; }
+
+.mb2 .mb-gl.many .mb-rw { flex: 0 0 33.33%; gap: 12px; padding: 0 6px 0 16px; font-size: 21px; line-height: 1.2; } .mb2 .mb-gl.many i { width: 64px; height: 59px; } .mb2 .mb-gl.many i.own img { width: 64px; height: 59px; } .mb2 .mb-gl.many i:not(.own) img { width: 46px; height: 46px; }
+.mb2 .mb-gl.many .mb-rw::before { content: none !important; }
+
+/* 下方按鈕 */
+.mb2 .mb-vf { flex: none; align-items: center; justify-content: flex-end; gap: 78px; height: 96px; margin: 8px 0 0; padding: 0 136px 0 0; }
+.mb2 .mb-claim { width: 362px; height: 79px; padding: 0 0 4px; border: 0; border-radius: 40px; background: url(../assets/mail/mb-claim.webp) center/100% 100% no-repeat; color: #fff; font-size: 34px; font-weight: 700; letter-spacing: 3px; text-shadow: 0 2px 3px rgba(30,5,60,.7); box-shadow: none; filter: drop-shadow(0 4px 5px rgba(110,60,20,.35)); }
+.mb2 .mb-claim:hover:not(:disabled) { filter: drop-shadow(0 4px 5px rgba(110,60,20,.35)) brightness(1.15); } .mb2 .mb-claim:active:not(:disabled) { transform: translateY(2px); }
+.mb2 .mb-claim:disabled { background: url(../assets/mail/mb-claim.webp) center/100% 100% no-repeat; box-shadow: none; filter: grayscale(.7); }
+.mb2 .mb-done { width: 362px; justify-content: center; font-size: 28px; } .mb2 .mb-done img { width: 44px; }
+.mb2 .mb-delone { width: 286px; height: 61px; justify-content: center; gap: 15px; padding: 0; border: 3px solid #b8506a; background: linear-gradient(180deg, #fff8f0, #fbdcd8); color: #8f2342; font-size: 26px; font-weight: 700; box-shadow: 0 2px 4px rgba(120,60,40,.25); }
+.mb2 .mb-delone .tic { width: 31px; height: 31px; }
+.mb2 .mb-delone:disabled { opacity: 1; border-color: #b9a494; background: linear-gradient(180deg, #cdbcae, #c3b0a1); color: #8f7f76; box-shadow: none; }
+.mb2 .mb-readmark { padding: 10px 26px 10px 14px; font-size: 22px; } .mb2 .mb-readmark img { width: 36px; }
+
+/* 公告、系統分頁 */
+.mb2 .mb-view h4 .nb.big { width: 66px; height: 66px; flex: none; } .mb2 .nb.big .ti { width: 34px; height: 30px; } .mb2 .nb.big.sb { font-size: 34px; } .mb2 .nb .ti { width: 28px; height: 25px; }
+.mb2 .mb-period .mb-grow { height: 80px; padding-left: 20px; flex-wrap: nowrap; } .mb2 .mb-period .mb-rw { padding: 0 10px; font-size: 26px; } .mb2 .mb-pst { font-size: 21px; white-space: nowrap; }
+.mb2 .mb-view .mb-bcbody { flex: 0 1 auto; min-height: 90px; overflow-y: auto; margin: 24px 0 14px; padding: 20px 28px; font-size: 24px; line-height: 1.55; }
+.mb2 .mb-rwtip { flex: none; max-width: 750px; box-sizing: border-box; margin: 0; font-size: 21px; } .mb2 .mb-rwtip img { width: 56px; transform: none; }
+.mb2 .mb-bcset2 { margin: auto 0 26px; } .mb2 .mb-sw { height: 74px; align-items: center; padding-left: 20px; gap: 12px 46px; } .mb2 .mb-sw label { font-size: 24px; color: #35155f; }
+.mb2 .mb-only { position: absolute; right: 18px; top: 10px; color: #9a7a58; font-size: 18px; }
+
+/* 刪除確認 */
+.mb2 .mb-cf { z-index: 6; } .mb2 .mb-cfbox { width: min(620px, 90%); padding: 32px 40px 30px; }
+.mb2 .mb-cfbox img { width: 130px; } .mb2 .mb-cfbox h4 { font-family: var(--serif); font-size: 34px; } .mb2 .mb-cfbox p { font-size: 26px; } .mb2 .mb-cfbox small { font-size: 20px; } .mb2 .mb-cfbtn button { font-size: 25px; padding: 12px 40px; }
+
+/* ---------- 手機、直向平板 ---------- */
+@media (max-width: 900px) {
+  .mb-ov { padding: 6px; }
+  .mb-ov .mb-box.mb2 { border-radius: 16px; }
+  .mb2 .mb-fr { border-width: 44px; border-image-width: 44px; -webkit-mask: none; mask: none; } .mb2 .mb-orn { display: none; }
+  .mb2 .mb-sky { inset: 9px 9px auto auto; height: 100px; max-width: calc(100% - 18px); background-size: auto 100px; }
+  .mb2 .mb-hd { height: 70px; padding: 0; } .mb2 .mb-hdic { width: 66px; margin: 10px 0 0 20px; } .mb2 .mb-hd h3 { margin: 14px 0 0 6px; } .mb2 .mb-hd h3 img { width: 158px; }
+  .mb2 .mb-x { top: 18px; right: 20px; width: 42px; height: 42px; border-width: 3px; } .mb2 .mb-x::before, .mb2 .mb-x::after { width: 18px; height: 4px; margin: -2px 0 0 -9px; }
+  .mb2 .mb-tabs { height: 44px; gap: 6px; padding: 0 22px; }
+  .mb2 .mb-tabs button { flex: 1; width: auto; height: 44px; padding: 0 0 2px; gap: 7px; border-width: 2px; border-bottom: 0; border-radius: 14px 14px 0 0; font-size: 17px; letter-spacing: 2px; }
+  .mb2 .mb-tabs .ti { width: 20px; height: 17px; } .mb2 .mb-tabs button i { top: -7px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; }
+  .mb2 .mb-frame { margin: 0 15px 16px; border-width: 3px; border-radius: 16px; overflow-y: auto; }
+  .mb2 .mb-main { display: flex; flex-direction: column; flex: none; gap: 10px; padding: 8px; }
+  .mb2 .mb-side { flex: none; }
+  .mb2 .mb-tools { height: auto; min-height: 0; margin-bottom: 8px; padding: 0 2px 0 6px; gap: 6px; flex-wrap: nowrap; }
+  .mb2 .mb-ckall { gap: 7px; font-size: 16px; } .mb2 .mb-tb { height: 38px; padding: 0 10px; gap: 5px; border-width: 2px; font-size: 14.5px; } .mb2 .mb-tb .tic { width: 17px; height: 17px; } .mb2 .mb-tip { font-size: 13px; flex: 1; }
+  .mb2 input[type=checkbox][data-ck], .mb2 input[type=checkbox][data-ckall] { width: 23px; height: 23px; border-width: 2px; background-size: 17px; }
+  .mb2 .mb-lcol { flex: none; max-height: 38vh; border-radius: 13px; }
+  .mb2 .mb-it, .mb2 .mb-it.on { height: auto; min-height: 54px; flex: none; } .mb2 .mb-it { padding: 6px 9px; border-bottom-width: 1px; } .mb2 .mb-it.on { padding: 5px 7px; border-width: 2px; border-radius: 12px; }
+  .mb2 .mb-it .mb-ck { width: 26px; height: 40px; margin: 0 6px 0 0; } .mb2 .mb-it .ic:not(.nb) { width: 46px; margin-right: 8px; } .mb2 .mb-it .ic.nb { width: 38px; height: 38px; margin: 0 9px 0 0; }
+  .mb2 .mb-it .tx { gap: 8px; } .mb2 .mb-it .tx b { font-size: 16px; } .mb2 .mb-it .tx small { font-size: 14px; } .mb2 .mb-pin { font-size: 12px; vertical-align: 1px; }
+  .mb2 .mb-pt { width: 15px; height: 15px; margin-left: 8px; } .mb2 .mb-pt.on { border-width: 2px; } .mb2 .mb-ok { width: 18px; margin-left: 5px; } .mb2 .mb-st { font-size: 12px; margin-left: 6px; }
+  .mb2 .mb-foot { height: 36px; padding: 0 14px; gap: 9px; font-size: 15px; } .mb2 .mb-foot .fe { width: 20px; height: 15px; }
+  .mb2 .mb-empty { font-size: 16px; padding: 12px 0; } .mb2 .mb-empty img, .mb2 .mb-none img { width: 90px; } .mb2 .mb-none { font-size: 16px; padding: 20px 0; }
+  .mb2 .mb-view { flex: none; border-radius: 13px; } .mb2 .mb-view::after { border-width: 44px; border-image-width: 44px; } .mb2 .mb-view::before { right: 8px; bottom: 120px; width: 90px; height: 108px; opacity: .7; }
+  .mb2 .mb-paper { height: auto; padding: 14px 18px 18px; }
+  .mb2 .mb-view h4 { min-height: 46px; gap: 10px; font-size: 21px; } .mb2 .mb-view h4 .tro { width: 62px; max-height: 44px; } .mb2 .mb-view h4::after { left: 40px; right: 20px; } .mb2 .mb-view h4 .nb.big { width: 42px; height: 42px; font-size: 22px; } .mb2 .nb.big .ti { width: 22px; height: 20px; }
+  .mb2 .mb-meta { height: auto; min-height: 42px; gap: 7px; padding: 6px 2px; font-size: 15.5px; flex-wrap: wrap; } .mb2 .mb-meta .fe { width: 19px; height: 15px; } .mb2 .mb-meta time { font-size: 15px; } .mb2 .mb-meta .due, .mb2 .mb-meta .mb-pin, .mb2 .mb-meta .mb-kind { font-size: 13px; } .mb2 .mb-meta::after { left: -6px; }
+  .mb2 .mb-body { flex: none; min-height: 60px; overflow: visible; margin-top: 12px; padding: 0 4px; font-size: 17px; line-height: 1.6; }
+  .mb2 .mb-gift { width: auto; max-width: none; min-height: 0; margin-top: 30px; padding: 24px 6px 10px; } .mb2 .mb-gift > b { left: -4px; top: -18px; width: 156px; height: 34px; font-size: 16px; gap: 8px; } .mb2 .mb-gift > b .tic, .mb2 .mb-gift > b .ti, .mb2 .mb-gift > b .cal { width: 18px; height: 18px; }
+  .mb2 .mb-gl { max-height: none; } .mb2 .mb-gl.many .mb-rw { flex-basis: 50%; font-size: 15px; gap: 8px; padding: 0 2px 0 8px; } .mb2 .mb-gl.many i, .mb2 .mb-gl.many i.own img { width: 44px; height: 40px; } .mb2 .mb-gl.many i:not(.own) img { width: 32px; height: 32px; } .mb2 .mb-rw { gap: 8px; padding: 0 4px 0 10px; font-size: 16px; } .mb2 .mb-rw i, .mb2 .mb-rw i.own img { width: 48px; height: 44px; border-radius: 9px; } .mb2 .mb-rw i { font-size: 26px; } .mb2 .mb-rw i:not(.own) { border-width: 2px; } .mb2 .mb-rw i img { width: 34px; height: 34px; }
+  .mb2 .mb-vf { height: auto; margin-top: 18px; padding: 0; gap: 12px; flex-direction: column; } .mb2 .mb-claim, .mb2 .mb-done { width: 262px; } .mb2 .mb-claim { height: 57px; font-size: 23px; } .mb2 .mb-done { font-size: 19px; } .mb2 .mb-done img { width: 30px; }
+  .mb2 .mb-delone { width: 190px; height: 44px; gap: 9px; border-width: 2px; font-size: 18px; } .mb2 .mb-delone .tic { width: 20px; height: 20px; } .mb2 .mb-readmark { font-size: 15px; } .mb2 .mb-readmark img { width: 26px; }
+  .mb2 .mb-period .mb-grow { height: auto; padding: 4px 6px; gap: 8px; flex-wrap: wrap; } .mb2 .mb-period .mb-rw { font-size: 15.5px; padding: 0 4px; } .mb2 .mb-pst { font-size: 14px; padding: 4px 12px; }
+  .mb2 .mb-view .mb-bcbody { overflow: visible; min-height: 0; margin: 18px 0 12px; padding: 14px 16px; font-size: 16.5px; } .mb2 .mb-rwtip { font-size: 15px; } .mb2 .mb-rwtip img { width: 40px; }
+  .mb2 .mb-bcset2 { margin: 28px 0 4px; } .mb2 .mb-sw { height: auto; padding: 4px 10px; gap: 10px 24px; } .mb2 .mb-sw label { font-size: 16px; } .mb2 .mb-only { font-size: 12.5px; right: 10px; top: 5px; }
+  .mb2 .mb-cfbox { padding: 20px 18px; } .mb2 .mb-cfbox img { width: 84px; } .mb2 .mb-cfbox h4 { font-size: 22px; } .mb2 .mb-cfbox p { font-size: 17px; } .mb2 .mb-cfbox small { font-size: 14px; } .mb2 .mb-cfbtn button { font-size: 17px; padding: 9px 24px; }
+}
+/* 手機橫放（寬超過 900、很矮）：整張信一起捲動，不要一格一格捲 */
+@media (min-width: 901px) and (max-height: 520px) { .mb2 .mb-body, .mb2 .mb-view .mb-bcbody { flex: none; overflow: visible; } .mb2 .mb-gl { max-height: none; } }
