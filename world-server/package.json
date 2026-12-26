@@ -1,0 +1,15 @@
+{
+  "name": "astra-world-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星語大陸 Astra World 多人遊戲伺服器",
+  "main": "index.js",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node index.js", "dev": "node index.js --dev" },
+  "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/schema": "5.0.53",
+    "@colyseus/ws-transport": "0.18.5",
+    "express": "^5.0.0"
+  }
+}
