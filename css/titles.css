@@ -1,0 +1,165 @@
+/* ===== 星語稱號殿堂 ===== */
+.zt-ov { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(12,6,32,.72); font-family: inherit; }
+.zt-pn { position: relative; width: min(1320px, 100%); height: min(820px, 100%); display: flex; flex-direction: column; border-radius: 28px; overflow: hidden;
+  background: linear-gradient(rgba(30,14,68,.82), rgba(22,10,52,.9)), url(../assets/titles/bg.webp) center / cover; border: 4px solid #e9c46a;
+  box-shadow: 0 0 0 4px #5b3a9e, 0 0 0 7px #e9c46a, 0 20px 60px rgba(0,0,0,.6), inset 0 0 40px rgba(167,139,250,.35); color: #f5eeff; }
+.zt-hd { position: relative; display: flex; align-items: center; justify-content: center; padding: 14px 70px 6px; }
+.zt-plq { padding: 8px 54px 10px; border-radius: 0 0 26px 26px; background: linear-gradient(180deg, #8a5cd6, #5b33a8); border: 3px solid #f1d27a; box-shadow: 0 6px 16px rgba(0,0,0,.4); margin-top: -14px; }
+.zt-plq b { font-size: 30px; font-weight: 900; letter-spacing: 8px; color: #fff7d6; text-shadow: 0 3px 0 #3b1a78, 0 0 14px rgba(253,224,71,.6); }
+.zt-count { position: absolute; right: 74px; top: 12px; display: flex; align-items: center; gap: 6px; padding: 4px 16px 4px 6px; border-radius: 999px; background: rgba(20,8,50,.8); border: 2px solid #e9c46a; }
+.zt-count img { width: 40px; }
+.zt-count span { font-size: 15px; font-weight: 800; color: #e9dcff; }
+.zt-count b { margin: 0 3px 0 6px; font-size: 22px; color: #fde047; }
+.zt-x { position: absolute; right: 14px; top: 10px; width: 46px; height: 46px; border-radius: 50%; border: 3px solid #f1d27a; background: linear-gradient(180deg, #8a5cd6, #5b33a8); color: #fff; font-size: 22px; font-weight: 900; cursor: pointer; }
+.zt-cats { display: flex; justify-content: center; gap: 8px; padding: 4px 16px 10px; flex-wrap: wrap; }
+.zt-cats button { display: flex; align-items: center; gap: 6px; padding: 4px 16px 4px 6px; border-radius: 16px; border: 2px solid rgba(233,196,106,.5); background: rgba(40,20,90,.75); color: #e9dcff; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+.zt-cats button img { width: 40px; height: 40px; object-fit: contain; }
+.zt-cats button small { margin-left: 4px; font-size: 12px; color: #c4b5fd; }
+.zt-cats button.on { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #4a2300; border-color: #fff3c4; box-shadow: 0 0 14px rgba(253,224,71,.6); }
+.zt-cats button.on small { color: #7c2d12; }
+.zt-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr 330px; gap: 14px; padding: 0 16px 16px; }
+.zt-me, .zt-info { border-radius: 20px; background: rgba(18,8,44,.78); border: 2px solid rgba(233,196,106,.55); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-y: auto; }
+.zt-char { width: 190px; height: 230px; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 40%, rgba(196,160,255,.5), rgba(40,20,90,.3)); display: flex; align-items: flex-end; justify-content: center; border: 2px solid #e9c46a; }
+.zt-char img { height: 100%; object-fit: contain; }
+.zt-em { font-size: 120px; }
+.zt-who { margin: 0; font-size: 20px; font-weight: 900; }
+.zt-eq { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.zt-eq small { font-size: 13px; color: #c4b5fd; font-weight: 800; }
+.zt-none { color: #a99cc9; font-weight: 800; }
+.zt-show { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #e9dcff; cursor: pointer; text-align: left; }
+.zt-show input { width: 18px; height: 18px; accent-color: #f59e0b; flex: none; }
+.zt-note { margin: auto 0 0; font-size: 12px; color: #a99cc9; line-height: 1.5; text-align: center; }
+.zt-grid { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; align-content: start; padding: 4px; }
+.zt-it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 8px; border-radius: 16px; border: 2px solid rgba(167,139,250,.35); background: rgba(40,20,90,.6); color: #fff; font-family: inherit; cursor: pointer; transition: transform .12s; }
+.zt-it:hover { transform: translateY(-2px); }
+.zt-it b { font-size: 15px; font-weight: 900; line-height: 1.25; text-align: center; }
+.zt-it small { font-size: 12px; color: #c4b5fd; font-weight: 700; }
+.zt-it.lock .zt-bd { filter: grayscale(.85) brightness(.6); }
+.zt-it.lock b { color: #b9b0d4; }
+.zt-it.on { border-color: #fde047; box-shadow: 0 0 0 2px #fde047, 0 0 16px rgba(253,224,71,.55); background: rgba(70,36,140,.8); }
+.zt-it.worn::before { content: '佩戴中'; position: absolute; top: 6px; left: 6px; padding: 1px 7px; border-radius: 999px; background: #f59e0b; color: #3b1600; font-size: 12px; font-weight: 900; }
+.zt-it.new::after { content: 'NEW'; position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 12px; font-weight: 900; }
+.zt-it.got.zr-SSR { border-color: rgba(253,224,71,.7); }
+.zt-it.got.zr-LTD { border-color: rgba(240,171,252,.8); }
+.zt-bd { position: relative; width: 84px; height: 84px; display: grid; place-items: center; flex: none; }
+.zt-bd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.zt-bd i { position: relative; font-style: normal; font-size: 26px; margin-top: -14px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.zt-bd.big { width: 170px; height: 170px; }
+.zt-bd.big i { font-size: 54px; margin-top: -28px; }
+.zt-bd.fx img { animation: ztFx 2.6s linear infinite; }
+/* 內建稱號專屬徽章（4:3 框，圖片等比例置中，名稱寫在名牌上） */
+.zt-bd.art { width: 124px; height: 93px; }
+.zt-bd.art.big { width: 280px; height: 210px; }
+.zt-art { position: relative; display: block; max-height: 100%; container-type: inline-size; }
+.zt-bd .zt-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.zt-art em { position: absolute; left: 18%; right: 18%; transform: translateY(-50%); text-align: center; font-style: normal; font-weight: 900; line-height: 1.1; letter-spacing: .04em; white-space: nowrap; pointer-events: none; }
+.zt-art em.dk { color: #3b2160; text-shadow: 0 1px 0 rgba(255,255,255,.65); }
+.zt-art em.lt { color: #fff7e0; text-shadow: 0 1px 2px rgba(20,6,50,.9), 0 0 6px rgba(20,6,50,.6); }
+@keyframes ztFx { 0% { filter: drop-shadow(0 0 6px #f0abfc) hue-rotate(0deg); } 50% { filter: drop-shadow(0 0 16px #a5f3fc) hue-rotate(40deg); } 100% { filter: drop-shadow(0 0 6px #f0abfc) hue-rotate(0deg); } }
+.zt-big { margin-top: 4px; }
+.zt-nm { margin: 0; font-size: 26px; font-weight: 900; text-align: center; }
+.zt-nm.zr-N { color: #e5e7eb; } .zt-nm.zr-R { color: #7dd3fc; } .zt-nm.zr-SR { color: #d8b4fe; } .zt-nm.zr-SSR { color: #fde047; text-shadow: 0 0 12px rgba(253,224,71,.6); }
+.zt-nm.zr-LTD { background: linear-gradient(90deg, #f9a8d4, #a5f3fc, #fde68a, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.zt-rr { margin: 0; font-size: 14px; font-weight: 800; color: #c4b5fd; display: flex; align-items: center; gap: 6px; }
+.zt-rb { padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 900; font-style: normal; }
+.zt-rb.zr-N { background: #9ca3af; color: #1f2937; } .zt-rb.zr-R { background: #38bdf8; color: #082f49; } .zt-rb.zr-SR { background: #a855f7; color: #fff; } .zt-rb.zr-SSR { background: linear-gradient(90deg, #fde047, #f59e0b); color: #4a2300; }
+.zt-rb.zr-LTD { background: linear-gradient(90deg, #f9a8d4, #a5f3fc, #fde68a); color: #4c1d95; }
+.zt-cond { width: 100%; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(233,196,106,.35); }
+.zt-cond h5 { margin: 0 0 4px; font-size: 14px; color: #fde68a; }
+.zt-cond p { margin: 0 0 6px; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.zt-bar { position: relative; height: 22px; border-radius: 999px; background: rgba(10,4,30,.8); border: 2px solid #e9c46a; overflow: hidden; margin: 6px 0; }
+.zt-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #8b5cf6, #f0abfc); }
+.zt-bar em { position: relative; display: block; text-align: center; font-style: normal; font-size: 13px; font-weight: 900; line-height: 18px; text-shadow: 0 1px 2px #000; }
+.zt-got { color: #86efac !important; }
+.zt-hint { color: #c4b5fd; font-size: 14px !important; font-weight: 700; }
+.zt-exp { font-size: 13px !important; color: #a99cc9; margin: 0 !important; }
+.zt-act { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.zt-btn { min-width: 150px; padding: 11px 22px; border-radius: 999px; border: 3px solid #fff3c4; background: linear-gradient(180deg, #fde047, #f59e0b 60%, #d97706); color: #4a2300; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #92400e; }
+.zt-btn.alt { background: linear-gradient(180deg, #a78bfa, #7c3aed); color: #fff; border-color: #ddd6fe; box-shadow: 0 4px 0 #4c1d95; }
+.zt-btn.ghost { background: rgba(40,20,90,.8); color: #e9dcff; border-color: #a78bfa; box-shadow: none; font-size: 15px; padding: 8px 16px; min-width: 0; }
+.zt-btn:disabled { background: #6b6680; color: #cfcbe0; border-color: #8a85a0; box-shadow: none; cursor: default; }
+
+/* 其他畫面的稱號外觀 */
+.zt-tag { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: .85em; font-weight: 900; white-space: nowrap; line-height: 1.5; vertical-align: middle; }
+.zt-tag.zr-N, .zt-tag.zr-X { background: linear-gradient(90deg, #e5e7eb, #9ca3af); color: #1f2937; border: 1px solid #f3f4f6; }
+.zt-tag.zr-R { background: linear-gradient(90deg, #bae6fd, #38bdf8); color: #0c4a6e; border: 1px solid #e0f2fe; }
+.zt-tag.zr-SR { background: linear-gradient(90deg, #7c3aed, #c084fc); color: #fff7d6; border: 1px solid #fde68a; }
+.zt-tag.zr-SSR { background: linear-gradient(90deg, #f59e0b, #fde047, #f59e0b); color: #4a2300; border: 1px solid #fff3c4; box-shadow: 0 0 8px rgba(253,224,71,.6); }
+.zt-tag.zr-LTD { background: linear-gradient(90deg, #f9a8d4, #a5f3fc, #fde68a, #c4b5fd); color: #4c1d95; border: 1px solid #fff; }
+.zt-tag.fx { background-size: 200% 100%; animation: ztTag 3s linear infinite; }
+@keyframes ztTag { to { background-position: 200% 0; } }
+.zt-tag.lg { font-size: 17px; padding: 3px 14px; }
+#homeTitle { cursor: pointer; pointer-events: auto; }
+#homeTitle .zt-tag { font-size: 15px; }
+#homeTitle .zt-pick { padding: 1px 12px; border-radius: 999px; border: 1px dashed rgba(253,224,71,.7); color: #fde68a; font-size: 14px; font-weight: 800; background: rgba(40,20,90,.55); }
+
+/* 獲得新稱號 */
+.zt-new { position: fixed; inset: 0; z-index: 9100; display: grid; place-items: center; background: rgba(10,4,30,.65); animation: ztIn .25s ease-out; }
+@keyframes ztIn { from { opacity: 0; } }
+.zt-nc { width: min(400px, 92vw); padding: 18px 20px 20px; border-radius: 24px; text-align: center; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: radial-gradient(circle at 50% 30%, rgba(167,139,250,.55), rgba(30,14,68,.97) 70%); border: 3px solid #e9c46a; box-shadow: 0 0 0 4px #5b3a9e, 0 0 40px rgba(253,224,71,.4); animation: ztPop .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes ztPop { from { transform: scale(.6); opacity: 0; } }
+.zt-nc h4 { margin: 0; font-size: 22px; letter-spacing: 6px; color: #fde68a; }
+.zt-nc p { margin: 0; font-size: 15px; font-weight: 700; color: #e9dcff; }
+.zt-nc small { color: #c4b5fd; font-weight: 700; }
+.zt-spk { color: #fde047 !important; letter-spacing: 8px; font-size: 18px !important; }
+.zt-nc .zt-act { margin-top: 10px; }
+.zt-nc .zt-btn.ghost { font-size: 13px; }
+
+/* 手機：上下排列 */
+@media (max-width: 900px) {
+  .zt-ov { padding: 0; }
+  .zt-pn { height: 100%; border-radius: 0; border-width: 0; box-shadow: none; overflow-y: auto; }
+  .zt-hd { padding: 10px 56px 4px 10px; justify-content: flex-start; }
+  .zt-plq { margin-top: 0; padding: 6px 16px; border-radius: 16px; }
+  .zt-plq b { font-size: 17px; letter-spacing: 2px; white-space: nowrap; }
+  .zt-count { position: static; margin-left: 8px; padding: 2px 10px 2px 4px; }
+  .zt-count img { width: 28px; } .zt-count b { font-size: 17px; }
+  .zt-x { width: 38px; height: 38px; font-size: 18px; top: 10px; right: 10px; }
+  .zt-cats { gap: 5px; padding: 4px 8px 8px; }
+  .zt-cats button { font-size: 13px; padding: 2px 10px 2px 3px; } .zt-cats button img { width: 28px; height: 28px; }
+  .zt-body { flex: none; display: flex; flex-direction: column; padding: 0 10px 14px; }
+  .zt-body > * { flex: none; min-height: auto; }
+  .zt-hd, .zt-cats { flex: none; }
+  .zt-info { order: -1; } .zt-me { order: 2; }
+  .zt-me { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .zt-char { width: 90px; height: 110px; } .zt-em { font-size: 60px; }
+  .zt-grid { overflow: visible; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .zt-bd { width: 66px; height: 66px; } .zt-bd i { font-size: 20px; }
+  .zt-bd.big { width: 120px; height: 120px; } .zt-bd.big i { font-size: 38px; }
+  .zt-bd.art { width: 100px; height: 75px; } .zt-bd.art.big { width: 220px; height: 165px; }
+  .zt-it b { font-size: 13px; }
+  .zt-info { overflow: visible; }
+}
+/* 稱號能力與佩戴後試算 */
+.zt-ab { margin-top: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(167,139,250,.4); background: rgba(30,12,70,.55); text-align: left; }
+.zt-ab h5 { margin: 0 0 6px; font-size: 14px; color: #fde68a; } .zt-ab h5 small { color: #fca5a5; font-weight: 700; margin-left: 4px; }
+.zt-ab ul { margin: 0; padding-left: 18px; } .zt-ab li { margin: 2px 0; font-weight: 800; color: #fff; font-size: 14px; }
+.zt-ab li.off { color: #9ca3af; text-decoration: line-through; }
+.zt-ab li small { display: block; font-size: 12px; font-weight: 600; color: #fcd34d; text-decoration: none; }
+.zt-abn { margin: 0; font-size: 13px; color: #ddd6fe; }
+.zt-abr { margin: 8px 0 0; font-size: 12px; color: #a5b4fc; }
+.zt-sim { margin-top: 8px; } .zt-sim h5 small { display: block; color: #c4b5fd; font-weight: 600; margin: 1px 0 0; font-size: 12px; }
+.zt-sim table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.zt-sim th { text-align: left; color: #c4b5fd; font-weight: 700; padding: 2px 0; }
+.zt-sim td { text-align: right; color: #e9e3ff; padding: 2px 0 2px 8px; font-variant-numeric: tabular-nums; }
+.zt-sim td.up { color: #86efac; font-weight: 900; }
+/* 首頁：主角頭頂的浮空稱號徽章（位置由 index.html placeTtb 依立繪計算；未佩戴時整個隱藏） */
+.home-ttb { pointer-events: none; }
+.home-ttb[hidden] { display: none !important; }
+.zt-home { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; font-family: inherit; }
+.zt-home:focus-visible { outline: 3px solid #fde047; outline-offset: 4px; border-radius: 18px; }
+.zt-bd.art.home { display: block; width: 100%; height: auto; }
+.zt-bd.art.home .zt-art { width: 100%; }
+.zt-art em.hm { color: #fff6d8; -webkit-text-stroke: .11em #3a1670; paint-order: stroke fill; text-shadow: 0 2px 3px rgba(26,6,56,.7), 0 0 10px rgba(255,236,170,.35); letter-spacing: .06em; }
+.zt-home .zt-bd img { filter: drop-shadow(0 6px 10px rgba(20,6,50,.45)); }
+.zt-home.zr-SSR .zt-bd img, .zt-home.zr-LTD .zt-bd img { filter: drop-shadow(0 0 8px rgba(255,220,130,.7)) drop-shadow(0 0 20px rgba(255,196,90,.35)) drop-shadow(0 6px 10px rgba(20,6,50,.4)); }
+.zt-home .zt-bd.fx img { animation: none; }
+.zt-hold { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.zt-htip { position: absolute; left: 50%; top: calc(100% - 8px); transform: translateX(-50%); width: 300px; padding: 12px 14px; border-radius: 14px; border: 2px solid rgba(233,196,106,.8); background: rgba(24,10,56,.96); color: #fff; text-align: left; display: none; z-index: 5; box-shadow: 0 10px 28px rgba(0,0,0,.45); pointer-events: none; }
+.zt-home:hover .zt-htip, .zt-home:focus-visible .zt-htip { display: block; }
+.zt-htip strong { margin-left: 6px; font-size: 17px; color: #fde68a; }
+.zt-htip > small { display: block; margin: 2px 0 6px; color: #c4b5fd; font-weight: 700; font-size: 12px; }
+.zt-hs { display: block; margin-top: 6px; } .zt-hs i { display: block; font-style: normal; font-size: 12px; font-weight: 900; color: #a5b4fc; }
+.zt-hs em { display: block; font-style: normal; font-size: 14px; font-weight: 800; line-height: 1.4; }
+.zt-hk { display: block; margin-top: 8px; font-size: 12px; color: #c4b5fd; }

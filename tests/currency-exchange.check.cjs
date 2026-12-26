@@ -28,5 +28,5 @@ const off=structuredClone(config);off.rates[0].on=false;ctx.exchangePublish({...
 const sunday=Date.parse('2026-12-20T23:59:59+08:00'),monday=Date.parse('2026-12-21T00:00:00+08:00');assert.notEqual(ctx.exPeriod(sunday).week,ctx.exPeriod(monday).week);
 const oldRow=['legacy',3,7,1234,45,8,99,'old-date'];tables.wallet.data.push(oldRow);const legacy=ctx.getWallet('legacy');assert.equal(legacy.at,99);assert.equal(legacy.wallet.starCoin,1234);assert.equal(legacy.wallet.starCoins,0);
 for(const file of ['index.html','gm.html'])for(const m of fs.readFileSync(path.join(root,file),'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
-for(const file of ['currency-exchange.js','teacher.js','cardgame.js','market.js'])new vm.Script(fs.readFileSync(path.join(root,file),'utf8'));
+for(const file of ['js/currency-exchange.js','js/teacher.js','js/cardgame.js','js/market.js'])new vm.Script(fs.readFileSync(path.join(root,file),'utf8'));
 console.log('PASS: migration, atomic failure, persistent idempotency, quantities, versions, quotas, permissions, disabled routes, Taipei week rollover and syntax. No live data touched.');

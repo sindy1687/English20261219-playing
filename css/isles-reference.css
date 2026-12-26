@@ -1,0 +1,36 @@
+/* Twelve live star domains, arranged over the supplied star hall. */
+#cgRoot.pg-isles { display:block; overflow:hidden; background:#201339 url(../assets/cg/isles-hall.webp) center/cover no-repeat; }
+#cgRoot .isles-scene { position:absolute; left:50%; top:50%; width:1672px; height:941px; transform:translate(-50%,-50%) scale(var(--isles-scale,1)); transform-origin:center; background:linear-gradient(#160d2d18,#160d2d0a),url(../assets/cg/isles-hall.webp) center/100% 100% no-repeat; color:#fff3d5; font-family:"Microsoft JhengHei","PingFang TC",sans-serif; }
+.isles-scene button { font-family:inherit; cursor:pointer; }
+.isles-scene button:focus-visible { outline:3px solid #fff0b2; outline-offset:5px; }
+.isles-top { position:absolute; inset:0 0 auto; height:78px; display:grid; grid-template-columns:142px 438px minmax(0,1fr) 110px; align-items:center; gap:12px; padding:0 18px; border-bottom:1px solid #d4ae6c; background:linear-gradient(180deg,#24113be8,#24113bb3); box-shadow:0 3px 15px #12092066; }
+.isles-top .isles-nav { height:43px; border:1px solid #ebcd8c; border-radius:9px 18px 9px 18px; background:linear-gradient(#302044,#1b1231); color:#fff1ce; font-size:22px; font-weight:700; letter-spacing:1px; box-shadow:inset 0 0 0 3px #66507580; }
+.isles-brand { position:relative; padding-left:30px; white-space:nowrap; }
+.isles-brand::before { content:'✧'; position:absolute; left:-15px; top:-12px; font:64px/1 Georgia,serif; color:#ffe0a0; text-shadow:0 0 13px #ffce7c; }
+.isles-brand strong { display:block; font:700 33px/43px "Noto Serif TC","PMingLiU",serif; letter-spacing:2px; color:#ffe5aa; text-shadow:0 2px 3px #1d0a2b; }
+.isles-brand small { display:block; color:#e4c9a6; font-size:13px; font-weight:500; letter-spacing:3px; text-align:center; }
+.isles-wallet { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.isles-currency { display:flex; align-items:center; gap:5px; min-width:0; height:39px; padding:0 6px; border:1px solid #d8b77b; border-radius:20px; background:linear-gradient(#362448,#19112e); box-shadow:inset 0 0 0 2px #74527a55; }
+.isles-currency img { width:27px; height:30px; object-fit:contain; flex:none; }
+.isles-currency span { font-size:15px; white-space:nowrap; color:#ead4aa; font-weight:600; }
+.isles-currency b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font:600 20px/1.2 Georgia,serif; font-variant-numeric:tabular-nums; text-align:right; }
+.isles-currency button { flex:none; width:22px; height:25px; padding:0; border:0; background:none; color:#f6d9a3; font:24px/1 sans-serif; }
+.isles-title { position:absolute; left:445px; top:99px; width:782px; text-align:center; }
+.isles-title h1 { display:flex; align-items:center; justify-content:center; gap:27px; margin:0; color:#ffe7ad; font:700 62px/76px "Noto Serif TC","PMingLiU",serif; letter-spacing:8px; text-shadow:0 3px 2px #471d36,0 0 18px #e8ae6d70; }
+.isles-title h1::before,.isles-title h1::after { content:'❧'; color:#e9c47d; font:62px/1 Georgia,serif; }
+.isles-title h1::after { transform:scaleX(-1); }
+.isles-progress { display:flex; align-items:center; justify-content:center; gap:17px; width:305px; height:42px; margin:4px auto 0; border:1px solid #d4b37d; border-radius:24px; background:linear-gradient(90deg,#221336c9,#321d46f0,#221336c9); color:#f6e3bb; font-size:23px; box-shadow:0 0 16px #dca46426,inset 0 0 0 3px #93697f33; }
+.isles-progress::before,.isles-progress::after { content:''; position:absolute; top:100px; width:190px; height:1px; background:linear-gradient(90deg,transparent,#f1d594); }
+.isles-progress::before { left:0; }.isles-progress::after { right:0; transform:scaleX(-1); }
+.isles-progress b { font:600 26px/1 Georgia,serif; font-variant-numeric:tabular-nums; }
+.isles-progress i { color:#ffe39b; font-style:normal; text-shadow:0 0 8px #e6b35d; }
+.isles-grid { position:absolute; top:239px; left:120px; right:120px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 13px; }
+.isles-card { position:relative; display:block; width:100%; aspect-ratio:290/157; padding:0; border:0; border-radius:17px; background:transparent; color:#fff1cf; text-align:center; transition:filter .18s,transform .18s; }
+.isles-card-art { display:block; width:100%; height:100%; overflow:hidden; filter:drop-shadow(0 4px 4px #10091d99); }
+.isles-card.started { filter:drop-shadow(0 0 5px #ffcb60) drop-shadow(0 0 9px #ffd98666); }
+.isles-card:hover { transform:translateY(-3px); filter:brightness(1.12) drop-shadow(0 0 7px #ffce7866); }
+.isles-card-label { position:absolute; left:13px; right:13px; bottom:8px; height:32px; display:flex; align-items:center; justify-content:center; gap:10px; white-space:nowrap; text-shadow:0 2px 2px #150b25,0 0 4px #150b25; }
+.isles-card-label strong { overflow:hidden; text-overflow:ellipsis; font:700 22px/30px "Noto Serif TC","PMingLiU",serif; letter-spacing:.5px; }
+.isles-card-label b { flex:none; padding-left:10px; border-left:1px solid #b69470aa; font:500 22px/24px Georgia,serif; font-variant-numeric:tabular-nums; }
+.isles-card-label i { color:#ffe097; font-style:normal; }
+@media(prefers-reduced-motion:reduce) { .isles-card { transition:none; } .isles-card:hover { transform:none; } }

@@ -1,5 +1,5 @@
 ﻿const fs = require('fs'), vm = require('vm'), assert = require('assert');
-for (const file of ['cardgame.js','星語魔法學院/cardgame.js']) {
+for (const file of ['js/cardgame.js','星語魔法學院/js/cardgame.js']) {
  const source = fs.readFileSync(file,'utf8');
  const listeners = {}, intervals = new Map(); let id=0, starts=0;
  const param = () => ({value:0,setValueAtTime(){},exponentialRampToValueAtTime(v){assert(Number.isFinite(v));},setTargetAtTime(v){assert(Number.isFinite(v));}});
@@ -69,7 +69,7 @@ for (const file of ['cardgame.js','星語魔法學院/cardgame.js']) {
  context.window.StarAudio.toggleMusic();assert.equal(context.window.StarAudio.musicState().enabled,true);
  s.stop();
  for(const name of ['home','treasury','library','forge','team','collection']){
-  const wav=fs.readFileSync(require('path').join(require('path').dirname(file),'bgm/generated',name+'.wav'));
+  const wav=fs.readFileSync(require('path').join(require('path').dirname(file),'../bgm/generated',name+'.wav'));
   assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.length,wav.readUInt32LE(40)+44);
   assert.equal(wav.readUInt32LE(24),22050);assert(wav.length>400000);
  }

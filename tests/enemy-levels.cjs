@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
-for (const file of ['cardgame.js', '星語魔法學院/cardgame.js']) {
+for (const file of ['js/cardgame.js', '星語魔法學院/js/cardgame.js']) {
   const source = fs.readFileSync(file, 'utf8');
   const context = vm.createContext({console});
   // Execute the actual battle rules without starting the browser application.

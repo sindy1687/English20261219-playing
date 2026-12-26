@@ -1,0 +1,134 @@
+﻿/* Reference canvas: 1672 × 941. One scale keeps the portrait, labels and controls aligned. */
+.cv-ov{position:fixed!important;inset:0!important;display:block!important;padding:0!important;overflow:hidden!important;background:#30105e url('../assets/星座/32ebfe49-8321-4d5c-9dda-4f4638287d19.webp') center/cover no-repeat!important}
+.cv-ov::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#31106035,#410a7455,#31106035);pointer-events:none}
+.cv-ov .cv-wrap{position:absolute!important;left:50%!important;top:50%!important;width:1672px!important;height:941px!important;max-height:none!important;aspect-ratio:auto!important;display:block!important;margin:0!important;container-type:normal!important;transform-origin:center!important;animation:none!important}
+.cv-ov .cv{position:absolute!important;left:126px!important;top:56px!important;width:450px!important;height:650px!important;margin:0!important;border:3px solid #ffc65e!important;border-radius:30px!important;container-type:normal!important;background:linear-gradient(#401263,#240a45)!important;box-shadow:inset 0 0 0 4px #fff0b0,0 0 12px #e790e7!important;overflow:visible!important}
+.cv-ov .cv-art{position:absolute!important;inset:42px 22px auto!important;height:510px!important;border:0!important;border-radius:18px!important;overflow:hidden;background:#321351}
+.cv-ov .cv-art>img.full,.cv-ov .cv-art>img.baked{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;animation:none!important}
+.cv-ov .cv-art::before,.cv-ov .cv-art::after,.cv-ov .cv::after,.cv-ov .cv-stats,.cv-ov .cv-rar,.cv-ov .cv-bubble{display:none!important}
+.cv-ov .profile-frame:not(.profile-crown){position:absolute!important;inset:-12px -12px auto!important;width:468px!important;height:664px!important;clip-path:none!important;pointer-events:none;z-index:2}
+.cv-ov .profile-crown{position:absolute!important;left:35px!important;top:-48px!important;width:380px!important;height:620px!important;clip-path:polygon(0 0,100% 0,100% 17%,75% 17%,50% 26%,25% 17%,0 17%)!important;pointer-events:none;z-index:3}
+.cv-ov .cv-cost,.cv-ov .cv-el{position:absolute!important;top:43px!important;width:83px!important;height:83px!important;z-index:5}
+.cv-ov .cv-cost{left:20px!important;font-size:46px!important;border-width:3px!important}.cv-ov .cv-cost b{font-size:46px!important}.cv-ov .cv-cost small{font-size:22px!important}.cv-ov .cv-el{right:15px!important}
+.cv-ov .cv-name{position:absolute!important;left:35px!important;right:35px!important;top:498px!important;height:92px!important;border:3px solid #f6ca70!important;border-radius:45%!important;background:linear-gradient(#602496,#270945 60%,#6d2797)!important;padding:4px!important;z-index:4}
+.cv-ov .cv-name b{font-family:serif!important;font-size:37px!important;line-height:1.1!important}.cv-ov .cv-name small{font-family:Georgia,serif!important;font-size:23px!important;font-style:italic}.cv-ov .cv-name i{display:none}
+.cv-ov .cv-code{position:absolute!important;top:auto!important;bottom:7px!important;right:50%!important;transform:translateX(50%)!important;font-size:20px!important;line-height:25px!important;padding:0 18px!important;border:2px solid #f5c774!important;border-radius:20px!important;z-index:4}
+.cv-ov .cv-vt{position:absolute!important;width:34px!important;height:34px!important;bottom:10px!important;right:10px!important;font-size:19px!important}
+.cv-ov .pr-quote{position:absolute!important;left:-50px!important;right:auto!important;top:665px!important;width:500px!important;height:84px!important;display:flex!important;align-items:center;gap:12px;padding:9px 20px!important;border:3px solid #edc47c;border-radius:26px;background:linear-gradient(120deg,#fffaf0,#f3e5ff);color:#56167e;text-align:center;box-shadow:inset 0 0 0 2px white,0 3px 7px #21043280;overflow:hidden;z-index:5}
+.pr-quote button{flex:none;width:42px;height:42px;border:2px solid #eed7ac;border-radius:50%;background:#612595;color:white;font-size:22px;cursor:pointer}.pr-quote div{flex:1;min-width:0}.cv-ov .pr-quote b{display:block;font-family:Georgia,serif!important;font-size:24px!important;line-height:1.12!important;overflow-wrap:anywhere}.cv-ov .pr-quote small{display:block;font-size:18px!important;line-height:1.15!important;margin-top:3px}
+.cv-ov .cv-power{position:absolute!important;left:-50px!important;top:762px!important;bottom:auto!important;width:500px!important;height:82px!important;padding:0 28px 0 100px!important;display:flex!important;align-items:center;justify-content:center;gap:14px;background:transparent url('../assets/星座/fca9867b-2f27-4234-a9ef-c8a3c9affc33.webp') 0 -226px/500px 375px no-repeat!important;border:0!important;box-shadow:none!important;z-index:5}
+.cv-ov .cv-power .ico{display:none!important}.cv-ov .cv-power small{position:static!important;order:0!important;font-size:29px!important;white-space:nowrap}.cv-ov .cv-power b{order:1!important;font-family:Georgia,serif!important;font-size:49px!important;line-height:1!important}
+.cv-ov .cv-side{position:absolute!important;left:584px!important;top:56px!important;width:960px!important;height:850px!important;margin:0!important;padding:0!important;display:block!important;container-type:normal!important;border:3px solid #f3bc60!important;border-radius:38px!important;background:linear-gradient(#3b1367 0%,#6b319a 21%,#ead0f5 75%,#dbb7f3)!important;box-shadow:inset 0 0 0 4px #fff0b8,0 0 0 2px #97582a!important;color:#361052;overflow:visible!important}
+.cv-ov .cv-sh{position:absolute!important;left:205px!important;top:-50px!important;width:550px!important;height:140px!important;padding:0!important;border:0!important;line-height:1!important;background:transparent url('../assets/星座/f209b29e-a042-4312-8d3a-c9099b042e59.webp') 0 -45px/550px 412.5px no-repeat!important;color:transparent!important;text-shadow:none!important;z-index:8}
+.cv-ov .cv-wrap>.ci-x{position:absolute!important;left:1474px!important;right:auto!important;top:27px!important;width:64px!important;height:64px!important;font-size:43px!important;line-height:1!important;border:3px solid #f7d379!important;border-radius:50%!important;padding:0!important;background:linear-gradient(#aa69dc,#431771)!important;color:white!important;z-index:20}
+.cv-ov .pr-tabs{position:absolute!important;left:20px!important;top:44px!important;width:910px!important;height:66px!important;display:flex!important;gap:12px!important}
+.cv-ov .cv-side[data-size] .pr-tabs button{font-size:29px!important;line-height:1!important;border-radius:22px!important;padding:5px!important;min-height:0!important;flex:1!important;border:2px solid #d6a7ec!important;background:linear-gradient(#a165cc,#511f79 75%,#7839a4)!important;box-shadow:inset 0 0 8px #fff8,0 2px 5px #401054!important}
+.cv-ov .cv-side .pr-tabs button[aria-pressed=true]{background:linear-gradient(#fff9c8,#ffd45c 65%,#e9a02d)!important;color:#37115d!important;border-color:#fff2c5!important}
+.cv-ov .pr-sizes{position:absolute!important;left:46px!important;top:128px!important;height:38px!important;display:flex;align-items:center;justify-content:flex-start!important;gap:12px!important;font-size:21px!important;color:white}
+.cv-ov .pr-sizes button{font-size:21px!important;padding:2px 24px!important;min-height:34px!important}.cv-ov .pr-sizes .pr-import{font-size:15px!important;padding:2px 10px!important}
+.cv-ov .pr-reader{position:absolute!important;left:13px!important;top:176px!important;width:928px!important;height:568px!important;min-height:0!important;display:block!important;overflow:auto!important;overflow-anchor:none!important;border:3px solid white!important;border-radius:25px!important;padding:26px 18px 12px!important;background:linear-gradient(110deg,#fff9f2,#f6e6ff)!important;scrollbar-width:thin}
+.cv-ov .cv-side[data-size=normal]{--read:26px;--label:23px}.cv-ov .cv-side[data-size=large]{--read:30px;--label:26px}.cv-ov .cv-side[data-size=xl]{--read:34px;--label:30px}
+.cv-ov .pr-reader .pr-identity{display:grid!important;grid-template-columns:554px 320px!important;gap:14px!important;padding:0!important;margin:0 0 16px!important;min-height:174px!important;height:174px!important;background:none!important;border:0!important;box-shadow:none!important;align-items:stretch!important}
+.cv-ov .pr-reader .pr-identity[hidden]{display:none!important}
+.cv-ov .pr-tiers{position:relative!important;padding:34px 18px 12px!important;background:#f9eff4;border:1px solid #d9b8bb;border-radius:18px;display:block!important;height:174px!important}
+.cv-ov .pr-tiers::before{content:'進 化 階 段';position:absolute;top:-13px;left:145px;width:265px;height:36px;line-height:36px;text-align:center;font-size:25px;color:white;background:linear-gradient(#823ca6,#4a176e);border:2px solid #efc86c;border-radius:24px}
+.cv-ov .cv-tiers{display:flex!important;gap:14px!important;height:117px!important;justify-content:space-between!important;width:100%!important;margin:0!important;overflow:visible!important}
+.cv-ov .cv-tiers::before{display:none!important}.cv-ov .cv-tiers button{flex:1!important;order:0!important;width:116px!important;height:117px!important;min-width:0!important;aspect-ratio:auto!important;border:3px solid #c9b6a1!important;border-radius:17px!important;padding:0!important;position:relative!important;overflow:hidden!important;margin:0!important;background:#301d39!important}
+.cv-ov .cv-tiers button img{width:100%!important;height:100%!important;object-fit:cover!important}.cv-ov .cv-tiers button b{font-family:Georgia,serif!important;position:absolute!important;bottom:0!important;left:0!important;right:0!important;font-size:29px!important;line-height:34px!important;background:#2c203b88!important}
+.cv-ov .cv-tiers button.on{border-color:#ffe77e!important;box-shadow:0 0 12px #ffb92a!important}.cv-ov .cv-tiers button.lock img{filter:grayscale(1) brightness(.25)!important}.cv-ov .cv-tiers button.lock i{font-size:28px!important}.cv-ov .cv-tiers button:disabled{opacity:1!important;cursor:default}
+.cv-ov .pr-reader .pr-type{display:grid!important;grid-template-columns:116px 1fr!important;gap:0!important;align-items:center!important;padding:10px 12px!important;border:1px solid #d9b8bb;border-radius:18px;background:#fff8f1;font-size:var(--read)!important;line-height:1.2!important}
+.cv-ov .pr-reader .pr-type span{font-size:23px!important;margin:0 16px 0 0!important;border-radius:20px!important;background:linear-gradient(#a25bba,#64248d)!important;line-height:34px!important;color:white;text-align:center}
+.cv-ov .pr-reader .pr-body{position:static!important;display:block!important;height:auto!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:none!important;overflow:visible!important}
+.cv-ov .pr-body section[hidden]{display:none!important}
+.cv-ov .pr-reader .pr-level{display:grid!important;grid-template-columns:42% 58%!important;padding:12px 20px!important;height:91px!important;align-items:center!important;font-size:42px!important;line-height:1.1!important;border:1px solid #d9b8bb;border-radius:18px;background:#fff8f1}
+.cv-ov .pr-level>div:first-child{white-space:nowrap}.cv-ov .pr-level small{font-size:30px!important}.cv-ov .pr-level .pr-stars{display:inline-flex!important;gap:0!important;margin-left:10px!important;font-size:28px!important;vertical-align:middle}.cv-ov .pr-stars img{width:28px!important;height:28px!important}.cv-ov .pr-reader .pr-level>div+div{font-size:var(--label)!important;text-align:right!important}
+.cv-ov .pr-track{height:25px!important;border-radius:18px!important;margin-top:9px!important;background:linear-gradient(#43235f,#2c1049)!important;border:2px solid #efc46a!important;outline:none!important}.cv-ov .pr-track i{height:100%;display:block}
+.cv-ov .pr-reader .pr-numbers{display:block!important;margin:26px 0 0!important;font-size:var(--read)!important}
+.cv-ov .pr-reader .pr-numbers>div:first-child{position:relative!important;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:14px!important;padding:29px 10px 12px!important;border:1px solid #d9b8bb!important;border-radius:18px!important;background:#fff5f0!important}
+.cv-ov .pr-reader .pr-numbers>div:first-child>div{padding:6px!important;text-align:center!important;font-size:var(--read)!important;line-height:1.3!important;border:1px solid #d9b8bb!important;border-radius:15px!important;background:linear-gradient(#fffaf5,#faece5)!important}
+.cv-ov .pr-numbers b{float:none!important;display:block!important;font-size:46px!important;line-height:1.13!important;font-family:Georgia,serif!important}
+.cv-ov .pr-reader .pr-body strong{position:absolute!important;top:-18px!important;left:50%!important;transform:translateX(-50%)!important;width:auto!important;min-width:230px!important;padding:0 35px!important;font-size:25px!important;line-height:36px!important;background:linear-gradient(#81379f,#461267)!important;border:2px solid #eac577!important;border-radius:23px!important;color:white!important;white-space:nowrap}
+.cv-ov .pr-reader .pr-numbers>div+div{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-around!important;gap:10px!important;margin-top:16px!important;height:66px!important;padding:6px 15px!important;border:1px solid #d9a8d9!important;border-radius:17px!important;background:linear-gradient(120deg,#f7e6ff,#e6b9f5)!important;font-size:25px!important}
+.cv-ov .pr-reader .pr-numbers>div+div strong{position:static!important;transform:none!important;font-size:23px!important;min-width:180px!important;line-height:35px!important;padding:0 14px!important}.cv-ov .pr-reader .pr-numbers em{font-size:43px!important;line-height:1!important;font-style:normal!important;color:#6815a2!important}
+.cv-ov .pr-footer{position:absolute!important;left:20px!important;top:752px!important;width:900px!important;height:83px!important;display:flex!important;gap:12px!important}
+.cv-ov .pr-footer button,.cv-ov .pr-footer button:nth-child(2){width:292px!important;flex:1!important;height:80px!important;padding:0!important;font-size:32px!important;border:0!important;border-radius:30px!important;box-shadow:none!important;background:transparent url('../assets/forge/btn-purple.png') center/100% 100% no-repeat!important;color:white!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important}
+.cv-ov .pr-footer button:nth-child(2){background-image:url('../assets/forge/btn-gold.png')!important;color:#41105e!important;font-size:37px!important;padding-top:8px!important}
+.cv-ov .pr-footer button::before{display:block!important;width:32px!important;height:32px!important}.cv-ov .pr-footer button:disabled{opacity:.55!important;cursor:default}
+.cv-ov .pr-sk,.cv-ov .pr-mat,.cv-ov .pr-path{margin-top:25px!important;padding:30px 15px 15px!important;font-size:var(--read)!important;border-radius:18px!important}
+.cv-ov .pr-sk .cv-skills .row{font-size:var(--read)!important}.cv-ov .pr-reader .pr-sk .cv-skills .row>p{font-size:var(--read)!important}.cv-ov .pr-extra{padding:18px 0!important}.cv-ov .pr-mat button img{height:90px!important}
+/* Final alignment after checking the rendered reference canvas. */
+.cv-ov .cv-sh{transform:none!important}
+.cv-ov .pr-reader{padding-bottom:4px!important}
+.cv-ov .cv-power{background-size:500px 280px!important;background-position:0 -168px!important}
+.cv-ov .pr-portrait-stars{position:absolute;left:0;right:0;top:586px;height:34px;display:flex;justify-content:center;gap:2px;z-index:5;pointer-events:none}
+.cv-ov .pr-portrait-stars img{width:31px;height:31px;object-fit:contain}
+.cv-ov .pr-quote b{font-size:24px!important}
+.cv-ov .pr-reader .pr-numbers>div:first-child>div{position:relative}
+.cv-ov .pr-quote[data-length=long] b{font-size:20px!important}
+.cv-ov .pr-quote[data-length=xl] b{font-size:16px!important}
+.cv-ov .cv-sh{height:104px!important;background-size:550px 300px!important;background-position:0 -35px!important}
+.cv-ov .profile-crown{left:50px!important;top:-44px!important;width:350px!important;height:420px!important}
+.cv-ov .pr-portrait-stars{top:577px!important}
+.cv-ov .pr-quote[data-length=long] b{font-size:18px!important}
+.cv-ov .pr-quote[data-length=long] small,.cv-ov .pr-quote[data-length=xl] small{font-size:15px!important}
+
+/* 角色資料卡面：改成參考圖的樣式——拿掉粗金框與上方大紫鑽，立繪細金邊，月桂葉在名牌兩側，星星在名牌下方 */
+.cv-ov .profile-frame:not(.profile-crown){display:none!important}
+.cv-ov article.cv{box-shadow:inset 0 0 0 5px #3d1670,inset 0 0 0 7px #f6ca70,0 12px 30px #12052a99!important}
+.cv-ov .cv-art{border:3px solid #f6ca70!important;box-shadow:0 0 0 2px #5a2290,0 0 16px #ffd36a66!important}
+.cv-ov article.cv::after{content:''!important;display:block!important;position:absolute!important;left:18px;right:18px;top:418px;height:236px;background:url('../assets/forge/laurel.png') center/100% 100% no-repeat!important;z-index:3!important;pointer-events:none}
+.cv-ov .cv-name{z-index:4!important}
+.cv-ov .pr-portrait-stars{z-index:5!important;top:592px!important;gap:4px!important}
+.cv-ov .pr-portrait-stars img{width:34px!important;height:34px!important;filter:drop-shadow(0 2px 2px #4a1d0a99)}
+.cv-ov .cv-code{z-index:6!important}
+.cv-ov .cv-name{top:474px!important}
+.cv-ov article.cv::after{top:396px}
+.cv-ov .pr-portrait-stars{top:572px!important}
+.cv-ov .cv-code{bottom:-10px!important}
+.cv-ov .cv-art>img.full{object-fit:cover!important;object-position:50% 14%!important}
+/* 新月桂葉（assets/cg/profile-laurel.webp，已擦掉原圖的 4 顆星）：星星由 .pr-portrait-stars 依實際星數顯示在原本星星的位置 */
+.cv-ov article.cv::after{left:-6px;right:-6px;top:304px;height:346px;background:url('../assets/cg/profile-laurel.webp') center/100% 100% no-repeat!important}
+.cv-ov .pr-portrait-stars{top:570px!important;height:38px!important;gap:2px!important}
+.cv-ov .pr-portrait-stars img{width:38px!important;height:38px!important;filter:drop-shadow(0 0 6px #ffd36acc) drop-shadow(0 2px 2px #4a1d0a99)!important}
+/* 對照參考圖：名牌改成較窄的圓角長方形；星數圈與屬性圈下移到徽章翅膀下方 */
+.cv-ov .cv-name{left:78px!important;right:78px!important;top:494px!important;height:76px!important;border-radius:18px!important;border:3px solid #f6ca70!important;box-shadow:0 0 0 2px #5a2290,0 4px 12px #12052a99!important}
+.cv-ov .cv-name b{font-size:34px!important}.cv-ov .cv-name small{font-size:21px!important}
+.cv-ov .cv-cost,.cv-ov .cv-el{top:88px!important;width:78px!important;height:78px!important}
+.cv-ov .cv-cost{left:26px!important}
+/* 新卡片面板（assets/cg/profile-panel.webp）：整張金紫外框疊在最上層，各資訊放進框內的空位 */
+.cv-ov article.cv{background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}
+.cv-ov article.cv::before{display:none!important}
+.cv-ov article.cv::after{left:-6px!important;top:-14px!important;right:auto!important;width:462px!important;height:678px!important;background:url('../assets/cg/profile-panel.webp') center/100% 100% no-repeat!important;z-index:3!important}
+.cv-ov .profile-crown{display:none!important}
+.cv-ov .cv-art{left:22px!important;top:38px!important;right:auto!important;bottom:auto!important;width:406px!important;height:592px!important;border:0!important;border-radius:6px!important;box-shadow:none!important;z-index:1!important}
+.cv-ov .cv-cost{left:13px!important;top:66px!important;width:72px!important;height:72px!important;border:0!important;box-shadow:none!important;z-index:2!important}
+.cv-ov .cv-el{left:363px!important;right:auto!important;top:60px!important;width:72px!important;height:72px!important;border:0!important;box-shadow:none!important;z-index:2!important}
+.cv-ov .cv-rar{display:flex!important;align-items:center;justify-content:center;position:absolute!important;left:163px!important;top:-6px!important;width:124px!important;height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:radial-gradient(#7a32b8,#3a0f68)!important;box-shadow:none!important;color:#ffe39a!important;font:900 30px/1 Georgia,serif!important;letter-spacing:1px;text-shadow:0 2px 0 #7a3b00,0 0 8px #ffcf5a!important;transform:none!important;z-index:2!important}
+.cv-ov .cv-name{left:68px!important;right:auto!important;width:314px!important;top:511px!important;height:70px!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:radial-gradient(ellipse at 50% 30%,#6d2aa3,#2a0a4a 75%)!important;z-index:2!important}
+.cv-ov .cv-name b{font-size:32px!important}.cv-ov .cv-name small{font-size:19px!important}
+.cv-ov .pr-portrait-stars{top:586px!important;height:34px!important;z-index:5!important}
+.cv-ov .pr-portrait-stars img{width:34px!important;height:34px!important}
+.cv-ov .cv-code{bottom:-6px!important;height:30px!important;line-height:30px!important;width:172px!important;padding:0!important;text-align:center;border:0!important;border-radius:15px!important;background:#2a0a4a!important;box-shadow:none!important;z-index:2!important}
+.cv-ov article.cv .cv-rar{font-family:Georgia,'Times New Roman',serif!important;font-size:34px!important;font-weight:900!important;font-style:italic!important;color:#ffe39a!important}
+/* 挖空精準對位（由框圖透明區域量出；框圖座標 x*0.578-6、y*0.552-14）：紫底已填進框圖，文字疊在框上方、背景透明 */
+.cv-ov article.cv::after{background-image:url('../assets/cg/profile-panel.webp?v=2')!important}
+.cv-ov .cv-art{left:22px!important;top:60px!important;width:404px!important;height:494px!important;border-radius:0!important}
+.cv-ov .cv-rar{left:157px!important;top:0!important;width:134px!important;height:46px!important;background:none!important;border-radius:0!important;z-index:6!important}
+.cv-ov .cv-cost{left:12px!important;top:66px!important;width:74px!important;height:71px!important;background:none!important;z-index:6!important}
+.cv-ov .cv-el{left:366px!important;top:63px!important;width:66px!important;height:66px!important;background:none!important;z-index:6!important}
+.cv-ov .cv-name{left:67px!important;width:311px!important;top:510px!important;height:70px!important;background:none!important;border-radius:0!important;z-index:6!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center}
+.cv-ov .pr-portrait-stars{top:585px!important;height:41px!important;align-items:center!important;z-index:6!important}
+.cv-ov .pr-portrait-stars img{width:32px!important;height:32px!important}
+.cv-ov .cv-code{left:135px!important;right:auto!important;transform:none!important;width:172px!important;top:629px!important;bottom:auto!important;height:26px!important;line-height:26px!important;background:none!important;z-index:6!important}
+.cv-ov .cv-name b{text-shadow:0 2px 3px #00000088!important}
+.cv-ov .cv-vt{position:absolute!important;left:338px!important;right:auto!important;top:530px!important;bottom:auto!important;width:30px!important;height:30px!important;z-index:7!important}
+/* 挖空內文字大小：稀有度置中於橢圓、星數字配合圓圈 */
+.cv-ov article.cv .cv-rar{top:3px!important;height:44px!important;font-size:29px!important;line-height:44px!important;letter-spacing:.5px!important;text-shadow:0 2px 0 #6a3000,0 0 6px #ffcf5a99!important}
+.cv-ov .cv-cost{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:0 0 2px!important}
+.cv-ov .cv-cost b{font-size:36px!important;line-height:34px!important;text-shadow:0 2px 0 #a8701a,0 0 6px #00000066!important}
+.cv-ov .cv-cost small{font-size:15px!important;line-height:15px!important}
+/* 屬性徽章：放大後以圓形裁掉徽章自帶的外圈，圖案剛好填滿框上的圓孔 */
+.cv-ov .cv-el{left:356px!important;top:53px!important;width:86px!important;height:86px!important;object-fit:contain!important;clip-path:circle(35px at 50% 50%)!important;filter:none!important}
+/* 左上星數圈：數字放大填滿圓圈，下方星星改用與星數列相同的金色星星圖 */
+.cv-ov .cv-cost b{font-size:44px!important;line-height:40px!important;margin-top:2px!important}
+.cv-ov .cv-cost small{display:block!important;width:22px!important;height:22px!important;font-size:0!important;color:transparent!important;background:url('../assets/cg/star-gold.webp?v=2') center/contain no-repeat!important;filter:drop-shadow(0 0 3px #ffd36acc)!important}
