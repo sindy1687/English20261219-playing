@@ -1,0 +1,8 @@
+rules_version = '2';
+// 星語魔法學院：公會資料只能由 Apps Script（服務帳戶）讀寫，網頁端全部拒絕。
+// 服務帳戶不受這份規則限制；網站還沒有使用 Firebase Authentication，所以這裡不開放任何路徑。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+  }
+}

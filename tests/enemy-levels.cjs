@@ -20,7 +20,7 @@ for (const file of ['cardgame.js', '星語魔法學院/cardgame.js']) {
       bat:['蝙蝠','dark',1500,320,2,'吸血','mon-dark'],
       guard:['守衛','wood',9000,480,3,'震地','mon-golem-moss']};
     ${rules}\n${func('foeType')}\n${levels}\n${func('diffIdx')}\n${func('enemyUnit')}\n${func('mossUnit')}
-    var DIFFS=[0,1,2];`, context);
+    var DIFFS=[0,1,2]; function bossMech(){return [];}`, context);
   const run = code => vm.runInContext(code, context);
   const value = code => JSON.parse(JSON.stringify(run(code)));
   assert.deepEqual(value('enemyStats(1,"mob",1)'), {hp:1000,atk:100,rec:50});
@@ -29,11 +29,11 @@ for (const file of ['cardgame.js', '星語魔法學院/cardgame.js']) {
   assert.deepEqual(value('enemyStats(5,"heavy",1)'), {hp:3000,atk:256,rec:45});
   assert.deepEqual(value('enemyStats(5,"mob",2)'), {hp:5000,atk:288,rec:90});
   assert.equal(run('enemyLevel(Infinity)'), 1);
-  for (const [lv, cd] of [[1,3],[4,3],[5,2],[14,2],[15,1],[150,1]]) {
+  for (const [lv, cd] of [[1,3],[4,3],[5,2],[14,2],[15,2],[150,2]]) {
     assert.equal(run(`enemyUnit(['怪物',0,[],${lv}]).cd`), cd);
   }
   assert.equal(run('enemyUnit(["治療師",0,[],10,"healer"]).healCd0'), 3);
-  assert.equal(run('mossUnit("bat",5).cd'), 1);
+  assert.equal(run('mossUnit("bat",5).cd'), 2);
   assert.equal(run('mossUnit("guard",3).max'), 6000);
   run(`function showMoss(){} function drawBoard(){}
     ${func('mossWave')}
@@ -85,5 +85,14 @@ for (const file of ['cardgame.js', '星語魔法學院/cardgame.js']) {
   run('enemyTurn();');
   assert.equal(run('hits'), 1);
   assert.equal(run('fighter.cd'), 2, 'attack resets its independent clock');
+  // 同一波的初始 CD 錯開；頭目的 CD 保留；整波不會都是 CD 1。
+  const wave = specs => value(`(function(){var u=${JSON.stringify(specs)}.map(enemyUnit); staggerCd(u); return u.map(function(x){return [x.cdInit,x.cd,x.cd0];});})()`);
+  assert.deepEqual(wave([['a',0,[],1],['b',0,[],1],['c',0,[],1]]), [[3,3,3],[1,1,3],[2,2,3]]);
+  assert.deepEqual(wave([['a',2,[],15],['b',2,[],15],['c',2,[],15]]), [[3,3,2],[1,1,2],[2,2,2]]);
+  assert.deepEqual(wave([['a',0,[],1,null,{cd:1,cdAuto:1,fix:1}],['b',0,[],1,null,{cd:1,cdAuto:1,fix:1}]]).map(x=>x[2]), [1,2]);
+  const mixed = wave([['王',4,[],1,'boss',{cd:2,cd1:3,fix:1}],['b',0,[],1]]);
+  assert.deepEqual(mixed[0], [3,3,2]); assert.notEqual(mixed[1][0], 3);
+  run('var f1=enemyUnit(["甲",0,[],1]), f2=enemyUnit(["乙",0,[],1]); f2.fresh=true; f1.cd=1; BT.foe.units=[f1,f2]; hits=0; enemyTurn();');
+  assert.deepEqual(value('[hits,f1.cd,f2.cd]'), [1,3,3], 'attack resets only its own CD; a summoned unit does not tick on arrival');
   console.log(file + ': enemy levels, CD, phases, healing and lifesteal passed');
 }

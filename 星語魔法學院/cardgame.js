@@ -5138,6 +5138,7 @@ function enemyUnit(spec) {
     hp:stats.hp, max:stats.hp, atk:stats.atk, rec:stats.rec};
   prepareEnemy(u); if (ov && ov.cd) u.cd0 = u.cd = ov.cd;
   if (ov && ov.cd1) u.cd = ov.cd1;
+  u.cdInit = u.cd; u.cdLock = rank >= 3 || !!(ov && ov.cd && !ov.cdAuto); // 頭目與關卡指定的 CD 不參與錯開
   if (ov && ov.fix) u.fixCd = true;
   if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
   if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
@@ -5163,15 +5164,16 @@ function mossUnit(key, level) {
     if (key === 'guard') { u.cd0 = D.boss.cd; u.cd = D.boss.cd1; } else u.cd0 = u.cd = r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
     u.fixCd = true;
   }
+  u.cdInit = u.cd; u.cdLock = key === 'guard';
   return u;
 }
 function mossWave(index) {
   var units = BT.opt.waves[index].map(function (key) { return mossUnit(key); });
+  staggerCd(units);
   BT.wave = index;
   BT.foe = {units:units,age:0,boss:index===2,skills:[],web:false,stone:false};
   BT.foe.hpM = units.reduce(function (n,u) { return n+u.max; },0);
   showMoss(); drawBoard();
-  if (index === 2) setTimeout(function () { if (BT) orbAnimIn(document.querySelector('#cgStage .bs-boss')); }, 1300); // 苔石守衛登場
 }
 function mossFace(u) {
   if (ORB_ANIM[u.art]) return orbAnimImg(u.art);
@@ -5189,8 +5191,8 @@ function showMoss() {
   if (badge) badge.src = BA_DIR + 'badge-' + focus.el + '.png';
   stage.querySelector('.bs-boss').innerHTML = f.units.map(function (u) {
     var status = u.key === 'guard' ? (f.stone ? '🛡' : f.units.length>1 ? '🔒' : '⚡') : {slime:'💧',spider:'🕸',bat:'🩸'}[u.key];
-    return '<div class="wave-unit' + (u.key === 'guard' ? ' r3' : '') + '">' + mossFace(u) + '<b class="moss-cd' + (u.cd<=1?' urgent':'') + '">' + status + ' 攻擊 ' + u.cd + '</b>' +
-      '<small><img alt="' + ELEMENTS[u.el].name + '" src="assets/battle/badge-' + u.el + '.png">' + u.name + ' L' + u.lv + '</small>' +
+    return '<div class="wave-unit' + (u.key === 'guard' ? ' r3' : '') + '">' + mossFace(u) +
+      '<small>' + status + ' <img alt="' + ELEMENTS[u.el].name + '" src="assets/battle/badge-' + u.el + '.png">' + u.name + ' L' + u.lv + '</small>' +
       '<div class="moss-hp"><i style="width:' + 100*u.hp/u.max + '%"></i><b>' + fmt(u.hp) + ' / ' + fmt(u.max) + '</b></div></div>';
   }).join('');
   stage.querySelector('.enemy .pt').innerHTML = mossFace(focus);
@@ -5207,16 +5209,8 @@ function showMoss() {
   }).join('');
 }
 function mossGoals() { return [BT.turn<=8, BT.hp*2>=BT.hpM, !BT.usedSkill]; }
-function mossIntro() {
-  var stage = $('cgStage'), alert = document.createElement('div');
-  alert.className = 'wave-alert moss-alert';
-  alert.innerHTML = '<b>第 ' + (BT.wave+1) + ' 波來襲！</b>' + (BT.foe.boss ? '<strong>苔石守衛 · 木屬性</strong><small>先清小怪，再擊破守衛。消除木珠會讓守衛回血。</small>' : '');
-  Sfx.play(BT.foe.boss?'magic-circle':'card-rise');
-  stage.appendChild(alert); stage.classList.add('moss-flash');
-  var ms = Sfx.get('calm') ? 350 : BT.foe.boss ? 1700 : 950;
-  alert.style.animationDuration = ms + 'ms';
-  setTimeout(function(){ alert.remove(); stage.classList.remove('moss-flash'); },ms);
-  return ms;
+function mossIntro() { // 1-1 的登場說明（動畫由 waveIntro 統一播放）
+  return BT.foe.boss ? '先清小怪，再擊破守衛。消除木珠會讓守衛回血。' : '';
 }
 function mossAttack(power, matches, direct, aoeEls) {
   var f = BT.foe, targets = document.querySelectorAll('.wave-unit'), total = 0;
@@ -5231,7 +5225,7 @@ function mossAttack(power, matches, direct, aoeEls) {
     if (!dealt) return;
     total += dealt; u.hp -= dealt;
     if (!u.hp) {
-      targets[i].classList.add('vanish');
+      foeVanish(targets[i]);
       if (u.key !== 'guard' && BT.books<3) { BT.books++; targets[i].classList.add('book-drop'); }
     }
   });
@@ -5260,6 +5254,7 @@ function mossTurn() {
   if (f.boss && f.age%4===0 && f.units.filter(function(u){return u.key==='spider';}).length<2) {
     var guard = f.units.find(function (u) { return u.key === 'guard'; });
     var summoned = mossUnit('spider', guard ? guard.lv : BT.opt.lv);
+    staggerCd([summoned], f.units.map(function (u) { return u.cd; }));
     f.units.unshift(summoned); f.hpM += summoned.max; events.push('召喚蜘蛛');
   }
   // 第 5、10… 個玩家回合開始時亮盾，土珠只留這一回合。
@@ -5287,6 +5282,7 @@ function mossReward(stars) {
 function enterWave(index) {
   if (BT.opt.moss) return mossWave(index);
   var units = BT.opt.waves[index].map(enemyUnit), first = units[0], cd = first.rank === 2 ? 2 : 3;
+  staggerCd(units);
   BT.wave = index;
   BT.foe = { name:first.name, el:BT.opt.el, cd:cd, cd0:cd, age:0, units:units,
     boss:first.rank >= 3, skills:first.skills, shield:first.skills.includes('連擊盾') ? SHIELDS.森林守衛 : null };
@@ -5300,7 +5296,6 @@ function enterWave(index) {
   if (hasPower('暗盤')) { for (var dc = 0, tries = 0; dc < 8 && tries < 200; tries++) { var di = Math.floor(Math.random() * 30); if (!BT.hazards[di]) { BT.hazards[di] = 'dark'; dc++; } } }
   BT.foe.dead = hasPower('死限') ? 15 : 0;
   showWave(); drawBoard();
-  setTimeout(function () { if (BT) document.querySelectorAll('#cgStage .bs-boss img[data-oanim]').forEach(function (im) { orbAnimIn(im); }); }, 1300); // 整波登場
 }
 /* 星辰守護戰的 4 格動畫頭目：有影格的圖檔名放這裡（檔案為 名稱-1.png～名稱-4.png） */
 var ORB_ANIM = { 'mon-forest-dragon': 4, 'boss-zod-aries': 4, 'boss-zod-taurus': 4, 'boss-zod-gemini': 4, 'boss-zod-cancer': 4, 'boss-zod-leo': 4, 'boss-zod-virgo': 4, 'boss-zod-libra': 4, 'boss-zod-scorpio': 4, 'boss-zod-sagittarius': 4, 'boss-zod-capricorn': 4, 'boss-zod-aquarius': 4, 'boss-zod-pisces': 4, 'boss-tower-fire': 4, 'boss-tower-water': 4, 'boss-tower-wood': 4, 'boss-tower-light': 4, 'boss-tower-dark': 4, 'mon-golem-moss': 4, 'mon-water-magic': 4, 'mon-mush-king': 4, 'mon-wolfking': 4, 'mon-tree-boss': 4, 'mon-ruin-guard': 4, 'mon-slime': 4, 'mon-slime-big': 4, 'mon-mush': 4, 'mon-mush-poison': 4, 'mon-bee': 4, 'mon-spider': 4, 'mon-wolf': 4, 'mon-dark': 4, 'mon-water-spirit': 4, 'mon-frog': 4, 'mon-vine': 4, 'mon-treant': 4, 'mon-golem': 4, 'mon-knight-forest': 4, 'mon-fire': 4, 'mon-water': 4, 'mon-light': 4, 'mon-wood': 4 }, orbAF = {}, orbAT = {};
@@ -5386,8 +5381,9 @@ function damageWave(amount, aoe) {
       $('cgMsg').textContent = u.name + ' 復活了！'; Sfx.play('magic-circle');
       return;
     }
-    rollLoot(u); killed = true;
-    targets[i].classList.add('vanish');
+    if (!BT.opt.moss) rollLoot(u); // 1-1 另有小怪獎勵
+    killed = true;
+    foeVanish(targets[i]);
   });
   f.units = f.units.filter(function (u) { return u.hp > 0; });
   f.hp = f.units.reduce(function (n,u) { return n+u.hp; },0);
@@ -5442,21 +5438,13 @@ function enemyEffects() {
   if (hasPower('召喚') && !f.summoned && f.units[0].hp <= f.units[0].max/2) {
     f.summoned = true;
     var pool = BT.opt.waves ? BT.opt.waves[BT.wave].map(function (w) { return w[0]; }) : ['樹精'];
-    f.units.push(enemyUnit([rnd(pool), 1, ['狂暴'], f.units[0].lv]));
+    var su = enemyUnit([rnd(pool), 1, ['狂暴'], f.units[0].lv]); su.fresh = true;
+    staggerCd([su], f.units.map(function (u) { return u.cd; })); f.units.push(su);
   }
   showWave(); drawBoard();
 }
-function bossIntro() {
-  var f = BT.foe, stage = $('cgStage');
-  Sfx.play('magic-circle');
-  if (Sfx.get('calm') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  var intro = document.createElement('div');
-  intro.className = 'wave-alert';
-  intro.innerHTML = '<b>BOSS 即將登場</b><strong>' + f.name + ' · ' + ELEMENTS[f.el].name + '屬性</strong><small>' + wavePowers() + '</small>';
-  stage.classList.add('entering-boss');
-  stage.appendChild(intro);
-  setTimeout(function () { intro.remove(); stage.classList.remove('entering-boss'); },2000);
-  return 2000;
+function bossIntro() { // 頭目登場說明（動畫由 waveIntro 統一播放）
+  return ELEMENTS[BT.foe.el].name + '屬性　' + wavePowers();
 }
 function canMoveOrb(i) { return !BT.hazards || !['ice','lock'].includes(BT.hazards[i]); }
 function touchOrb(i) {
@@ -6084,7 +6072,7 @@ function msCdR(v, d) { return Array.isArray(v) && v.length === 2 && v.every(func
 function msBossName(s, i) { return MS_BNAME[s.el][i]; }
 function msWaves(s, D) {
   var th = TW_TH[MS_TH[s.el]], mobs = th[4], out = [], W = D.fl, B = D.boss, rr = function (a) { return a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); };
-  var mk = function (name, rank, cdr) { return [name, rank, [], null, null, { cd: rr(cdr), fix: 1 }]; };
+  var mk = function (name, rank, cdr) { return [name, rank, [], null, null, { cd: rr(cdr), cdAuto: 1, fix: 1 }]; };
   var spec = { el: s.el, d: D.i, sh: B.sh, rh: B.rh, rcd: B.rcd, cd: B.cd, scd0: D.i >= 2 ? B.scd : 0, scd: D.i >= 2 ? B.scd : 0, sk: D.i >= 4 ? 'smash' : D.i >= 2 ? s.el : '', conv: D.i === 1 ? 3 : 0, ph: 1, guard: 0 };
   for (var w = 0; w < W; w++) {
     var m = function (j, rk) { return mk(mobs[(w + j) % mobs.length], rk, D.cd.m); };
@@ -6097,7 +6085,7 @@ function msWaves(s, D) {
   return out;
 }
 /* 共用怪物 CD 系統：星辰守護戰（主線）、十二星域也依難度套用同一張 CD 表（MS_CDT，GM 在「怪物與 BOSS」調整）
-   試煉塔依樓層每 20 層升一級（樓層已代表進度，不再依等級扣 CD）。tier 0～4 ＝ 初級～地獄級；小怪／菁英依表隨機 CD，後期關卡（Lv 5、15 以上）再 −1／−2（最低 1），保留原本的成長曲線；
+   試煉塔依樓層每 20 層升一級（樓層已代表進度，不再依等級扣 CD）。tier 0～4 ＝ 初級～地獄級；小怪／菁英依表隨機 CD，後期關卡（Lv 5、15 以上）再 −1／−2（等級減免最低到 2）；同一波的首次 CD 由 staggerCd 錯開；
    BOSS 用表上的首次／普通 CD；高級以上的 BOSS 加上屬性技能（地獄級為毀滅重擊），技能 CD 到了取代該回合普通攻擊。原本的狂暴、護盾、階段機制照舊。 */
 var CD_TIER = { story: [0, 1, 2, 3, 4, 4], isle: [1, 2, 3, 4] }; // 主線：新手～星空傳說；十二星域：普通～星座傳說
 function twTier(n) { return Math.max(0, Math.min(4, Math.floor((n - 1) / 20))); } // 試煉塔：1～20F 初級、21～40F 中級、41～60F 高級、61～80F 超級、81～100F 地獄級
@@ -6108,7 +6096,7 @@ function cdTierWaves(waves, tier, el, lv, noCut) {
     var x = sp.slice(), ov = Object.assign({}, x[5] || {}), rank = x[1], boss = rank >= 3;
     while (x.length < 5) x.push(null);
     if (boss) { ov.cd = B.cd; ov.cd1 = B.cd1; }
-    else ov.cd = Math.max(1, rr(rank === 2 ? D.cd.e : D.cd.m) - cut);
+    else if (!ov.cd) { var c0 = rr(rank === 2 ? D.cd.e : D.cd.m); ov.cd = Math.max(Math.min(2, c0), c0 - cut); ov.cdAuto = 1; } // 等級最多把 CD 減到 2，不會整波變成 CD 1
     ov.fix = 1;
     if (rank >= 4 && tier >= 2 && MS_ESK[el] && B.scd) ov.msb = { el: el, d: tier, sh: 0, rh: 0, rcd: 1, cd: B.cd, scd0: B.scd, scd: B.scd, sk: tier >= 4 ? 'smash' : el, conv: 0, ph: 1, guard: 0, lite: 1 };
     x[5] = ov; return x;
@@ -6506,16 +6494,34 @@ function enemyStats(lv, type, difficulty) {
     rec:Math.max(1, Math.round(50 * (1 + .2 * (lv - 1)) * m[2]))};
 }
 function enemyCdCut(lv) { return lv >= 15 ? 2 : lv >= 5 ? 1 : 0; }
+function foeCdOf(type, base, lv) { // 等級減 CD：小怪／菁英最多減到 2，小 BOSS、BOSS 可以到 1
+  return Math.max(type === 'mini' || type === 'boss' ? 1 : Math.min(2, base), base - enemyCdCut(lv));
+}
+/* 每隻怪物自己的倒數：cdInit 初始 CD、cd0 攻擊週期、cd 目前剩餘；特殊技能是 msb.scd0／msb.scd（週期／剩餘），治療是 healCd0／healCd。
+   staggerCd 只錯開「首次」倒數（三隻 CD 3 的小怪 → 3、1、2），之後各自照自己的週期走。taken：場上其他怪物已占用的倒數。 */
+var CD_TYPE_W = { swift: -1, mob: 0, healer: .2, elite: .5, heavy: 1 }; // 越小越先出手
+function staggerCd(units, taken) {
+  var auto = units.filter(function (u) { return !u.cdLock; }), n = auto.length;
+  if (!n || units.length + (taken ? taken.length : 0) < 2) return;
+  if (units.length > 1 && units.every(function (u) { return u.cd0 <= 1; })) auto.forEach(function (u, i) { if (i || n < units.length) u.cd0 = 2; }); // 不讓整波都是每回合攻擊
+  var used = (taken || []).concat(units.filter(function (u) { return u.cdLock; }).map(function (u) { return u.cd; }));
+  var top = Math.max.apply(null, [n].concat(auto.map(function (u) { return u.cd0; }))), vals = [];
+  for (var v = top; v >= 1 && vals.length < n; v--) if (used.indexOf(v) < 0) vals.unshift(v);
+  for (v = top + 1; vals.length < n; v++) if (used.indexOf(v) < 0) vals.push(v);
+  auto.map(function (u, i) { return { u: u, w: CD_TYPE_W[u.ftype] || 0, p: [2, 0, 1][i % 3] + 3 * Math.floor(i / 3) }; })
+    .sort(function (a, b) { return a.w - b.w || a.p - b.p; })
+    .forEach(function (x, i) { x.u.cdInit = x.u.cd = vals[i]; });
+}
 function prepareEnemy(u) {
   if (u.levelReady) return;
   u.lv = enemyLevel(u.lv == null ? BT.opt.lv : u.lv);
   u.ftype = ORB_CD.foes[u.archetype] ? u.archetype : foeType(u);
-  u.cd0 = u.cd = Math.max(1, ORB_CD.foes[u.ftype].cd - enemyCdCut(u.lv));
+  u.cdInit = u.cd0 = u.cd = foeCdOf(u.ftype, ORB_CD.foes[u.ftype].cd, u.lv);
   u.healCd0 = u.healCd = u.lv >= 10 ? 3 : 4;
   u.aoe = false; u.levelReady = true;
 }
 function foeCdText(type, lv) {
-  var t = ORB_CD.foes[type], cd = Math.max(1, t.cd - enemyCdCut(enemyLevel(lv)));
+  var t = ORB_CD.foes[type], cd = foeCdOf(type, t.cd, enemyLevel(lv));
   return '每 ' + cd + ' 回合' + (t.phases.length ? '・半血後每 ' + Math.max(1, cd - 1) + ' 回合' : '') + (t.aoeBelow ? '・低於 25% 範圍攻擊' : '');
 }
 function enemies() { return BT.foe.units || [BT.foe]; }
@@ -6523,8 +6529,8 @@ function prepareEnemies() { enemies().forEach(prepareEnemy); }
 function foePhase(u) {
   var t = ORB_CD.foes[u.ftype], ratio = u.hp / (u.max || u.hpM);
   if (u.fixCd) { if (t.aoeBelow && ratio < t.aoeBelow && !(u.msb && !u.msb.lite)) u.aoe = true; return; }
-  var cd = Math.max(1, t.cd - enemyCdCut(u.lv));
-  t.phases.forEach(function (p) { if (ratio < p[0]) cd = Math.min(cd, Math.max(1, p[1] - enemyCdCut(u.lv))); });
+  var cd = foeCdOf(u.ftype, t.cd, u.lv);
+  t.phases.forEach(function (p) { if (ratio < p[0]) cd = Math.min(cd, foeCdOf(u.ftype, p[1], u.lv)); });
   // 狂暴只會加速，不會因為治療恢復而解除。
   if (cd < u.cd0) { u.cd0 = cd; u.cd = Math.min(u.cd, cd); }
   if (t.aoeBelow && ratio < t.aoeBelow) u.aoe = true;
@@ -6697,6 +6703,7 @@ function tickHeroes() { BT.party.forEach(function (p) { if (p) p.acd = Math.max(
 function enemyTurn() {
   prepareEnemies();
   var list = enemies().filter(function (u) { return u.hp > 0; }), dmg = 0, aoe = false;
+  list = list.filter(function (u) { if (!u.fresh) return true; u.fresh = false; return false; }); // 本回合才登場的怪物不倒數
   list.forEach(function (u) { foePhase(u); u.cd = Math.max(0, u.cd - 1); });
   var cast = [];
   list.forEach(function (u, i) {
@@ -6725,14 +6732,12 @@ function paintClocks() {
   enemies().forEach(function(u,i){
     if (!u.hp || u.cd == null) return;
     nearest=Math.min(u.cd,nearest);
-    if (BT.opt.moss) return; // 1-1 的單位卡上已有倒數標籤
     var node=enemyNode(i); if (!node) return;
-    var meter=node.querySelector('.rt-meter');
-    if (!meter) {meter=document.createElement('div');meter.className='rt-meter'; node.appendChild(meter);}
-    meter.style.setProperty('--fill',100*(1-u.cd/u.cd0)+'%');
-    meter.classList.toggle('soon',u.cd<=1);
-    var ue=ELEMENTS[u.el]; meter.style.setProperty('--ec', CD_COLOR[Math.min(4, u.cd)]); // CD 4+ 綠、3 藍、2 橙、1 紅
-    meter.textContent=(u.cd<=1?'⚠ 下回合攻擊':(ue?ue.name+'・':'')+'攻擊 '+u.cd+'／CD '+u.cd0)+(u.aoe?' · 範圍':'')+(u.msb&&u.msb.scd0?' · 技能 '+u.msb.scd:'');
+    var meter=node.querySelector('.foe-cd'), lv=Math.max(1,Math.min(4,u.cd)); // CD 1 紅、2 橘、3 藍、4 以上綠
+    if (!meter) {meter=document.createElement('div'); node.appendChild(meter);}
+    meter.className='foe-cd c'+lv; meter.style.setProperty('--cc', CD_COLOR[lv]);
+    var tag=(u.aoe?'範圍':'')+(u.msb&&u.msb.scd0?(u.aoe?'・':'')+'技能 '+u.msb.scd:'');
+    meter.innerHTML='<b>'+u.cd+'</b><span>'+(u.cd<=1?'下回合攻擊':'回合後攻擊')+(tag?'<em>'+tag+'</em>':'')+'</span>';
     meter.title = 'L' + u.lv + '｜攻擊 ' + u.atk + '｜回復 ' + u.rec + '｜治療倒數 ' + u.healCd;
   });
   var panel = document.querySelector('#cgStage .enemy'), details = panel.querySelector('.enemy-level-details');
@@ -6744,13 +6749,14 @@ function paintClocks() {
     var skills = u.skills || [], healing = u.ftype === 'healer' || skills.includes('回血') || skills.includes('群體治療');
     return '<p><b>' + esc(u.name) + ' L' + u.lv + '</b><br>生命 ' + fmt(u.hp) + ' / ' + fmt(u.max || u.hpM) +
       '<br>攻擊 ' + (u.skills ? unitAttack(u) : u.atk) + ' · 回復 ' + u.rec +
-      '<br>攻擊倒數 ' + u.cd + ' · CD ' + u.cd0 + ' 回合' +
+      '<br>攻擊倒數 ' + u.cd + ' · 週期 ' + u.cd0 + ' 回合 · 初始 ' + (u.cdInit || u.cd0) +
+      (u.msb && u.msb.scd0 ? '<br>技能倒數 ' + u.msb.scd + ' · 週期 ' + u.msb.scd0 + ' 回合' : '') +
       (healing ? '<br>治療倒數 ' + u.healCd + ' · CD ' + u.healCd0 + ' 回合' : '') +
       (ORB_CD.foes[u.ftype].phases.length ? '<br>半血後加速，最低 CD 1' : '') + '</p>';
   }).join('');
   msWarn(panel);
   $('cgFoeCd').textContent=isFinite(nearest)?nearest:'—';
-  $('cgFoeCd').classList.toggle('soon',nearest<=1);
+  $('cgFoeCd').className=isFinite(nearest)?'c'+Math.max(1,Math.min(4,nearest)):''; // 存活怪物中最快的攻擊倒數
   $('rtStatus').textContent=BT.barrier?'護盾 '+BT.barrier:'';
 }
 function startClock() { prepareEnemies(); paintClocks(); }
@@ -6761,15 +6767,93 @@ function stopClock() {
   if (!BT) return;
   clearTimeout(BT.autoTimer); cancelDrag();
 }
+/* ---------- 波次轉場 ----------
+   怪物全滅 → 星光消散 → WAVE CLEAR → WAVE X/Y＋下一波怪物 → 新怪物登場。
+   轉場期間 BT.moving 與 BT.transition 都是 true：轉珠、技能、答題、自動戰鬥都會被擋下，怪物也不倒數；暫停時計時一起停。 */
+var WAVE_MS = { clear: 700, mob: 1300, elite: 1500, boss: 2300, enter: 600 }; // 普通共 2 秒、菁英 2.2 秒、BOSS 3 秒
+var WAVE_MS_CALM = { clear: 400, mob: 700, elite: 700, boss: 1200, enter: 0 };  // 減少動態效果／關閉動畫：只顯示文字
+function waveCalm() { return fxCalm() || !!Sfx.get('calm'); }
+function fxLow() { return (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4; } // 低效能裝置：減少星光數量
+function waveKind(specs) {
+  var rank = Math.max.apply(null, specs.map(function (x) { return Array.isArray(x) ? +x[1] || 0 : x === 'guard' ? 3 : 0; }));
+  return rank >= 3 ? 'boss' : rank === 2 ? 'elite' : 'mob';
+}
+function waveNames() {
+  var n = {}; BT.foe.units.forEach(function (u) { n[u.name] = (n[u.name] || 0) + 1; });
+  return Object.keys(n).map(function (k) { return esc(k) + (n[k] > 1 ? ' ×' + n[k] : ''); }).join('、');
+}
+function starBurst(node) { // 在怪物的位置灑星光
+  var st = $('cgStage'); if (!st || !node || waveCalm()) return;
+  var a = node.getBoundingClientRect(), b = st.getBoundingClientRect(), k = b.width / 1920 || 1, n = fxLow() ? 5 : 10;
+  var box = document.createElement('div'), h = '';
+  box.className = 'star-burst';
+  box.style.left = (a.left + a.width / 2 - b.left) / k + 'px'; box.style.top = (a.top + a.height * .42 - b.top) / k + 'px';
+  for (var i = 0; i < n; i++) {
+    var g = i / n * 6.28 + Math.random() * .5, d = 70 + Math.random() * 70;
+    h += '<i style="--x:' + Math.round(Math.cos(g) * d) + 'px;--y:' + Math.round(Math.sin(g) * d - 30) + 'px;animation-delay:' + i % 3 * 50 + 'ms"></i>';
+  }
+  box.innerHTML = h; st.appendChild(box); setTimeout(function () { box.remove(); }, 950);
+}
+function foeVanish(node) { if (node) { node.classList.add('vanish'); starBurst(node); } }
+async function waveHold(battle, ms) { // 等待 ms（暫停時不計時）；戰鬥已結束就回傳 false
+  var last = performance.now();
+  while (ms > 0 || battle.paused) {
+    await sleep(Math.max(16, Math.min(50, ms)));
+    if (BT !== battle) return false;
+    var now = performance.now(); if (!battle.paused) ms -= now - last; last = now;
+  }
+  return BT === battle;
+}
+function waveVeil(kind) {
+  var ov = document.createElement('div');
+  ov.className = 'wave-trans k-' + kind + (waveCalm() ? ' calm' : '') + (fxLow() ? ' low' : '');
+  ov.setAttribute('role', 'status');
+  $('cgStage').appendChild(ov); return ov;
+}
+function waveReveal(delay) { // 新怪物登場（每一波只由這裡播一次）；delay：影格動畫延後播放，等圖片載入
+  var st = $('cgStage'), battle = BT;
+  st.classList.remove('wave-hold');
+  if (!waveCalm()) {
+    st.classList.add('wave-enter');
+    st.querySelectorAll('.wave-unit').forEach(starBurst);
+    setTimeout(function () { st.classList.remove('wave-enter'); }, 900);
+  }
+  setTimeout(function () { if (BT === battle) st.querySelectorAll('.bs-boss img[data-oanim]').forEach(function (im) { orbAnimIn(im); }); }, delay || 0);
+}
+async function waveIntro(battle, kind, ov) { // WAVE X/Y 字幕與登場，結束後移除字幕
+  var T = waveCalm() ? WAVE_MS_CALM : WAVE_MS, note = battle.opt.moss ? mossIntro() : kind === 'boss' ? bossIntro() : '';
+  $('cgStage').classList.add('wave-hold');
+  ov.innerHTML = '<div class="wt-box">' + (kind === 'boss' ? '<em>⚠ WARNING ⚠</em>' : kind === 'elite' ? '<em>菁英來襲</em>' : '') +
+    '<b>WAVE ' + (battle.wave + 1) + '/' + battle.opt.waves.length + '</b><strong>' + waveNames() + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>';
+  Sfx.play(kind === 'boss' ? 'magic-circle' : 'card-rise');
+  if (!await waveHold(battle, T[kind] - T.enter)) return false;
+  ov.classList.add('out'); waveReveal();
+  if (T.enter && !await waveHold(battle, T.enter)) return false;
+  ov.remove(); return true;
+}
 async function nextWave(battle) {
-  battle.transition=true;
+  if (BT !== battle || battle.transition || battle.settled) return false; // 防止重複觸發
+  battle.transition=true; battle.moving=true; clearTimeout(battle.autoTimer);
   if (!battle.opt.waves || battle.wave+1===battle.opt.waves.length) { win(); return false; }
+  var kind = waveKind(battle.opt.waves[battle.wave+1]), ov = waveVeil(kind);
+  ov.innerHTML = '<div class="wt-box clear"><b>WAVE CLEAR</b></div>';
+  $('cgMsg').textContent = ''; $('cgFoeCd').textContent = '—'; $('cgFoeCd').className = '';
+  Sfx.play('reveal-n');
+  if (!await waveHold(battle, (waveCalm() ? WAVE_MS_CALM : WAVE_MS).clear)) return false;
   enterWave(battle.wave+1); prepareEnemies(); updBars(); paintClocks();
   if (battle.foe.boss) {Sfx.battle(false); Sfx.battle(!battle.paused);}
-  var delay=battle.opt.moss ? mossIntro() : battle.foe.boss ? bossIntro() : 0;
-  if (delay) await sleep(delay); else Sfx.play('card-rise');
-  if (BT!==battle) return false;
+  if (!await waveIntro(battle, kind, ov)) return false;
   battle.transition=false; return true;
+}
+async function skillClear(battle) { // 主動技能把整波清光：直接接下一波，不必再轉一次珠
+  if (!battle || BT !== battle || battle.moving || !battle.opt.waves || battle.foe.units.length) return;
+  battle.moving = true; clearTimeout(battle.autoTimer);
+  if (!await waveHold(battle, 550)) return;
+  while (battle.casting) if (!await waveHold(battle, 100)) return;
+  if (!await nextWave(battle)) return;
+  battle.moving = false;
+  $('cgMsg').textContent = '進入第 ' + (battle.wave + 1) + ' 波 · 轉珠 ' + moveSeconds() + ' 秒';
+  drawTeam(); updBars(); drawSkills(); autoStep();
 }
 /* ======================================================================
    單字冒險 RPG：用英文作答取代轉珠
@@ -8500,7 +8584,7 @@ function orbBattle(opt) {
     '<div class="bs-panel skills"><h4>主動技能</h4><div id="cgSkills"></div><div class="bs-lead"><img src="assets/battle/badge-leader.png" alt=""><b>隊長技能</b><small>' + esc(lead.name) + '</small></div></div>' +
     '<div class="bs-bossbar">' + bgBadge + '<span>' + (opt.boss ? 'BOSS ' : '') + esc(zIsle || tBoss ? foe.name : MON_NAMES[foe.el]) + ' Lv.' + opt.lv + '</span></div>' +
     '<div class="bs-hpbar foe"><div class="trk"><i id="cgFoeHp" style="width:100%"></i></div><span id="cgFoeHpT"></span></div>' +
-    '<div class="bs-cd"><small>敵方攻擊</small><b id="cgFoeCd">3</b><small>回合</small></div>' +
+    '<div class="bs-cd"><small>最快攻擊</small><b id="cgFoeCd">—</b><small>回合</small></div>' +
     '<div class="bs-boss' + (opt.boss ? '' : ' mini') + '">' + face + '</div>' +
     '<div class="bs-team" id="cgTeam"></div>' +
     '<div class="bs-hpbar team"><img class="hrt" src="assets/cg/heart-wing.png" alt=""><div class="trk"><i id="cgMyHp" style="width:100%"></i></div><span id="cgMyHpT"></span></div>' +
@@ -8551,11 +8635,12 @@ function orbBattle(opt) {
     if (e.target.dataset.volume === 'vSfx' || e.target.id === 'battleSound') Sfx.play('reveal-n');
   });
   startClock();
+  if (opt.waves && !opt.moss) waveReveal(1300);
   Sfx.battle(true, opt);
   if (opt.moss) {
     var opening = BT;
     opening.moving = true; opening.transition=true;
-    setTimeout(function () { if (BT === opening) { BT.moving = false; BT.transition=false; BT.last=performance.now(); autoStep(); } },mossIntro());
+    waveIntro(opening, 'mob', waveVeil('mob')).then(function (ok) { if (ok) { opening.moving = false; opening.transition=false; opening.last=performance.now(); autoStep(); } });
   } else Sfx.play('card-rise');
 }
 var LESSONS = {
@@ -8643,9 +8728,9 @@ CG.ans = function (el) {
   if (BT.opt.moss) showMoss();
   $('cgProgress').textContent = '連對 ' + BT.streak + ' · 時間 +1 秒' + (BT.studyCombo ? ' · Combo +' + BT.studyCombo : '');
   $('cgMsg').textContent = (reward || '答對！冷卻 -1') + ' · 轉珠 ' + moveSeconds() + ' 秒';
-  updBars(); drawTeam(); drawSkills();
+  updBars(); drawTeam(); drawSkills(); skillClear(BT);
 };
-CG.pause = function (on) { if (!BT || drag) return; BT.paused = on; BT.last=performance.now(); Sfx.battle(!on); $('cgPause').hidden = !on; if (!on) autoStep(); };
+CG.pause = function (on) { if (!BT || drag) return; BT.paused = on; $('cgStage').classList.toggle('paused', on); BT.last=performance.now(); Sfx.battle(!on); $('cgPause').hidden = !on; if (!on) autoStep(); };
 CG.battleAuto = function () { if (!BT) return; BT.auto = !BT.auto; $('cgAuto').classList.toggle('on', BT.auto); autoStep(); };
 function autoStep() {
   if (!BT || !BT.auto || BT.moving || BT.paused) return;
@@ -8655,6 +8740,7 @@ function autoStep() {
     if (BT !== battle || !BT.auto || BT.moving || BT.paused) return;
     if (drag) return autoStep();
     BT.members.forEach(function (c, i) { if (c && live(i) && BT.cds[i] <= 0) CG.skill(i); });
+    if (BT !== battle || BT.moving) return; // 技能清光整波，正在轉場
     var best = null, bs = 0;
     for (var i = 0; i < 30; i++) [i + 1, i + 6].forEach(function (j) {
       if (j > 29 || !canMoveOrb(i) || !canMoveOrb(j) || (j === i + 1 && i % 6 === 5)) return;
@@ -8932,7 +9018,7 @@ CG.skill = function (i) {
   var d = cardDef(c.cid);
   if (BT.foe.seal) { $('cgMsg').textContent = '魔法封印 · 本回合無法使用技能'; return; }
   if (BT.cds[i] > 0) { $('cgMsg').textContent = d.skill.name + '：冷卻 ' + BT.cds[i] + ' 回合'; return; }
-  activateSkill(i);
+  activateSkill(i); skillClear(BT);
 };
 // 點擊卡片/技能列：先看技能說明，再由「發動技能」按鈕施放
 CG.skillInfo = function (i) {
@@ -8978,6 +9064,7 @@ function activateSkill(i) {
   drawBoard(); drawTeam(); drawSkills();
   if (d.fest) festCast(i, d, changed.sort(function (a, b) { return a - b; }), before); else orbConvFx(changed);
   if (BT.opt.moss) showMoss();
+  updBars();
   $('cgMsg').textContent = d.skill.name + (msgs.length ? ' · ' + msgs.join('・') : '');
 }
 /* 結算畫面：差幾顆星的提示、輸掉時的「差一點」、每關個人最佳紀錄 */
@@ -9021,7 +9108,8 @@ function noteStageBest(r, stars) { // 回傳 { first, news:[破紀錄項目], t:
   return { first: false, news: news, t: prev.t };
 }
 function endBattle(winRes) {
-  if (BT && BT.opt.wb) return wbEndBattle(winRes);
+  if (!BT) return;
+  if (BT.opt.wb) return wbEndBattle(winRes);
   stopClock(); Sfx.focus('battle', false);
   Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
   var result = BT, page = S.page;
@@ -9070,13 +9158,16 @@ function endBattle(winRes) {
   ov.showModal();
 }
 function win() {
+  if (!BT || BT.settled) return;
   var turns = BT.turn, stars = turns <= 6 ? 3 : turns <= 12 ? 2 : 1;
   if (BT.opt.waves) {
     if (BT.wave !== BT.opt.waves.length - 1 || BT.foe.units.length) return;
+    BT.settled = true; // 獎勵只發一次
     if (BT.opt.moss) return mossReward(mossGoals().filter(Boolean).length);
     stars = 1 + Number(BT.answers > 0) + Number(turns <= 12 || BT.maxCombo >= 3);
     if (BT.opt.goals) { var gl = BT.opt.goals; stars = 1 + Number(turns <= gl[0]) + Number(gl[1] === 'hp' ? BT.hp * 2 >= BT.hpM : BT.maxCombo >= gl[1]); } // 星域關卡：各關自訂三星條件
   }
+  BT.settled = true;
   if (BT.opt.wb) return endBattle({ stars: 0, rewards: [] }); // 世界王：不發一般關卡獎勵，傷害交給雲端
   var opt = BT.opt, coins = ttBoost(opt.waves ? BT.loot.coins : opt.lv * 30, 'clearCoin');
   var rewards = ['🪙+' + coins];

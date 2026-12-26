@@ -33,8 +33,8 @@
     adminXw: 'players', adminTk: 'support', adminTkGet: 'support', adminTkReply: 'support', adminTkSet: 'support',
     adminClass: 'learn', adminAsgSave: 'learn', adminAsgDel: 'learn', adminAsgConfirm: 'learn', adminStudent: 'learn', adminCmt: 'learn', adminClsSet: 'learn', adminTeachCls: 'staff',
     adminReadList: ['learn', 'content'], adminReadSave: ['learn', 'content'], adminReadDel: ['learn', 'content'], adminReadCover: ['learn', 'content'], adminReadStats: 'learn',
-    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content', adminWb: 'content', adminRt: 'settings' };
-  var TAB_PERM = { events: 'content', wb: 'content', rt: 'settings', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
+    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content', adminWb: 'content', adminGuild: 'content', adminRt: 'settings' };
+  var TAB_PERM = { events: 'content', wb: 'content', guild: 'content', rt: 'settings', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', read: 'learn', images: 'images', layout: 'layout' };
   function canTab(t) { if (t === 'rwd' && isT()) return false; return can(TAB_PERM[t] || t); } // 排行榜獎勵會影響全部玩家：只有超級GM
   function isT() { return myRole() === 'teacher'; } // 教師的後台資料只有自己負責的班級（伺服器端過濾）
   function ALLW(s) { return isT() ? '我負責班級的全部學生' : (s || '全部玩家'); }
@@ -536,7 +536,7 @@
   var NAV = [ // [分頁, 圖示, 名稱, 還沒做的話：第幾階段]
     ['總覽', [['dash', '📊', '儀表板'], ['online', '🟢', '在線監控']]],
     ['玩家', [['players', '👥', '玩家管理'], ['xw', '🌐', '跨站世界'], ['tk', '📮', '客服回報'], ['mail', '✉️', '郵件與獎勵'], ['news', '📢', '公告管理'], ['broadcast', '📡', '世界廣播'], ['econ', '💰', '貨幣管理'], ['rank', '🏆', '排行榜'], ['titles', '🎖️', '稱號管理'], ['rwd', '🎁', '排行榜獎勵'], ['social', '💬', '社交管理'], ['market', '🏪', '交易所管理']]],
-    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['events', '🎉', '活動中心管理'], ['wb', '🐲', '世界王管理'], ['battle', '⚔️', '戰鬥設定']]],
+    ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['events', '🎉', '活動中心管理'], ['wb', '🐲', '世界王管理'], ['guild', '🏰', '公會管理'], ['battle', '⚔️', '戰鬥設定']]],
     ['學習', [['cls', '🏫', '班級學習管理'], ['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['read', '📚', '閱讀管理'], ['learn', '📈', '學習紀錄']]],
     ['美術', [['images', '🖼️', '圖片管理'], ['layout', '📐', '版面管理']]],
     ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定'], ['rt', '⚡', '即時層（Firebase）']]]
@@ -616,7 +616,7 @@
     ov.querySelectorAll('.gm-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tc.tab); });
     ov.querySelector('.gm-title').textContent = navName(tc.tab);
     var P = { exchange: function(){ window.CurrencyExchange.admin(el('tcOv').querySelector('.tc-body')); }, dash: paintDash, players: paintPlayers, shop: paintShop, mail: paintMail, news: paintNews, staff: paintStaff, logs: paintLogs, backup: paintBackup, settings: paintSettings,
-      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, wb: paintWb, rt: paintRt, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
+      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, wb: paintWb, guild: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 公會管理需要雲端模式</p>'); window.GuildAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, rt: paintRt, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
     if (/^(shop|mail|news)$/.test(tc.tab)) needList(P[tc.tab]);
     else if (/^(cards|items|summon|stages|tower|matst|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
     else if (tc.tab === 'learn') { if (!cf.base) cf.base = window.CG && CG.baseData ? CG.baseData() : {}; P.learn(); }
@@ -782,6 +782,7 @@
   function paintDash() {
     tcBody('<p class="tc-wait">讀取中…</p>');
     call('adminStats').then(function (j) {
+      if (tc.tab !== 'dash') return; // 已經切到別的分頁：不要蓋掉
       var s = j.stats || {}, w = s.wallet || {}, lb = j.lastBackup;
       tcBody((j.settings && j.settings.maint ? '<div class="gm-alert">🛠 維護模式開啟中：一般玩家目前不能登入。' + (can('settings') ? '<a href="#" data-go="settings">前往系統設定</a>' : '') + '</div>' : '') +
         '<div class="gm-kpis">' + kpi('👥', '玩家總數', s.players) + kpi('🌅', '今日登入', s.loginToday) + kpi('🔥', '7 天內活躍', s.active7) +
