@@ -31,7 +31,7 @@ function makeRoom({ verify, saver, origins, online = new Map(), saveMs = 60000 }
     }
     async kick(c) { this.off(c); try { c.leave(4409, 'other'); } catch (e) { } }
     off(c) { const id = c.sessionId, p = this.w.remove(id); this.by.delete(id); this.state.players.delete(id); if (c.userData && online.get(c.userData.uid) === c.userData) online.delete(c.userData.uid); if (p) saver.save(p.uid, this.w.dump(p)); }
-    async onDrop(c) { const v = this.state.players.get(c.sessionId); if (!v) return; v.on = false; const p = this.w.players.get(c.sessionId); if (p) { p.q.length = 0; saver.save(p.uid, this.w.dump(p)); } await this.allowReconnection(c, BACK); }
+    async onDrop(c) { const v = this.state.players.get(c.sessionId); if (!v) return; v.on = false; const p = this.w.players.get(c.sessionId); if (p) { p.q.length = 0; saver.save(p.uid, this.w.dump(p)); } try { await this.allowReconnection(c, BACK); } catch (e) { } }
     onReconnect(c) { const v = this.state.players.get(c.sessionId), p = this.w.players.get(c.sessionId); if (!v || !p) return c.leave(4409); v.on = true; this.by.set(c.sessionId, c); p.dirty = p.inv = true; c.send('hi', { id: c.sessionId, uid: p.uid, b: P.pack(p.b), seq: p.seq }); }
     onLeave(c) { this.off(c); }
     put(v, p) { v.lv = p.lv; v.x = Math.round(p.b.x); v.y = Math.round(p.b.y); v.f = p.b.f; v.a = p.dead ? 4 : P.anim(p.b); v.hp = p.hp > 0 ? Math.max(1, Math.round(p.hp / p.s.hp * 100)) : 0; }

@@ -29,7 +29,7 @@
     if (ov && !ov.hidden) return; if (game(g)) gid = g; if (!ov) build(); ov.hidden = false; stop = 0; tab = 'pub'; lobby = {}; cache = {}; if (W.ZRT && ZRT.hold) ZRT.hold(true); X.actx();
     page('<div class="zp-msg">連線到多人遊戲大廳…</div>'); var my = ++tk;
     var S = ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return X.script(FB + n + FBV); }); }, Promise.resolve());
-    Promise.all([X.api('mpAuth'), S, X.script(BASE + 'shared/rng.js?v=1'), X.script(BASE + 'list.js?v=3')]).then(function (a) { if (my !== tk) return; me = a[0]; off = me.now - Date.now(); return login().then(function () { if (my !== tk) return; session(); if (me.room && me.lock === '') return enter(me.room); home(); }); })
+    Promise.all([X.api('mpAuth'), S, X.script(BASE + 'shared/rng.js?v=1'), X.script(BASE + 'list.js?v=4')]).then(function (a) { if (my !== tk) return; me = a[0]; off = me.now - Date.now(); return login().then(function () { if (my !== tk) return; session(); if (me.room && me.lock === '') return enter(me.room); home(); }); })
       .catch(function (e) { if (my !== tk) return; if (W.console) console.warn('[多人遊戲]', e.code || '', e.message); drop(); page('<div class="zp-msg"><span>' + esc(say(e)) + '</span><button class="zp-b big" data-m="retry">再試一次</button><button class="zp-b" data-m="close">回遊樂園</button></div>'); });
   }
   function say(e) { var c = String(e.code || ''); if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(c)) return '多人遊戲的登入功能還沒有開啟，請通知老師。'; if (/custom-token|invalid-credential/.test(c)) return '多人遊戲的登入憑證沒有通過，請通知老師檢查設定。'; if (/network/.test(c) || /Failed to fetch|NetworkError|Load failed|timeout/i.test(e.message || "")) return '網路不穩，沒有連上多人遊戲。'; return why(e); }

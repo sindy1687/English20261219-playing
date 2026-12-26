@@ -1,10 +1,10 @@
 /* 星光森林：測試地圖。格式說明見 文件/星語大陸開發說明.md。改完執行 node tests/world.check.cjs，會檢查平台跳不跳得到、出生點有沒有懸空 */
 (function (root, map) { if (typeof module === 'object' && module.exports) module.exports = map; else { var A = root.AW = root.AW || {}; (A.maps = A.maps || {})[map.id] = map; } })(this, {
-  id: 'star-forest', name: '星光森林', w: 4800, h: 1500, spawn: [260, 1340],
+  id: 'star-forest', name: '星光森林', w: 4800, h: 1580, spawn: [260, 1340],
   // 視差背景：由遠到近，rate 越小動得越慢
   bg: [{ img: 'bg-far', rate: .12 }],
   // 實心方塊 [左, 上, 寬, 高]：四面都擋住
-  solids: [[0, 1340, 4800, 160], [1560, 1260, 420, 80], [3360, 1230, 360, 110]],
+  solids: [[0, 1340, 4800, 240], [1560, 1260, 420, 80], [3360, 1230, 360, 110]],
   // 單向平台：可以從下面跳上去，按 ↓＋跳 穿下去
   plats: [
     { x1: 520, x2: 960, y: 1230 }, { x1: 860, x2: 1320, y: 1120 }, { x1: 420, x2: 760, y: 1010 }, { x1: 900, x2: 1500, y: 880 },

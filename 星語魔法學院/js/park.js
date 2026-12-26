@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 3;
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 4;
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }
@@ -93,7 +93,7 @@
     ov = el('div', 'zp-ov'); ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '星辰遊樂園'); D.body.appendChild(ov);
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, v = b.dataset.v; if (!R) sfx('click');
-      if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party();
+      if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'world') { location.href = 'world/index.html'; return; }
       if (a === 'fav') { var o = load(), i = o.fav.indexOf(v); if (i < 0) o.fav.push(v); else o.fav.splice(i, 1); save(o); D.querySelectorAll('.zp-fav[data-v="' + v + '"]').forEach(function (x) { x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); }); if (cat === 'fav') grid(); return; }
       if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
       if (a === 'play') { var m = $('.zp-md .on'); return play(v, m ? m.dataset.v : ''); } if (a === 'rank') return board(v); if (a === 'rtab') return boardTab(v);
@@ -115,7 +115,7 @@
     grid();
   }
   /* 線上多人：第一次進去才下載 */
-  function multi(g) { if (!cloudOn()) return toast('線上多人遊戲需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/multi.js?v=1'), style('css/multi.css?v=1')]).then(function () { busy = 0; if (ov && !ov.hidden) ZMulti.open(g); }).catch(function (e) { busy = 0; toast(e.message); }); }
+  function multi(g) { if (!cloudOn()) return toast('線上多人遊戲需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/multi.js?v=2'), style('css/multi.css?v=1')]).then(function () { busy = 0; if (ov && !ov.hidden) ZMulti.open(g); }).catch(function (e) { busy = 0; toast(e.message); }); }
   function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=2'), style('css/multi.css?v=1').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
   function grid() {
     var o = load(), C = [['all', '全部']].concat(W.PARK_CATS, [['fav', '我的最愛'], ['rec', '最近玩過']]), nav = $('.zp-f');
@@ -126,6 +126,7 @@
     var lk = (W.PARK_LINKS || []).filter(function (g) { return (cat === 'all' || g.cat === cat) && (!q || (g.name + g.desc).toLowerCase().indexOf(q) >= 0); }).map(function (g) { return '<article class="zp-card"><a class="zp-go" href="' + g.url + '" target="_blank" rel="noopener"><span class="zp-cv"><img loading="lazy" src="' + g.img + '" alt=""><em>' + g.tag + '</em></span><b>' + esc(g.name) + '</b><span class="zp-ds">' + esc(g.desc) + '</span><span class="zp-pl">前往</span></a></article>'; }).join('');
     var mu = (W.PARK_MULTI || []).filter(function (g) { return (cat === 'all' || cat === 'party') && (!q || (g.name + g.tag + g.desc).toLowerCase().indexOf(q) >= 0); }).map(function (g) { return '<article class="zp-card"><button class="zp-go" data-a="multi" data-v="' + g.id + '"><span class="zp-cv"><img loading="lazy" src="' + BASE + g.id + '/img/cover.webp?v=' + g.v + '" alt=""><em>' + esc(g.tag) + '　' + g.ppl + '</em></span><b>' + esc(g.name) + '</b><span class="zp-ds">' + esc(g.desc) + '</span><span class="zp-pl">線上對戰</span></button></article>'; }).join('');
     var P = W.PARK_PARTY; if (P && (cat === 'all' || cat === 'party') && (!q || (P.name + P.desc).toLowerCase().indexOf(q) >= 0)) mu = '<article class="zp-card"><button class="zp-go" data-a="party"><span class="zp-cv"><img loading="lazy" src="' + BASE + 'party/img/cover.webp?v=' + P.v + '" alt=""><em>' + P.tag + '</em></span><b>' + esc(P.name) + '</b><span class="zp-ds">' + esc(P.desc) + '</span><span class="zp-pl">進入同樂會</span></button></article>' + mu;
+    var A = W.PARK_WORLD; if (A && (cat === 'all' || cat === 'party') && (!q || (A.name + A.desc).toLowerCase().indexOf(q) >= 0)) mu = '<article class="zp-card"><button class="zp-go" data-a="world"><span class="zp-cv"><img loading="lazy" src="world/img/cover.webp?v=' + A.v + '" alt=""><em>' + A.tag + '</em></span><b>' + esc(A.name) + '</b><span class="zp-ds">' + esc(A.desc) + '</span><span class="zp-pl">進入大陸</span></button></article>' + mu;
     $('.zp-grid').innerHTML = L.map(function (g) {
       var b = best(g.id), f = o.fav.indexOf(g.id) >= 0;
       return '<article class="zp-card' + (off(g) ? ' off' : '') + '"><button class="zp-go" data-a="game" data-v="' + g.id + '"><span class="zp-cv"><img loading="lazy" src="' + BASE + g.id + '/img/cover.webp?v=' + g.v + '" alt=""><em>' + esc(g.tag) + '</em></span><b>' + esc(g.name) + '</b><span class="zp-ci">' + stars(b.s) + '<small>' + (b.b ? '最佳 ' + b.b.toLocaleString() : '還沒玩過') + '</small></span><span class="zp-pl">' + (off(g) ? '目前未開放' : '開始') + '</span></button><button class="zp-fav' + (f ? ' on' : '') + '" data-a="fav" data-v="' + g.id + '" aria-label="加入最愛" aria-pressed="' + f + '">♥</button></article>';
