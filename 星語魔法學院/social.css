@@ -98,7 +98,7 @@
 .lb-addf { margin-top: 10px; height: 54px; padding: 0 28px; border: 2px solid #e6b85c; border-radius: 16px; background: linear-gradient(#a87aff, #6a3ad0); color: #fff; font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
 /* 管理員帳號不使用通訊錄：教師入口移到原本的位置 */
 body.is-staff #socialSide { display: none !important; }
-body.is-staff #teacherSide { top: 632px !important; }
+body.is-staff #teacherSide { top: 602px !important; }
 
 /* ===== 魔法圖書館美化 ===== */
 .sf-book { grid-template-columns: 690px 1fr;
