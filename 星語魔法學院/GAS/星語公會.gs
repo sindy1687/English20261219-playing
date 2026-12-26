@@ -29,7 +29,7 @@ var GD_ROLE_MAX = { vice: 2, elder: 4 };
 var GD_ROLE_N = { leader: '會長', vice: '副會長', elder: '長老', member: '一般成員' };
 var GD_PERM = { review: ['leader', 'vice', 'elder'], notice: ['leader', 'vice', 'elder'], invite: ['leader', 'vice', 'elder'], kick: ['leader', 'vice'], edit: ['leader'], role: ['leader'], transfer: ['leader'], dissolve: ['leader'] };
 var GD_JOIN = ['free', 'apply', 'invite'];
-var GD_EMBLEMS = 24, GD_FRAMES = 5;
+var GD_EMBLEMS = 24, GD_FRAMES = 5, GD_CERTS = 5;
 var GD_PREFIX = null; // 自我測試時改成另一組集合
 
 /* ---------- 設定與連線 ---------- */
@@ -365,7 +365,7 @@ function gdDissolveCore(me, name) {
 }
 
 /* ---------- 給網頁看的資料 ---------- */
-function gdPub(g, gid) { return { gid: gid, name: g.name, em: g.em, fr: g.fr, desc: g.desc, lv: g.lv, n: g.n, cap: gdCap(g.lv), minLv: g.minLv, minPw: g.minPw, join: g.join, lead: g.leadN || '' }; }
+function gdPub(g, gid) { return { gid: gid, name: g.name, em: g.em, fr: g.fr, desc: g.desc, lv: g.lv, n: g.n, cap: gdCap(g.lv), minLv: g.minLv, minPw: g.minPw, join: g.join, lead: g.leadN || '', cert: g.cert || 0 }; }
 function gdFull(g, gid, uid) { return Object.assign(gdPub(g, gid), { exp: g.exp || 0, need: gdExpNeed(g.lv), fund: g.fund || 0, notice: g.notice || '', noticeAt: g.noticeAt || 0, at: g.at, role: gdRole(g, uid), appN: gdCan(gdRole(g, uid), 'review') ? g.appN || 0 : 0 }); }
 function gdTop() { // 前 50 名公會（快取 60 秒）
   var c = txCache(), k = 'gd_top_' + gdC(''), hit = c && c.get(k), L = hit ? parse(hit) : null; if (L) return L;
@@ -501,13 +501,13 @@ function adminGuildAct(b) {
   if (op === 'mode') { if (b.live === true) { gdToken(true); gdRead([gdC('guildConfig') + '/main']); } var was = gdLive(); P.setProperty('GUILD_MODE', b.live === true ? 'live' : 'test'); gmLog(u, '切換公會模式', '公會系統', why, was ? '正式模式' : '測試模式', b.live === true ? '正式模式' : '測試模式'); return { success: true }; }
   if (op === 'get') {
     var out = { success: true, mode: gdLive() ? 'live' : 'test', testers: gdProp('GUILD_TESTERS'), cfg: Object.assign({}, GD_DEF), list: [], err: '' };
-    try { out.cfg = gdCfg(); out.list = gdQuery('', { from: [{ collectionId: gdC('guilds') }], limit: 500 }).map(function (g) { return { gid: g._id, name: g.name, lead: g.leadN || '', lv: g.lv, n: g.n, cap: gdCap(g.lv), fund: g.fund || 0, st: g.st, at: g.at }; }).sort(function (x, y) { return (y.st === 'ok') - (x.st === 'ok') || y.at - x.at; }); } catch (e) { out.err = e.message; }
+    try { out.cfg = gdCfg(); out.list = gdQuery('', { from: [{ collectionId: gdC('guilds') }], limit: 500 }).map(function (g) { return { gid: g._id, name: g.name, lead: g.leadN || '', lv: g.lv, n: g.n, cap: gdCap(g.lv), fund: g.fund || 0, st: g.st, at: g.at, cert: g.cert || 0 }; }).sort(function (x, y) { return (y.st === 'ok') - (x.st === 'ok') || y.at - x.at; }); } catch (e) { out.err = e.message; }
     return out;
   }
   if (op === 'info') {
     if (!/^\d{6}$/.test(gid)) throw new Error('公會編號不正確'); var g0 = gdRead([gdG(gid)])[0]; if (!g0) throw new Error('找不到這個公會');
     var ctx = socUsers(), cls = clsOfAll(), ord = { leader: 0, vice: 1, elder: 2, member: 3 };
-    return { success: true, g: { gid: gid, name: g0.name, desc: g0.desc || '', notice: g0.notice || '', lv: g0.lv, exp: g0.exp || 0, need: gdExpNeed(g0.lv), fund: g0.fund || 0, st: g0.st },
+    return { success: true, g: { gid: gid, name: g0.name, desc: g0.desc || '', notice: g0.notice || '', lv: g0.lv, exp: g0.exp || 0, need: gdExpNeed(g0.lv), fund: g0.fund || 0, st: g0.st, cert: g0.cert || 0, certAt: g0.certAt || 0 },
       mem: gdQuery(gdG(gid), { from: [{ collectionId: 'members' }], limit: 60 }).map(function (m) { var n = ctx.S[m._id] || ''; return { uid: m._id, name: n, cn: m.cn, cls: n ? cls[n] || '' : '', lv: m.lv, pw: m.pw || 0, total: m.total || 0, role: gdRole(g0, m._id) }; }).sort(function (x, y) { return ord[x.role] - ord[y.role]; }),
       logs: gdQuery(gdG(gid), gdQ('logs', 't', true, 60)).map(function (x) { return { t: x.t, who: x.who, txt: x.txt }; }) };
   }
@@ -533,6 +533,8 @@ function adminGuildAct(b) {
     });
   } else if (op === 'stop') {
     r = gdRun(function (T) { var g = gdAdmGet(T, gid), to = b.on === true ? 'stop' : 'ok'; T.update(gdG(gid), { st: to, rk: to === 'ok' ? gdRk(g) : undefined }); gmTxt(T, to === 'stop' ? '公會被停權' : '解除停權'); return { b: g.st, a: to, n: g.name }; });
+  } else if (op === 'cert') { // 官方認證章：只有 GM 能頒發或收回，會長改不到這個欄位
+    r = gdRun(function (T) { var g = gdAdmGet(T, gid), was = g.cert || 0, to = b.on === true ? gdInt(b.k, 1, GD_CERTS, 1) : 0, nm = function (k) { return k ? '第 ' + k + ' 款' : '未認證'; }; if (was === to) throw new Error(to ? '這個公會已經是這一款認證章了' : '這個公會沒有認證章'); T.update(gdG(gid), { cert: to, certAt: !to ? 0 : was ? g.certAt || Date.now() : Date.now() }); gmTxt(T, !to ? '官方認證章已收回' : was ? '官方認證章更換款式' : '公會獲得官方認證章'); return { b: nm(was), a: nm(to), n: g.name }; });
   } else if (op === 'dissolve') {
     r = gdRun(function (T) { var g = gdAdmGet(T, gid); gmTxt(T, 'GM 解散公會'); gdWipe(T, gid, g); return { b: { 等級: g.lv, 成員: g.n, 資金: g.fund }, a: '已解散', n: g.name }; });
   } else if (op === 'kick' || op === 'role') {
@@ -545,7 +547,7 @@ function adminGuildAct(b) {
     });
   } else throw new Error('沒有這個功能');
   gdDrop(); if (c) c.remove('gd_mb_' + gdC('') + gid);
-  gmLog(u, { set: '修改公會資料', stop: b.on === true ? '停權公會' : '解除公會停權', dissolve: '強制解散公會', kick: '移除公會成員', role: '修改公會職位' }[op], r.n + '（' + gid + '）', why, r.b, r.a);
+  gmLog(u, { set: '修改公會資料', stop: b.on === true ? '停權公會' : '解除公會停權', cert: b.on === true ? '頒發或更換公會認證章' : '收回公會認證章', dissolve: '強制解散公會', kick: '移除公會成員', role: '修改公會職位' }[op], r.n + '（' + gid + '）', why, r.b, r.a);
   return { success: true };
 }
 
