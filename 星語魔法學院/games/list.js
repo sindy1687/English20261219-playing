@@ -55,7 +55,7 @@ window.PARK_MULTI = [
 /* 星語大陸：獨立的多人冒險（world/） */
 window.PARK_WORLD = { v: 1, name: '星語大陸', tag: '多人冒險　測試中', desc: '和同學一起走進星光森林，打怪、升級、撿寶物！' };
 /* 星語魔法咖啡館：獨立的經營遊戲（cafe/）。staff: 1＝還在測試，只有管理員看得到 */
-window.PARK_CAFE = { v: 1, staff: 1, name: '星語魔法咖啡館', tag: '模擬經營', desc: '經營自己的魔法咖啡館：佈置店面、做料理、招待客人！' };
+window.PARK_CAFE = { v: 1, name: '星語魔法咖啡館', tag: '模擬經營', desc: '經營自己的魔法咖啡館：佈置店面、做料理、招待客人！' };
 window.PARK_PARTY = { v: 1, name: '星語同樂會', tag: '主持人帶玩　2～50 人', desc: '主持人出題，全班一起搶答，還能分隊比賽！' };
 /* 其他學習網站：只開新分頁過去，不搬移程式和圖片，也不會帶帳號密碼 */
 window.PARK_LINKS = [
