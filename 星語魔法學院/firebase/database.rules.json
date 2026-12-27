@@ -2,6 +2,28 @@
   "rules": {
     "pub": { ".read": true, ".write": false },
 
+    "cafe": {
+      "$mode": {
+        "rooms": {
+          "$room": {
+            ".read": "auth != null && auth.token.cf === $mode && data.child('players/' + auth.uid + '/no').exists()",
+            "players": {
+              "$uid": {
+                "ready": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists() && data.parent().parent().parent().child('meta/st').val() === 'wait'", ".validate": "newData.isBoolean()" },
+                "conn": { "$c": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().parent().child('no').exists()", ".validate": "newData.val() === now && $c.length < 40" } },
+                "off": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists()", ".validate": "newData.val() === now" },
+                "live": {
+                  ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists() && data.parent().parent().parent().child('meta/st').val() === 'play' && (!data.exists() || now > data.child('at').val() + 1000)",
+                  ".validate": "newData.hasChildren(['s', 'd', 'at']) && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 99999 && newData.child('d').isNumber() && newData.child('d').val() >= 0 && newData.child('d').val() <= 999 && newData.child('at').val() === now",
+                  "$x": { ".validate": "$x === 's' || $x === 'd' || $x === 'at'" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
     "party": {
       "lobby": { ".read": "auth != null && auth.token.pt === true", ".indexOn": ["at"] },
       "cls": { "$c": { ".read": "auth != null && auth.token.cls === $c" } },

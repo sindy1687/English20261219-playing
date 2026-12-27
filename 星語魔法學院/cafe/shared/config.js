@@ -60,6 +60,18 @@
       gift: 3, giftMax: 10, giftGet: 5,                    // 送食材：每天送幾次、每次最多幾份、每天最多收到幾次
       fav: 50, say: ['很好吃，還想再來！', '店裡好漂亮', '老闆很用心', '氣氛很舒服', '員工很親切', '座位再多一點會更好', '菜單再豐富一點會更好', '打掃再乾淨一點會更好']
     },
+    /* 競賽。大家的店、食材、客人都一樣；add 是在新店之外多擺的家具 */
+    race: {
+      max: 4, sec: [180, 300], late: 60, sat: 0.3, fail: 15,          // 人數上限、可選秒數、結束後最多等幾秒交成績、每位客人滿意度 1 分加幾分、失敗一單扣幾分
+      coin: [200, 140, 100, 70], pts: [10, 6, 4, 2], day: 5, pair: 3, // 各名次的咖啡幣、週積分；每天幾場有獎勵、同一位對手每天幾場有獎勵
+      kinds: {
+        solo: { name: '小店快手', tip: '沒有員工，全部自己來', lv: 5, size: 8, boost: 1.9, crew: [], menu: ['cookie', 'milktea', 'cocoa', 'toast', 'honeytea'], add: [['table-round', 2, 7, 0], ['chair-wood', 1, 7, 0], ['chair-wood', 3, 7, 2]] },
+        crew: { name: '午茶尖峰', tip: '有廚師和咖啡師，你負責送餐、收銀、清潔', lv: 12, size: 10, boost: 2, crew: ['chef', 'barista'], menu: ['cookie', 'milktea', 'cocoa', 'toast', 'latte', 'pudding'], add: [['oven', 0, 2, 0], ['bar', 6, 0, 1], ['table-round', 2, 8, 0], ['chair-wood', 1, 8, 0], ['chair-wood', 3, 8, 2], ['table-round', 8, 5, 0], ['chair-wood', 8, 4, 1], ['chair-wood', 8, 6, 3], ['table-round', 6, 8, 0], ['chair-wood', 5, 8, 0], ['chair-wood', 7, 8, 2]] }
+      }
+    },
+    /* 排行榜：每週營業額和競賽積分的前 10 名有獎勵 */
+    rank: { top: 50, coin: [1000, 700, 500, 300, 300, 300, 300, 300, 300, 300], rev: 3 }, // rev：商業街至少幾則評價才上榜
+    event: { inc: 3, exp: 3, guest: 2, goals: 5, coin: 5000 }, // 活動倍率、目標數、每個目標獎勵的上限
     nameMax: 12
   };
   C.need = function (lv) { return lv >= C.cfg.maxLv ? 0 : Math.floor(C.cfg.expBase * Math.pow(lv, C.cfg.expPow)); };

@@ -17,7 +17,7 @@
   /* 進入或離開太久回來：補送 → 雲端算離線收益 → 拿到新的存檔 */
   function open(S) {
     if (S && cur) keep(); held = true; clearTimeout(timer); oid = oid || id(); var p = read() || {}, L = [p.out, p.cur].filter(Boolean);
-    return post({ op: 'open', oid: oid, pend: L }).then(function (j) { var s = C.save.load(j.state); sid = j.sid; k = 0; dt = j.now - Date.now(); live = !!j.live; out = null; busy = false; fails = 0; sync = 0; oid = ''; on = true; held = false; begin(s); keep(); return { S: s, off: j.off, lost: j.lost, made: j.made, mail: j.mail, street: j.street !== false }; });
+    return post({ op: 'open', oid: oid, pend: L }).then(function (j) { var s = C.save.load(j.state); sid = j.sid; k = 0; dt = j.now - Date.now(); live = !!j.live; out = null; busy = false; fails = 0; sync = 0; oid = ''; on = true; held = false; begin(s); keep(); return { S: s, off: j.off, lost: j.lost, made: j.made, mail: j.mail, street: j.street !== false, race: j.race !== false }; });
   }
   function step() { cur.n++; }
   function log(L) { cur.a.push([cur.n].concat(L)); }

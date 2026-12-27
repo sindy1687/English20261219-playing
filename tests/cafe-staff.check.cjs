@@ -1,6 +1,6 @@
 /* 星語魔法咖啡館第二階段：員工、進貨、報表、離線收益、存檔升級。node tests/cafe-staff.check.cjs。不連網、不碰任何存檔。 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared'), t0 = Date.now();
-for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'offline', 'save']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
+for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'offline', 'save', 'race']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
 const C = globalThis.CAFE, E = C.econ, M = C.sim, G = C.grid, F = C.cfg, W = C.staff, O = C.offline; let ok = 0, no = 0; const is = (v, t, x) => { v ? ok++ : (no++, console.log('❌ ' + t + (x === undefined ? '' : '　' + JSON.stringify(x)))); };
 const run = (S, sec, f) => { for (let i = 0; i < sec * 10; i++) { M.step(S); if (f) f(S, i); } }, D = Object.values(C.dish);
 const add = (S, k) => { const c = S.hire.find(h => h.k === k), l = S.lv, m = S.coin; S.lv = Math.max(l, 60); S.coin = 1e6; const e = W.hire(S, k, c.name); S.lv = l; S.coin = m; S.day.s.other -= c.fee; if (e) throw new Error(e); return S.workers[S.workers.length - 1]; };

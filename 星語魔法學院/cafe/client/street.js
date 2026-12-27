@@ -19,7 +19,7 @@
     if (!info) h = wait(); else h = '<div class="pay au"><b>我的店</b><span>' + star(info.me.s, info.me.rn) + '</span><button class="b" data-a="tw-vis">' + (info.me.vis ? '開放參觀中，按這裡關閉' : '不開放參觀，按這裡開放') + '</button><small>今天有獎勵的幫忙 ' + info.day.help + '／' + R.day + '・買料理 ' + info.day.dine + '／' + R.dine + '・送食材 ' + info.day.gift + '／' + R.gift + '</small></div>' + C.ui.tabs([['all', '最近營業'], ['top', '評價最高'], ['fav', '收藏']], sub) + '<label class="fd"><span>找店鋪</span><input id="twq" maxlength="20" value="' + esc(q) + '" placeholder="店名或店主"></label>' + (err ? '<p class="no">' + esc(err) + '</p>' : '') + '<div class="li tw" data-sub="' + sub + '">' + rows(sub) + '</div>';
     return { t: '商業街', h: h, c: 'wide', sub: sub };
   }
-  var WHAT = { dine: function (x) { return '買了' + (C.dish[x.dish] ? C.dish[x.dish].name : '料理'); }, help: function () { return '來店裡幫忙'; }, gift: function (x) { return '送你' + C.ing[x.ing].name + ' ×' + x.q; }, back: function (x) { return '退回了' + C.ing[x.ing].name + ' ×' + x.q; } };
+  var WHAT = { dine: function (x) { return '買了' + (C.dish[x.dish] ? C.dish[x.dish].name : '料理'); }, help: function () { return '來店裡幫忙'; }, gift: function (x) { return '送你' + C.ing[x.ing].name + ' ×' + x.q; }, race: function () { return '比賽獎勵'; }, rank: function () { return '排行榜獎勵'; }, back: function (x) { return '退回了' + C.ing[x.ing].name + ' ×' + x.q; } };
   function friend(S, sub) {
     var m = no(), h, g = /^gift:/.test(sub) && list && list.filter(function (x) { return x.u === sub.slice(5); })[0]; if (m) return { t: '好友', h: '<p class="hint">' + m + '</p>', c: '', sub: 'shop' }; load(); box();
     if (g) { h = '<p class="hint">送給 ' + esc(g.n) + '。今天還可以送 ' + Math.max(0, R.gift - info.day.gift) + ' 次，每次最多 ' + R.giftMax + ' 份。</p><label class="fd"><span>份數</span><input id="twn" type="number" min="1" max="' + R.giftMax + '" value="' + R.giftMax + '"></label><div class="gr">' + (Object.keys(S.bag.ing).filter(function (k) { return S.bag.ing[k][0] > 0; }).map(function (k) { return '<article><img src="' + A.ing[k] + '" alt=""><b>' + C.ing[k].name + '</b><small>有 ' + S.bag.ing[k][0] + ' 份</small><button class="b go" data-a="tw-send" data-v="' + g.u + '" data-n="' + k + '">送出</button></article>'; }).join('') || '<p class="hint">背包裡沒有食材。</p>') + '</div>'; return { t: '送食材', h: h, c: 'wide', sub: sub, f: '<button class="b" data-a="sub" data-v="shop">返回</button>' }; }
@@ -56,5 +56,5 @@
   }
   D.addEventListener('input', function (e) { if (e.target.id !== 'twq') return; q = e.target.value; var b = $('#modal .tw'); if (b) b.innerHTML = rows(b.dataset.sub); });
   C.panels.street = street; C.panels.friend = friend; C.panels.vdish = vdish; C.panels.vrate = vrate;
-  C.town = { click: click, bar: bar, opened: function (r) { off = r.street === false; dot(!!r.mail); } };
+  C.town = { dot: dot, drop: function (v) { if (V && v !== V) V = null; $('#visit').hidden = false; $('#visit')._h = null; D.body.classList.add('visiting'); }, click: click, bar: bar, opened: function (r) { off = r.street === false; dot(!!r.mail); } };
 })();
