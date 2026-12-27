@@ -57,8 +57,8 @@
   function check(S) {
     var e = entry(S), err = [], warn = [], ok = function (L) { return !!near(S, e[0], e[1], L); }, seats = [];
     if (!free(S, e[0], e[1])) err.push({ t: '門口被擋住了', ids: [] });
-    [['oven', '烤爐'], ['bar', '飲品吧台'], ['register', '收銀台']].forEach(function (r) {
-      var L = role(S, r[0]); if (!L.length) err.push({ t: '還沒有擺放' + r[1], ids: [] }); L.forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: r[1] + '的正面走不到', ids: [it.id] }); });
+    [['oven', '烤爐'], ['bar', '飲品吧台'], ['register', '收銀台'], ['stove', '魔法爐台']].forEach(function (r) {
+      var L = role(S, r[0]); if (!L.length && r[0] !== 'stove') err.push({ t: '還沒有擺放' + r[1], ids: [] }); L.forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: r[1] + '的正面走不到', ids: [it.id] }); });
     });
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
