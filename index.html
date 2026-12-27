@@ -602,6 +602,22 @@
   #cloudSaveBtn:disabled, #logoutBtn:disabled { opacity:.6; cursor:wait; }
   #logoutBtn:hover { filter: brightness(1.15); }
   #setPanel select { flex: 1; padding: 8px 10px; font-size: 19px; font-family: inherit; color: #3b2a14; background: #fffaf0; border: 2px solid #c9a24b; border-radius: 10px; }
+  #setPanel { max-height: 740px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b8913c transparent; }
+  #setPanel .settings-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-bottom:4px; }
+  #setPanel .settings-heading h3 { text-align:left; font-size:28px; }
+  #setPanel #closeSettingsBtn { width:38px; height:38px; padding:0; border:0; border-radius:50%; background:rgba(90,53,159,.09); color:#5a359f; font-family:inherit; font-size:24px; line-height:1; cursor:pointer; }
+  #setPanel .ssec { border-top:1px solid rgba(161,119,36,.35); margin-top:16px; padding-top:16px; }
+  #setPanel .ssec h4 { font-size:20px; margin-bottom:12px; }
+  #setPanel .srow:last-child { margin-bottom:0; }
+  #setPanel select { min-width:0; }
+  #setPanel .settings-action, #setPanel #cloudSaveBtn, #setPanel #wpBtn { display:flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box; width:100%; min-height:52px; margin:0; padding:10px 12px; border:2px solid #c9a24b; border-radius:12px; background:#fffaf0; color:#48266e; font-family:inherit; font-size:19px; font-weight:700; line-height:1.4; cursor:pointer; }
+  #setPanel #cloudSaveBtn { background:#f4edff; border-color:#9a79ca; }
+  #setPanel .backup-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  #setPanel .settings-note, #setPanel #cloudSaveStatus { margin:10px 0 0; font-size:16px; font-weight:400; line-height:1.65; color:#6b583a; overflow-wrap:anywhere; }
+  #setPanel .settings-footer { margin-top:18px; padding-top:16px; border-top:1px solid rgba(161,119,36,.35); }
+  #setPanel .settings-footer .settings-note { text-align:center; margin-top:8px; font-size:15px; }
+  #setPanel button:hover:not(:disabled) { filter:brightness(1.04); }
+  #setPanel button:focus-visible, #setPanel select:focus-visible { outline:3px solid #7a52d0; outline-offset:3px; }
   /* 字體 */
   body[data-ff="hei"], body[data-ff="hei"] * { font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif !important; }
   body[data-ff="round"], body[data-ff="round"] * { font-family: "DFYuanW7", "Yuanti TC", "Yuanti SC", "DFKai-sb", "Microsoft JhengHei", sans-serif !important; }
@@ -742,7 +758,7 @@
         </div>
       </div>
       <div id="setPanel" class="go" hidden style="left:730px;top:290px;width:460px;z-index:80;padding:20px 26px 22px">
-        <h3>設定</h3>
+        <div class="settings-heading"><h3>設定</h3><button id="closeSettingsBtn" type="button" aria-label="關閉設定">×</button></div>
         <div class="ssec">
           <h4>文字設定</h4>
           <div class="srow"><span class="lbl">字體</span>
@@ -755,10 +771,22 @@
             <input type="checkbox" id="setShadow" checked></div>
         </div>
         <div class="ssec">
-          <h4>帳號</h4>
+          <h4>雲端存檔</h4>
           <button id="cloudSaveBtn" type="button">☁ 立即存檔</button>
           <p id="cloudSaveStatus" role="status" aria-live="polite">尚未確認雲端存檔</p>
+        </div>
+        <div class="ssec">
+          <h4>本機備份</h4>
+          <div class="backup-actions">
+            <button id="downloadBackupBtn" class="settings-action" type="button">下載 JSON</button>
+            <button id="importBackupBtn" class="settings-action" type="button">匯入 JSON</button>
+          </div>
+          <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+          <p id="backupStatus" class="settings-note" role="status" aria-live="polite">備份包含卡片、背包及遊戲進度。<br>雲端錢包以伺服器資料為準。</p>
+        </div>
+        <div class="settings-footer">
           <button id="logoutBtn" type="button">登出</button>
+          <p class="settings-note">登出前會自動儲存最新進度</p>
         </div>
       </div>
       <div class="go pcard2" style="left:12px;top:205px;width:370px;height:180px;z-index:60"><span class="pstar s1">★</span><span class="pstar s2">★</span><span class="pstar s3">★</span></div>
@@ -1117,6 +1145,24 @@
     let at = ''; try { at = localStorage.getItem('zodiac_syncok_' + session.username); } catch (_) {}
     el.textContent = (message || '雲端自動存檔：每 10 分鐘檢查') + (at ? '｜上次同步成功：' + new Date(Number(at)).toLocaleString('zh-TW') : '｜尚未確認同步成功');
   }
+  async function sendSave(body, session) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const now = cloudSession();
+      if (!now || now.username !== session.username || now.token !== session.token) throw new Error('登入狀態已變更');
+      if (navigator.onLine === false) throw new Error('目前離線，恢復連線後會自動補傳');
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: controller.signal });
+        if (response.status === 429 || response.status >= 500) throw new Error('雲端忙碌中');
+        if (response.ok === false) return { success: false, message: '雲端連線失敗（' + response.status + '）' };
+        return await response.json();
+      } catch (err) {
+        if (attempt === 2) throw err;
+      } finally { clearTimeout(timer); }
+      saveStatus('連線不穩，正在自動重試（' + (attempt + 1) + '/2）…');
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+  }
   function uploadData(beacon, src, force, full) {
     if (dataPushP) return dataPushP.then(() => uploadData(beacon, src, force, full));
     const s = cloudSession(); if (!s) return Promise.resolve(false);
@@ -1128,9 +1174,7 @@
     // A queued beacon is not a server confirmation; retry on the next normal upload.
     if (beacon && navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return Promise.resolve(false);
     saveStatus('正在上傳…');
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
-    dataPushP = fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: controller.signal })
-      .then(r => r.json()).then(j => {
+    dataPushP = sendSave(body, s).then(j => {
         if (P && j && !j.success && /未知的動作/.test(j.message || '')) { patchOK = false; return 'full'; } // 雲端後台還是舊版：改傳整份
         if (P && j && j.success && j.full) return 'full'; // 雲端那一份和記住的不一樣（別台裝置存過）：改傳整份
         if (expired(j) || !j || !j.success) throw new Error(j && j.message || '雲端未確認存檔');
@@ -1144,7 +1188,7 @@
         try { localStorage.setItem('zodiac_syncok_' + u, String(Date.now())); } catch (_) {}
         saveStatus('已同步至雲端'); return true;
       }).catch((err) => { lastUp = ''; saveStatus('進度上傳失敗：' + (err && err.name === 'AbortError' ? '連線逾時，請重試' : err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; })
-      .finally(() => { clearTimeout(timer); dataPushP = null; });
+      .finally(() => { dataPushP = null; });
     return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : r);
   }
   async function saveNow(force = true) { // force：手動「立即存檔」一定上傳；登出時資料沒變就不用再等雲端一趟
@@ -1153,10 +1197,18 @@
     saveStatus('正在同步錢包與遊戲資料…');
     let timeout;
     try {
+      if (window.CG && window.CG.flushSave) window.CG.flushSave();
       await Promise.race([flushWallet(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('錢包同步逾時，請重試')), 30000); })]);
       const now = cloudSession();
       if (!now || now.username !== session.username || now.token !== session.token || wPushT || wPushP || readWlog(session.username).length) throw new Error('錢包尚未同步');
-      return await uploadData(false, force ? 'manual-save' : 'logout', force);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (await uploadData(false, force ? 'manual-save' : 'logout', force)) return true;
+        const active = cloudSession();
+        if (!active || active.username !== session.username || active.token !== session.token || !lastUp || wPushT || wPushP || readWlog(session.username).length) return false;
+        saveStatus('正在補傳最新進度…');
+      }
+      saveStatus('進度持續更新中，請稍後再存檔。本機資料已保留');
+      return false;
     } catch (err) { saveStatus('存檔失敗：' + (err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; }
     finally { clearTimeout(timeout); }
   }
@@ -1219,6 +1271,7 @@
     { const s0 = cloudSession(); if (s0) SaveBase.get(s0.username).then((b) => { const now = cloudSession(); if (b && b.data && !saveBase && now && now.username === b.u && saveHash(b.data) === b.h) saveBase = b; }); } // 重新整理後：讀回記住的雲端存檔，繼續只傳變動
     setInterval(() => uploadData(false), 10 * 60 * 1000);
     setInterval(syncCheck, 60000);
+    window.addEventListener('online', () => { if (!saveBusy) saveNow(false); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { uploadData(true); if (wPushT) pushWallet(); } else syncCheck(); });
   }
 
@@ -1896,40 +1949,90 @@
   $('setFont').addEventListener('change', (e) => { const s = readSettings(); s.font = e.target.value; writeSettings(s); applySettings(); });
   $('setShadow').addEventListener('change', (e) => { const s = readSettings(); s.shadow = e.target.checked; writeSettings(s); applySettings(); });
   document.querySelector('.gogear').addEventListener('click', () => { $('setPanel').hidden = !$('setPanel').hidden; saveStatus(); });
+  $('closeSettingsBtn').addEventListener('click', () => { $('setPanel').hidden = true; document.querySelector('.gogear').focus(); });
   applySettings();
 
   $('forgotLink').addEventListener('click', () => showMsg('請聯絡老師協助重設密碼', true));
   $('eyeBtn').addEventListener('click', () => { const t = $('password').type === 'password' ? 'text' : 'password'; $('password').type = t; $('password2').type = t; });
     $('tabRegister').addEventListener('click', () => setMode('register'));
   $('tabLogin').addEventListener('click', () => setMode('login'));
-  function logoutNow() { // 登出：馬上回到登入頁，存檔在背景上傳完才清掉登入憑證
-    const s0 = cloudSession(), u0 = s0 && s0.username;
-    $('setPanel').hidden = true;
-    $('username').value = ''; $('password').value = ''; $('password2').value = '';
-    showAuth();
-    const done = (ok) => {
-      const now = cloudSession();
-      if (now && s0 && now.username === s0.username && now.token === s0.token) { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} } // 沒有人重新登入才清掉
-      if (!ok && u0) { try { localStorage.setItem('zodiac_unsynced_' + u0, String(Date.now())); } catch (_) {} toast('剛剛登出時的存檔還沒上傳完成，資料保留在這台電腦，下次登入會先補上傳。'); }
-      else if (u0) { try { localStorage.removeItem('zodiac_unsynced_' + u0); } catch (_) {} }
-      lastUp = '';
-    };
-    if (PREVIEW || !s0) { done(true); return; }
-    saveBusy = true;
-    saveNow(false).then(done, () => done(false)).finally(() => { saveBusy = false; });
+  function makeLocalBackup() {
+    if (!currentUser) throw new Error('請先登入');
+    if (window.CG && window.CG.flushSave) window.CG.flushSave();
+    return { format: 'astra-game-backup', version: 1, username: currentUser, exportedAt: new Date().toISOString(), data: collectLocalGameData(currentUser) };
   }
+  function validateLocalBackup(backup, user) {
+    if (!backup || backup.format !== 'astra-game-backup' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object' || Array.isArray(backup.data)) throw new Error('不是支援的遊戲 JSON 備份');
+    if (!user || backup.username !== user) throw new Error('請登入備份所屬的帳號後再匯入');
+    const entries = Object.entries(backup.data);
+    if (!entries.length) throw new Error('備份沒有遊戲資料');
+    for (const [k, value] of entries) {
+      if (!ownKey(k, user) || k.startsWith('zodiac_unsynced_') || k.startsWith('zodiac_wlog_') || typeof value !== 'string') throw new Error('備份含有不支援的資料欄位');
+      if (/^zodiac_(cg_(cards|inv|teams|prog|support|words)|items|stats|character|wallet)_/.test(k)) {
+        try { const parsed = JSON.parse(value); if (!parsed || typeof parsed !== 'object') throw new Error(); } catch (_) { throw new Error('備份資料損壞：' + k); }
+      }
+    }
+    return entries.filter(([k]) => PREVIEW || restoreKey(k, user));
+  }
+  function applyLocalBackup(backup, user) {
+    const entries = validateLocalBackup(backup, user);
+    const changes = entries.concat([['zodiac_unsynced_' + user, String(Date.now())]]);
+    const previous = changes.map(([k]) => [k, localStorage.getItem(k)]);
+    try { for (const [k, value] of changes) localStorage.setItem(k, value); }
+    catch (err) {
+      for (const [k, value] of previous) { try { if (value === null) localStorage.removeItem(k); else localStorage.setItem(k, value); } catch (_) {} }
+      throw new Error('匯入失敗，請檢查本機儲存空間；原資料已嘗試還原');
+    }
+    lastUp = ''; saveBase = null;
+  }
+  $('downloadBackupBtn').addEventListener('click', () => {
+    try {
+      if (saveBusy || dataPushP || wPushP) throw new Error('正在同步，請稍後再備份');
+      const backup = makeLocalBackup();
+      delete backup.data['zodiac_unsynced_' + currentUser];
+      // 錢包交易紀錄由原裝置同步，不能當成遊戲進度重播。
+      Object.keys(backup.data).forEach(k => { if (k.startsWith('zodiac_wlog_')) delete backup.data[k]; });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a'); link.href = url; link.download = 'astra-backup-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      $('backupStatus').textContent = '已產生 JSON 備份，請查看瀏覽器下載項目。';
+    } catch (err) { $('backupStatus').textContent = err.message; }
+  });
+  $('importBackupBtn').addEventListener('click', () => $('importBackupFile').click());
+  $('importBackupFile').addEventListener('change', async (event) => {
+    const file = event.target.files[0], user = currentUser;
+    if (!file) return;
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('備份檔超過 20 MB');
+      const backup = JSON.parse(await file.text());
+      validateLocalBackup(backup, user);
+      if (currentUser !== user || saveBusy || dataPushP || wPushP || wPushT) throw new Error('帳號已變更或正在同步，請稍後再匯入');
+      if (!confirm('匯入會覆蓋此帳號備份中的卡片、背包及遊戲進度，並重新載入。雲端錢包不會被覆蓋；匯入進度會在之後同步至雲端。建議先下載目前的 JSON 備份。確定匯入？')) return;
+      applyLocalBackup(backup, user);
+      location.reload();
+    } catch (err) { $('backupStatus').textContent = '匯入失敗：' + err.message; }
+    finally { event.target.value = ''; }
+  });
   async function saveOrLogout(logout) {
-    if (logout) { if (!saveBusy) logoutNow(); return; }
     if (saveBusy) return;
     saveBusy = true; $('cloudSaveBtn').disabled = true; $('logoutBtn').disabled = true;
+    const logoutLabel = $('logoutBtn').textContent;
+    const session = cloudSession();
+    if (logout) {
+      $('logoutBtn').textContent = '正在儲存並登出…';
+      if (!PREVIEW && session) try { localStorage.setItem('zodiac_unsynced_' + session.username, String(Date.now())); } catch (_) {}
+    }
     try {
-      if (!PREVIEW && !await saveNow(!logout)) { toast('尚未確認雲端存檔，請檢查網路後按「立即存檔」重試。'); return; }
+      if (!PREVIEW && !await saveNow(!logout)) { toast(logout ? '自動儲存尚未完成，已保留登入與本機資料。請恢復連線後再次按登出。' : '尚未確認雲端存檔，請檢查網路後按「立即存檔」重試。'); return; }
       if (!logout) { if (PREVIEW) saveStatus(); else toast('遊戲資料已同步至雲端'); return; }
+      const now = cloudSession();
+      if (session && (!now || now.username !== session.username || now.token !== session.token)) return;
       $('setPanel').hidden = true;
+      if (session) try { localStorage.removeItem('zodiac_unsynced_' + session.username); } catch (_) {}
       try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
       $('username').value = ''; $('password').value = ''; $('password2').value = '';
       lastUp = ''; showAuth();
-    } finally { saveBusy = false; $('cloudSaveBtn').disabled = false; $('logoutBtn').disabled = false; }
+    } finally { saveBusy = false; $('cloudSaveBtn').disabled = false; $('logoutBtn').disabled = false; $('logoutBtn').textContent = logoutLabel; }
   }
   $('cloudSaveBtn').addEventListener('click', () => saveOrLogout(false));
   $('logoutBtn').addEventListener('click', () => saveOrLogout(true));
@@ -2098,7 +2201,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="js/sentences.js?v=2-d" defer></script>
-<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=336-wavecd-d" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=3-cert-fix" defer></script><script src="js/teacher.js?v=104-cafe" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=9" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=8-ui-d" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
+<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=337-save" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=3-cert-fix" defer></script><script src="js/teacher.js?v=104-cafe" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=14-reversi" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=8-ui-d" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
 <script src="js/currency-exchange.js?v=12-resource-tray-d" defer></script>
 </body>
 </html>

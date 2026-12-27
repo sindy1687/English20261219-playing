@@ -31,5 +31,35 @@ const reset = async x => { const now = Date.now(); await own('PUT', '', { index:
   ok('連線標記與斷線紀錄', await W('22', { [E + 'players/22/conn/x1']: TS }) && await W('22', { [E + 'players/22/conn/x1']: null, [E + 'players/22/off']: TS })); ok('斷線時間不能亂填', !(await W('22', { [E + 'players/22/off']: 5 })) && !(await W('22', { [E + 'players/22/off']: Date.now() + 1e6 })) && !(await W('22', { [E + 'players/22/drops']: 0 })));
   ok('快捷訊息', await W('22', { [E + 'players/22/msg']: { k: 3, at: TS } }) && !(await W('22', { [E + 'players/22/msg']: { k: 4, at: TS } })) && !(await W('11', { [E + 'players/11/msg']: { k: '髒話', at: TS } })) && !(await W('11', { [E + 'players/11/msg']: { k: 99, at: TS } })) && !(await W('11', { [E + 'players/11/msg']: { k: 1, at: TS, t: '文字' } }))); await reset({ meta: { chat: false } }); ok('老師關閉後不能送訊息', !(await W('11', { [E + 'players/11/msg']: { k: 1, at: TS } })));
   ok('在線狀態只能寫自己的', await W('11', { 'presence/11/c1': TS }) && await W('11', { 'presence/11/c1': null }) && !(await W('11', { 'presence/22/c1': TS }))); ok('公開清單：登入才能讀', await R('11', 'lobby'));
+  await reset({meta:{roomType:'public',spectate:true}});
+  ok('公開觀戰可讀棋譜與回合', await R('33',E+'meta') && await R('33',E+'players') && await R('33',E+'state') && await R('33',E+'actions') && await R('33',E+'draw'));
+  ok('觀戰不能讀手牌或代碼索引', !(await R('33',E+'hands')) && !(await R('33','codes')) && !(await R('33','index')));
+  ok('觀戰不能落子、寫訊息或偽造平手', !(await W('33',mv(0,'33','22',5))) && !(await W('33',{[E+'players/33/msg']:{k:1,at:TS}})) && !(await W('33',{[E+'draw']:{by:'11',match:'x',expires:Date.now()+30000}})));
+  await reset({meta:{roomType:'private',spectate:true}});ok('私人房不能因 spectate 欄位而外洩',!(await R('33',E+'meta')) && !(await R('33',E+'state')));
+  await reset({meta:{roomType:'friend',spectate:true}});ok('好友房不開放外人觀戰',!(await R('33',E+'state')));
+  await reset({meta:{roomType:'public',spectate:true,status:'waiting'}});ok('等待中的玩家資訊不公開給旁觀者',!(await R('33',E+'players')));
+  /* 2～4 人對局：輪流順序、四人房、電腦補位、出局跳過、19×19 棋盤 */
+  const reset4 = async x => { x = x || {}; const ord = x.order || ['11', '22', '33', 'bot1'], now = Date.now(), pl = { 11: { seat: 0, ready: true, off: 1, n: 'A', conn: { c: 1 } }, 22: { seat: 1, ready: true, off: 1, n: 'B', conn: { c: 1 } }, 33: { seat: 2, ready: true, off: 1, n: 'C', conn: { c: 1 } } }; if (x.nobot) pl['44'] = { seat: 3, ready: true, off: 1, n: 'D', conn: { c: 1 } }; else pl['bot1'] = { seat: 3, ready: true, off: 1, n: '電腦', bot: true };
+    await own('PUT', 'rooms/r1', { meta: { gameId: 'gomoku', status: 'playing', hostUid: '11', turnSec: 30, chat: true, paused: false, maxPlayers: 4, ...(x.meta || {}) }, players: pl, state: { order: ord, L: ord.length, size: x.size || 19, team: x.team || null, bots: x.nobot ? null : { bot1: 1 }, out: x.out || null, turn: { uid: ord[0], n: 0, at: now - 1000, ...(x.turn || {}) } } }); };
+  await reset4();
+  ok('四人：依座位順序輪流落子', await W('11', mv(0, '11', '22', 0)) && await W('22', mv(1, '22', '33', 20)) && await W('33', mv(2, '33', 'bot1', 40)) && !(await W('11', mv(3, '11', '11', 60))) && await W('11', mv(3, 'bot1', '11', 60, { by: '11' })));
+  ok('四人：19×19 最大格 360 可以下', await W('11', mv(4, '11', '22', 360)));
+  await reset4(); ok('四人：19×19 超出 360 不行', !(await W('11', mv(0, '11', '22', 361))) && !(await W('11', mv(0, '11', '22', 999))));
+  await reset4({ size: 15 }); ok('四人：15×15 最大格 224、225 不行', await W('11', mv(0, '11', '22', 224)) && !(await W('22', mv(1, '22', '33', 225))));
+  await reset4(); ok('真人不能假造電腦署名或替真人下', !(await W('11', { [E + 'actions/0']: { uid: 'bot1', by: 'bot1', m: '60', at: TS }, [E + 'state/board/60']: 0, [E + 'state/turn']: { uid: '22', n: 1, at: TS } })) && !(await W('22', { [E + 'actions/0']: { uid: '11', by: '22', m: '60', at: TS }, [E + 'state/board/60']: 0, [E + 'state/turn']: { uid: '22', n: 1, at: TS } })) && !(await W('22', mv(0, '11', '22', 60))));
+  await reset4({ out: { 33: 'timeout' } }); ok('出局玩家的回合：立刻能送跳過，不用等時間', await W('11', mv(0, '11', '22', 5)) && await W('22', mv(1, '22', '33', 6)) && await W('11', skip(2, '11', '33', 'bot1')));
+  await reset4({ out: { 33: 'timeout' } }); ok('出局玩家不能落子、送跳過或代下', !(await W('33', mv(0, '11', '22', 5))) && !(await W('11', mv(0, '11', '22', 5, { by: '33' }))) && await W('11', mv(0, '11', '22', 5)) && await W('22', mv(1, '22', '33', 6)) && !(await W('33', skip(2, '33', '33', 'bot1'))) && !(await W('33', mv(2, '33', 'bot1', 7))));
+  await reset4({ order: ['11', '22', '33', '44'], nobot: 1 }); ok('四人混戰（無電腦）：完整輪一圈', await W('11', mv(0, '11', '22', 5)) && await W('22', mv(1, '22', '33', 6)) && await W('33', mv(2, '33', '44', 7)) && await W('44', mv(3, '44', '11', 8)) && await W('11', mv(4, '11', '22', 9)));
+  /* 魔法黑白棋：不寫棋盤節點、格子 0～63、輪到自己沒步可下要自己送跳過 */
+  const resetR = async x => { x = x || {}; const now = Date.now();
+    await own('PUT', 'rooms/r1', { meta: { gameId: 'reversi', status: 'playing', hostUid: '11', turnSec: 30, chat: true, paused: false, maxPlayers: 2, ...(x.meta || {}) }, players: { 11: { seat: 0, ready: true, off: 1, n: 'A', conn: { c: 1 } }, 22: { seat: 1, ready: true, off: 1, n: 'B', conn: { c: 1 } } }, state: { order: ['11', '22'], L: 2, bots: x.bot ? { 22: 1 } : null, turn: { uid: (x.turn || {}).uid || '11', n: 0, at: now - 1000 } } }); };
+  const rmv = (n, me, nx, c, x) => ({ [E + 'actions/' + n]: { uid: me, by: me, m: String(c), at: TS, ...x }, [E + 'state/turn']: { uid: nx, n: n + 1, at: TS } });
+  await resetR();
+  ok('黑白棋：合法落子不用寫棋盤節點', await W('11', rmv(0, '11', '22', '19')) && await W('22', rmv(1, '22', '11', '26')) && await W('11', rmv(2, '11', '22', '34')));
+  await resetR(); ok('黑白棋：格子 64 以上、負數都不行', !(await W('11', rmv(0, '11', '22', '64'))) && !(await W('11', rmv(0, '11', '22', '-1'))));
+  await resetR(); ok('黑白棋：輪到自己可以馬上送跳過', await W('11', rmv(0, '11', '22', 'pass')));
+  await resetR(); ok('黑白棋：不能替對方送跳過（還不到逾時）', !(await W('22', rmv(0, '11', '22', 'pass'))));
+  await resetR({ bot: 1, turn: { uid: '22' } }); ok('黑白棋：電腦的回合可以由玩家代送跳過', await W('11', rmv(0, '22', '22', 'pass', { by: '11' })));
+  await resetR(); ok('黑白棋：不能寫五子棋的棋盤節點', !(await W('11', { [E + 'actions/0']: { uid: '11', by: '11', m: '19', at: TS }, [E + 'state/board/19']: 0, [E + 'state/turn']: { uid: '22', n: 1, at: TS } })));
   console.log((fail ? '❌ ' : '✅ ') + '安全規則：通過 ' + pass + '，失敗 ' + fail); end(fail ? 1 : 0);
 })();

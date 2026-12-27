@@ -1,0 +1,57 @@
+/* 競技場大廳，沿用遊樂園的紫金色與共用操作元件。 */
+.za-shell { max-width:1280px; }
+.za-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:22px; align-items:start; }
+.za-profile { position:sticky; top:20px; text-align:center; }
+.za-profile .zp-face { margin:0 auto 12px; width:80px; height:80px; }
+.za-profile h3 { overflow-wrap:anywhere; font-size:22px; color:var(--ink); }
+.za-profile p { font-size:15px; line-height:1.6; color:var(--sub); margin-top:10px; }
+.za-profile .zp-b { width:100%; margin-top:12px; }
+.za-kicker { text-transform:uppercase; letter-spacing:.16em; color:#876022; font-size:13px; font-weight:800; }
+.za-intro h3 { margin:8px 0; font-size:28px; color:var(--ink); }
+.za-intro > p { font-size:17px; line-height:1.7; color:var(--sub); }
+.za-content { display:grid; gap:20px; min-width:0; }
+.za-section-title { margin:0 0 14px; color:#fff1c6; font-size:22px; }
+.za-games { display:grid; grid-template-columns:repeat(auto-fill,minmax(172px,1fr)); gap:14px; }
+.za-card { position:relative; display:flex; flex-direction:column; padding:18px; border:2px solid #a48bc3; border-radius:18px; background:linear-gradient(145deg,#fffaf0,#eae1f4); color:#482466; }
+.za-card.selected { border-color:#e6b85c; box-shadow:0 0 0 2px rgba(230,184,92,.3); }
+.za-card.soon { background:linear-gradient(145deg,#382452,#211335); color:#dfd1ed; border-color:#634b7f; }
+.za-symbol { font-size:36px; line-height:1; color:#ae812a; margin-bottom:14px; }
+.za-card h3 { margin:12px 0 6px; font-size:20px; line-height:1.3; }
+.za-card p { flex:1; margin:0; font-size:14px; line-height:1.6; opacity:.8; }
+.za-card .zp-b { width:100%; margin-top:14px; min-height:44px; padding:6px 10px; }
+.za-badge,.za-ppl,.za-unavailable { font-size:13px; font-weight:700; }
+.za-ppl { margin-left:8px; color:#876022; white-space:nowrap; }
+.za-card.soon .za-ppl { color:#c7b5d9; }
+.za-unavailable { display:block; margin-top:14px; color:#c7b5d9; }
+.za-upcoming { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid #dac8ae; }
+.za-upcoming span { padding:6px 10px; border-radius:8px; background:#eee6f3; color:#6c567c; font-size:14px; }
+.za-content .zm-go { align-items:center; }
+.zm-g .zp-top { flex-wrap:wrap; }
+.zm-g .zp-top > span { display:inline-flex; gap:8px; }
+.za-practice { z-index:9600; background:radial-gradient(ellipse at top,#4b286c,#170d2d); }
+.za-practice > .zp-w { max-width:850px; padding:24px 16px; text-align:center; }
+.za-practice-head { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#ffe8ac; text-align:left; }
+.za-practice-head small { letter-spacing:.12em; }.za-practice-head h2 { font-size:24px; }
+.za-practice-note,.za-practice-status { margin:16px 0; color:#fff1d0; line-height:1.6; }
+.za-practice-ppl { margin:10px 0 0; color:#fff1d0; font-weight:800; } .za-practice-ppl .zp-b { min-height:38px; padding:4px 14px; margin:0 4px; } .za-practice-ppl .zp-b.on { outline:3px solid #f3be50; }
+.za-board { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); width:min(100%,calc(100vh - 250px),680px); aspect-ratio:1; margin:0 auto; padding:10px; border:4px solid #c9a24b; border-radius:12px; background:#edd5a7; box-shadow:0 8px 30px #10071e; }
+.za-board.n19 { grid-template-columns:repeat(19,minmax(0,1fr)); }
+.za-board button { position:relative; border:1px solid #b69a6d; padding:0; min-width:0; min-height:0; background:transparent; cursor:pointer; touch-action:manipulation; }
+.za-board button::after { content:''; position:absolute; inset:9%; border-radius:50%; }
+.za-board .s0::after, .za-board .light::after { background:radial-gradient(circle at 35% 30%,#fff,#eed9ad); box-shadow:0 2px 3px #8d704e; }
+.za-board .s1::after, .za-board .dark::after { background:radial-gradient(circle at 35% 30%,#9469bb,#32194e); box-shadow:0 2px 3px #8d704e; }
+.za-board.n19 .s0::after { background:radial-gradient(circle at 35% 30%,#f6a9a1,#c02219); }
+.za-board.n19 .s1::after { background:radial-gradient(circle at 35% 30%,#a9cdf5,#1d55a8); }
+.za-board.n19 .s2::after { background:radial-gradient(circle at 35% 30%,#a5d8b6,#1d7040); }
+.za-board.n19 .s3::after { background:radial-gradient(circle at 35% 30%,#cdb2f2,#5e2fa8); }
+.za-board .last::after { outline:2px solid #d34d44; outline-offset:1px; }
+.za-board button:focus-visible { z-index:1; outline:3px solid #7c3aed; outline-offset:-2px; }
+.za-practice button:focus-visible,.za-shell button:focus-visible { outline:3px solid #f3be50; outline-offset:3px; }
+.za-reversi-score { color:#fff0bd; font-size:22px; font-weight:800; margin:8px 0 12px; }
+.za-board.za-reversi-board { grid-template-columns:repeat(8,minmax(0,1fr)); width:min(100%,calc(100vh - 340px),600px); background:linear-gradient(135deg,#3e2463,#211536); }
+.za-reversi-board button { border-color:#8765aa; }
+.za-reversi-board .rv-black::after { background:radial-gradient(circle at 35% 25%,#756284,#17101e); box-shadow:0 2px 4px #110a20; border:1px solid #ba94d5; }
+.za-reversi-board .rv-white::after { background:radial-gradient(circle at 35% 25%,#fffef5,#ddc9f1); box-shadow:0 2px 4px #110a20; border:1px solid #fff6d4; }
+.za-reversi-board .rv-legal::after { inset:38%; background:#efd37c; box-shadow:0 0 8px #f4d68166; }
+@media(max-width:1000px){.za-layout{grid-template-columns:190px minmax(0,1fr)}}
+@media(max-width:680px){.za-layout{grid-template-columns:1fr}.za-profile{position:static;display:grid;grid-template-columns:60px 1fr;gap:0 14px;text-align:left}.za-profile .zp-face{grid-row:1/4;width:60px;height:60px}.za-profile .zp-b{grid-column:1/-1}.za-card{padding:14px}.za-card h3{font-size:18px}.za-practice-head{flex-wrap:wrap}.za-practice-head h2{font-size:20px}.za-board{padding:5px;width:min(100%,62vh)}.za-content .zm-code{width:100%}.za-content .zm-code input{flex:1;min-width:0}}

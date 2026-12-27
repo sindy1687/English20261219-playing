@@ -1,0 +1,20 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('index.html','utf8');
+const stored={zodiac_cg_cards_test:'[{"id":7,"level":30}]',zodiac_cg_prog_test:'{"stage":12}',zodiac_wallet_test:'{"starCoin":99}',zodiac_role_test:'admin',zodiac_unsynced_test:'1'};
+let flushed=0;
+const ctx={PREVIEW:false,SESSION_KEY:'zodiac_session',currentUser:'test',window:{CG:{flushSave(){flushed++;}}},Date,JSON,Error,Object,
+localStorage:{get length(){return Object.keys(stored).length;},key:i=>Object.keys(stored)[i],getItem:k=>stored[k]??null,setItem:(k,v)=>stored[k]=v,removeItem:k=>delete stored[k]}};
+vm.createContext(ctx);
+vm.runInContext("let lastUp='',saveBase=null;"+html.slice(html.indexOf('  function ownKey('),html.indexOf('  /* ----- 存檔只傳'))+html.slice(html.indexOf('  function makeLocalBackup('),html.indexOf("  $('downloadBackupBtn').addEventListener")),ctx);
+const backup=ctx.makeLocalBackup();delete backup.data.zodiac_unsynced_test;
+assert.equal(flushed,1);assert(!backup.data.zodiac_role_test);assert.equal(backup.data.zodiac_cg_cards_test,stored.zodiac_cg_cards_test);
+stored.zodiac_cg_cards_test='[]';stored.zodiac_wallet_test='{"starCoin":5}';ctx.applyLocalBackup(JSON.parse(JSON.stringify(backup)),'test');
+assert.equal(stored.zodiac_cg_cards_test,backup.data.zodiac_cg_cards_test);assert.equal(stored.zodiac_wallet_test,'{"starCoin":5}');assert(stored.zodiac_unsynced_test);
+assert.throws(()=>ctx.applyLocalBackup({...backup,username:'other'},'test'));
+assert.throws(()=>ctx.applyLocalBackup({...backup,data:{zodiac_role_test:'admin'}},'test'));
+assert.throws(()=>ctx.applyLocalBackup({...backup,data:{zodiac_cg_cards_test:'broken'}},'test'));
+const before=JSON.stringify(stored),write=ctx.localStorage.setItem;let writes=0;
+ctx.localStorage.setItem=(k,v)=>{if(++writes===2)throw Error('quota');write(k,v);};
+assert.throws(()=>ctx.applyLocalBackup(backup,'test'));assert.equal(JSON.stringify(stored),before);
+ctx.localStorage.setItem=write;ctx.PREVIEW=true;ctx.applyLocalBackup(backup,'test');assert.equal(stored.zodiac_wallet_test,backup.data.zodiac_wallet_test);
+console.log('PASS: backup round trip, latest memory flush, account validation, protected fields, cloud wallet protection, rollback, preview wallet restore');

@@ -1010,14 +1010,14 @@ function tsCards() { // SSR 卡種類數、最高隊伍戰力
 }
 function tsAdd(k, n) { if (!S.prog) return; var t = tsOf(); t[k] += n || 1; }
 window.addEventListener('daily-task', function (e) { try { var st = e.detail && e.detail.state; if (st && st.word >= 10 && S.prog && S.user === A.user()) tsStudy(); } catch (x) { } });
-function save() {
-  if (sqHold) { sqDirty = true; return; } // 召喚結果等雲端確認中：確認後再一起存
+function save(strict) {
+  if (sqHold) { sqDirty = true; if (strict === true) throw new Error('抽卡結果仍在確認中，請稍後再儲存'); return; } // 召喚結果等雲端確認中：確認後再一起存
   if (S.user && S.user !== A.user()) return; // 記憶體裡是別的帳號的資料：不要寫進目前帳號
   try { tsCards(); } catch (e) { }
   ['cards', 'inv', 'teams', 'prog', 'support', 'words'].forEach(function (n) {
-    try { localStorage.setItem(key(n), JSON.stringify(S[n])); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(key(n), JSON.stringify(S[n])); } catch (e) { if (strict === true) throw new Error('卡片或遊戲進度無法寫入本機，請檢查儲存空間'); }
   });
-  try { localStorage.setItem('zodiac_items_' + A.user(), JSON.stringify(S.items || {})); } catch (e) { }
+  try { localStorage.setItem('zodiac_items_' + A.user(), JSON.stringify(S.items || {})); } catch (e) { if (strict === true) throw new Error('道具背包無法寫入本機，請檢查儲存空間'); }
   syncRes();
 }
 // 排行榜「連擊榜」：記下最高連擊（全部、本週、本月）；週從星期一開始算
@@ -1144,7 +1144,8 @@ function spellingCard() {
   return {name:cardDef(member.cid).zh, battle:{atk:stats.atk, hp:100+Math.min(50,Math.floor(stats.hp/100))},
     learn:{hints:1}};
 }
-window.CG = { spellingCard: spellingCard, open: open, close: close, go: go, dailySignIn: dailySignIn };
+window.CG = { spellingCard: spellingCard, open: open, close: close, go: go, dailySignIn: dailySignIn,
+  flushSave: function () { if (S.user && S.user === A.user() && S.inv) save(true); } };
 setTimeout(function () { var home = $('homeView'); if (home && !home.hidden) dailySignIn(); }, 0);
 
 /* ---------- 主選單 ---------- */

@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../"><title>競技場本機版面測試（非線上對戰）</title>
+<link rel="stylesheet" href="css/park.css"><link rel="stylesheet" href="css/multi.css"><link rel="stylesheet" href="css/arena.css">
+<script src="games/list.js"></script><script src="js/arena.js?v=3-reversi"></script>
+<script>
+// 唯讀版面 fixture；不使用正式帳號，不連 Firebase，不模擬成功的線上對局。
+const base=new URL('../',location.href),loaded=new Map();
+function script(path){if(path.startsWith('js/vendor/')||path.startsWith('games/list')||path==='games/shared/rng.js?v=1')return Promise.resolve();if(!loaded.has(path))loaded.set(path,new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path,base);s.onload=resolve;s.onerror=reject;document.head.append(s);}));return loaded.get(path);}
+function ref(path){return {orderByChild(){return this;},limitToLast(){return this;},on(event,fn){if(path==='.info/connected')fn({val:()=>true});else if(path==='.info/serverTimeOffset')fn({val:()=>0});else if(event==='value')fn({val:()=>null});},off(){},push(){return ref('presence/test');},onDisconnect(){return {remove(){},cancel(){return Promise.resolve();}};},set(){return Promise.resolve();},remove(){return Promise.resolve();}};}
+window.firebase={database:{ServerValue:{TIMESTAMP:{'.sv':'timestamp'}}},initializeApp(){return {database(){return {ref,delete(){},useEmulator(){}};},delete(){return Promise.resolve();}};}};
+window.ZODIAC_CLOUD={rtdb:'http://127.0.0.1',firebase:{},emu:{host:'127.0.0.1',port:0}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.ZPark={isOpen:()=>true,_x:{esc,el(t,c){const e=document.createElement(t);e.className=c;return e;},script,image(){return Promise.reject(Error('fixture'));},api(action){if(action==='mpAuth')return Promise.resolve({uid:'preview',name:'星辰學員（本機版面測試）',ch:'explorer',lock:'',arenaVersion:1,now:Date.now()});if(action==='mpMine')return Promise.resolve({stats:[],recent:[]});if(['mpRank','mpRooms','mpWatchList'].includes(action))return Promise.resolve({list:[],me:0});return Promise.reject(Error('本機版面測試不建立線上房間'));},face(){return '<div class="zp-face" aria-hidden="true">✦</div>';},actx(){},toast:message=>alert(message),sfx(){},sync(){},undep:()=>false}};
+</script><script src="js/multi.js?v=6-reversi"></script><script>ZMulti.open('gomoku');</script></html>

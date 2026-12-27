@@ -110,73 +110,93 @@
     },
 
     "multiplayer": {
-      "lobby": { ".read": "auth != null && auth.token.mp === true", ".indexOn": ["at"] },
-
+      "lobby": {
+        ".read": "auth != null && auth.token.mp === true",
+        ".indexOn": [
+          "at"
+        ]
+      },
       "rooms": {
         "$room": {
-          "meta": { ".read": "auth != null && data.parent().child('players/' + auth.uid).exists()" },
-
+          "meta": {
+            ".read": "auth != null && auth.token.mp === true && (data.parent().child('players/' + auth.uid).exists() || (data.parent().child('meta/spectate').val() === true && data.parent().child('meta/roomType').val() === 'public' && (data.parent().child('meta/status').val() === 'playing' || data.parent().child('meta/status').val() === 'finished')))"
+          },
           "players": {
-            ".read": "auth != null && data.child(auth.uid).exists()",
+            ".read": "auth != null && auth.token.mp === true && (data.child(auth.uid).exists() || (data.parent().child('meta/spectate').val() === true && data.parent().child('meta/roomType').val() === 'public' && (data.parent().child('meta/status').val() === 'playing' || data.parent().child('meta/status').val() === 'finished')))",
             "$uid": {
               "ready": {
-                ".write": "auth != null && auth.uid === $uid && data.parent().child('seat').exists() && data.parent().parent().parent().child('meta/status').val() === 'waiting'",
+                ".write": "auth != null && auth.token.mp === true && auth.uid === $uid && data.parent().child('seat').exists() && data.parent().parent().parent().child('meta/status').val() === 'waiting'",
                 ".validate": "newData.isBoolean()"
               },
               "conn": {
                 "$c": {
-                  ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('seat').exists()",
+                  ".write": "auth != null && auth.token.mp === true && auth.uid === $uid && data.parent().parent().child('seat').exists()",
                   ".validate": "newData.val() === now && $c.length < 40"
                 }
               },
               "off": {
-                ".write": "auth != null && auth.uid === $uid && data.parent().child('seat').exists()",
+                ".write": "auth != null && auth.token.mp === true && auth.uid === $uid && data.parent().child('seat').exists()",
                 ".validate": "newData.val() === now"
               },
               "msg": {
-                ".write": "auth != null && auth.uid === $uid && data.parent().child('seat').exists() && data.parent().parent().parent().child('meta/chat').val() === true && (!data.exists() || now > data.child('at').val() + 1500)",
+                ".write": "auth != null && auth.token.mp === true && auth.uid === $uid && data.parent().child('seat').exists() && data.parent().parent().parent().child('meta/chat').val() === true && (!data.exists() || now > data.child('at').val() + 1500)",
                 ".validate": "newData.hasChildren(['k', 'at']) && newData.child('k').isNumber() && newData.child('k').val() >= 0 && newData.child('k').val() < 12 && newData.child('k').val() % 1 === 0 && newData.child('at').val() === now",
-                "$x": { ".validate": "$x === 'k' || $x === 'at'" }
+                "$x": {
+                  ".validate": "$x === 'k' || $x === 'at'"
+                }
               }
             }
           },
-
           "state": {
-            ".read": "auth != null && data.parent().child('players/' + auth.uid).exists()",
+            ".read": "auth != null && auth.token.mp === true && (data.parent().child('players/' + auth.uid).exists() || (data.parent().child('meta/spectate').val() === true && data.parent().child('meta/roomType').val() === 'public' && (data.parent().child('meta/status').val() === 'playing' || data.parent().child('meta/status').val() === 'finished')))",
             "turn": {
-              ".write": "auth != null && data.exists() && newData.exists() && newData.parent().parent().child('actions/' + data.child('n').val() + '/by').val() === auth.uid && !data.parent().parent().child('actions/' + data.child('n').val()).exists() && data.parent().parent().child('meta/status').val() === 'playing' && data.parent().parent().child('meta/paused').val() !== true",
-              ".validate": "newData.child('n').val() === data.child('n').val() + 1 && newData.child('at').val() === now && newData.child('uid').val() === data.parent().child('order/' + ((data.child('n').val() + 1) % 2)).val()",
-              "$x": { ".validate": "$x === 'n' || $x === 'at' || $x === 'uid'" }
+              ".write": "auth != null && auth.token.mp === true && data.exists() && newData.exists() && newData.parent().parent().child('actions/' + data.child('n').val() + '/by').val() === auth.uid && !data.parent().parent().child('actions/' + data.child('n').val()).exists() && data.parent().parent().child('meta/status').val() === 'playing' && data.parent().parent().child('meta/paused').val() !== true",
+              ".validate": "newData.child('n').val() === data.child('n').val() + 1 && newData.child('at').val() === now && newData.child('uid').val() === data.parent().child('order/' + ((data.child('n').val() + 1) % (data.parent().child('L').exists() ? data.parent().child('L').val() : 2))).val()",
+              "$x": {
+                ".validate": "$x === 'n' || $x === 'at' || $x === 'uid'"
+              }
             },
             "board": {
               "$cell": {
-                ".write": "auth != null && !data.exists() && newData.val() === data.parent().parent().child('turn/n').val() && newData.parent().parent().parent().child('actions/' + data.parent().parent().child('turn/n').val() + '/m').val() === $cell && data.parent().parent().child('turn/uid').val() === auth.uid"
+                ".write": "auth != null && auth.token.mp === true && data.parent().parent().parent().child('meta/gameId').val() === 'gomoku' && !data.exists() && newData.val() === data.parent().parent().child('turn/n').val() && newData.parent().parent().parent().child('actions/' + data.parent().parent().child('turn/n').val() + '/m').val() === $cell && (data.parent().parent().child('turn/uid').val() === auth.uid || data.parent().parent().child('bots/' + data.parent().parent().child('turn/uid').val()).exists())"
               }
             }
           },
-
           "actions": {
-            ".read": "auth != null && data.parent().child('players/' + auth.uid).exists()",
+            ".read": "auth != null && auth.token.mp === true && (data.parent().child('players/' + auth.uid).exists() || (data.parent().child('meta/spectate').val() === true && data.parent().child('meta/roomType').val() === 'public' && (data.parent().child('meta/status').val() === 'playing' || data.parent().child('meta/status').val() === 'finished')))",
             "$n": {
-              ".write": "auth != null && !data.exists() && newData.exists() && data.parent().parent().child('players/' + auth.uid + '/seat').exists() && data.parent().parent().child('meta/status').val() === 'playing' && data.parent().parent().child('meta/paused').val() !== true && $n === '' + data.parent().parent().child('state/turn/n').val() && newData.child('uid').val() === data.parent().parent().child('state/turn/uid').val() && newData.parent().parent().child('state/turn/n').val() === data.parent().parent().child('state/turn/n').val() + 1 && now >= data.parent().parent().child('state/turn/at').val() && ((newData.child('uid').val() === auth.uid && newData.child('m').val() !== 'pass' && !data.parent().parent().child('state/board/' + newData.child('m').val()).exists() && newData.parent().parent().child('state/board/' + newData.child('m').val()).exists()) || (newData.child('m').val() === 'pass' && now > data.parent().parent().child('state/turn/at').val() + data.parent().parent().child('meta/turnSec').val() * 1000 + 1500 && (data.parent().parent().child('players/' + newData.child('uid').val() + '/conn').exists() || now > data.parent().parent().child('state/turn/at').val() + data.parent().parent().child('meta/turnSec').val() * 1000 + 121500)))",
-              ".validate": "newData.hasChildren(['uid', 'by', 'm', 'at']) && newData.child('by').val() === auth.uid && newData.child('at').val() === now && newData.child('m').isString() && (newData.child('m').val() === 'pass' || (data.parent().parent().child('meta/gameId').val() === 'gomoku' && newData.child('m').val().matches(/^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-1][0-9]|22[0-4])$/)))",
-              "$x": { ".validate": "$x === 'uid' || $x === 'by' || $x === 'm' || $x === 'at'" }
+              ".write": "auth != null && auth.token.mp === true && !data.exists() && newData.exists() && data.parent().parent().child('players/' + auth.uid + '/seat').exists() && !data.parent().parent().child('state/out/' + auth.uid).exists() && data.parent().parent().child('meta/status').val() === 'playing' && data.parent().parent().child('meta/paused').val() !== true && $n === '' + data.parent().parent().child('state/turn/n').val() && newData.child('uid').val() === data.parent().parent().child('state/turn/uid').val() && now >= data.parent().parent().child('state/turn/at').val() && ((newData.child('m').val() !== 'pass' && !data.parent().parent().child('state/out/' + newData.child('uid').val()).exists() && (newData.child('uid').val() === auth.uid || data.parent().parent().child('state/bots/' + newData.child('uid').val()).exists()) && !data.parent().parent().child('state/board/' + newData.child('m').val()).exists() && (data.parent().parent().child('meta/gameId').val() !== 'gomoku' || newData.parent().parent().child('state/board/' + newData.child('m').val()).exists())) || (newData.child('m').val() === 'pass' && (data.parent().parent().child('state/out/' + newData.child('uid').val()).exists() || (data.parent().parent().child('meta/gameId').val() === 'reversi' && (newData.child('uid').val() === auth.uid || data.parent().parent().child('state/bots/' + newData.child('uid').val()).exists())) || (now > data.parent().parent().child('state/turn/at').val() + data.parent().parent().child('meta/turnSec').val() * 1000 + 1500 && (data.parent().parent().child('players/' + newData.child('uid').val() + '/conn').exists() || now > data.parent().parent().child('state/turn/at').val() + data.parent().parent().child('meta/turnSec').val() * 1000 + 121500)))))",
+              ".validate": "newData.hasChildren(['uid', 'by', 'm', 'at']) && newData.child('by').val() === auth.uid && newData.child('at').val() === now && newData.child('m').isString() && (newData.child('m').val() === 'pass' || (data.parent().parent().child('meta/gameId').val() === 'gomoku' && (data.parent().parent().child('state/size').val() === 19 ? newData.child('m').val().matches(/^([0-9]|[1-9][0-9]|[1-2][0-9][0-9]|3[0-5][0-9]|360)$/) : newData.child('m').val().matches(/^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-1][0-9]|22[0-4])$/))) || (data.parent().parent().child('meta/gameId').val() === 'reversi' && newData.child('m').val().matches(/^([0-9]|[1-5][0-9]|6[0-3])$/)))",
+              "$x": {
+                ".validate": "$x === 'uid' || $x === 'by' || $x === 'm' || $x === 'at'"
+              }
             }
           },
-
-          "hands": { "$uid": { ".read": "auth != null && auth.uid === $uid && data.parent().parent().child('players/' + auth.uid).exists()" } }
+          "hands": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid && data.parent().parent().child('players/' + auth.uid).exists()"
+            }
+          },
+          "draw": {
+            ".read": "auth != null && auth.token.mp === true && (data.parent().child('players/' + auth.uid).exists() || (data.parent().child('meta/spectate').val() === true && data.parent().child('meta/roomType').val() === 'public' && (data.parent().child('meta/status').val() === 'playing' || data.parent().child('meta/status').val() === 'finished')))"
+          }
         }
       },
-
       "invites": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          "$inv": { ".write": "auth != null && auth.uid === $uid && data.exists() && !newData.exists()" }
+          "$inv": {
+            ".write": "auth != null && auth.token.mp === true && auth.uid === $uid && data.exists() && !newData.exists()"
+          }
         }
       },
-
       "presence": {
-        "$uid": { "$c": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.val() === now && $c.length < 40" } }
+        "$uid": {
+          "$c": {
+            ".write": "auth != null && auth.token.mp === true && auth.uid === $uid",
+            ".validate": "newData.val() === now && $c.length < 40"
+          }
+        }
       }
     }
   }

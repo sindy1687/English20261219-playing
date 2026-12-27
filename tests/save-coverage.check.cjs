@@ -1,0 +1,22 @@
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const html = fs.readFileSync('index.html', 'utf8');
+const card = fs.readFileSync('js/cardgame.js', 'utf8');
+const stored = {}, user = 'student';
+const state = { user, cards: [{ id: 7, level: 30, stars: 4 }], inv: { mats: { stone: 9 } }, teams: [[7]], prog: { stage: 12 }, support: [7], words: { apple: 4 }, items: { potion: 3 } };
+const ctx = { S: state, A: { user: () => user }, sqHold: false, sqDirty: false, tsCards() {}, syncRes() {}, key: n => 'zodiac_cg_' + n + '_' + user, SESSION_KEY: 'zodiac_session',
+  localStorage: { setItem(k,v) { stored[k] = v; }, getItem: k => stored[k], key: i => Object.keys(stored)[i], get length() { return Object.keys(stored).length; } } };
+vm.createContext(ctx);
+vm.runInContext(card.slice(card.indexOf('function save(strict)'), card.indexOf('// 排行榜「連擊榜」')), ctx);
+vm.runInContext(html.slice(html.indexOf('  function ownKey('), html.indexOf('  /* ----- 存檔只傳')), ctx);
+ctx.save(true);
+for (const name of ['stats','learn','read','park','course','character','wallet']) stored['zodiac_' + name + '_' + user] = '{"progress":5}';
+stored.zodiac_cg_cards_other = 'private'; stored.zodiac_role_student = 'admin'; stored.zodiac_session = 'secret';
+const data = ctx.collectLocalGameData(user);
+for (const name of ['cards','inv','teams','prog','support','words']) assert.equal(data['zodiac_cg_' + name + '_' + user], JSON.stringify(state[name]));
+assert.equal(data.zodiac_items_student, JSON.stringify(state.items));
+for (const name of ['stats','learn','read','park','course','character','wallet']) assert(data['zodiac_' + name + '_' + user]);
+assert(!data.zodiac_cg_cards_other); assert(!data.zodiac_role_student); assert(!data.zodiac_session);
+assert(ctx.restoreKey('zodiac_cg_cards_student', user)); assert(ctx.restoreKey('zodiac_cg_prog_student', user));
+ctx.sqHold = true; assert.throws(() => ctx.save(true)); ctx.sqHold = false;
+ctx.localStorage.setItem = () => { throw Error('quota'); }; assert.throws(() => ctx.save(true));
+console.log('PASS: latest cards, inventory, teams, progress, support, words, items, account isolation, restore coverage, pending summon and storage failures');

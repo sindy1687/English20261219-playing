@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 6, LB = IMG + 'lobby/';
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 9, LB = IMG + 'lobby/';
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }
@@ -94,6 +94,7 @@
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, v = b.dataset.v; if (!R) sfx('click');
       if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'soon') return toast('「' + v + '」還在製作中，敬請期待！'); if (a === 'world') { location.href = 'world/index.html'; return; } if (a === 'cafe') { location.href = 'cafe/index.html?ch=' + encodeURIComponent(charId()); return; }
+      if (a === 'practice') return localPractice(v);
       if (a === 'fav') { var o = load(), i = o.fav.indexOf(v); if (i < 0) o.fav.push(v); else o.fav.splice(i, 1); save(o); D.querySelectorAll('.zp-fav[data-v="' + v + '"]').forEach(function (x) { x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); }); if (cat === 'fav') grid(); return; }
       if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
       if (a === 'play') { var m = $('.zp-md .on'); return play(v, m ? m.dataset.v : ''); } if (a === 'rank') return board(v); if (a === 'rtab') return boardTab(v);
@@ -116,13 +117,28 @@
     ov.classList.add('zg-bg');
     ov.innerHTML = '<div class="zg"><header class="zg-hd"><button class="zg-pill" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12H4M11 4.500 3.500 12l7.500 7.500"/></svg>返回</button><h2 class="zg-ti"><img src="' + LB + 'plaque.webp" alt=""><b>星辰遊樂園</b><small>Astra Game Arena</small></h2><span class="zg-pill zg-coin" title="星光遊樂幣（arcadeCoin）只在遊樂園使用"><img src="' + LB + 'coin.webp" alt=""><b>' + (info ? info.arcadeCoin : '—') + '</b><small>星光遊樂幣</small></span></header>' +
       '<aside class="zg-sd"><section class="zg-me"><img src="' + IMG + 'char-' + esc(id) + '.webp" alt=""><div><h3 style="--nf:calc(' + (nm.length > 12 ? 15 : nm.length > 6 ? 19 : 25) + ' * var(--u))">' + esc(nm) + '</h3><img class="zg-dv" src="' + LB + 'divider.webp" alt=""><ul>' + row('累積星星', tot, G.length * 3) + row('今日遊樂幣', info ? info.got : null, info ? info.max : 1) + (left >= 0 ? row('今日可玩', left, info.rule.mins, ' 分') : row('玩過的遊戲', done, G.length)) + '</ul></div></section><div class="zg-nv"><nav class="zg-nl" aria-label="遊戲分類"></nav></div></aside>' +
-      '<div class="zg-mn" role="main"><div class="zg-sc"><p class="zp-note" role="status"' + (noCloud ? '' : ' hidden') + '>' + esc(noCloud) + '</p><div class="zg-bn">' + bn('multi', 'multi', 43, '線上多人') + bn('party', 'party', 47, '同樂會') + bn('rank', 'rank', 45, '排行榜', esc(load().rec.filter(game)[0] || G[0].id)) + '</div>' +
+      '<div class="zg-mn" role="main"><div class="zg-sc"><p class="zp-note" role="status"' + (noCloud ? '' : ' hidden') + '>' + esc(noCloud) + '</p><div class="zg-bn">' + bn('multi', 'multi', 43, '對戰競技場') + bn('party', 'party', 47, '同樂會') + bn('rank', 'rank', 45, '排行榜', esc(load().rec.filter(game)[0] || G[0].id)) + '</div>' +
       '<div class="zg-se"><h3></h3><i></i><label><svg viewBox="0 0 24 24" fill="none" stroke="#5d4650" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.500 15.500 6 6"/></svg><input id="zpQ" type="search" placeholder="搜尋遊戲" aria-label="搜尋遊戲" value="' + esc(q) + '"></label></div><div class="zg-gr"></div></div></div></div><div class="zp-mask" hidden></div>';
     grid(); if (top) $('.zg-sc').scrollTop = top;
   }
+  function localPractice(id) {
+    var g = (W.PARK_PRACTICE || []).filter(function(x){return x.id===id;})[0];
+    if (!g || busy) return; if (off(g)) return toast('老師目前沒有開放這款遊戲'); busy = 1;
+    Promise.all([script('js/arena.js?v=5-reversi'), style('css/arena.css?v=5-reversi')]).then(function(){
+      if (ov && !ov.hidden) return W.AstraArena.openPractice(id, W.ZPark._x);
+    }).catch(function(e){toast(e.message);}).finally(function(){busy=0;});
+  }
   /* 線上多人：第一次進去才下載 */
-  function multi(g) { if (!cloudOn()) return toast('線上多人遊戲需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/multi.js?v=2'), style('css/multi.css?v=1')]).then(function () { busy = 0; if (ov && !ov.hidden) ZMulti.open(g); }).catch(function (e) { busy = 0; toast(e.message); }); }
-  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=2'), style('css/multi.css?v=1').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
+  function multi(g) {
+    if (busy) return; busy = 1;
+    var online = cloudOn(); toast(online ? '連線中…' : '正在開啟五子棋人機練習…');
+    Promise.all([script('js/arena.js?v=5-reversi').then(function () { return script('js/multi.js?v=9-ladder'); }), style('css/multi.css?v=3'), style('css/arena.css?v=5-reversi')]).then(function () {
+      busy = 0; if (!ov || ov.hidden) return;
+      if (online) return ZMulti.open(g);
+      return W.AstraArena.openPractice(g || 'gomoku', W.ZPark._x);
+    }).catch(function (e) { busy = 0; toast(e.message); });
+  }
+  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=2'), style('css/multi.css?v=3').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
   function grid() { // 分類：多人和同樂會在上面的橫幅，這裡不重複放
     var o = load(), C = [['all', '全部遊戲']].concat(W.PARK_CATS.filter(function (c) { return c[0] !== 'party' && c[0] !== 'event'; }), [['fav', '我的最愛'], ['rec', '最近玩過']]), nav = $('.zg-nl'), P = W.PARK_PARTY, A = W.PARK_WORLD;
     if (!nav.children.length) nav.innerHTML = C.map(function (c) { return '<button data-a="cat" data-v="' + c[0] + '"><span><img src="' + LB + 'i-' + c[0] + '.webp" alt=""></span>' + c[1] + '</button>'; }).join('');
@@ -135,7 +151,8 @@
     var h = L.filter(hit).map(function (g) { return g.soon ? card('button data-a="soon" data-v="' + esc(g.name) + '"', cover(g), g.name, '製作中') : card('button data-a="game" data-v="' + g.id + '"', cover(g), g.name, '', heart(g.id), off(g) ? ' off' : ''); }).join('');
     var K = W.PARK_CAFE, gm = W.ASTRA && W.ASTRA.isTeacher && W.ASTRA.isTeacher(); if (K && (!K.staff || gm) && at(K, 'tycoon')) h += card('button data-a="cafe"', 'cafe/img/cover.webp?v=' + K.v, K.name, K.staff ? '測試中' : '');
     if (A && at(A, 'action')) h += card('button data-a="world"', 'world/img/cover.webp?v=' + A.v, A.name, '多人');
-    h += (W.PARK_MULTI || []).filter(function (g) { return at(g, 'board'); }).map(function (g) { return card('button data-a="multi" data-v="' + g.id + '"', BASE + g.id + '/img/cover.webp?v=' + g.v, g.name, '多人'); }).join('');
+    h += (W.PARK_MULTI || []).filter(function (g) { return at(g, 'board'); }).map(function (g) { return card('button data-a="multi" data-v="' + g.id + '"', BASE + g.id + '/img/cover.' + (g.svg ? 'svg' : 'webp') + '?v=' + g.v, g.name, '多人'); }).join('');
+    h += (W.PARK_PRACTICE || []).filter(function(g){return at(g,'board');}).map(function(g){return card('button data-a="practice" data-v="'+g.id+'"',BASE+g.id+'/img/cover.svg',g.name,'人機對戰');}).join('');
     if (P && q && at(P, '')) h += card('button data-a="party"', BASE + 'party/img/cover.webp?v=' + P.v, P.name, '多人');
     h += (W.PARK_LINKS || []).filter(function (g) { return at(g, g.cat); }).map(function (g) { return card('a href="' + g.url + '" target="_blank" rel="noopener"', g.img, g.name, '另開網站'); }).join('');
     $('.zg-gr').innerHTML = h || '<p class="zp-none">' + (q ? '找不到符合的遊戲。' : cat === 'fav' ? '還沒有最愛的遊戲，點卡片右上角的愛心就能加入。' : cat === 'rec' ? '還沒有玩過遊戲，選一款開始吧！' : '這一類的遊戲還在製作中。') + '</p>';
