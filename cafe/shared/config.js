@@ -69,6 +69,8 @@
         crew: { name: '午茶尖峰', tip: '有廚師和咖啡師，你負責送餐、收銀、清潔', lv: 12, size: 10, boost: 2, crew: ['chef', 'barista'], menu: ['cookie', 'milktea', 'cocoa', 'toast', 'latte', 'pudding'], add: [['oven', 0, 2, 0], ['bar', 6, 0, 1], ['table-round', 2, 8, 0], ['chair-wood', 1, 8, 0], ['chair-wood', 3, 8, 2], ['table-round', 8, 5, 0], ['chair-wood', 8, 4, 1], ['chair-wood', 8, 6, 3], ['table-round', 6, 8, 0], ['chair-wood', 5, 8, 0], ['chair-wood', 7, 8, 2]] }
       }
     },
+    /* 合作經營：2～4 人一起顧店主的店。jobs 件工作換一次 coin；同一間店每天一次、每人每天最多 day 次；buy：合夥人每個營業日可以用店裡多少咖啡幣進貨 */
+    coop: { jobs: 20, coin: 150, day: 3, stay: 180, buy: 1500, hold: 120, away: 8, keep: 200, snap: 3000, logs: 400, roles: { host: '店主', mate: '合夥人', staff: '員工', guest: '訪客' } }, // stay：至少待幾秒才有獎勵；hold：店主斷線保留幾秒；away：合作的人斷線幾秒後先離開店面；keep：最多記幾個人；snap、logs：幾步或幾個動作後重發一次整間店
     /* 排行榜：每週營業額和競賽積分的前 10 名有獎勵 */
     rank: { top: 50, coin: [1000, 700, 500, 300, 300, 300, 300, 300, 300, 300], rev: 3 }, // rev：商業街至少幾則評價才上榜
     event: { inc: 3, exp: 3, guest: 2, goals: 5, coin: 5000 }, // 活動倍率、目標數、每個目標獎勵的上限

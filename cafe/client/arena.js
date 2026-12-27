@@ -10,15 +10,15 @@
   function key() { try { var s = JSON.parse(localStorage.getItem('zodiac_session') || '{}'); return KEY + (s.username || ''); } catch (e) { return KEY; } }
   function note(o) { try { if (o) localStorage.setItem(key(), JSON.stringify(o)); else localStorage.removeItem(key()); } catch (e) { } } function noted() { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) { return null; } }
   /* ---------- 連線 ---------- */
-  function script(u) { return new Promise(function (ok, bad) { if (script[u]) return ok(); var e = D.createElement('script'); e.src = u; e.onload = function () { script[u] = 1; ok(); }; e.onerror = function () { bad(new Error('競賽的連線程式下載失敗，請檢查網路')); }; D.head.appendChild(e); }); }
-  function say(e) { var c = String(e.code || ''); return /configuration-not-found|operation-not-allowed|admin-restricted/.test(c) ? '競賽的登入功能還沒有開啟，請通知老師。' : /custom-token|invalid-credential/.test(c) ? '登入憑證沒有通過，請通知老師檢查設定。' : /network/.test(c) ? '網路不穩，沒有連上競賽伺服器。' : e.message; }
-  function link() { // 第一次進競賽才下載 Firebase、登入
-    if (db) return Promise.resolve(); if (linking) return linking;
-    linking = ['app', 'auth', 'database'].reduce(function (p, x) { return p.then(function () { return script(FB + x + FBV); }); }, Promise.resolve()).then(function () { return L.ask({ op: 'races', auth: true }); }).then(function (j) {
-      hub = j; me = j.uid; root = j.root; var Z = W.ZODIAC_CLOUD || {}, f = W.firebase, a, d; if (!Z.rtdb || !Z.firebase) throw new Error('競賽還沒有設定完成'); app = f.initializeApp(Object.assign({}, Z.firebase, { databaseURL: Z.rtdb }), 'cf' + Date.now()); d = app.database();
+  function script(u) { return new Promise(function (ok, bad) { if (script[u]) return ok(); var e = D.createElement('script'); e.src = u; e.onload = function () { script[u] = 1; ok(); }; e.onerror = function () { bad(new Error('多人連線的程式下載失敗，請檢查網路')); }; D.head.appendChild(e); }); }
+  function say(e) { var c = String(e.code || ''); return /configuration-not-found|operation-not-allowed|admin-restricted/.test(c) ? '多人連線的登入功能還沒有開啟，請通知老師。' : /custom-token|invalid-credential/.test(c) ? '登入憑證沒有通過，請通知老師檢查設定。' : /network/.test(c) ? '網路不穩，沒有連上多人連線的伺服器。' : e.message; }
+  function link(op) { // op：races 或 coop。第一次進多人房間才下載 Firebase、登入
+    if (db) return L.ask({ op: op }); if (linking) return linking.then(function () { return L.ask({ op: op }); }); var got = null;
+    linking = ['app', 'auth', 'database'].reduce(function (p, x) { return p.then(function () { return script(FB + x + FBV); }); }, Promise.resolve()).then(function () { return L.ask({ op: op, auth: true }); }).then(function (j) {
+      got = j; me = j.uid; root = j.root; var Z = W.ZODIAC_CLOUD || {}, f = W.firebase, a, d; if (!Z.rtdb || !Z.firebase) throw new Error('多人連線還沒有設定完成'); app = f.initializeApp(Object.assign({}, Z.firebase, { databaseURL: Z.rtdb }), 'cf' + Date.now()); d = app.database();
       if (Z.emu) { d.useEmulator(Z.emu.host, Z.emu.port, { mockUserToken: { sub: me, cf: root.split('/')[1] } }); return d; } // 只給自動測試用的本機模擬器
       a = app.auth(); return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (u) { if (u.user.uid !== me) throw new Error('登入身分不一致'); return d; });
-    }).then(function (d) { db = d; linking = null; db.ref('.info/serverTimeOffset').on('value', function (s) { off = +s.val() || 0; }); db.ref('.info/connected').on('value', function (s) { if (s.val() === true && R) seat(); }); }, function (e) { linking = null; if (app) try { app.delete(); } catch (x) { } app = null; throw new Error(say(e)); });
+    }).then(function (d) { db = d; linking = null; db.ref('.info/serverTimeOffset').on('value', function (s) { off = +s.val() || 0; }); db.ref('.info/connected').on('value', function (s) { if (s.val() === true && R) seat(); }); return got; }, function (e) { linking = null; if (app) try { app.delete(); } catch (x) { } app = null; throw new Error(say(e)); });
     return linking;
   }
   function ref(p) { return db.ref(root + '/rooms/' + R.id + (p ? '/' + p : '')); }
@@ -56,7 +56,7 @@
     C.ui.html('#visit', '<header class="ra"><div class="tm' + (sec <= 30 ? ' hot' : '') + '"><small>' + (wait > 0 ? '準備開始' : '剩下') + '</small><b>' + (wait > 0 ? Math.ceil(wait / 1000) : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')) + '</b></div><ol>' + Object.keys(P).map(function (u) { var p = P[u]; return { u: u, n: p.n, v: u === me ? s.score : p.live ? p.live.s : 0, c: p.conn, f: p.fin }; }).sort(function (a, b) { return b.v - a.v; }).map(function (p) { return '<li class="' + (p.u === me ? 'me' : '') + (p.c || p.f ? '' : ' gone') + '"><span>' + esc(p.n) + '</span><b>' + n(p.v) + '</b></li>'; }).join('') + '</ol><button class="pill shut" data-a="ar-quit">放棄</button></header><footer><div class="hp"><b>' + Q.kinds[r.kind].name + '</b><small>' + (V.done ? '時間到！正在交成績…' : '完成 ' + s.sold + ' 單・失敗 ' + s.fail + '・滿意度 ' + s.sat + '%') + '</small></div><div class="bt"><button class="b go" data-a="next"' + (V.done || wait > 0 ? ' disabled' : '') + '>做下一件<kbd>空白鍵</kbd></button></div></footer>');
   }
   /* ---------- 競賽面板 ---------- */
-  function load(force) { if (busy || !force && hub) return; busy = true; err = ''; (db ? L.ask({ op: 'races' }) : link().then(function () { return hub; })).then(function (j) { hub = j; if (j.room && !R) enter(j.room); }, function (e) { err = e.message; }).then(function () { busy = false; show('race'); }); }
+  function load(force) { if (busy || !force && hub) return; busy = true; err = ''; link('races').then(function (j) { hub = j; if (j.room && !R) enter(j.room); }, function (e) { err = e.message; }).then(function () { busy = false; show('race'); }); }
   function seg(k, L) { return '<div class="tabs">' + L.map(function (x) { return '<button data-a="ar-set" data-n="' + k + '" data-v="' + x[0] + '"' + (String(form[k]) === String(x[0]) ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function panel() {
     var m = no() || (off_ ? '競賽目前關閉中，老師開放後就能參加。' : ''), h; if (m) return { t: '競賽', h: '<p class="hint">' + m + '</p>', c: '', sub: '' }; if (R && R.meta) return room(); if (!hub && !err) load(); if (!hub || busy && !hub) return { t: '競賽', h: err ? '<p class="no">' + esc(err) + '</p><button class="b" data-a="ar-re">再試一次</button>' : '<p class="hint">連線中…</p>', c: '', sub: '' };
@@ -99,5 +99,5 @@
     else if (a === 'ar-prize') run({ op: 'rankGet' }, function (j) { C.snd.play('lv'); C.ui.tip('領到 ' + j.coin + ' 咖啡幣，放在「好友 → 信箱」'); C.town.dot(true); Object.keys(rank).forEach(function (k) { if (rank[k].last) rank[k].last.got = true; }); });
   }
   C.panels.race = panel; C.panels.rank = ranks; C.panels.event = events;
-  C.arena = { click: click, bar: bar, at: at, ready: ready, bye: keep, racing: function () { return !!V; }, opened: function (r) { off_ = r.race === false; var s = noted(); if (s && !R && !off_) { if (Date.now() < s.end + Q.late * 1000) load(true); else note(null); } } };
+  C.arena = { net: { link: link, db: function () { return db; }, me: function () { return me; }, root: function () { return root; }, now: now }, click: click, bar: bar, at: at, ready: ready, bye: keep, racing: function () { return !!V; }, opened: function (r) { off_ = r.race === false; var s = noted(); if (s && !R && !off_) { if (Date.now() < s.end + Q.late * 1000) load(true); else note(null); } } };
 })();

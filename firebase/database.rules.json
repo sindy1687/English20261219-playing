@@ -11,11 +11,34 @@
               "$uid": {
                 "ready": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists() && data.parent().parent().parent().child('meta/st').val() === 'wait'", ".validate": "newData.isBoolean()" },
                 "conn": { "$c": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().parent().child('no').exists()", ".validate": "newData.val() === now && $c.length < 40" } },
+                "ch": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists()", ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,12}$/)" },
                 "off": { ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists()", ".validate": "newData.val() === now" },
                 "live": {
                   ".write": "auth != null && auth.token.cf === $mode && auth.uid === $uid && data.parent().child('no').exists() && data.parent().parent().parent().child('meta/st').val() === 'play' && (!data.exists() || now > data.child('at').val() + 1000)",
                   ".validate": "newData.hasChildren(['s', 'd', 'at']) && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 99999 && newData.child('d').isNumber() && newData.child('d').val() >= 0 && newData.child('d').val() <= 999 && newData.child('at').val() === now",
                   "$x": { ".validate": "$x === 's' || $x === 'd' || $x === 'at'" }
+                }
+              }
+            },
+            "co": {
+              "snap": { ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid", ".validate": "newData.hasChildren(['v', 'n', 's']) && newData.child('s').isString() && newData.child('s').val().length < 600000" },
+              "tick": { ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid", ".validate": "newData.hasChildren(['v', 'n', 'k'])" },
+              "log": { ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid", "$v": { "$k": { ".validate": "newData.isString() && newData.val().length < 3000" } } },
+              "ack": { ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid" },
+              "claim": {
+                ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()",
+                "$job": {
+                  ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && ((root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()) || (!data.exists() && newData.child('u').val() === auth.uid && (root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/role').val() === 'mate' || root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/role').val() === 'staff')))",
+                  ".validate": "newData.hasChildren(['u', 'at']) && newData.child('at').val() === now && $job.matches(/^(cook|serve|clean|pay|sweep)_[a-z0-9-]{1,16}$/)",
+                  "$x": { ".validate": "$x === 'u' || $x === 'at'" }
+                }
+              },
+              "req": {
+                ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()",
+                "$id": {
+                  ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && ((root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()) || (!data.exists() && newData.child('u').val() === auth.uid && root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/no').exists() && (newData.child('k').val() === 'go' || newData.child('k').val() === 'snap' || newData.child('k').val() === 'sync' || root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/role').val() === 'mate')))",
+                  ".validate": "newData.hasChildren(['u', 'k', 'a', 'at']) && newData.child('at').val() === now && newData.child('k').isString() && newData.child('k').val().length < 8 && newData.child('a').isString() && newData.child('a').val().length < 1200",
+                  "$x": { ".validate": "$x === 'u' || $x === 'k' || $x === 'a' || $x === 'at'" }
                 }
               }
             }
