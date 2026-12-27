@@ -136,7 +136,7 @@
     if (w.rest) { w.en = Math.min(100, w.en + P.rest * dt); if (w.en >= P.wake) w.rest = 0; } else if (w.en < P.low) { w.rest = 1; w.mood = Math.max(0, w.mood + P.mood.tired); }
     if (!w.rest && (w.think -= dt) <= 0) { w.think = P.think; find(S, w); if (w.job) return true; } h = home(S, w); if (h) go(S, w, h[0], h[1]); return true;
   }
-  function did(S, w) { var l = W.did(S, w); if (l) ev('slv', w); }
+  function did(S, w) { if (!w.k && S.help >= 0) S.help++; var l = W.did(S, w); if (l) ev('slv', w); }
   function worker(S, w, dt) {
     if (w.k && !helper(S, w, dt)) return; var K = F.worker, V = K.speed * W.walkFx(S, w), X = W.workFx(S, w), j = w.job && S.jobs.filter(function (x) { return x.id === w.job; })[0], o, g, it; if (w.job && !j) done(S, w); if (!w.job && !w.k) next(S, w); if (!w.job) { walk(w, V, dt); return; }
     j = S.jobs.filter(function (x) { return x.id === w.job; })[0]; o = j.o && S.orders[j.o];

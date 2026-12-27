@@ -4,8 +4,8 @@
   var C = window.CAFE, E = C.econ, R = C.grid, A = C.assets, on = false, S = null, cat = 'seat', g = null, err = '', D = document; // g：正在擺放的家具 {k,x,y,d,id?}
   function $(s) { return D.querySelector(s); }
   function busy() { return S.guests.length > 0; }
-  function start(state) { S = state; on = true; g = null; S.hold = true; D.body.classList.add('building'); C.ui.shut(); $('#build').hidden = false; draw(); C.view.overlay(true, bad()); }
-  function stop() { if (!on) return; drop(); on = false; S.hold = false; C.sim.settle(S); D.body.classList.remove('building'); $('#build').hidden = true; $('#tools').hidden = true; C.view.overlay(false); var c = R.check(S); if (!c.ok) C.ui.tip((S.day.st === 'open' ? '先暫停接客：' : '還不能營業：') + c.err[0].t, 1); else if (c.warn.length) C.ui.tip(c.warn[0].t); C.app.save(); }
+  function start(state) { S = state; on = true; g = null; C.app.act('hold', 1); D.body.classList.add('building'); C.ui.shut(); $('#build').hidden = false; draw(); C.view.overlay(true, bad()); }
+  function stop() { if (!on) return; drop(); on = false; C.app.act('hold', 0); D.body.classList.remove('building'); $('#build').hidden = true; $('#tools').hidden = true; C.view.overlay(false); var c = R.check(S); if (!c.ok) C.ui.tip((S.day.st === 'open' ? '先暫停接客：' : '還不能營業：') + c.err[0].t, 1); else if (c.warn.length) C.ui.tip(c.warn[0].t); C.app.save(); }
   function bad() { return R.check(S).err.reduce(function (a, e) { return a.concat(e.ids); }, []); }
   function draw() {
     if (!on) return; var K = Object.keys(C.fu).filter(function (k) { return C.fu[k].cat === cat; }), c = R.check(S), h = '<header>' + Object.keys(C.fuCat).map(function (k) { return '<button data-a="bcat" data-v="' + k + '"' + (k === cat ? ' class="on"' : '') + '>' + C.fuCat[k] + '</button>'; }).join('') + '<button data-a="panel" data-v="lv">擴建</button><span>' + (busy() ? '店裡還有 ' + S.guests.length + ' 位客人，離開後才能改配置' : c.ok ? '✓ 可以營業' : '⚠ ' + c.err[0].t) + '</span>' + (busy() ? '<button class="out" data-a="clear">請客人離開</button>' : '') + '<button class="fin" data-a="bend">完成</button></header><div class="ls">';
@@ -29,11 +29,11 @@
   function move(sx, sy) { if (!g) return; var f = C.fu[g.k], c; if (f.wall) { c = C.view.wallCell(sx, sy); g.x = c.x; g.y = c.y; g.d = c.d; } else { c = C.view.cell(sx, sy); var s = C.fuSize(g.k, g.d); g.x = c[0] - Math.floor((s[0] - 1) / 2); g.y = c[1] - Math.floor((s[1] - 1) / 2); } show(); }
   function turn() { if (!g || C.fu[g.k].wall) return; g.d = (g.d + 1) % C.fu[g.k].dirs; show(); }
   function drop() { g = null; err = ''; C.view.ghost(null); C.view.select(''); $('#tools').hidden = true; if (on) draw(); }
-  function put() { if (!g) return; var k = g.k, was = g, e = g.id ? E.move(S, g.id, g.x, g.y, g.d) : E.place(S, k, g.x, g.y, g.d, true); if (e) { err = e; tools(); return C.ui.tip(e, 1); } C.snd.play('put'); drop(); done(); if (!was.id && (S.bag.fu[k] || S.coin >= C.fu[k].price) && /chair|rug|plant/.test(k)) { pick(k); if (g && C.fu[k].dirs > 1) { g.d = was.d; show(); } } } // 椅子、盆栽、地毯常常連續擺
-  function act(k) { var e = k === 'store' ? E.store(S, g.id) : (E.store(S, g.id) || E.sell(S, g.k)); if (e) return C.ui.tip(e, 1); C.snd.play('put'); drop(); done(); }
+  function put() { if (!g) return; var k = g.k, was = g, e = g.id ? C.app.act('move', g.id, g.x, g.y, g.d) : C.app.act('place', k, g.x, g.y, g.d); if (e) { err = e; tools(); return C.ui.tip(e, 1); } C.snd.play('put'); drop(); done(); if (!was.id && (S.bag.fu[k] || S.coin >= C.fu[k].price) && /chair|rug|plant/.test(k)) { pick(k); if (g && C.fu[k].dirs > 1) { g.d = was.d; show(); } } } // 椅子、盆栽、地毯常常連續擺
+  function act(k) { var e = C.app.act(k === 'store' ? 'store' : 'sell', g.id); if (e) return C.ui.tip(e, 1); C.snd.play('put'); drop(); done(); }
   function done() { draw(); C.view.overlay(true, bad()); C.app.save(); }
-  function skin(k) { if (busy()) return C.ui.tip('客人離開後才能改配置', 1); var e = E.skin(S, k); if (e) return C.ui.tip(e, 1); C.snd.play('put'); done(); }
+  function skin(k) { if (busy()) return C.ui.tip('客人離開後才能改配置', 1); var e = C.app.act('skin', k); if (e) return C.ui.tip(e, 1); C.snd.play('put'); done(); }
   function cat_(v) { cat = v; drop(); }
   function redraw() { if (on) { draw(); C.view.overlay(true, bad()); } }
-  C.build = { redraw: redraw, on: function () { return on; }, holding: function () { return !!g; }, start: start, stop: stop, draw: draw, tap: tap, move: move, turn: turn, drop: drop, put: put, act: act, skin: skin, cat: cat_, pick: pick, place: place, state: function () { return g; } };
+  C.build = { use: function (s) { S = s; if (on) { g = null; drop(); redraw(); } }, redraw: redraw, on: function () { return on; }, holding: function () { return !!g; }, start: start, stop: stop, draw: draw, tap: tap, move: move, turn: turn, drop: drop, put: put, act: act, skin: skin, cat: cat_, pick: pick, place: place, state: function () { return g; } };
 })();

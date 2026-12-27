@@ -52,6 +52,14 @@
     jam: { pay: 5, ready: 3, cook: 4, dirty: 3, hold: 8 }, // 塞車提示：排隊結帳、等上菜、等製作、髒桌超過幾個，而且持續 hold 秒才提醒
     auto: { keep: 20, min: 5, max: 60, every: 5 }, // 店長自動進貨：預設補到幾份、可調範圍、幾秒檢查一次
     off: { min: 300, max: 28800, rate: 0.4, cook: 7, serve: 6, pay: 9, self: 3, dirty: 0.7, tired: 0.8 }, // 離線：最少和最多算幾秒、淨收益倍率；每位員工每分鐘能煮、送、收幾份；沒有收銀員時每分鐘收幾份；沒有清潔員的產能；休息造成的折扣
+    net: { every: 240, max: 900, wait: 45 }, // 雲端：每幾秒送一批、最多累積幾秒沒送出就暫停（要小於 GAS 的 CF_BANK）、等回應幾秒
+    /* 商業街。say：評價只能選固定的句子 */
+    street: {
+      need: 5, me: 80, owner: 50, day: 5, lv: 5, age: 7,   // 幫忙：做幾件算一次、幫忙的人和店主各得多少、每天幾次有獎勵、雙方店鋪至少幾級、帳號至少建立幾天
+      cut: 0.3, dine: 10,                                  // 買料理：店主分到幾成、每天最多買幾份
+      gift: 3, giftMax: 10, giftGet: 5,                    // 送食材：每天送幾次、每次最多幾份、每天最多收到幾次
+      fav: 50, say: ['很好吃，還想再來！', '店裡好漂亮', '老闆很用心', '氣氛很舒服', '員工很親切', '座位再多一點會更好', '菜單再豐富一點會更好', '打掃再乾淨一點會更好']
+    },
     nameMax: 12
   };
   C.need = function (lv) { return lv >= C.cfg.maxLv ? 0 : Math.floor(C.cfg.expBase * Math.pow(lv, C.cfg.expPow)); };
@@ -64,6 +72,7 @@
     { id: 'q5', t: '完成 1 個營業日', k: 'days', n: 1, coin: 300 },
     { id: 'q6', t: '僱用第 1 位員工', k: 'hire', n: 1, coin: 400 },
     { id: 'q7', t: '員工完成 50 件工作', k: 'help', n: 50, coin: 500 },
-    { id: 'q8', t: '招待 200 位客人', k: 'sold', n: 200, coin: 1000 }
+    { id: 'q8', t: '招待 200 位客人', k: 'sold', n: 200, coin: 1000 },
+    { id: 'q9', t: '到商業街幫忙別人的店 1 次', k: 'mate', n: 1, coin: 500 }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);

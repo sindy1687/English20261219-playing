@@ -1,0 +1,40 @@
+/* 玩家的動作。網頁和雲端都只能透過 C.act 改變咖啡館：網頁記下「第幾步做了什麼」，雲端用 C.replay 從上次的存檔重算一遍，
+ * 所以網頁送來的金額、庫存一律不採用。新增會改變存檔的按鈕時，一定要在這裡加一個動作。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE = G.CAFE || {}, F = C.cfg, E = C.econ, M = C.sim, W = C.staff, R = C.grid;
+  function own(o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
+  function int(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }
+  function spot(S, x, y, d) { return int(x) && int(y) && int(d) && x >= 0 && y >= 0 && x < S.W && y < S.H && d >= 0 && d < 4; }
+  function calm(S, f) { return S.guests.length ? '客人離開後才能改配置' : f(); }
+  var JOB = { cook: 1, serve: 1, clean: 1, pay: 1, sweep: 1 }, BAD = '不正確的動作';
+  var ACT = {
+    job: function (S, k, ref) { return own(JOB, k) && typeof ref === 'string' ? M.addJob(S, k, ref, 'me') : BAD; },
+    go: function (S, x, y) { var w = S.workers[0]; if (!spot(S, x, y, 0)) return BAD; if (w.job || !R.free(S, x, y)) return ''; w.st = 'idle'; M.go(S, w, x, y); return ''; },
+    open: function (S) { return M.open(S); }, close: function (S) { M.close(S); return ''; }, clear: function (S) { M.clear(S); return ''; },
+    hold: function (S, on) { S.hold = on === 1; if (!S.hold) M.settle(S); return ''; }, // 建造模式開關
+    buy: function (S, cart) { return cart && typeof cart === 'object' && !Array.isArray(cart) && Object.keys(cart).every(function (k) { return own(C.ing, k) && int(cart[k]) && cart[k] > 0 && cart[k] <= 1e4; }) ? E.buyIng(S, cart) : BAD; },
+    sellbag: function (S, k) { return own(C.fu, k) ? E.sell(S, k) : BAD; },
+    menu: function (S, k) { var i = S.menu.indexOf(k); if (!own(C.dish, k)) return BAD; if (i < 0) { if (S.lv < C.dish[k].lv) return C.dish[k].lv + ' 級解鎖'; S.menu.push(k); } else if (S.menu.length < 2) return '菜單至少要有一道料理'; else S.menu.splice(i, 1); return ''; },
+    claim: function (S, id) { return typeof id === 'string' ? E.claim(S, id) : BAD; }, expand: function (S, n) { return int(n) ? E.expand(S, n) : BAD; }, bagup: function (S, n) { return int(n) ? E.bagUp(S, n) : BAD; }, aid: function (S) { return E.aid(S); },
+    rename: function (S, t) { if (typeof t !== 'string') return BAD; t = t.replace(/[<>\s]+/g, ' ').trim().slice(0, F.nameMax); if (!t) return '請輸入店名'; S.name = t; return ''; },
+    hire: function (S, k, n) { return own(C.job, k) && typeof n === 'string' ? W.hire(S, k, n) : BAD; }, ads: function (S) { return W.refresh(S); }, fire: function (S, id) { return W.get(S, id) ? W.fire(S, id) : '找不到這位員工'; },
+    duty: function (S, id, on) { return W.get(S, id) ? W.duty(S, id, on === 1 ? 1 : 0) : '找不到這位員工'; }, task: function (S, id, t) { return W.get(S, id) && own(C.task, t) ? W.task(S, id, t) : BAD; },
+    bonus: function (S, id) { return W.get(S, id) ? W.bonus(S, id) : '找不到這位員工'; }, owe: function (S, id) { return W.get(S, id) ? W.settle(S, id) : '找不到這位員工'; },
+    auto: function (S, on) { S.auto.on = on === 1 ? 1 : 0; return ''; }, keep: function (S, n) { if (!int(n)) return BAD; S.auto.keep = Math.max(F.auto.min, Math.min(F.auto.max, n)); return ''; },
+    place: function (S, k, x, y, d) { return own(C.fu, k) && spot(S, x, y, d) ? calm(S, function () { return E.place(S, k, x, y, d, true); }) : BAD; },
+    move: function (S, id, x, y, d) { return typeof id === 'string' && spot(S, x, y, d) ? calm(S, function () { return E.move(S, id, x, y, d); }) : BAD; },
+    store: function (S, id) { return typeof id === 'string' ? calm(S, function () { return E.store(S, id); }) : BAD; },
+    sell: function (S, id) { return typeof id === 'string' ? calm(S, function () { var it = E.item(S, id); return E.store(S, id) || E.sell(S, it.k); }) : BAD; },
+    skin: function (S, k) { return own(C.skin, k) ? calm(S, function () { return E.skin(S, k); }) : BAD; }
+  };
+  /* L＝[動作, 參數…]；回傳錯誤訊息，成功＝空字串 */
+  C.act = function (S, L) { if (!Array.isArray(L) || !own(ACT, L[0])) return BAD; return ACT[L[0]].apply(null, [S].concat(L.slice(1, 6))) || ''; };
+  /* 前進 n 步，途中照順序執行 a＝[[第幾步之後, 動作, 參數…]…]。格式不對就丟出錯誤 */
+  C.replay = function (S, n, a) {
+    var i = 0, k = 0, last = 0; if (!int(n) || n < 0 || !Array.isArray(a)) throw new Error('進度格式不正確');
+    a.forEach(function (x) { if (!Array.isArray(x) || !int(x[0]) || x[0] < last || x[0] > n || !own(ACT, x[1])) throw new Error('進度格式不正確'); last = x[0]; });
+    for (; k < a.length; k++) { while (i < a[k][0]) { M.step(S); if (!(++i % 500)) C.events(); } C.act(S, a[k].slice(1)); } while (i < n) { M.step(S); if (!(++i % 500)) C.events(); } C.events(); return S;
+  };
+  C.hash = function (S) { var t = JSON.stringify(S), h = 0x811c9dc5, i; for (i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36) + '.' + t.length; }; // 只用來比對兩邊算的一不一樣，不是防偽
+})(typeof window !== 'undefined' ? window : globalThis);
