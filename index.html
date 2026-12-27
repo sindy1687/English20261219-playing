@@ -1033,7 +1033,7 @@
 
   /* ----- 雲端同步（只在雲端模式作用）-----
      錢包：每次變動 1.2 秒後上傳，雲端以「更新時間」較新的為準
-     遊戲存檔：每分鐘檢查一次有變動就上傳；離開網頁、登出時也會上傳
+     遊戲存檔：每 10 分鐘檢查一次有變動就上傳；離開網頁、登出時也會上傳
      登入：先從雲端下載存檔與錢包，再進入遊戲 */
   function walletAtKey(u) { return 'zodiac_walletat_' + u; }
   function walletAt(u) { return +localStorage.getItem(walletAtKey(u)) || 0; }
@@ -1115,7 +1115,7 @@
     const session = cloudSession();
     if (!session) { el.textContent = PREVIEW ? '本機預覽模式，尚未連線到雲端' : '請登入後同步雲端'; return; }
     let at = ''; try { at = localStorage.getItem('zodiac_syncok_' + session.username); } catch (_) {}
-    el.textContent = (message || '雲端自動存檔：每 60 秒檢查') + (at ? '｜上次同步成功：' + new Date(Number(at)).toLocaleString('zh-TW') : '｜尚未確認同步成功');
+    el.textContent = (message || '雲端自動存檔：每 10 分鐘檢查') + (at ? '｜上次同步成功：' + new Date(Number(at)).toLocaleString('zh-TW') : '｜尚未確認同步成功');
   }
   function uploadData(beacon, src, force, full) {
     if (dataPushP) return dataPushP.then(() => uploadData(beacon, src, force, full));
@@ -1217,7 +1217,7 @@
   });
   if (!PREVIEW) {
     { const s0 = cloudSession(); if (s0) SaveBase.get(s0.username).then((b) => { const now = cloudSession(); if (b && b.data && !saveBase && now && now.username === b.u && saveHash(b.data) === b.h) saveBase = b; }); } // 重新整理後：讀回記住的雲端存檔，繼續只傳變動
-    setInterval(() => uploadData(false), 60000);
+    setInterval(() => uploadData(false), 10 * 60 * 1000);
     setInterval(syncCheck, 60000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { uploadData(true); if (wPushT) pushWallet(); } else syncCheck(); });
   }
