@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星語魔法學院 · 登入</title>
@@ -1063,7 +1064,7 @@
     const u = s.username;
     const log = takeWlog(u);
     const sentAt = walletAt(u);
-    wPushP = callApi({ action: 'saveWallet', username: u, token: s.token, wallet: readWallet(u), at: walletAt(u), log: log })
+    wPushP = callApi({ action: 'saveWallet', username: u, token: s.token, wallet: readWallet(u), at: walletAt(u), log: log }, 25000)
       .then((j) => {
         if (expired(j)) { giveBackWlog(u, log); return; }
         if (!j || !j.success) throw new Error('Wallet upload failed');
@@ -1142,7 +1143,7 @@
         if (str !== JSON.stringify(collectLocalGameData(u)) || wPushT || wPushP || readWlog(u).length) { saveStatus('仍有新資料等待同步，請再存檔'); return false; }
         try { localStorage.setItem('zodiac_syncok_' + u, String(Date.now())); } catch (_) {}
         saveStatus('已同步至雲端'); return true;
-      }).catch(() => { lastUp = ''; saveStatus('同步失敗，本機資料已保留，請重試'); return false; })
+      }).catch((err) => { lastUp = ''; saveStatus('進度上傳失敗：' + (err && err.name === 'AbortError' ? '連線逾時，請重試' : err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; })
       .finally(() => { clearTimeout(timer); dataPushP = null; });
     return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : r);
   }
@@ -1152,11 +1153,11 @@
     saveStatus('正在同步錢包與遊戲資料…');
     let timeout;
     try {
-      await Promise.race([flushWallet(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('同步逾時')), 25000); })]);
+      await Promise.race([flushWallet(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('錢包同步逾時，請重試')), 30000); })]);
       const now = cloudSession();
       if (!now || now.username !== session.username || now.token !== session.token || wPushT || wPushP || readWlog(session.username).length) throw new Error('錢包尚未同步');
       return await uploadData(false, force ? 'manual-save' : 'logout', force);
-    } catch (_) { saveStatus('同步失敗，本機資料已保留，請重試'); return false; }
+    } catch (err) { saveStatus('存檔失敗：' + (err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; }
     finally { clearTimeout(timeout); }
   }
   function afterUpload(u, j) { // 雲端存檔比較新（老師改過）：改用雲端的
@@ -2097,7 +2098,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="js/sentences.js?v=2-d" defer></script>
-<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=336-wavecd-d" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=10-box-d" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=2-cert-d" defer></script><script src="js/teacher.js?v=104-cafe" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=9" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=8-ui-d" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
+<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=336-wavecd-d" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=3-cert-fix" defer></script><script src="js/teacher.js?v=104-cafe" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=9" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=8-ui-d" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
 <script src="js/currency-exchange.js?v=12-resource-tray-d" defer></script>
 </body>
 </html>

@@ -145,7 +145,7 @@
   function paint() {
     var j = J, b = j.boss, st = STN[j.st] || STN.none, el = b ? ELN[b.el] || ELN.dark : ELN.dark, pct = j.hp0 ? j.hp / j.hp0 * 100 : 0;
     var pn = ov.querySelector('.wb-panel'), bgk = b ? bossKey(b) : ''; // 每隻王的專屬背景 bg-<代號>.webp 疊在預設星空上；檔案還沒上傳時就只看到星空
-    pn.style.backgroundImage = ART_KEYS.indexOf(bgk) >= 0 && bgk !== 'dark' ? 'url(' + IMG + 'bg-' + bgk + '.webp), url(' + IMG + 'bg.webp)' : '';
+    pn.style.backgroundImage = ['fire', 'water', 'wood', 'light'].indexOf(bgk) >= 0 ? 'url(' + IMG + 'bg-' + bgk + '.webp), url(' + IMG + 'bg.webp)' : '';
     var fxe = b ? (b.el === '*' ? '' : b.el) : ''; pn.dataset.el = fxe; // 屬性特效（CSS 依 data-el 換顏色與動畫）
     if (pfxEl !== fxe) { pfxEl = fxe; pn.querySelector('.wb-pfx').innerHTML = fxPanel(fxe); } // 只有換屬性才重建，動畫不會每次重畫都重來
     var sb = ov.querySelector('.wb-st'); sb.textContent = st[0]; sb.className = 'wb-st st-' + (STN[j.st] ? j.st : 'none'); clock();
