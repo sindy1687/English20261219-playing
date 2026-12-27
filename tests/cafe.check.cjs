@@ -1,6 +1,6 @@
 /* 星語魔法咖啡館：規則測試。node tests/cafe.check.cjs [模擬天數，預設 200]。不連網、不碰任何存檔。 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared'), days = +process.argv[2] || 200, t0 = Date.now();
-for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'sim', 'save']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
+for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'offline', 'save']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
 const C = globalThis.CAFE, E = C.econ, M = C.sim, G = C.grid, F = C.cfg; let ok = 0, no = 0; const is = (v, t, x) => { v ? ok++ : (no++, console.log('❌ ' + t + (x === undefined ? '' : '　' + JSON.stringify(x)))); };
 const run = (S, sec, bot) => { for (let i = 0; i < sec * 10; i++) { if (bot && i % 5 === 0) bot(S); M.step(S); } };
 const bot = S => { for (const o of Object.values(S.orders)) M.addJob(S, o.st === 'ready' ? 'serve' : 'cook', o.id, 'me'); for (const g of S.guests) if (g.st === 'pay') M.addJob(S, 'pay', g.id, 'me'); for (const k in S.dirty) M.addJob(S, 'clean', k, 'me'); for (const s of S.spots) M.addJob(S, 'sweep', s.id, 'me'); };
@@ -17,7 +17,7 @@ is(Object.values(C.dish).every(d => !('cost' in d) && Object.keys(d.use).every(k
 { let bad = 0; for (const k in C.fu) for (let d = 0; d < Math.max(1, C.fu[k].dirs); d++) { const f = C.fu[k]; if (f.flat || f.wall) continue; const [w, h] = C.fuSize(k, d), key = (w - 1) / 2 + (h - 1) / 2; for (let x = -2; x < w + 2; x++) for (let y = -2; y < h + 2; y++) { if (x >= 0 && x < w && y >= 0 && y < h) continue; const l = x - y - 1, r = x - y + 1; if (r <= -h || l >= w) continue; const front = x >= w || y >= h; if (front !== (x + y > key)) bad++; } } is(!bad, '人物和家具的前後順序', bad); }
 
 /* 新店 */
-let S = C.save.fresh(7, '測試'); is(S.lv === 1 && S.coin === 5000 && S.W === 8 && S.H === 8 && S.bag.max === 30 && S.menu.length === 5, '初始設定'); is(G.role(S, 'table').length === 2, '2 組桌椅'); is(G.check(S).ok && G.seats(S).length === 4, '新店可以營業', G.check(S));
+let S = C.save.fresh(7, '測試'); is(S.lv === 1 && S.coin === 5000 && S.W === 8 && S.H === 8 && S.bag.max === 30 && S.menu.length === 5 && S.workers.length === 1, '初始設定'); is(G.role(S, 'table').length === 2, '2 組桌椅'); is(G.check(S).ok && G.seats(S).length === 4, '新店可以營業', G.check(S));
 is(S.items.every(i => !G.canPlace(S, i, i.id)), '新店家具沒有重疊');
 /* 尋路 */
 { const p = G.path(S, 0, 5, 7, 7); is(p && p.length && p.every((c, i) => G.free(S, ...c) && Math.abs(c[0] - (i ? p[i - 1][0] : 0)) + Math.abs(c[1] - (i ? p[i - 1][1] : 5)) === 1), '路徑一格一格走，不穿過家具'); }

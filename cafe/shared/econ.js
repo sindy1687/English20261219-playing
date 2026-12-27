@@ -23,8 +23,26 @@
   }
   function stockValue(S) { return Object.keys(S.bag.ing).reduce(function (s, k) { return s + S.bag.ing[k][1]; }, 0); }
   function deco(S) { var n = 0; S.items.forEach(function (i) { n += C.fu[i.k].deco || 0; }); ['floor', 'wall'].forEach(function (p) { n += C.skin[S.skin[p]].deco; }); return n; }
+  function gain(S, dish) { return Math.round(C.dish[dish].exp * (1 + (S.lv - 1) * F.expLv)); }
   function addExp(S, n) { var up = 0; S.day.s.exp += n; if (S.lv >= F.maxLv) return 0; S.exp += n; while (S.lv < F.maxLv && S.exp >= C.need(S.lv)) { S.exp -= C.need(S.lv); S.lv++; up++; } if (S.lv >= F.maxLv) S.exp = 0; return up; }
   function mlv(S, dish) { var n = S.mast[dish] || 0, l = 0; F.master.forEach(function (x, i) { if (n >= x) l = i; }); return l; }
+  /* 日曆統計：每天一筆，週和月由這裡加總。用台灣日期 */
+  function date(ms) { return new Date(ms + F.tz * 3600000).toISOString().slice(0, 10); }
+  function add(a, s) { Object.keys(s).forEach(function (k) { if (typeof s[k] === 'number') a[k] = (a[k] || 0) + s[k]; }); return a; }
+  function toCal(S, s) { if (!S.wall) return; var d = date(S.wall), K; add(S.cal[d] = S.cal[d] || stat(), s); K = Object.keys(S.cal).sort(); while (K.length > F.keepCal) delete S.cal[K.shift()]; }
+  function span(S, by) { // by：day、week（星期一開始）、month；進行中的營業日也算進今天。新的在前面
+    var o = {}, put = function (d, s) { var t = new Date(d + 'T00:00:00Z'), k = by === 'month' ? d.slice(0, 7) : d; if (by === 'week') { t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); k = t.toISOString().slice(0, 10); } add(o[k] = o[k] || stat(), s); };
+    Object.keys(S.cal).forEach(function (d) { put(d, S.cal[d]); }); if (S.wall && Object.keys(S.day.s).some(function (k) { return S.day.s[k]; })) put(date(S.wall), S.day.s); return Object.keys(o).sort().reverse().map(function (k) { return [k, o[k]]; });
+  }
+  /* 背包擴充、自動進貨、學院補助 */
+  function nextBag(S) { return F.bag.filter(function (b) { return b[0] > S.bag.max; })[0] || null; }
+  function bagUp(S, size) { var b = nextBag(S); if (!b) return '背包已經是最大的'; if (size !== b[0]) return '背包已經更新，請再確認一次'; if (S.lv < b[2]) return b[2] + ' 級才能擴充'; if (!post(S, 'bag-' + b[0], 'fu', -b[1], '')) return '咖啡幣不夠'; S.day.s.other += b[1]; S.bag.max = b[0]; return ''; }
+  function wants(S, n) { var c = {}; C.sim.menu(S).forEach(function (d) { Object.keys(C.dish[d].use).forEach(function (k) { if (have(S, k) < n) c[k] = n - have(S, k); }); }); return c; } // 菜單上的料理要補多少
+  function restock(S, n, keep) { // 一種一種買，買不起或放不下就停在那裡；keep＝要留下來的錢。回傳買了幾種
+    var c = wants(S, n), m = 0; Object.keys(c).sort(function (a, b) { return have(S, a) - have(S, b); }).forEach(function (k) { var q = Math.min(c[k], Math.floor((S.coin - keep) / C.ing[k].price)), o = {}; if (q < 1) return; o[k] = q; if (!buyIng(S, o)) m++; }); return m;
+  }
+  function needAid(S) { return S.coin < F.aid.below && !C.sim.menu(S).some(function (d) { return C.sim.servings(S, d) > 0; }) && !S.guests.some(function (g) { return g.st === 'eat' || g.st === 'pay'; }) && S.aid !== S.day.no; }
+  function aid(S) { if (!needAid(S)) return '現在不能領補助'; if (!post(S, 'aid-' + S.day.no, 'gift', F.aid.coin, '')) return '今天已經領過了'; S.aid = S.day.no; S.day.s.other -= F.aid.coin; return ''; }
   function net(s) { return s.inc - s.ing - s.waste - s.other - s.wage; }
   /* 家具 */
   function putBag(S, k) { S.bag.fu[k] = (S.bag.fu[k] || 0) + 1; }
@@ -44,7 +62,7 @@
     var l = nextLand(S); if (!l) return '已經是最大的店面'; if (size !== l[0]) return '店面已經更新，請再確認一次'; if (S.lv < l[2]) return l[2] + ' 級才能擴建'; if (!post(S, 'land-' + l[0], 'land', -l[1], l[0] + '×' + l[0])) return '咖啡幣不夠';
     S.day.s.other += l[1]; S.W = S.H = l[0]; S.lay++; return '';
   }
-  function unlocks(lv) { var o = []; Object.keys(C.fu).forEach(function (k) { if (C.fu[k].lv === lv) o.push(['fu', k, C.fu[k].name]); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].lv === lv && C.skin[k].price) o.push(['skin', k, C.skin[k].name]); }); Object.keys(C.dish).forEach(function (k) { if (lv > 1 && C.dish[k].lv === lv) o.push(['dish', k, C.dish[k].name]); }); F.land.forEach(function (l) { if (l[2] === lv) o.push(['land', l[0], '店面擴建到 ' + l[0] + '×' + l[0]]); }); return o; }
-  function claim(S, id) { var q = C.quests.filter(function (x) { return x.id === id; })[0]; if (!q || S.quest[id] || (S.tot[q.k] || 0) < q.n) return '還沒完成'; if (!post(S, 'quest-' + id, 'gift', q.coin, id)) return '已經領過了'; S.quest[id] = 1; return ''; }
-  C.econ = { stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, nextLand: nextLand, expand: expand, unlocks: unlocks, claim: claim, item: item };
+  function unlocks(lv) { var o = []; Object.keys(C.fu).forEach(function (k) { if (C.fu[k].lv === lv) o.push(['fu', k, C.fu[k].name]); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].lv === lv && C.skin[k].price) o.push(['skin', k, C.skin[k].name]); }); Object.keys(C.dish).forEach(function (k) { if (lv > 1 && C.dish[k].lv === lv) o.push(['dish', k, C.dish[k].name]); }); Object.keys(C.job).forEach(function (k) { if (lv > 1 && C.job[k].lv === lv) o.push(['job', k, '可以僱用' + C.job[k].name]); }); F.staff.max.forEach(function (m) { if (lv > 1 && m[0] === lv) o.push(['max', m[1], '員工上限 ' + m[1] + ' 位']); }); F.bag.forEach(function (b) { if (b[2] === lv) o.push(['bag', b[0], '背包可擴充到 ' + b[0] + ' 格']); }); F.land.forEach(function (l) { if (l[2] === lv) o.push(['land', l[0], '店面擴建到 ' + l[0] + '×' + l[0]]); }); return o; }
+  function claim(S, id) { var q = C.quests.filter(function (x) { return x.id === id; })[0]; if (!q || S.quest[id] || (S.tot[q.k] || 0) < q.n) return '還沒完成'; if (!post(S, 'quest-' + id, 'gift', q.coin, id)) return '已經領過了'; S.day.s.other -= q.coin; S.quest[id] = 1; return ''; }
+  C.econ = { stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, nextLand: nextLand, expand: expand, unlocks: unlocks, claim: claim, item: item, gain: gain, date: date, toCal: toCal, span: span, nextBag: nextBag, bagUp: bagUp, wants: wants, restock: restock, needAid: needAid, aid: aid };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,6 +12,7 @@
     'chair-velvet': { name: '紫絨椅', cat: 'seat', price: 260, lv: 2, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 4 },
     'oven': { name: '魔法烤爐', cat: 'kitchen', price: 900, lv: 1, size: [1, 1], dirs: 4, role: 'oven', use: 'front', deco: 1 },
     'bar': { name: '飲品吧台', cat: 'kitchen', price: 900, lv: 1, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 1 },
+    'stove': { name: '魔法爐台', cat: 'kitchen', price: 1400, lv: 3, size: [1, 1], dirs: 4, role: 'stove', use: 'front', deco: 2 },
     'register': { name: '收銀台', cat: 'kitchen', price: 600, lv: 1, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 1 },
     'cabinet': { name: '餐具櫃', cat: 'kitchen', price: 480, lv: 2, size: [1, 2], dirs: 4, deco: 6 },
     'plant': { name: '月光盆栽', cat: 'deco', price: 150, lv: 1, size: [1, 1], dirs: 1, deco: 4 },

@@ -5,7 +5,7 @@
   var C = G.CAFE = G.CAFE || {}, I = 'img/', D = ['se', 'sw', 'nw', 'ne'], map = function (p, L) { var o = {}; L.forEach(function (k) { o[k] = I + p + k + '.webp'; }); return o; }, P = '../games/shared/img/char-';
   C.assets = {
     fu: function (k, d) { return C.fu[k] ? I + 'fu-' + k + '-' + D[d] + '.webp' : ''; }, live: function (k) { return I + 'fa-' + k + '.webp'; }, skin: function (k) { return I + k + '.webp'; },
-    dish: map('di-', ['cookie', 'milktea', 'cocoa', 'toast', 'honeytea']), ing: map('in-', ['flour', 'sugar', 'butter', 'milk', 'tea', 'honey', 'cocoa', 'bread', 'star']),
+    dish: map('di-', Object.keys(C.dish)), ing: map('in-', Object.keys(C.ing)), // 檔名就是代號：di-<料理>.webp、in-<食材>.webp
     who: {
       student: { img: I + 'ch-sprout.webp', sheet: [4, 4], anim: 'student', h: 76 }, resident: { img: I + 'ch-hedgehog.webp', sheet: [4, 4], anim: 'resident', h: 72 }, adventurer: { img: I + 'ch-deer.webp', sheet: [4, 4], anim: 'adventurer', h: 78 }, professor: { img: I + 'ch-owl.webp', sheet: [4, 4], anim: 'professor', h: 70 },
       merchant: { img: I + 'ch-fox.webp', sheet: [4, 4], anim: 'merchant', h: 74 }, noble: { img: I + 'ch-bunny.webp', sheet: [4, 4], anim: 'noble', h: 80 }, royal: { img: P + 'knight.webp', anim: 'royal', h: 84 }, spirit: { img: P + 'elf.webp', anim: 'spirit', h: 84 }, guardian: { img: P + 'dragon.webp', anim: 'guardian', h: 84 }

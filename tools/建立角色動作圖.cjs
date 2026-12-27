@@ -7,6 +7,7 @@ const sharp = require('sharp'), fs = require('fs'), path = require('path'), ROOT
 const CW = 272, CH = 256, BODY = 212, COLS = 8, SS = 2, H = BODY * SS, FOOT = 246;
 const ACTS = [['walk', 8], ['carry', 8], ['idle', 12], ['work', 6], ['clean', 6], ['give', 6], ['happy', 6]];
 const ACTS2 = ACTS.concat([['walkB', 8], ['carryB', 8], ['idleB', 12]]); // 有背面圖的角色多三種（接在後面，前面的編號不變）
+const STAFF = ACTS2.concat([['tired', 8]]); // 員工再多一種「擦汗休息」
 const GUEST = [['walk', 8], ['walkB', 8], ['idle', 12], ['idleB', 12], ['sit', 12], ['sitB', 12], ['eat', 8], ['order', 6], ['happy', 6], ['angry', 6]], SEAT = 200; // 客人的動作（assets.js 的 gacts）；坐著的圖以椅面對齊，椅面固定在格子的第 200 點
 const RIG = {
   alchemist: { neck: [50, 36], hip: [[41, 68], [66, 68]], knee: 84, legs: [[[33, 77.2], [47.5, 77.2], [49, 88], [47.5, 101], [22, 101], [22, 93], [30, 90], [31, 84]], [[59.5, 77], [74, 76.7], [75.5, 84], [80, 86], [81, 101], [64, 101], [61, 88]]], arms: [[[[-1, 15], [14, 15], [17, 24], [26, 33], [29, 38], [27, 50], [8, 50], [-1, 44]], [27, 43], 1], [[[74, 42], [90, 45], [101, 60], [101, 72], [80, 72], [74, 55]], [76, 43], .7]], eyes: [[41, 25, 4], [65, 25, 4]] },
@@ -26,6 +27,86 @@ const RIG = {
  * 客人（guest）：seat＝坐姿圖的椅面高度；under＝[下半身借用哪個動作, 從多高開始借]，keep＝自己留下的範圍（站著舉手的上半身接到坐著的下半身）。
  * 走路圖用 j＝兩條腿的 [大腿根, 膝, 腳踝, 腳跟, 腳尖]：照 GAIT 的角度擺，原圖的腳在哪裡都沒關係，一張跨步的圖就能做出左右腳各一步；near＝離鏡頭近（畫在上面）的那條腿。 */
 const NEW = {
+/* 員工 2026-12-27 */
+  chef: { staff: 1,
+    walk: { src: ['chef-pose', 57, 6, 210, 405], holes: [], h: 212, hip: [[32,80],[69,80]], knee: 93, neck: [50,50], legs: [[[18,88.3],[25,89.3],[35,90.3],[45,90.6],[50,90.8],[50,101],[18,101]],[[50,90.8],[57,90.6],[65,90.3],[75,89.3],[82,88],[82,101],[50,101]]], arms: [[[[-1,56],[18,56],[18,80],[-1,80]],[20,54],-0.3],[[[82,56],[101,56],[101,80],[82,80]],[80,54],0.3]], eyes: [] },
+    walkB: { src: ['chef-pose', 369, 8, 195, 406], holes: [], h: 213, hip: [[33,76],[65,76]], knee: 93, neck: [50,50], legs: [[[17,84],[30,86],[42,86],[46.5,86],[47,90],[48,101],[17,101]],[[46.5,86],[55,87],[66,86.5],[79,85],[79.5,88],[82,101],[48,101],[47,90]]], arms: [], eyes: [] },
+    carry: { src: ['chef-pose', 668, 5, 210, 406], holes: [], h: 213, hold: [48.5,57], hip: [[32,80],[69,80]], knee: 93, neck: [50,50], legs: [[[20,88.3],[30,90],[43,90.9],[50,91],[50,101],[20,101]],[[50,91],[57,91],[70,90],[82,88.3],[82,101],[50,101]]], arms: [], eyes: [] },
+    carryB: { src: ['chef-pose', 968, 10, 262, 403], holes: [], h: 211, hold: [82,52], hip: [[24,76],[51,76]], knee: 93, neck: [50,50], legs: [[[12,86],[22,86.5],[34,86.5],[37.5,86.5],[38,101],[12,101]],[[37.5,86.5],[48,86.5],[60,86],[64,101],[38,101]]], arms: [], eyes: [] },
+    idle: { src: ['chef-pose', 57, 6, 210, 405], holes: [], h: 212, hip: [[32,80],[69,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], ew: 1.3, eyes: [[33,39,5],[68,39,5]] },
+    idleB: { src: ['chef-pose', 369, 8, 195, 406], holes: [], h: 213, hip: [[33,80],[65,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], eyes: [] },
+    work: { src: ['chef-pose', 51, 420, 226, 399], holes: [], h: 209, hip: [[32,80],[68,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], eyes: [] },
+    clean: { src: ['chef-pose', 51, 420, 226, 399], holes: [], h: 209, hip: [[32,80],[68,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], eyes: [] },
+    give: { src: ['chef-pose', 668, 5, 210, 406], holes: [], h: 213, hip: [[32,80],[69,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], eyes: [] },
+    happy: { src: ['chef-pose', 975, 420, 229, 401], holes: [], h: 210, hip: [[32,80],[65,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [[[[82,42],[101,42],[101,60],[82,60]],[79,60],0.25]], eyes: [] },
+    tired: { src: ['chef-pose', 668, 426, 202, 394], holes: [], h: 206, hip: [[35,80],[70,80]], knee: 93, neck: [50,50], soft: [88,97], arms: [], eyes: [] }
+  },
+  barista: { staff: 1,
+    walk: { src: ['barista-pose', 72, 30, 186, 352], holes: [], h: 212, hip: [[33,78],[69,78]], knee: 92, neck: [52,43], legs: [[[17,86],[26,86.2],[35,87.6],[46,88],[52,88],[52,101],[17,101]],[[52,88],[57,88],[68,87],[82,84],[86,84],[86,101],[52,101]]], arms: [[[[-1,52],[18,52],[18,81],[-1,81]],[20,50],-0.3],[[[86,52],[101,52],[101,76],[86,76]],[84,50],0.3]], eyes: [] },
+    walkB: { src: ['barista-pose', 372, 30, 193, 354], holes: [], h: 213, hip: [[38,78],[64,78]], knee: 92, neck: [52,43], legs: [[[23.5,91.4],[28,90.8],[36,89.3],[44,86],[47.5,84],[50,88],[50,101],[23.5,101]],[[52,84],[65,85],[76,84.5],[78,90],[83,101],[51,101],[51.5,88]]], arms: [], eyes: [] },
+    carry: { src: ['barista-pose', 681, 29, 195, 353], flip: 1, holes: [], h: 213, hold: [50,57.5], hip: [[31,78],[68,78]], knee: 92, neck: [52,43], legs: [[[18,85.5],[30,87],[43,87.8],[50,88],[50,101],[18,101]],[[50,88],[57,87.8],[70,86.5],[80,85],[81,101],[50,101]]], arms: [], eyes: [] },
+    carryB: { src: ['barista-pose', 1006, 34, 200, 345], holes: [], h: 208, hold: [84,47], hip: [[24,76],[61,76]], knee: 92, neck: [52,43], legs: [[[14,85],[22,86],[26.5,86],[28,90],[33,93.3],[36,94],[36,101],[14,101]],[[54,86],[60,86.5],[69,85],[72,101],[50,101],[50,95.5],[54,93]]], arms: [], eyes: [] },
+    idle: { src: ['barista-pose', 72, 30, 186, 352], holes: [], h: 212, hip: [[33,78],[69,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [], ew: 1.3, eyes: [[43,33.5,4.5],[77,31.5,4.5]] },
+    idleB: { src: ['barista-pose', 372, 30, 193, 354], holes: [], h: 213, hip: [[38,78],[64,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [], eyes: [] },
+    work: { src: ['barista-pose', 35, 440, 260, 345], flip: 1, holes: [], h: 208, hip: [[37,78],[60,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [], eyes: [] },
+    clean: { src: ['barista-pose', 334, 443, 226, 334], holes: [], h: 201, hip: [[34,78],[60,78]], knee: 92, neck: [52,43], soft: [200,210], arms: [], eyes: [] },
+    give: { src: ['barista-pose', 681, 29, 195, 353], flip: 1, holes: [], h: 213, hip: [[31,78],[68,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [], eyes: [] },
+    happy: { src: ['barista-pose', 981, 437, 220, 351], flip: 1, holes: [], h: 211, hip: [[33,78],[62,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [[[[82,37],[101,37],[101,57],[82,57]],[79,57],0.25]], eyes: [] },
+    tired: { src: ['barista-pose', 675, 439, 201, 347], holes: [], h: 209, hip: [[35,78],[70,78]], knee: 92, neck: [52,43], soft: [86,96], arms: [], eyes: [] }
+  },
+  waiter: { staff: 1,
+    walk: { src: ['waiter-pose', 24, 3, 237, 422], holes: [], h: 212, rest: [0.03,-0.04], hip: [[47,66],[72,66]], knee: 86, neck: [55,38], legs: [[[36,77],[41.5,76.3],[48,77.3],[57,78],[60,84],[57,101],[34,101],[34,86]],[[57,78],[66,77.3],[75,76],[81,74],[84,84],[94,101],[57,101],[60,84]]], arms: [[[[15,50],[34,50],[34,67],[15,67]],[34,46],-0.3],[[[82,48],[101,48],[101,67],[82,67]],[78,44],0.4]], eyes: [] },
+    walkB: { src: ['waiter-pose', 686, 4, 182, 416], holes: [], h: 209, rest: [0.03,-0.04], hip: [[30,64],[68,64]], knee: 86, neck: [55,38], legs: [[[17,81.8],[26,82.3],[36,81.5],[41,80],[50,80],[50,101],[8,101],[14,90]],[[55,78],[67,78.5],[80,77.5],[84,88],[88,101],[50,101],[50,84]]], arms: [], eyes: [] },
+    carry: { src: ['waiter-pose', 330, 3, 278, 423], holes: [], h: 213, hold: [73,49], rest: [0.03,-0.04], hip: [[39,66],[62,66]], knee: 86, neck: [55,38], legs: [[[29,76],[36,75.3],[44,76.6],[50,77],[50.5,84],[47,101],[27,101],[28,86]],[[50,77],[58,76.4],[66,74.6],[69,74],[72,88],[79,101],[47,101],[50.5,84]]], arms: [], eyes: [] },
+    carryB: { src: ['waiter-pose', 985, 6, 247, 413], holes: [], h: 207, hold: [80,46], rest: [0.03,-0.04], hip: [[28,64],[53,64]], knee: 86, neck: [55,38], legs: [[[17,82],[24,82],[30,81],[34,79.5],[41,79.5],[41,101],[12,101],[14,90]],[[46,77.5],[55,78],[64,77],[67,88],[71,101],[41,101],[41,84]]], arms: [], eyes: [] },
+    idle: { src: ['waiter-pose', 24, 3, 237, 422], holes: [], h: 212, hip: [[47,66],[72,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], ew: 1.3, eyes: [[55,31,3.6],[80,31,3.6]] },
+    idleB: { src: ['waiter-pose', 686, 4, 182, 416], holes: [], h: 209, hip: [[30,66],[68,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], eyes: [] },
+    work: { src: ['waiter-pose', 21, 430, 266, 402], holes: [], h: 202, hip: [[36,66],[60,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], eyes: [] },
+    clean: { src: ['waiter-pose', 333, 436, 267, 395], holes: [], h: 198, hip: [[37,66],[65,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], eyes: [] },
+    give: { src: ['waiter-pose', 21, 430, 266, 402], holes: [], h: 202, hip: [[36,66],[60,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], eyes: [] },
+    happy: { src: ['waiter-pose', 948, 430, 247, 402], holes: [], h: 202, hip: [[38,66],[68,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [[[[82,33],[101,33],[101,53],[82,53]],[79,53],0.25]], eyes: [] },
+    tired: { src: ['waiter-pose', 637, 437, 253, 395], holes: [], h: 198, hip: [[45,66],[75,66]], knee: 86, neck: [55,38], soft: [76,92], arms: [], eyes: [] }
+  },
+  cashier: { staff: 1,
+    walk: { src: ['cashier-pose', 58, 43, 225, 367], holes: [], h: 212, hip: [[50,76],[73,76]], knee: 91, neck: [65,47], legs: [[[41,83.2],[50,84],[58,84.4],[63,84.5],[62,101],[39,101]],[[63,84.5],[70,84.3],[78,83.4],[84,81.8],[86,101],[62,101]]], arms: [[[[86,56],[101,56],[101,77],[86,77]],[84,52],0.3]], eyes: [] },
+    walkB: { src: ['cashier-pose', 333, 45, 213, 365], holes: [], h: 211, hip: [[46,76],[69,76]], knee: 91, neck: [65,47], legs: [[[36,81.5],[45,83.3],[57,84],[59.5,84],[58.5,101],[36,101]],[[59.5,84],[68,84],[79,82.6],[84,101],[58.5,101]]], arms: [], eyes: [] },
+    carry: { src: ['cashier-pose', 617, 44, 246, 366], holes: [], h: 211, hold: [65,61], hip: [[43,76],[65,76]], knee: 91, neck: [65,47], legs: [[[34,83.5],[42,84.5],[51,85],[55,85],[54,101],[33,101]],[[55,85],[64,84.6],[74,83],[77,101],[54,101]]], arms: [], eyes: [] },
+    carryB: { src: ['cashier-pose', 905, 46, 267, 365], holes: [], h: 211, hold: [83,56], hip: [[37,76],[56,76]], knee: 91, neck: [65,47], legs: [[[29,82.5],[38,84],[47,84.3],[48,101],[28,101]],[[47,84.3],[56,84.3],[64,83],[67,101],[48,101]]], arms: [], eyes: [] },
+    idle: { src: ['cashier-pose', 58, 43, 225, 367], holes: [], h: 212, hip: [[50,76],[73,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], ew: 1.3, eyes: [[60,35,5.5],[86,35,5]] },
+    idleB: { src: ['cashier-pose', 333, 45, 213, 365], holes: [], h: 211, hip: [[46,76],[69,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], eyes: [] },
+    work: { src: ['cashier-pose', 50, 433, 238, 360], holes: [], h: 208, hip: [[45,76],[69,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], eyes: [] },
+    clean: { src: ['cashier-pose', 317, 454, 291, 336], flip: 1, holes: [], h: 193, hip: [[43,76],[62,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], eyes: [] },
+    give: { src: ['cashier-pose', 50, 433, 238, 360], holes: [], h: 208, hip: [[45,76],[69,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], eyes: [] },
+    happy: { src: ['cashier-pose', 906, 434, 228, 360], holes: [], h: 208, hip: [[46,76],[67,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [[[[82,43],[101,43],[101,62],[82,62]],[79,62],0.25]], eyes: [] },
+    tired: { src: ['cashier-pose', 647, 436, 232, 358], flip: 1, holes: [], h: 207, hip: [[43,76],[68,76]], knee: 91, neck: [65,47], soft: [84,95], arms: [], eyes: [] }
+  },
+  cleaner: { staff: 1,
+    walk: { src: ['cleaner-pose', 30, 17, 231, 399], holes: [], h: 212, hip: [[41,76],[68,76]], knee: 89, neck: [58,41], legs: [[[31,82.5],[40,83.8],[50,84.3],[55,84.4],[54,101],[30,101]],[[55,84.4],[64,84],[74,83],[79,82],[82,101],[54,101]]], arms: [[[[80,54],[101,54],[101,75],[80,75]],[80,50],0.3]], eyes: [] },
+    walkB: { src: ['cleaner-pose', 367, 26, 196, 387], holes: [], h: 205, hip: [[32,77],[68,77]], knee: 89, neck: [58,41], legs: [[[20,83.7],[30,84.6],[42,84.8],[45,85],[50,90.5],[50,101],[17,101]],[[57,89],[65,90],[73,90],[80,88.5],[82,101],[52,101],[52,91]]], arms: [], eyes: [] },
+    carry: { src: ['cleaner-pose', 657, 18, 230, 396], holes: [], h: 210, hold: [67,57], hip: [[37,76],[66,76]], knee: 89, neck: [58,41], legs: [[[29,83],[38,84.4],[48,84.6],[52,84.6],[52,101],[26,101]],[[52,84.6],[62,84.4],[74,82.8],[80,83.5],[81,101],[52,101]]], arms: [], eyes: [] },
+    carryB: { src: ['cleaner-pose', 987, 26, 222, 387], holes: [], h: 205, hold: [85,51], hip: [[28,77],[56,77]], knee: 89, neck: [58,41], legs: [[[17,87],[24,88.3],[32,87.4],[38,86],[42,88],[42,101],[15,101]],[[45,84.5],[55,84.7],[65,83.8],[70,101],[43,101],[43,88]]], arms: [], eyes: [] },
+    idle: { src: ['cleaner-pose', 30, 17, 231, 399], holes: [], h: 212, hip: [[41,76],[68,76]], knee: 89, neck: [58,41], soft: [84,95], arms: [], ew: 1.3, eyes: [[52,30,4.5],[81,29,4.5]] },
+    idleB: { src: ['cleaner-pose', 367, 26, 196, 387], holes: [], h: 205, hip: [[32,76],[68,76]], knee: 89, neck: [58,41], soft: [84,95], arms: [], eyes: [] },
+    work: { src: ['cleaner-pose', 23, 429, 276, 400], holes: [], h: 213, hip: [[33,76],[52,76]], knee: 89, neck: [58,41], soft: [200,210], arms: [], eyes: [] },
+    clean: { src: ['cleaner-pose', 23, 429, 276, 400], holes: [], h: 213, hip: [[33,76],[52,76]], knee: 89, neck: [58,41], soft: [200,210], arms: [], eyes: [] },
+    give: { src: ['cleaner-pose', 657, 18, 230, 396], holes: [], h: 210, hip: [[37,76],[66,76]], knee: 89, neck: [58,41], soft: [84,95], arms: [], eyes: [] },
+    happy: { src: ['cleaner-pose', 970, 428, 240, 387], flip: 1, holes: [], h: 205, hip: [[37,76],[62,76]], knee: 89, neck: [58,41], soft: [84,95], arms: [[[[82,36],[101,36],[101,55],[82,55]],[79,55],0.25]], eyes: [] },
+    tired: { src: ['cleaner-pose', 651, 427, 217, 383], holes: [], h: 203, hip: [[37,76],[68,76]], knee: 89, neck: [58,41], soft: [84,95], arms: [], eyes: [] }
+  },
+  manager: { staff: 1,
+    walk: { src: ['manager-pose', 70, 5, 240, 410], flip: 1, holes: [], h: 212, hip: [[54,68],[74,68]], knee: 88, neck: [62,39], legs: [[[46,84],[52,82],[60,82],[65,80.5],[63,88],[61,101],[42,101],[43.3,88.6],[45.8,86.6]],[[65,80.5],[72,82],[80.5,81],[84,88],[87,101],[62,101],[63,88]]], arms: [[[[86,54],[101,54],[101,72],[86,72]],[86,48],0.25]], eyes: [] },
+    walkB: { src: ['manager-pose', 378, 6, 217, 407], holes: [], h: 210, hip: [[29,80],[60,80]], knee: 88, neck: [62,39], legs: [[[20,88.3],[26,88.5],[32,88.6],[37,88],[40,90],[46,94],[46,101],[16,101]],[[52,94],[58,95],[66,95.7],[69,95],[69,101],[51,101]]], arms: [], eyes: [] },
+    carry: { src: ['manager-pose', 637, 6, 271, 411], flip: 1, holes: [], h: 213, hold: [72,52], hip: [[44,68],[61,68]], knee: 88, neck: [62,39], legs: [[[36,83],[42,82],[50,81],[54,80],[53,88],[50,101],[31,101],[32.3,88.2],[35.6,86.2]],[[54,80],[60,81],[66.5,80.5],[69,88],[71,101],[50,101],[53,88]]], arms: [], eyes: [] },
+    carryB: { src: ['manager-pose', 968, 11, 244, 405], holes: [], h: 209, hold: [78,43], hip: [[22,79],[46,79]], knee: 88, neck: [62,39], legs: [[[13,88.3],[19,88],[23,86],[29.3,86],[32,89],[32,101],[12,101]],[[36,88.7],[42,88.5],[48,90],[53,91.5],[56,92.5],[58,101],[34,101],[34,89]]], arms: [], eyes: [] },
+    idle: { src: ['manager-pose', 70, 5, 240, 410], flip: 1, holes: [], h: 212, hip: [[54,68],[74,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] },
+    idleB: { src: ['manager-pose', 378, 6, 217, 407], holes: [], h: 210, hip: [[29,68],[60,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] },
+    work: { src: ['manager-pose', 46, 421, 256, 397], flip: 1, holes: [], h: 205, hip: [[40,68],[60,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] },
+    clean: { src: ['manager-pose', 315, 436, 317, 373], holes: [], h: 192, hip: [[36,68],[50,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] },
+    give: { src: ['manager-pose', 637, 6, 271, 411], flip: 1, holes: [], h: 213, hip: [[44,68],[61,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] },
+    happy: { src: ['manager-pose', 959, 419, 250, 403], flip: 1, holes: [], h: 208, hip: [[40,68],[60,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [[[[82,36],[101,36],[101,56],[82,56]],[79,56],0.25]], eyes: [] },
+    tired: { src: ['manager-pose', 666, 417, 245, 402], flip: 1, holes: [], h: 208, hip: [[43,68],[65,68]], knee: 88, neck: [62,39], soft: [80,93], arms: [], eyes: [] }
+  },
+/* 員工結束 */
 /* 2026-12-27 批次 */
   owl: {
     walk: { src: ['owl-walk-front', 43, 54, 367, 493], flip: 1, holes: [], h: 203, near: 0, amp: 0.6, hip: [[40, 76], [62, 76]], knee: 80, j: [[[40, 76], [35, 87], [34, 92], [27, 97], [45, 98]], [[62, 76], [67, 87], [67, 92], [64, 97], [87, 92]]], neck: [60, 37], legs: [[[25, 87.5], [33, 87], [39, 88.2], [45, 86], [52, 84], [52, 98], [52, 101], [25, 101]], [[52, 84], [58, 86], [64, 88.5], [68, 87], [90, 86], [90, 101], [52, 101], [52, 98]]], arms: [[[[-1, 50], [30, 50], [30, 84], [-1, 84]], [28, 48], 0.4], [[[82, 50], [101, 50], [101, 84], [82, 84]], [78, 48], -0.4]], eyes: [] },
@@ -313,6 +394,7 @@ function motion(act, i, n, rig) { act = act.replace(/B$/, ''); // 每一格的�
   if (act === 'eat') { const b = .5 - .5 * cos(a); m.tilt = -.05 * b; m.sy = 1 + .008 * b; m.sway = .5; } // 舉杯喝一口
   if (act === 'order') { m.arm = [.3 * sin(a), 0, 0]; m.tilt = .015 * sin(a); m.head = .03 * sin(a); m.sway = .3; }
   if (act === 'angry') { const b = Math.abs(sin(a)); m.head = .05 * sin(a); m.sy = 1 - .02 * b; m.sx = 1 + .02 * b; m.dy = .004 * b; m.sway = .7; }
+  if (act === 'tired') { const b = sin(a); m.tilt = .025 * b; m.head = .035 * b; m.sy = 1 - .008 * (1 + cos(a)); m.sway = .5; } // 擦汗休息
   if (act === 'idle' || act === 'sit') { const b = sin(a); m.sy = 1 + .011 * b; m.sx = 1 - .007 * b; m.arm = [.045 * b, -.045 * b, .11 * b]; m.head = .022 * sin(a + .8); m.shut = i === 9 ? 1 : i === 8 || i === 10 ? .5 : 0; m.sway = .45; }
   if (act === 'work') { m.arm = [.3 * sin(a), -.3 * cos(a), .1 * sin(a)]; m.tilt = .05 + .025 * sin(a); m.head = .05 + .03 * cos(a); m.dy = .008 * cos(2 * a); m.sway = .5; m.sh = [1 - .02, 1 - .02]; }
   if (act === 'clean') { m.arm = [.35 * sin(a), .35 * sin(a), .15 * sin(a)]; m.tilt = .07 + .1 * sin(a); m.head = .05 - .05 * sin(a); m.sh = [.94 + .03 * sin(a), .94 - .03 * sin(a)]; m.th = [-.1, .12]; m.dy = .018; m.sway = 1; }
@@ -353,7 +435,7 @@ function raster(s, M, P, o, W, HH, ox, oy) { // 三角形貼圖，雙線性取�
   for (let j = 0; j < M.ny; j++) for (let i = 0; i < M.nx; i++) { const a = j * (M.nx + 1) + i; tri(a, a + 1, a + M.nx + 1); tri(a + 1, a + M.nx + 2, a + M.nx + 1); }
 }
 async function make(id) {
-  const set = NEW[id], list = set ? set.guest ? GUEST : ACTS2 : ACTS, P = {}; for (const [act] of list) { const rig = set ? set[act] : RIG[id]; if (P[act] || !set && P.walk) { P[act] = P.walk; continue; } const s = await source(id, rig); if (rig.keep) for (let k = 0; k < s.w * s.h; k++) if (!rig.keep.some(p => inside(p, k % s.w / s.w * 100, Math.floor(k / s.w) / s.h * 100))) s.d.fill(0, k * 4, k * 4 + 4); const Ls = layers(s, rig); P[act] = { rig, s, Ls, Ms: Ls.map(L => build(L, rig)), mid: rig.cx ? rig.cx / 100 * s.w : (rig.hip[0][0] + rig.hip[1][0]) / 200 * s.w }; if (rig.hold) console.log(id, act, '托盤中心（相對腳底，身高 212）', Math.round((rig.hold[0] / 100 * s.w - P[act].mid) / SS), Math.round((rig.hold[1] / 100 - 1) * s.h / SS)); } // mid：兩腳中間對準格子中央
+  const set = NEW[id], list = set ? set.guest ? GUEST : set.staff ? STAFF : ACTS2 : ACTS, P = {}; for (const [act] of list) { const rig = set ? set[act] : RIG[id]; if (P[act] || !set && P.walk) { P[act] = P.walk; continue; } const s = await source(id, rig); if (rig.keep) for (let k = 0; k < s.w * s.h; k++) if (!rig.keep.some(p => inside(p, k % s.w / s.w * 100, Math.floor(k / s.w) / s.h * 100))) s.d.fill(0, k * 4, k * 4 + 4); const Ls = layers(s, rig); P[act] = { rig, s, Ls, Ms: Ls.map(L => build(L, rig)), mid: rig.cx ? rig.cx / 100 * s.w : (rig.hip[0][0] + rig.hip[1][0]) / 200 * s.w }; if (rig.hold) console.log(id, act, '托盤中心（相對腳底，身高 212）', Math.round((rig.hold[0] / 100 * s.w - P[act].mid) / SS), Math.round((rig.hold[1] / 100 - 1) * s.h / SS)); } // mid：兩腳中間對準格子中央
   const N = list.reduce((t, a) => t + a[1], 0), W = CW * SS, HH = CH * SS, c = []; let f = 0, hit = 0;
   for (const [act, n] of list) for (let i = 0; i < n; i++, f++) { const { rig, s, Ls, Ms, mid } = P[act], top = (r, q) => r.seat ? SEAT * SS - r.seat / 100 * q.h : FOOT * SS - q.h, o = { d: new Float32Array(W * HH * 4), m: new Int32Array(W * HH), n: 0 }, m = motion(act, i, n, rig); if (rig.under) { const U = P[rig.under[0]], q = { d: Float32Array.from(U.s.d), w: U.s.w, h: U.s.h }; q.d.fill(0, 0, Math.round(q.h * rig.under[1] / 100) * q.w * 4); o.n = 99; raster(q, U.Ms[0], place(U.Ls[0], U.rig, U.Ms[0], motion('eat', 0, 8, U.rig)), o, W, HH, W / 2 - U.mid, top(U.rig, U.s)); } Ls.forEach((L, k) => { o.n = k + 1; raster(L.s, Ms[k], place(L, rig, Ms[k], m), o, W, HH, W / 2 - mid, top(rig, s)); });
     const b = Buffer.alloc(W * HH * 4); for (let k = 0; k < W * HH; k++) { const a = o.d[k * 4 + 3]; if (a > 40 && (k % W < 2 || k % W > W - 3 || k < W * 2)) hit++; for (let e = 0; e < 3; e++) b[k * 4 + e] = a ? Math.min(255, o.d[k * 4 + e] / a * 255) : 0; b[k * 4 + 3] = Math.min(255, a); }
