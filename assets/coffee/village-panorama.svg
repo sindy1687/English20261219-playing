@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2000 -500 5000 980">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a9cfcb"/><stop offset=".62" stop-color="#d8e6d7"/><stop offset="1" stop-color="#fff2d5"/></linearGradient>
+  <g id="cloud" fill="#fff7df" stroke="#dad5bb" stroke-width="1.6"><path d="M-95 0q-8-20 20-25 6-25 34-19 17-41 53-18 30-12 43 18 41-2 45 32 25 4 23 15-55 10-109 5-60 5-109-8z"/></g>
+  <g id="fir" stroke="#61745a" stroke-linejoin="round"><path fill="#927655" d="M-4 0l2-51h5L5 0z"/><path fill="currentColor" d="M0-124q-5 22-17 38l8-2q-7 18-19 30l12-3q-8 18-22 32l15-4-18 21q35 13 82-1l-20-20 14 3q-15-13-21-31l11 4q-14-16-21-32l9 3Q4-105 0-124z"/><path d="M0-104l-2 70m0-39-9 9m11 7 10 7m-12 4-14 8" fill="none" opacity=".45"/></g>
+</defs>
+<path fill="url(#sky)" d="M-2000-500h5000v980h-5000z"/>
+<use href="#cloud" transform="translate(-1910 75) scale(0.65)"/>
+<use href="#cloud" transform="translate(-1568 130) scale(0.80)"/>
+<use href="#cloud" transform="translate(-1226 19) scale(0.95)"/>
+<use href="#cloud" transform="translate(-884 76) scale(1.10)"/>
+<use href="#cloud" transform="translate(-542 130) scale(0.65)"/>
+<use href="#cloud" transform="translate(-200 19) scale(0.80)"/>
+<use href="#cloud" transform="translate(142 77) scale(0.95)"/>
+<use href="#cloud" transform="translate(484 129) scale(1.10)"/>
+<use href="#cloud" transform="translate(826 18) scale(0.65)"/>
+<use href="#cloud" transform="translate(1168 78) scale(0.80)"/>
+<use href="#cloud" transform="translate(1510 129) scale(0.95)"/>
+<use href="#cloud" transform="translate(1852 18) scale(1.10)"/>
+<use href="#cloud" transform="translate(2194 79) scale(0.65)"/>
+<use href="#cloud" transform="translate(2536 128) scale(0.80)"/>
+<use href="#cloud" transform="translate(2878 17) scale(0.95)"/>
+<path d="M-2100 500 L-2100 246 L-2030 246 L-1960 247 L-1890 251 L-1820 260 L-1750 268 L-1680 268 L-1610 256 L-1540 231 L-1470 199 L-1400 170 L-1330 153 L-1260 151 L-1190 164 L-1120 183 L-1050 202 L-980 214 L-910 220 L-840 223 L-770 230 L-700 243 L-630 261 L-560 277 L-490 284 L-420 276 L-350 253 L-280 222 L-210 191 L-140 170 L-70 163 L0 168 L70 179 L140 188 L210 193 L280 194 L350 196 L420 206 L490 225 L560 250 L630 275 L700 289 L770 288 L840 271 L910 243 L980 215 L1050 195 L1120 185 L1190 184 L1260 186 L1330 186 L1400 181 L1470 174 L1540 172 L1610 180 L1680 201 L1750 231 L1820 261 L1890 282 L1960 288 L2030 278 L2100 258 L2170 236 L2240 220 L2310 211 L2380 207 L2450 204 L2520 195 L2590 180 L2660 165 L2730 155 L2800 159 L2870 178 L2940 208 L3010 240 L3080 265 L3150 277 V500Z" fill="#c0ceb2" stroke="#849a7d" stroke-opacity=".43" stroke-width="2"/>
+<path d="M-2100 500 L-2100 259 L-2030 238 L-1960 222 L-1890 216 L-1820 221 L-1750 235 L-1680 250 L-1610 262 L-1540 269 L-1470 272 L-1400 274 L-1330 280 L-1260 290 L-1190 301 L-1120 308 L-1050 307 L-980 296 L-910 276 L-840 253 L-770 234 L-700 225 L-630 225 L-560 233 L-490 242 L-420 249 L-350 252 L-280 253 L-210 257 L-140 266 L-70 281 L0 298 L70 311 L140 315 L210 307 L280 290 L350 269 L420 251 L490 240 L560 237 L630 239 L700 242 L770 242 L840 239 L910 237 L980 239 L1050 249 L1120 267 L1190 288 L1260 306 L1330 315 L1400 312 L1470 300 L1540 283 L1610 268 L1680 258 L1750 254 L1820 252 L1890 249 L1960 243 L2030 233 L2100 225 L2170 224 L2240 233 L2310 250 L2380 273 L2450 294 L2520 306 L2590 308 L2660 302 L2730 291 L2800 281 L2870 275 L2940 273 L3010 270 L3080 264 L3150 252 V500Z" fill="#a8bd99" stroke="#849a7d" stroke-opacity=".43" stroke-width="2"/>
+<path d="M-2100 500 L-2100 293 L-2030 280 L-1960 272 L-1890 270 L-1820 276 L-1750 287 L-1680 299 L-1610 308 L-1540 313 L-1470 314 L-1400 315 L-1330 316 L-1260 320 L-1190 325 L-1120 328 L-1050 325 L-980 316 L-910 303 L-840 288 L-770 277 L-700 273 L-630 275 L-560 283 L-490 291 L-420 297 L-350 301 L-280 303 L-210 305 L-140 310 L-70 318 L0 327 L70 333 L140 333 L210 326 L280 313 L350 299 L420 287 L490 280 L560 280 L630 283 L700 288 L770 290 L840 290 L910 291 L980 293 L1050 300 L1120 311 L1190 323 L1260 333 L1330 336 L1400 332 L1470 322 L1540 309 L1610 298 L1680 291 L1750 289 L1820 289 L1890 289 L1960 287 L2030 284 L2100 281 L2170 282 L2240 289 L2310 301 L2380 315 L2450 327 L2520 334 L2590 333 L2660 326 L2730 317 L2800 308 L2870 303 L2940 301 L3010 299 L3080 296 L3150 290 V500Z" fill="#96b08a" stroke="#849a7d" stroke-opacity=".43" stroke-width="2"/>
+<use href="#fir" color="#829b7f" transform="translate(-2030 330) scale(0.65)"/>
+<use href="#fir" color="#748f73" transform="translate(-1983 332) scale(0.85)"/>
+<use href="#fir" color="#95a784" transform="translate(-1923 336) scale(0.64)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1856 341) scale(0.45)"/>
+<use href="#fir" color="#748f73" transform="translate(-1798 346) scale(0.67)"/>
+<use href="#fir" color="#95a784" transform="translate(-1751 350) scale(0.85)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1703 353) scale(0.62)"/>
+<use href="#fir" color="#748f73" transform="translate(-1642 356) scale(0.45)"/>
+<use href="#fir" color="#95a784" transform="translate(-1575 356) scale(0.70)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1518 354) scale(0.84)"/>
+<use href="#fir" color="#748f73" transform="translate(-1472 351) scale(0.59)"/>
+<use href="#fir" color="#95a784" transform="translate(-1423 347) scale(0.46)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1361 342) scale(0.72)"/>
+<use href="#fir" color="#748f73" transform="translate(-1295 336) scale(0.84)"/>
+<use href="#fir" color="#95a784" transform="translate(-1239 333) scale(0.57)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1193 331) scale(0.47)"/>
+<use href="#fir" color="#748f73" transform="translate(-1143 330) scale(0.74)"/>
+<use href="#fir" color="#95a784" transform="translate(-1080 331) scale(0.83)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1014 335) scale(0.55)"/>
+<use href="#fir" color="#748f73" transform="translate(-960 339) scale(0.48)"/>
+<use href="#fir" color="#95a784" transform="translate(-915 343) scale(0.76)"/>
+<use href="#fir" color="#829b7f" transform="translate(-863 348) scale(0.81)"/>
+<use href="#fir" color="#748f73" transform="translate(-798 352) scale(0.53)"/>
+<use href="#fir" color="#95a784" transform="translate(-733 355) scale(0.49)"/>
+<use href="#fir" color="#829b7f" transform="translate(-681 356) scale(0.78)"/>
+<use href="#fir" color="#748f73" transform="translate(-636 355) scale(0.80)"/>
+<use href="#fir" color="#95a784" transform="translate(-582 353) scale(0.51)"/>
+<use href="#fir" color="#829b7f" transform="translate(-517 348) scale(0.51)"/>
+<use href="#fir" color="#748f73" transform="translate(-453 342) scale(0.80)"/>
+<use href="#fir" color="#95a784" transform="translate(-402 338) scale(0.78)"/>
+<use href="#fir" color="#829b7f" transform="translate(-356 335) scale(0.50)"/>
+<use href="#fir" color="#748f73" transform="translate(-302 332) scale(0.53)"/>
+<use href="#fir" color="#95a784" transform="translate(-236 330) scale(0.81)"/>
+<use href="#fir" color="#829b7f" transform="translate(-173 331) scale(0.76)"/>
+<use href="#fir" color="#748f73" transform="translate(-123 333) scale(0.48)"/>
+<use href="#fir" color="#95a784" transform="translate(-77 336) scale(0.55)"/>
+<use href="#fir" color="#829b7f" transform="translate(-21 341) scale(0.82)"/>
+<use href="#fir" color="#748f73" transform="translate(45 347) scale(0.74)"/>
+<use href="#fir" color="#95a784" transform="translate(107 352) scale(0.47)"/>
+<use href="#fir" color="#829b7f" transform="translate(156 354) scale(0.57)"/>
+<use href="#fir" color="#748f73" transform="translate(202 356) scale(0.83)"/>
+<use href="#fir" color="#95a784" transform="translate(260 356) scale(0.72)"/>
+<use href="#fir" color="#829b7f" transform="translate(326 353) scale(0.46)"/>
+<use href="#fir" color="#748f73" transform="translate(387 349) scale(0.59)"/>
+<use href="#fir" color="#95a784" transform="translate(435 345) scale(0.84)"/>
+<use href="#fir" color="#829b7f" transform="translate(482 341) scale(0.70)"/>
+<use href="#fir" color="#748f73" transform="translate(540 336) scale(0.46)"/>
+<use href="#fir" color="#95a784" transform="translate(607 332) scale(0.61)"/>
+<use href="#fir" color="#829b7f" transform="translate(667 330) scale(0.85)"/>
+<use href="#fir" color="#748f73" transform="translate(714 330) scale(0.68)"/>
+<use href="#fir" color="#95a784" transform="translate(761 332) scale(0.45)"/>
+<use href="#fir" color="#829b7f" transform="translate(821 335) scale(0.63)"/>
+<use href="#fir" color="#748f73" transform="translate(888 340) scale(0.85)"/>
+<use href="#fir" color="#95a784" transform="translate(946 346) scale(0.65)"/>
+<use href="#fir" color="#829b7f" transform="translate(992 349) scale(0.45)"/>
+<use href="#fir" color="#748f73" transform="translate(1041 353) scale(0.66)"/>
+<use href="#fir" color="#95a784" transform="translate(1103 355) scale(0.85)"/>
+<use href="#fir" color="#829b7f" transform="translate(1169 356) scale(0.63)"/>
+<use href="#fir" color="#748f73" transform="translate(1225 354) scale(0.45)"/>
+<use href="#fir" color="#95a784" transform="translate(1271 352) scale(0.68)"/>
+<use href="#fir" color="#829b7f" transform="translate(1321 348) scale(0.85)"/>
+<use href="#fir" color="#748f73" transform="translate(1384 342) scale(0.61)"/>
+<use href="#fir" color="#95a784" transform="translate(1450 337) scale(0.46)"/>
+<use href="#fir" color="#829b7f" transform="translate(1505 333) scale(0.70)"/>
+<use href="#fir" color="#748f73" transform="translate(1550 331) scale(0.84)"/>
+<use href="#fir" color="#95a784" transform="translate(1601 330) scale(0.59)"/>
+<use href="#fir" color="#829b7f" transform="translate(1665 331) scale(0.46)"/>
+<use href="#fir" color="#748f73" transform="translate(1730 334) scale(0.73)"/>
+<use href="#fir" color="#95a784" transform="translate(1784 339) scale(0.83)"/>
+<use href="#fir" color="#829b7f" transform="translate(1829 342) scale(0.56)"/>
+<use href="#fir" color="#748f73" transform="translate(1881 347) scale(0.47)"/>
+<use href="#fir" color="#95a784" transform="translate(1946 352) scale(0.75)"/>
+<use href="#fir" color="#829b7f" transform="translate(2011 355) scale(0.82)"/>
+<use href="#fir" color="#748f73" transform="translate(2063 356) scale(0.54)"/>
+<use href="#fir" color="#95a784" transform="translate(2108 355) scale(0.48)"/>
+<use href="#fir" color="#829b7f" transform="translate(2162 353) scale(0.77)"/>
+<use href="#fir" color="#748f73" transform="translate(2227 349) scale(0.81)"/>
+<use href="#fir" color="#95a784" transform="translate(2291 343) scale(0.52)"/>
+<use href="#fir" color="#829b7f" transform="translate(2342 339) scale(0.50)"/>
+<use href="#fir" color="#748f73" transform="translate(2387 335) scale(0.78)"/>
+<use href="#fir" color="#95a784" transform="translate(2442 332) scale(0.79)"/>
+<use href="#fir" color="#829b7f" transform="translate(2508 330) scale(0.51)"/>
+<use href="#fir" color="#748f73" transform="translate(2571 331) scale(0.51)"/>
+<use href="#fir" color="#95a784" transform="translate(2621 333) scale(0.80)"/>
+<use href="#fir" color="#829b7f" transform="translate(2667 336) scale(0.78)"/>
+<use href="#fir" color="#748f73" transform="translate(2723 340) scale(0.49)"/>
+<use href="#fir" color="#95a784" transform="translate(2789 346) scale(0.53)"/>
+<use href="#fir" color="#829b7f" transform="translate(2851 351) scale(0.81)"/>
+<use href="#fir" color="#748f73" transform="translate(2900 354) scale(0.76)"/>
+<use href="#fir" color="#95a784" transform="translate(2946 356) scale(0.48)"/>
+<use href="#fir" color="#829b7f" transform="translate(3004 356) scale(0.55)"/>
+<use href="#fir" color="#748f73" transform="translate(3071 354) scale(0.83)"/>
+<use href="#fir" color="#748f73" transform="translate(-2006 357) scale(0.84)"/>
+<use href="#fir" color="#95a784" transform="translate(-1959 359) scale(1.04)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1899 363) scale(0.83)"/>
+<use href="#fir" color="#748f73" transform="translate(-1832 369) scale(0.64)"/>
+<use href="#fir" color="#95a784" transform="translate(-1774 374) scale(0.86)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1727 378) scale(1.04)"/>
+<use href="#fir" color="#748f73" transform="translate(-1679 380) scale(0.81)"/>
+<use href="#fir" color="#95a784" transform="translate(-1618 382) scale(0.64)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1551 381) scale(0.89)"/>
+<use href="#fir" color="#748f73" transform="translate(-1494 378) scale(1.03)"/>
+<use href="#fir" color="#95a784" transform="translate(-1448 375) scale(0.78)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1399 371) scale(0.65)"/>
+<use href="#fir" color="#748f73" transform="translate(-1337 366) scale(0.91)"/>
+<use href="#fir" color="#95a784" transform="translate(-1271 360) scale(1.03)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1215 357) scale(0.76)"/>
+<use href="#fir" color="#748f73" transform="translate(-1169 356) scale(0.66)"/>
+<use href="#fir" color="#95a784" transform="translate(-1119 356) scale(0.93)"/>
+<use href="#fir" color="#829b7f" transform="translate(-1056 358) scale(1.02)"/>
+<use href="#fir" color="#748f73" transform="translate(-990 363) scale(0.74)"/>
+<use href="#fir" color="#95a784" transform="translate(-936 367) scale(0.67)"/>
+<use href="#fir" color="#829b7f" transform="translate(-891 371) scale(0.95)"/>
+<use href="#fir" color="#748f73" transform="translate(-839 376) scale(1.00)"/>
+<use href="#fir" color="#95a784" transform="translate(-774 380) scale(0.72)"/>
+<use href="#fir" color="#829b7f" transform="translate(-709 382) scale(0.68)"/>
+<use href="#fir" color="#748f73" transform="translate(-657 382) scale(0.97)"/>
+<use href="#fir" color="#95a784" transform="translate(-612 380) scale(0.99)"/>
+<use href="#fir" color="#829b7f" transform="translate(-558 377) scale(0.70)"/>
+<use href="#fir" color="#748f73" transform="translate(-493 372) scale(0.70)"/>
+<use href="#fir" color="#95a784" transform="translate(-429 366) scale(0.99)"/>
+<use href="#fir" color="#829b7f" transform="translate(-378 362) scale(0.97)"/>
+<use href="#fir" color="#748f73" transform="translate(-332 359) scale(0.69)"/>
+<use href="#fir" color="#95a784" transform="translate(-278 357) scale(0.72)"/>
+<use href="#fir" color="#829b7f" transform="translate(-212 356) scale(1.00)"/>
+<use href="#fir" color="#748f73" transform="translate(-149 358) scale(0.95)"/>
+<use href="#fir" color="#95a784" transform="translate(-99 361) scale(0.67)"/>
+<use href="#fir" color="#829b7f" transform="translate(-53 364) scale(0.74)"/>
+<use href="#fir" color="#748f73" transform="translate(3 369) scale(1.01)"/>
+<use href="#fir" color="#95a784" transform="translate(69 375) scale(0.93)"/>
+<use href="#fir" color="#829b7f" transform="translate(131 379) scale(0.66)"/>
+<use href="#fir" color="#748f73" transform="translate(180 381) scale(0.76)"/>
+<use href="#fir" color="#95a784" transform="translate(226 382) scale(1.02)"/>
+<use href="#fir" color="#829b7f" transform="translate(284 381) scale(0.91)"/>
+<use href="#fir" color="#748f73" transform="translate(350 378) scale(0.65)"/>
+<use href="#fir" color="#95a784" transform="translate(411 373) scale(0.78)"/>
+<use href="#fir" color="#829b7f" transform="translate(459 369) scale(1.03)"/>
+<use href="#fir" color="#748f73" transform="translate(506 365) scale(0.89)"/>
+<use href="#fir" color="#95a784" transform="translate(564 360) scale(0.65)"/>
+<use href="#fir" color="#829b7f" transform="translate(631 357) scale(0.80)"/>
+<use href="#fir" color="#748f73" transform="translate(691 356) scale(1.04)"/>
+<use href="#fir" color="#95a784" transform="translate(738 357) scale(0.87)"/>
+<use href="#fir" color="#829b7f" transform="translate(785 359) scale(0.64)"/>
+<use href="#fir" color="#748f73" transform="translate(845 363) scale(0.82)"/>
+<use href="#fir" color="#95a784" transform="translate(912 369) scale(1.04)"/>
+<use href="#fir" color="#829b7f" transform="translate(970 374) scale(0.84)"/>
+<use href="#fir" color="#748f73" transform="translate(1016 377) scale(0.64)"/>
+<use href="#fir" color="#95a784" transform="translate(1065 380) scale(0.85)"/>
+<use href="#fir" color="#829b7f" transform="translate(1127 382) scale(1.04)"/>
+<use href="#fir" color="#748f73" transform="translate(1193 381) scale(0.82)"/>
+<use href="#fir" color="#95a784" transform="translate(1249 379) scale(0.64)"/>
+<use href="#fir" color="#829b7f" transform="translate(1295 376) scale(0.87)"/>
+<use href="#fir" color="#748f73" transform="translate(1345 372) scale(1.04)"/>
+<use href="#fir" color="#95a784" transform="translate(1408 366) scale(0.80)"/>
+<use href="#fir" color="#829b7f" transform="translate(1474 361) scale(0.65)"/>
+<use href="#fir" color="#748f73" transform="translate(1529 358) scale(0.89)"/>
+<use href="#fir" color="#95a784" transform="translate(1574 356) scale(1.03)"/>
+<use href="#fir" color="#829b7f" transform="translate(1625 356) scale(0.78)"/>
+<use href="#fir" color="#748f73" transform="translate(1689 358) scale(0.65)"/>
+<use href="#fir" color="#95a784" transform="translate(1754 362) scale(0.92)"/>
+<use href="#fir" color="#829b7f" transform="translate(1808 367) scale(1.02)"/>
+<use href="#fir" color="#748f73" transform="translate(1853 371) scale(0.75)"/>
+<use href="#fir" color="#95a784" transform="translate(1905 375) scale(0.66)"/>
+<use href="#fir" color="#829b7f" transform="translate(1970 379) scale(0.94)"/>
+<use href="#fir" color="#748f73" transform="translate(2035 382) scale(1.01)"/>
+<use href="#fir" color="#95a784" transform="translate(2087 382) scale(0.73)"/>
+<use href="#fir" color="#829b7f" transform="translate(2132 381) scale(0.67)"/>
+<use href="#fir" color="#748f73" transform="translate(2186 378) scale(0.96)"/>
+<use href="#fir" color="#95a784" transform="translate(2251 373) scale(1.00)"/>
+<use href="#fir" color="#829b7f" transform="translate(2315 367) scale(0.71)"/>
+<use href="#fir" color="#748f73" transform="translate(2366 363) scale(0.69)"/>
+<use href="#fir" color="#95a784" transform="translate(2411 360) scale(0.97)"/>
+<use href="#fir" color="#829b7f" transform="translate(2466 357) scale(0.98)"/>
+<use href="#fir" color="#748f73" transform="translate(2532 356) scale(0.70)"/>
+<use href="#fir" color="#95a784" transform="translate(2595 358) scale(0.70)"/>
+<use href="#fir" color="#829b7f" transform="translate(2645 360) scale(0.99)"/>
+<use href="#fir" color="#748f73" transform="translate(2691 364) scale(0.97)"/>
+<use href="#fir" color="#95a784" transform="translate(2747 369) scale(0.68)"/>
+<use href="#fir" color="#829b7f" transform="translate(2813 374) scale(0.72)"/>
+<use href="#fir" color="#748f73" transform="translate(2875 379) scale(1.00)"/>
+<use href="#fir" color="#95a784" transform="translate(2924 381) scale(0.95)"/>
+<use href="#fir" color="#829b7f" transform="translate(2970 382) scale(0.67)"/>
+<use href="#fir" color="#748f73" transform="translate(3028 381) scale(0.74)"/>
+<use href="#fir" color="#95a784" transform="translate(3095 378) scale(1.02)"/>
+</svg>

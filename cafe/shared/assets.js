@@ -1,0 +1,20 @@
+/* 資源設定表：全站唯一寫圖片路徑的地方，路徑相對於 cafe/。換正式美術時只改這裡或直接覆蓋同名檔案。
+ * who：sheet [欄, 列]＝分格圖，列的順序是正面、背面、左、右；anim＝有骨架的動作圖（tools/建立角色動作圖.cjs 烘出來的）；都沒有＝單張立繪，只會晃。h 是畫面上的身高（px）。
+ * anim 的格式：每格 w×h，腳底在 foot，人物高 body，一列 cols 格；acts＝動作: [第幾格開始, 幾格, 每秒幾格]，size＝個別角色的大小倍率；walk 和 carry 的速度跟著移動距離走。 */
+(function (G) {
+  var C = G.CAFE = G.CAFE || {}, I = 'img/', D = ['se', 'sw', 'nw', 'ne'], map = function (p, L) { var o = {}; L.forEach(function (k) { o[k] = I + p + k + '.webp'; }); return o; }, P = '../games/shared/img/char-';
+  C.assets = {
+    fu: function (k, d) { return C.fu[k] ? I + 'fu-' + k + '-' + D[d] + '.webp' : ''; }, live: function (k) { return I + 'fa-' + k + '.webp'; }, skin: function (k) { return I + k + '.webp'; },
+    dish: map('di-', ['cookie', 'milktea', 'cocoa', 'toast', 'honeytea']), ing: map('in-', ['flour', 'sugar', 'butter', 'milk', 'tea', 'honey', 'cocoa', 'bread', 'star']),
+    who: {
+      student: { img: I + 'ch-sprout.webp', sheet: [4, 4], anim: 'student', h: 76 }, resident: { img: I + 'ch-hedgehog.webp', sheet: [4, 4], anim: 'resident', h: 72 }, adventurer: { img: I + 'ch-deer.webp', sheet: [4, 4], anim: 'adventurer', h: 78 }, professor: { img: I + 'ch-owl.webp', sheet: [4, 4], anim: 'professor', h: 70 },
+      merchant: { img: I + 'ch-fox.webp', sheet: [4, 4], anim: 'merchant', h: 74 }, noble: { img: I + 'ch-bunny.webp', sheet: [4, 4], anim: 'noble', h: 80 }, royal: { img: P + 'knight.webp', anim: 'royal', h: 84 }, spirit: { img: P + 'elf.webp', anim: 'spirit', h: 84 }, guardian: { img: P + 'dragon.webp', anim: 'guardian', h: 84 }
+    },
+    me: function (id) { return P + id + '.webp'; }, meH: 84,
+    anim: { img: function (id) { return I + 'an-' + id + '.webp'; }, w: 272, h: 256, body: 212, foot: 246, cols: 8, stride: 52, size: { cat: .95 }, acts: { walk: [0, 8], carry: [8, 8], idle: [16, 12, 5], work: [28, 6, 9], clean: [34, 6, 10], give: [40, 6, 8], happy: [46, 6, 9], walkB: [52, 8], carryB: [60, 8], idleB: [68, 12, 5] },
+      guests: ['student', 'resident', 'adventurer', 'professor', 'merchant', 'noble', 'royal', 'spirit', 'guardian'], seat: 200, gacts: { walk: [0, 8], walkB: [8, 8], idle: [16, 12, 5], idleB: [28, 12, 5], sit: [40, 12, 5], sitB: [52, 12, 5], eat: [64, 8, 5], order: [72, 6, 8], happy: [78, 6, 9], angry: [84, 6, 9] }, of: function (id) { return this.guests.indexOf(id) < 0 ? this.acts : this.gacts; }, // 客人用 gacts；seat＝坐姿圖的椅面在格子的第幾點
+      two: { explorer: { carry: [34, -111], carryB: [49, -127] }, wizard: { carry: [37, -91], carryB: [49, -111] }, cat: { carry: [32, -75], carryB: [58, -103] }, owl: { carry: [40, -99], carryB: [62, -116] }, knight: { carry: [30, -95], carryB: [50, -111] }, elf: { carry: [30, -105], carryB: [56, -123] }, alchemist: { carry: [29, -98], carryB: [49, -115] }, bunny: { carry: [24, -67], carryB: [50, -86] }, dragon: { carry: [39, -79], carryB: [60, -101] }, singer: { carry: [26, -106], carryB: [52, -124] } } }, // two：有背面圖的角色（*B 的動作）；數字是托盤中心離腳底多遠（人物高 body 時）
+    ui: map('ui-', ['coin', 'order', 'staff', 'recipe', 'quest', 'report', 'build', 'shop', 'bag', 'dish', 'friend', 'street', 'rank']),
+    misc: map('mi-', ['door', 'plate', 'spot', 'tray', 'bg'])
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

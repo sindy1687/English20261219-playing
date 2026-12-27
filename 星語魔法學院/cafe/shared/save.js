@@ -1,0 +1,21 @@
+/* 存檔：新店、版本遷移、檢查。第一、二階段只存在這台裝置，而且只有測試咖啡幣。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE = G.CAFE || {}, F = C.cfg;
+  function fresh(seed, name) {
+    var s = F.start, S = { ver: F.ver, name: name || '星語咖啡館', lv: s.lv, exp: 0, coin: s.coin, rate: s.rate, W: s.W, H: s.H, door: 5, lay: 1, seq: 0, rng: seed >>> 0, now: 0, next: 0, hold: false,
+      items: [], skin: { floor: 'fl-oak', wall: 'wl-plum' }, own: ['fl-oak', 'wl-plum'], bag: { max: s.slots, ing: {}, fu: {} }, mast: {}, menu: Object.keys(C.dish).filter(function (k) { return C.dish[k].lv <= 1; }),
+      day: { no: 0, st: 'closed', t: 0, s: C.econ.stat() }, hist: [], led: [], tot: { sold: 0, clean: 0, place: 0, fine: 0, days: 0 }, quest: {}, guests: [], orders: {}, jobs: [], payq: [], regOf: {}, eq: {}, dirty: {}, spots: [],
+      workers: [{ id: 'me', x: 3, y: 2, d: 1, p: [], st: 'idle', t: 0, job: '', carry: '' }] };
+    C.firstLayout.forEach(function (a) { S.items.push({ id: 'f' + (++S.seq), k: a[0], x: a[1], y: a[2], d: a[3] }); }); Object.keys(C.firstStock).forEach(function (k) { S.bag.ing[k] = [C.firstStock[k], C.firstStock[k] * C.ing[k].price]; }); return S;
+  }
+  var MIGRATE = {}; // MIGRATE[1] ＝ 把版本 1 改成版本 2 的函式
+  function num(v, a, b) { return typeof v === 'number' && isFinite(v) && v >= a && v <= b; }
+  function load(text) { // 看不懂就丟出錯誤，由畫面決定怎麼處理；不會默默清空
+    var S = JSON.parse(text); if (!S || !num(S.ver, 1, 1e6)) throw new Error('存檔格式不正確'); if (S.ver > F.ver) throw new Error('存檔來自較新的版本，請重新整理網頁');
+    while (S.ver < F.ver) { if (!MIGRATE[S.ver]) throw new Error('沒有版本 ' + S.ver + ' 的升級方式'); MIGRATE[S.ver](S); S.ver++; }
+    if (!num(S.lv, 1, F.maxLv) || !num(S.coin, 0, 1e12) || S.coin !== Math.floor(S.coin) || !num(S.W, 1, F.maxLand) || !num(S.H, 1, F.maxLand) || !Array.isArray(S.items) || !S.bag || !S.day || !Array.isArray(S.workers) || !S.workers.length) throw new Error('存檔內容不完整');
+    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; })) throw new Error('存檔裡有不認識的物品'); return S;
+  }
+  C.save = { fresh: fresh, load: load, dump: function (S) { return JSON.stringify(S); }, MIGRATE: MIGRATE };
+})(typeof window !== 'undefined' ? window : globalThis);

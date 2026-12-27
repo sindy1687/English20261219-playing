@@ -1,0 +1,6 @@
+/* 列出「新圖放這裡」有哪些角色還沒接進咖啡館。用法：node tools/檢查咖啡館新圖.cjs
+ * 新圖要標關節才能動，所以這支只負責找；接圖用 tools/建立角色動作圖.cjs 的 NEW。 */
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), D = path.join(R, '_原始素材/咖啡館角色重繪/新圖放這裡'), code = fs.readFileSync(path.join(__dirname, '建立角色動作圖.cjs'), 'utf8'), by = {};
+if (!fs.existsSync(D)) { console.log('找不到資料夾：' + D); process.exit(); }
+fs.readdirSync(D).forEach(f => { const m = /^([a-z]+)-(pose|walk-front|walk-back)\.(png|webp)$/i.exec(f); if (!m) { if (/\.(png|webp|jpe?g)$/i.test(f) && !code.includes("'" + f.replace(/\.\w+$/, '') + "'") && !/^explorer-[a-d]\.|^[a-z]+-(pose|walk-front|walk-back)-\d\./.test(f)) console.log('★ 新圖，檔名要改成「角色-pose／walk-front／walk-back」：' + f); return; } (by[m[1]] = by[m[1]] || []).push([m[2], fs.statSync(path.join(D, f)).mtimeMs]); });
+Object.keys(by).forEach(id => { const at = path.join(R, 'cafe/img/an-' + id + '.webp'), done = code.includes("['" + id + '-pose'), t = fs.existsSync(at) ? fs.statSync(at).mtimeMs : 0, miss = ['pose', 'walk-front', 'walk-back'].filter(k => !by[id].some(q => q[0] === k)); console.log((done ? by[id].some(q => q[1] > t) ? '有更新，要重做' : '已套用' : '★ 新圖，還沒套用') + '：' + id + (miss.length ? '（少 ' + miss.join('、') + '）' : '')); });

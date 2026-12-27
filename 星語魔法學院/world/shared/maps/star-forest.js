@@ -1,8 +1,8 @@
 /* 星光森林：測試地圖。格式說明見 文件/星語大陸開發說明.md。改完執行 node tests/world.check.cjs，會檢查平台跳不跳得到、出生點有沒有懸空 */
 (function (root, map) { if (typeof module === 'object' && module.exports) module.exports = map; else { var A = root.AW = root.AW || {}; (A.maps = A.maps || {})[map.id] = map; } })(this, {
-  id: 'star-forest', name: '星光森林', w: 4800, h: 1580, spawn: [260, 1340], lv: 1, tile: 'tile', rock: 'rock', mood: 'forest',
+  id: 'star-forest', name: '星光森林', w: 4800, h: 1580, spawn: [260, 1340], lv: 1, tile: 'gr-top', rock: 'gr-rock', look: 'grass', mood: 'forest', // look: 'grass' 用草皮石塊平台和藤蔓，不寫就用單張圖重複
   // 視差背景：由遠到近，rate 越小動得越慢
-  bg: [{ img: 'bg-far', rate: .12 }],
+  bg: [{ img: 'bg-day', rate: .12 }],
   // 實心方塊 [左, 上, 寬, 高]：四面都擋住
   solids: [[0, 1340, 4800, 240], [1560, 1260, 420, 80], [3360, 1230, 360, 110]],
   // 單向平台：可以從下面跳上去，按 ↓＋跳 穿下去
@@ -26,5 +26,12 @@
     { mob: 'bee', x1: 940, x2: 1400, y: 830 }, { mob: 'bee', x1: 1720, x2: 2240, y: 1000 }, { mob: 'bee', x1: 2180, x2: 2600, y: 1160 }, { mob: 'bee', x1: 2420, x2: 3060, y: 840 }, { mob: 'bee', x1: 3320, x2: 3860, y: 940 },
     { mob: 'treant', x1: 2740, x2: 3320, y: 1340 }, { mob: 'treant', x1: 3900, x2: 4460, y: 1340 }, { mob: 'treant', x1: 4050, x2: 4550, y: 1180 }
   ],
-  decor: [{ img: 'tree', x: 330, y: 1340, h: 230 }, { img: 'crystal', x: 1770, y: 1260, h: 150 }, { img: 'tree', x: 2560, y: 1340, h: 250 }, { img: 'crystal', x: 3540, y: 1230, h: 160 }, { img: 'tree', x: 4100, y: 820, h: 210 }]
+  decor: [
+    { img: 'd-stall', x: 300, y: 1340, h: 200 }, { img: 'd-flower', x: 700, y: 1340, h: 85 }, { img: 'd-mush', x: 1130, y: 1340, h: 150 }, { img: 'd-mush', x: 1215, y: 1340, h: 85 }, { img: 'd-berry', x: 1400, y: 1340, h: 115 }, { img: 'd-rock', x: 1500, y: 1340, h: 80 },
+    { img: 'd-berry', x: 580, y: 1230, h: 95 }, { img: 'd-mush', x: 890, y: 1230, h: 90 }, { img: 'd-flower', x: 1000, y: 1120, h: 90 }, { img: 'd-lamp', x: 500, y: 1010, h: 165 }, { img: 'd-mush', x: 690, y: 1010, h: 120 }, { img: 'd-berry', x: 1100, y: 880, h: 110 }, { img: 'd-board', x: 1220, y: 880, h: 125 },
+    { img: 'crystal', x: 1770, y: 1278, h: 140 }, { img: 'd-flower', x: 1900, y: 1260, h: 85 }, { img: 'd-mush', x: 2140, y: 1340, h: 170 }, { img: 'd-berry', x: 2260, y: 1340, h: 110 }, { img: 'd-rock', x: 2540, y: 1340, h: 95 }, { img: 'd-flower', x: 2660, y: 1340, h: 90 },
+    { img: 'd-berry', x: 1980, y: 1060, h: 110 }, { img: 'd-mush', x: 2200, y: 1060, h: 95 }, { img: 'd-lamp', x: 2130, y: 800, h: 165 }, { img: 'd-flower', x: 2360, y: 1220, h: 85 }, { img: 'd-mush', x: 2640, y: 900, h: 150 }, { img: 'd-flower', x: 2760, y: 900, h: 90 },
+    { img: 'd-lamp', x: 2900, y: 1340, h: 175 }, { img: 'd-berry', x: 3120, y: 1340, h: 115 }, { img: 'd-mush', x: 3060, y: 1160, h: 110 }, { img: 'crystal', x: 3540, y: 1248, h: 150 }, { img: 'd-flower', x: 3640, y: 1230, h: 85 }, { img: 'd-berry', x: 3560, y: 1000, h: 110 }, { img: 'd-mush', x: 3560, y: 680, h: 130 },
+    { img: 'd-mush', x: 4020, y: 1340, h: 165 }, { img: 'd-rock', x: 4170, y: 1340, h: 85 }, { img: 'd-berry', x: 4380, y: 1340, h: 115 }, { img: 'd-sign', x: 4600, y: 1340, h: 160 }, { img: 'd-flower', x: 4160, y: 1180, h: 90 }, { img: 'd-berry', x: 4480, y: 1180, h: 100 }, { img: 'd-arch', x: 4300, y: 820, h: 170 }, { img: 'd-flower', x: 4080, y: 820, h: 85 }
+  ]
 });

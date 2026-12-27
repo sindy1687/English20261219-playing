@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #tip{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:90vw;padding:7px 18px;background:#2a1a5ce6;border-radius:12px;font-weight:700;text-align:center}#tip:empty{display:none}
 #dead{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:22px 32px;background:#2a1a5cf2;border:2px solid #d9b45b;border-radius:16px;text-align:center}#dead b{display:block;font-size:24px;margin-bottom:12px}
 #dead button,#gate button,#gate a{min-height:46px;padding:0 22px;background:#7a3fc4;border-radius:10px;font-weight:700}button:disabled{opacity:.55;cursor:default}
-#gate{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1c1440 url(../img/bg-far.webp) 25% 50%/auto 100%;text-align:center}
+#gate{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#1c1440 url(../img/bg-day.webp) 25% 50%/auto 100%;text-align:center}
 #gate>div{width:min(440px,100%);padding:26px;background:#2a1a5cf2;border:2px solid #d9b45b;border-radius:18px}#gate h1{margin:0;font-size:32px;color:#ffe9a8}#gate p{margin:10px 0 18px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#gate a{display:inline-flex;align-items:center;color:#fff;text-decoration:none;background:#46318c}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:62px;bottom:104px;width:min(400px,calc(100vw - 24px));display:flex;align-items:flex-start}
@@ -66,3 +66,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 @media (max-width:760px) and (orientation:portrait){#log{top:246px;width:250px}#team{top:350px}#talk{bottom:176px}}
 @media (max-height:460px){#log{top:118px;width:170px;min-width:0;max-height:62px;overflow:hidden}#team{left:196px;top:118px;width:110px}#talk{bottom:84px}}
 @media (max-width:440px){.box header button{flex:1;padding:0 2px;font-size:15px}.box header .x{flex:0 0 40px}}
+/* 電腦版介面：血條和快捷欄在中間下方、地名左上、任務右上、聊天左下 */
+@media (min-width:1000px) and (min-height:520px) and (pointer:fine){
+.me{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);padding:0;background:none;border:0;width:600px;display:block}
+.me img{display:none}.me>div{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}.me b{grid-column:1/-1;text-align:center;font-size:17px;text-shadow:0 0 4px #000,0 1px 3px #000,0 0 8px #000}
+.me .bar{width:100%;height:23px;margin:0;border:2px solid #17131f;border-radius:5px;background:#17131fd9;box-shadow:0 2px 6px #0006}.me .bar em{font-size:14px;line-height:19px}.me .hp{transform:skewX(14deg)}.me .mp{transform:skewX(-14deg)}.me .hp em{transform:skewX(-14deg)}.me .mp em{transform:skewX(14deg)}
+.hp u{background:linear-gradient(#ff8d93,#e0353f 55%,#b81f2c)}.mp u{background:linear-gradient(#8fb8ff,#3c6fe6 55%,#2850b8)}
+.me .xp{position:fixed;left:50%;bottom:calc(-84px - max(12px,env(safe-area-inset-bottom)));transform:translateX(-50%);width:100vw;height:16px;border:0;border-radius:0;background:#17131fe6}.me .xp em{line-height:16px;font-size:12px}.xp u{background:linear-gradient(#ffe27a,#d99a1c)}
+.quick{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 14px);padding:5px;gap:5px;background:#17131fcc;border:2px solid #17131f;border-radius:10px}.quick button{width:52px;height:52px;background:#3a3548cc;border:1px solid #6b6480;border-radius:6px}
+.top{padding:5px 6px 5px 14px;background:#17131fcc;border:0;border-radius:10px}.top button{background:#4b4560;min-height:34px}#place{position:fixed;left:14px;top:12px;min-width:230px;padding:7px 18px;background:#17131fcc;border-radius:10px;font-size:19px}
+#track{top:62px;min-width:250px;max-width:280px;background:#17131fcc;border-radius:10px}#team{top:66px}#team p{background:#17131fcc}
+#log{bottom:28px;width:min(380px,calc(50vw - 330px));min-width:200px;background:#17131fb8;border-radius:10px;min-height:64px;align-content:end}#log .em{align-self:end}
+.acts{bottom:30px;gap:7px}.acts button{width:48px;height:48px;font-size:14px;border-radius:12px;background:#17131fcc;border:2px solid #6b6480}.acts .big{width:56px;height:48px;font-size:15px;background:#7a3fc4e6}.acts img{width:32px;height:32px}
+#talk{bottom:176px}#panel{bottom:92px}}
+@media (min-width:1000px) and (max-width:1240px) and (min-height:520px) and (pointer:fine){.me{width:420px}.acts button:not(:last-child){display:none}#log{width:calc(50vw - 230px)}}

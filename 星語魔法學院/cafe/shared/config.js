@@ -1,0 +1,47 @@
+/* 星語魔法咖啡館：全部數值。規則程式只讀這裡，不要在別的檔案寫死數字。
+ * cafe/shared 裡的檔案不碰畫面：網頁、Node 測試、（第三階段的）Apps Script 共用。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE = G.CAFE || {};
+  C.cfg = {
+    ver: 1,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
+    tick: 0.1,                    // 模擬一步幾秒
+    start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
+    maxLv: 100, maxLand: 30,
+    land: [ // 擴建：邊長、價格、需要的店鋪等級（從 start.W 開始，一次擴一階）
+      [10, 3000, 2], [12, 7000, 4], [14, 14000, 7], [16, 25000, 10], [18, 42000, 14], [20, 66000, 19], [22, 98000, 25], [24, 140000, 32], [26, 195000, 40], [28, 265000, 50], [30, 350000, 60]
+    ],
+    expBase: 100, expPow: 1.65,   // 升級經驗＝floor(expBase × 等級 ^ expPow)
+    daySec: 1200,                 // 一個營業日 20 分鐘
+    stack: { ing: 50, fu: 20 },   // 背包一格最多幾個
+    sell: 0.5,                    // 家具販售拿回幾成
+    weight: { food: 0.35, speed: 0.30, decor: 0.20, clean: 0.15 }, // 滿意度
+    quality: [                    // 料理品質：代號、名稱、售價倍率、滿意度得分、需要的熟練等級
+      ['n', '普通', 1.00, 60, 0], ['f', '精緻', 1.10, 74, 0], ['g', '優良', 1.25, 86, 1], ['p', '完美', 1.50, 95, 3], ['m', '魔幻', 2.00, 100, 5]
+    ],
+    qOdds: [ // 熟練等級 0～5：各品質的機率（%）
+      [80, 20, 0, 0, 0], [60, 30, 10, 0, 0], [42, 35, 23, 0, 0], [28, 34, 28, 10, 0], [18, 30, 32, 20, 0], [10, 24, 34, 26, 6]
+    ],
+    master: [0, 10, 30, 80, 200, 500], // 做過幾份升到熟練等級 0～5
+    speed: { free: 10, span: 60 },     // 上菜比製作時間多 free 秒以內滿分，之後 span 秒扣到 0
+    decor: { base: 20, perLv: 4 },     // 裝飾值達到 base＋perLv×等級 就是滿分
+    clean: { table: 12, spot: 10, trash: 0.22 }, // 每張髒桌、每處髒汙扣幾分；客人離開留下髒汙的機率
+    traffic: { perSeat: 0.72, lv: 0.01, lvMax: 1.6, rateMin: 0.6, rateMax: 1.4, maxPerMin: 40, wait: 4 }, // 每個座位每分鐘幾位客人；wait：最多幾位在店裡等座位
+    guest: { speed: 2.3, think: [1.6, 3.2], eat: [11, 17], review: 1.4, patience: 75, seatPat: 0.6, payPat: 0.8 }, // 耐心秒數、等座位和等結帳的耐心比例
+    worker: { speed: 3.1, cook: 0.9, take: 0.35, give: 0.4, pay: 0.9, clean: 1.3, sweep: 1.0, queue: 8 },
+    rateStep: 0.06,               // 每則評價影響店鋪評價多少
+    angry: 12,                    // 生氣離開時的滿意度
+    autosave: 10, hiddenMax: 60,  // 每幾秒存檔；離開畫面超過幾秒就暫停
+    keepLedger: 400, keepDays: 60,
+    nameMax: 12
+  };
+  C.need = function (lv) { return lv >= C.cfg.maxLv ? 0 : Math.floor(C.cfg.expBase * Math.pow(lv, C.cfg.expPow)); };
+  /* 新手任務：k 對應 S.tot 的累計數字 */
+  C.quests = [
+    { id: 'q1', t: '招待 3 位客人', k: 'sold', n: 3, coin: 100 },
+    { id: 'q2', t: '清理 5 次桌子或地板', k: 'clean', n: 5, coin: 100 },
+    { id: 'q3', t: '擺放 3 件新家具', k: 'place', n: 3, coin: 200 },
+    { id: 'q4', t: '做出 1 份優良以上的料理', k: 'fine', n: 1, coin: 200 },
+    { id: 'q5', t: '完成 1 個營業日', k: 'days', n: 1, coin: 300 }
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<script>/* 平板（iPad、Android 平板）用電腦版畫面：把畫面寬度固定成 1280，整個縮放顯示 */
+(function(){try{var t=('ontouchstart' in window)||navigator.maxTouchPoints>1,s=Math.min(screen.width,screen.height),L=Math.max(screen.width,screen.height);
+if(t&&s>=600&&L<1400){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');window.FORCE_DESK=1;}}catch(e){}})();</script>
+<title>數學小森村・四年級 4-1 大數</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Huninn&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=202611272150">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button class="chip me" id="meBtn"><span id="meAvatar"></span><b id="meName"></b></button><button class="chip xpb" id="xpBtn" aria-label="我的等級"></button>
+    <button class="chip signb" id="signBtn">📅<span class="t2"> 今日簽到</span></button>
+    <button class="chip mallb" id="mallBtn">🛍️<span class="t"> 商城</span></button>
+    <span class="grow"></span>
+    <span class="chip" id="coinChip">🍃 <b id="leaves">0</b><span class="t">葉子幣</span></span>
+    <span class="chip" id="starChip">⭐ <b id="starsN">0</b></span>
+    <button class="chip hidden" id="homeBtn">🏡<span class="t"> 回村子</span></button>
+    <button class="chip" id="mapBtn"><img class="chipic mapic" alt=""><span class="t"> 地圖</span></button>
+    <button class="chip testb" id="testBtn">🦉<span class="t"> 檢測區</span></button>
+    <button class="chip" id="bookBtn">📖<span class="t"> 圖鑑</span></button>
+    <button class="chip" id="musicBtn">🎵</button>
+    <button class="chip" id="helpBtn">？</button>
+  </header>
+  <main id="screen"></main>
+</div>
+<div id="modal" class="overlay hidden"><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+<script src="js/core-base.js?v=202611252307"></script>
+<script src="js/questions.js?v=202611252307"></script>
+<script src="js/art.js?v=202611252307"></script>
+<script src="js/art-2.js?v=202611252307"></script>
+<script src="js/art-3.js?v=202611252307"></script>
+<script src="js/art-4.js?v=202611252307"></script>
+<script src="js/art-5.js?v=202611252307"></script>
+<script src="js/art-6.js?v=202611252307"></script>
+<script src="js/art-7.js?v=202611252307"></script>
+<script src="js/art-8.js?v=202611272150"></script>
+<script src="js/games.js?v=202611252307"></script>
+<script src="js/modes.js?v=202611252307"></script>
+<script src="js/main.js?v=202611272150"></script>
+</body>
+</html>
+<script>setTimeout(()=>{document.getElementById("modal").classList.add("hidden");gApply();const ids=["hs-sign","hs-pond","hs-shop","hs-house","hs-board","hs-map2","hs-farm","hs-lb","hs-nm"]; const svg=document.querySelector(".full-scene svg"); const p=document.createElement("pre");p.id="layout-check";p.textContent=JSON.stringify([svg?.getAttribute("viewBox"),ids.map(id=>{const e=document.getElementById(id);const r=e?.getBoundingClientRect();return [id,e ? gPath(e) : null,e?.style.translate,r?.toJSON()]})]);document.body.append(p)},400)</script>

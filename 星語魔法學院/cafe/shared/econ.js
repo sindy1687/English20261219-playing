@@ -1,0 +1,50 @@
+/* 帳目：背包、流水、買賣、計價。所有咖啡幣變動都要經過 post()；同一個流水編號只會執行一次。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE = G.CAFE || {}, F = C.cfg;
+  function stat() { return { inc: 0, ing: 0, waste: 0, other: 0, wage: 0, sold: 0, guests: 0, fail: 0, sat: 0, satN: 0, buy: 0, exp: 0 }; } // inc 營業收入、ing 售出料理的食材成本、waste 浪費的食材、other 家具等支出、buy 今天進貨花費（現金）
+  function post(S, id, type, amt, ref) { // amt 正數收入、負數支出；餘額不足或編號重複＝false
+    if (S.led.some(function (x) { return x[0] === id; })) return false; if (amt !== Math.round(amt)) throw new Error('金額必須是整數'); if (S.coin + amt < 0) return false;
+    S.coin += amt; S.led.push([id, type, amt, S.coin, S.day.no, ref || '']); if (S.led.length > F.keepLedger) S.led.splice(0, S.led.length - F.keepLedger); return true;
+  }
+  function tx(S, p) { return p + '-' + S.day.no + '-' + (++S.seq); }
+  /* 背包：ing[食材]＝[數量, 總成本]；fu[家具]＝數量 */
+  function slots(bag) { var n = 0; Object.keys(bag.ing).forEach(function (k) { n += Math.ceil(bag.ing[k][0] / F.stack.ing); }); Object.keys(bag.fu).forEach(function (k) { n += Math.ceil(bag.fu[k] / F.stack.fu); }); return n; }
+  function fits(S, ing, fu) { var b = { ing: {}, fu: Object.assign({}, S.bag.fu) }; Object.keys(S.bag.ing).forEach(function (k) { b.ing[k] = [S.bag.ing[k][0], 0]; }); Object.keys(ing || {}).forEach(function (k) { b.ing[k] = [(b.ing[k] ? b.ing[k][0] : 0) + ing[k], 0]; }); Object.keys(fu || {}).forEach(function (k) { b.fu[k] = (b.fu[k] || 0) + fu[k]; }); return slots(b) <= S.bag.max; }
+  function have(S, k) { return S.bag.ing[k] ? S.bag.ing[k][0] : 0; }
+  function buyIng(S, cart) { // cart {食材: 數量}；回傳錯誤訊息，成功＝''
+    var c = 0, bad = false; Object.keys(cart).forEach(function (k) { if (!C.ing[k] || !(cart[k] > 0) || cart[k] !== Math.floor(cart[k])) bad = true; else c += C.ing[k].price * cart[k]; });
+    if (bad || !c) return '沒有可以購買的食材'; if (!fits(S, cart)) return '背包放不下了'; if (!post(S, tx(S, 'buy'), 'ing', -c, Object.keys(cart).map(function (k) { return k + '×' + cart[k]; }).join(' '))) return '咖啡幣不夠';
+    Object.keys(cart).forEach(function (k) { var b = S.bag.ing[k] = S.bag.ing[k] || [0, 0]; b[0] += cart[k]; b[1] += cart[k] * C.ing[k].price; }); S.day.s.buy += c; return '';
+  }
+  function takeIng(S, use) { // 扣食材，回傳成本（加權平均）；不夠＝-1，而且什麼都不扣
+    var K = Object.keys(use), c = 0; if (K.some(function (k) { return have(S, k) < use[k]; })) return -1;
+    K.forEach(function (k) { var b = S.bag.ing[k], v = b[0] === use[k] ? b[1] : Math.round(b[1] * use[k] / b[0]); b[0] -= use[k]; b[1] -= v; c += v; if (!b[0]) delete S.bag.ing[k]; }); return c;
+  }
+  function stockValue(S) { return Object.keys(S.bag.ing).reduce(function (s, k) { return s + S.bag.ing[k][1]; }, 0); }
+  function deco(S) { var n = 0; S.items.forEach(function (i) { n += C.fu[i.k].deco || 0; }); ['floor', 'wall'].forEach(function (p) { n += C.skin[S.skin[p]].deco; }); return n; }
+  function addExp(S, n) { var up = 0; S.day.s.exp += n; if (S.lv >= F.maxLv) return 0; S.exp += n; while (S.lv < F.maxLv && S.exp >= C.need(S.lv)) { S.exp -= C.need(S.lv); S.lv++; up++; } if (S.lv >= F.maxLv) S.exp = 0; return up; }
+  function mlv(S, dish) { var n = S.mast[dish] || 0, l = 0; F.master.forEach(function (x, i) { if (n >= x) l = i; }); return l; }
+  function net(s) { return s.inc - s.ing - s.waste - s.other - s.wage; }
+  /* 家具 */
+  function putBag(S, k) { S.bag.fu[k] = (S.bag.fu[k] || 0) + 1; }
+  function place(S, k, x, y, d, buy) { // 背包有就用背包的，沒有就購買；回傳錯誤訊息
+    var f = C.fu[k], it = { id: 'f' + (S.seq + 1), k: k, x: x, y: y, d: d }, e = f ? C.grid.canPlace(S, it) : '沒有這件家具'; if (e) return e;
+    if (S.bag.fu[k]) { if (!--S.bag.fu[k]) delete S.bag.fu[k]; } else { if (!buy) return '背包裡沒有這件家具'; if (S.lv < f.lv) return f.lv + ' 級解鎖'; if (!post(S, tx(S, 'fu'), 'fu', -f.price, k)) return '咖啡幣不夠'; S.day.s.other += f.price; }
+    it.id = 'f' + (++S.seq); S.items.push(it); S.lay++; S.tot.place++; return '';
+  }
+  function item(S, id) { return S.items.filter(function (i) { return i.id === id; })[0]; }
+  function move(S, id, x, y, d) { var it = item(S, id), e; if (!it) return '找不到家具'; e = C.grid.canPlace(S, { id: id, k: it.k, x: x, y: y, d: d }, id); if (e) return e; it.x = x; it.y = y; it.d = d; S.lay++; return ''; }
+  function store(S, id) { var it = item(S, id), a = {}; if (!it) return '找不到家具'; a[it.k] = 1; if (!fits(S, null, a)) return '背包放不下了'; S.items.splice(S.items.indexOf(it), 1); S.lay++; putBag(S, it.k); delete S.dirty[id]; return ''; }
+  function sell(S, k) { if (!S.bag.fu[k]) return '背包裡沒有這件家具'; var v = Math.floor(C.fu[k].price * F.sell); if (!--S.bag.fu[k]) delete S.bag.fu[k]; post(S, tx(S, 'sell'), 'sell', v, k); S.day.s.other -= v; return ''; }
+  function skin(S, k) { var s = C.skin[k]; if (!s) return '沒有這個樣式'; if (S.own.indexOf(k) < 0) { if (S.lv < s.lv) return s.lv + ' 級解鎖'; if (!post(S, tx(S, 'skin'), 'fu', -s.price, k)) return '咖啡幣不夠'; S.day.s.other += s.price; S.own.push(k); } S.skin[s.part] = k; return ''; }
+  /* 擴建：往右下、左下兩側加大，家具和客人的位置都不用動，所以營業中也能擴建 */
+  function nextLand(S) { return F.land.filter(function (l) { return l[0] > S.W; })[0] || null; }
+  function expand(S, size) { // size：玩家在畫面上確認的邊長，避免連點擴建兩次
+    var l = nextLand(S); if (!l) return '已經是最大的店面'; if (size !== l[0]) return '店面已經更新，請再確認一次'; if (S.lv < l[2]) return l[2] + ' 級才能擴建'; if (!post(S, 'land-' + l[0], 'land', -l[1], l[0] + '×' + l[0])) return '咖啡幣不夠';
+    S.day.s.other += l[1]; S.W = S.H = l[0]; S.lay++; return '';
+  }
+  function unlocks(lv) { var o = []; Object.keys(C.fu).forEach(function (k) { if (C.fu[k].lv === lv) o.push(['fu', k, C.fu[k].name]); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].lv === lv && C.skin[k].price) o.push(['skin', k, C.skin[k].name]); }); Object.keys(C.dish).forEach(function (k) { if (lv > 1 && C.dish[k].lv === lv) o.push(['dish', k, C.dish[k].name]); }); F.land.forEach(function (l) { if (l[2] === lv) o.push(['land', l[0], '店面擴建到 ' + l[0] + '×' + l[0]]); }); return o; }
+  function claim(S, id) { var q = C.quests.filter(function (x) { return x.id === id; })[0]; if (!q || S.quest[id] || (S.tot[q.k] || 0) < q.n) return '還沒完成'; if (!post(S, 'quest-' + id, 'gift', q.coin, id)) return '已經領過了'; S.quest[id] = 1; return ''; }
+  C.econ = { stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, nextLand: nextLand, expand: expand, unlocks: unlocks, claim: claim, item: item };
+})(typeof window !== 'undefined' ? window : globalThis);
