@@ -1,5 +1,5 @@
 /**
- * 星辰公會（Astra Guild）後端　第一、二階段（2026/12/28；公會魔王在「星語公會魔王.gs」，守護獸、研究、寶箱、稱號在「星語公會養成.gs」）
+ * 星辰公會（Astra Guild）後端　（2026/12/29；公會魔王在「星語公會魔王.gs」，守護獸、研究、寶箱、稱號在「星語公會養成.gs」，排行、每週結算、GM 數值設定在「星語公會排行.gs」）
  * ---------------------------------------------------------------
  * 資料放在 Firebase Firestore，但網頁端完全不能直接讀寫（firestore.rules 全部拒絕）：
  *   網頁 → Apps Script（檢查登入憑證、職位、等級、冷卻時間）→ 用服務帳戶以「交易」寫入 Firestore。
@@ -16,6 +16,8 @@
  *   guilds/{公會編號}/members/{uid}    成員
  *   guilds/{公會編號}/applications/{uid} 入會申請
  *   guilds/{公會編號}/logs/{id}        公會紀錄
+ *   guilds/{公會編號}/announcements/main 公告清單（最多 10 則；大廳顯示的那一則同時放在公會本體）
+ *   guilds/{公會編號}/says/{id}        快捷訊息（只能選固定的句子）
  *   guildMemberships/{uid}            玩家目前的公會、冷卻時間、自己的申請與收到的邀請
  *   guildPlayers/{uid}                個人貢獻幣、今日進度、限購（第二階段，詳細說明在下面「第二階段」）
  *   guildNames/{名稱}                  公會名稱登記（保證不重複）
@@ -133,6 +135,11 @@ GdTx.prototype.commit = function () {
   gdCall(':commit', b); this.id = '';
 };
 GdTx.prototype.rollback = function () { if (this.id) try { gdCall(':rollback', { transaction: this.id }); } catch (e) { } this.id = ''; };
+/** 不急的事（發稱號）：1 秒內拿不到全站鎖就下次再做，讓捐獻、購買、領獎先用 */
+function gdSoft(fn) {
+  if (LOCK_DEPTH) return fn(); var l = LockService.getScriptLock(); if (!l.tryLock(1000)) return false; LOCK_DEPTH++;
+  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); }
+}
 function gdRun(fn) { // fn 要能重複執行（連線中斷時不確定有沒有寫入，會重新檢查狀態再做一次）
   for (var i = 0; ; i++) {
     var T = new GdTx();
@@ -160,6 +167,7 @@ function gdCfg() {
   var r = {}; Object.keys(GD_DEF).forEach(function (n) { r[n] = typeof o[n] === typeof GD_DEF[n] ? o[n] : GD_DEF[n]; }); return r;
 }
 function gdCap(lv) { var n = 20; GD_CAP.forEach(function (x) { if (lv >= x[0]) n = x[1]; }); return n; }
+function gdCapOf(g) { return g.cls ? 50 : gdCap(g.lv); } // 班級專屬公會固定 50 人
 function gdExpNeed(lv) { return lv >= 20 ? 0 : 500 * lv * lv; } // 升到下一級需要的經驗
 function gdRole(g, uid) { return g.leader === uid ? 'leader' : (g.vice || []).indexOf(uid) >= 0 ? 'vice' : (g.elder || []).indexOf(uid) >= 0 ? 'elder' : 'member'; }
 function gdCan(role, act) { return (GD_PERM[act] || []).indexOf(role) >= 0; }
@@ -200,7 +208,8 @@ function gdDropApps(T, mem, uid) { // 加入或建立公會後，取消其他申
 }
 function gdMember(who, now) { return { cn: who.cn, lv: who.lv, pw: who.pw || 0, at: now, up: now, day: 0, week: 0, total: 0 }; }
 function gdAdd(T, gid, g, who, mem, now) {
-  if (g.n >= gdCap(g.lv)) throw new Error('這個公會的成員已經滿了');
+  if (g.cls && who.cls !== undefined && who.cls !== g.cls) throw new Error('這是班級專屬公會，只有這個班級的學生可以加入');
+  if (g.n >= gdCapOf(g)) throw new Error('這個公會的成員已經滿了');
   T.set(gdG(gid) + '/members/' + who.uid, gdMember(who, now));
   gdDropApps(T, mem, who.uid);
   T.update(gdG(gid), { n: g.n + 1 });
@@ -256,7 +265,7 @@ function gdJoinCore(me, gid) {
     var now = Date.now(), r = T.get([gdM(me.uid), gdG(gid)]), mem = r[0], g = r[1];
     if (mem && mem.gid === gid) return { joined: true, already: true };
     if (!g || g.st !== 'ok') throw new Error('找不到這個公會');
-    gdFree(mem, gid, now);
+    gdFree(mem, gid, now); if (g.cls && me.cls !== g.cls) throw new Error('這是班級專屬公會，只有這個班級的學生可以加入');
     if (me.lv < C.minJoin) throw new Error('玩家 Lv.' + C.minJoin + ' 才能加入公會');
     var inv = mem && mem.inv && mem.inv[gid]; if (inv && inv.at + C.invDays * 86400000 < now) inv = null;
     if (inv) { gdAdd(T, gid, g, me, mem, now); return { joined: true }; } // 有邀請：不受加入方式與公會門檻限制
@@ -265,7 +274,7 @@ function gdJoinCore(me, gid) {
     if ((me.pw || 0) < g.minPw) throw new Error('這個公會需要隊伍戰力 ' + g.minPw + '（你的紀錄是 ' + (me.pw || 0) + '，剛提升的話請先存檔）');
     if (g.join === 'free') { gdAdd(T, gid, g, me, mem, now); return { joined: true }; }
     var apps = Object.assign({}, (mem && mem.apps) || {}); if (apps[gid]) return { applied: true, already: true };
-    if (g.n >= gdCap(g.lv)) throw new Error('這個公會的成員已經滿了');
+    if (g.n >= gdCapOf(g)) throw new Error('這個公會的成員已經滿了');
     if (Object.keys(apps).length >= C.maxApps) throw new Error('最多同時申請 ' + C.maxApps + ' 個公會，請先取消其他申請');
     if ((g.appN || 0) >= 100) throw new Error('這個公會的申請太多了，請稍後再試');
     apps[gid] = { at: now, name: g.name };
@@ -302,8 +311,9 @@ function gdInviteCore(me, to) {
   return gdRun(function (T) {
     var A = gdActor(T, me, 'invite'), mem = T.get([gdM(to.uid)])[0], now = Date.now();
     if (to.lv < C.minJoin) throw new Error('對方還沒有到 Lv.' + C.minJoin);
+    if (A.g.cls && to.cls !== A.g.cls) throw new Error('這是班級專屬公會，只能邀請同班同學');
     if (mem && mem.gid) throw new Error(mem.gid === A.gid ? '對方已經是公會成員' : '對方已經加入其他公會');
-    if (A.g.n >= gdCap(A.g.lv)) throw new Error('公會成員已經滿了');
+    if (A.g.n >= gdCapOf(A.g)) throw new Error('公會成員已經滿了');
     var inv = {}; Object.keys((mem && mem.inv) || {}).forEach(function (k) { if (mem.inv[k].at + C.invDays * 86400000 > now) inv[k] = mem.inv[k]; });
     if (!inv[A.gid] && Object.keys(inv).length >= C.inviteMax) throw new Error('對方收到的邀請太多了，請稍後再試');
     inv[A.gid] = { at: now, name: A.g.name, by: me.cn };
@@ -355,9 +365,38 @@ function gdEditCore(me, x) {
   var C = gdCfg(), S = gdSettings(x, C);
   return gdRun(function (T) { var A = gdActor(T, me, 'edit'); T.update(gdG(A.gid), S); gdLog(T, A.gid, 'edit', me.cn, '修改公會設定'); return {}; });
 }
-function gdNoticeCore(me, t) {
-  t = gdText(t, 200, '公會公告');
-  return gdRun(function (T) { var A = gdActor(T, me, 'notice'); T.update(gdG(A.gid), { notice: t, noticeAt: Date.now() }); gdLog(T, A.gid, 'notice', me.cn, t ? '更新公會公告' : '清除公會公告'); return {}; });
+/* ----- 公告（最多 10 則，可以置頂、編輯、刪除）與快捷訊息 ----- */
+var GD_NOTE_MAX = 10, GD_SAY_DAY = 10, GD_SAY_GAP = 20000; // 快捷訊息：每人每天 10 次、間隔 20 秒
+var GD_QUICK = ['大家一起加油！', '今日任務完成！', '一起挑戰公會魔王！', '謝謝大家的貢獻！', '歡迎新朋友加入！', '記得餵守護獸喔！', '今天也要學英文！', '太厲害了！'];
+function gdNoteP(gid) { return gdG(gid) + '/announcements/main'; }
+function gdNoteList(g, d) { return d ? d.L || [] : g.notice ? [{ id: 'old', t: g.noticeAt || 0, by: '', txt: g.notice, pin: false }] : []; } // 還沒有清單的公會：把原本的公告當成第一則
+function gdNoteSave(T, gid, g, L, fresh) { // 大廳顯示置頂的；沒有置頂就顯示最新的
+  L.sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.t - a.t; }); T.set(gdNoteP(gid), { L: L }); T.update(gdG(gid), { notice: L.length ? L[0].txt : '', noticeAt: fresh ? Date.now() : L.length ? g.noticeAt || 0 : 0 });
+}
+function gdNoticeCore(me, t, x) { // x.id＝編輯這一則；x.pin＝置頂。沒有 id 又沒有內容＝清除全部
+  t = gdText(t, 200, '公會公告'); x = x || {};
+  return gdRun(function (T) {
+    var A = gdActor(T, me, 'notice'), L = gdNoteList(A.g, T.get([gdNoteP(A.gid)])[0]), id = String(x.id || ''), o = id && gdById(L, id); if (id && !o) throw new Error('這則公告已經被刪除了'); if (id && !t) throw new Error('公告不能是空白的，要移除請按刪除');
+    if (!t) { gdNoteSave(T, A.gid, A.g, []); gdLog(T, A.gid, 'notice', me.cn, '清除公會公告'); return {}; }
+    if (!o && L.length >= GD_NOTE_MAX) throw new Error('最多 ' + GD_NOTE_MAX + ' 則公告，請先刪除舊的');
+    if (x.pin === true) L.forEach(function (y) { y.pin = false; }); var fresh = !o || o.txt !== t;
+    if (o) { o.txt = t; o.by = fresh ? me.cn : o.by; if (typeof x.pin === 'boolean') o.pin = x.pin; } else L.push({ id: 'n' + uid(), t: Date.now(), by: me.cn, txt: t, pin: x.pin === true });
+    gdNoteSave(T, A.gid, A.g, L, fresh); gdLog(T, A.gid, 'notice', me.cn, !o ? '發布公會公告' : fresh ? '修改公會公告' : x.pin ? '置頂公會公告' : '取消公告置頂'); return {};
+  });
+}
+function gdNoticeDel(me, id) {
+  return gdRun(function (T) { var A = gdActor(T, me, 'notice'), L = gdNoteList(A.g, T.get([gdNoteP(A.gid)])[0]), n = L.filter(function (x) { return x.id !== String(id || ''); }); if (n.length === L.length) return { already: true }; gdNoteSave(T, A.gid, A.g, n); gdLog(T, A.gid, 'notice', me.cn, '刪除公會公告'); return {}; });
+}
+function gdNoticeView(me) {
+  var A = gdMyGuild(me), r = gdRead([gdNoteP(A.gid), gdP(me.uid)]);
+  return { success: true, can: gdCan(A.role, 'notice'), max: GD_NOTE_MAX, list: gdNoteList(A.g, r[0]), quick: GD_QUICK, left: Math.max(0, GD_SAY_DAY - (gdDaily(r[1], gdDay()).say || 0)), says: gdQuery(gdG(A.gid), gdQ('says', 't', true, 20)).map(function (x) { return { t: x.t, uid: x.uid, cn: x.cn, txt: GD_QUICK[x.k] || '' }; }) };
+}
+function gdSayAct(me, k) {
+  k = Math.floor(+k); if (!(k >= 0 && k < GD_QUICK.length)) throw new Error('沒有這句快捷訊息');
+  return gdRun(function (T) {
+    var A = gdMine(T, me), day = gdDay(), D = Object.assign({}, gdDaily(A.p, day)), now = Date.now(); if ((D.say || 0) >= GD_SAY_DAY) throw new Error('今天已經傳了 ' + GD_SAY_DAY + ' 次快捷訊息，明天再來'); if (now - (A.p.sayAt || 0) < GD_SAY_GAP) throw new Error('傳得太快了，請等 20 秒');
+    D.say = (D.say || 0) + 1; T.set(gdP(me.uid), Object.assign({}, A.p, { day: day, daily: D, sayAt: now })); T.set(gdG(A.gid) + '/says/' + now + '-' + me.uid, { t: now, uid: me.uid, cn: me.cn, k: k }); return {};
+  });
 }
 function gdDissolveCore(me, name) {
   return gdRun(function (T) {
@@ -367,7 +406,7 @@ function gdDissolveCore(me, name) {
 }
 
 /* ---------- 給網頁看的資料 ---------- */
-function gdPub(g, gid) { return { gid: gid, name: g.name, em: g.em, fr: g.fr, desc: g.desc, lv: g.lv, n: g.n, cap: gdCap(g.lv), minLv: g.minLv, minPw: g.minPw, join: g.join, lead: g.leadN || '', cert: g.cert || 0 }; }
+function gdPub(g, gid) { return { gid: gid, name: g.name, em: g.em, fr: g.fr, desc: g.desc, lv: g.lv, n: g.n, cap: gdCapOf(g), minLv: g.minLv, minPw: g.minPw, join: g.join, lead: g.leadN || '', cert: g.cert || 0, cls: g.cls ? 1 : 0 }; } // cls 只說明是班級公會，不公開班級名稱
 function gdFull(g, gid, uid) { return Object.assign(gdPub(g, gid), { exp: g.exp || 0, need: gdExpNeed(g.lv), fund: g.fund || 0, notice: g.notice || '', noticeAt: g.noticeAt || 0, at: g.at, role: gdRole(g, uid), appN: gdCan(gdRole(g, uid), 'review') ? g.appN || 0 : 0 }); }
 function gdTop() { // 前 50 名公會（快取 60 秒）
   var c = txCache(), k = 'gd_top_' + gdC(''), hit = c && c.get(k), L = hit ? parse(hit) : null; if (L) return L;
@@ -387,6 +426,7 @@ function gdSearch(q) {
 /* ---------- 動作入口 ---------- */
 function gdHasBoss() { return typeof GD_BOSS === 'object' && !!GD_BOSS && typeof gdBossAct === 'function'; } // 有沒有安裝「星語公會魔王.gs」
 function gdHasGrow() { return typeof GD_RES === 'object' && !!GD_RES && typeof gdGrowAct === 'function'; } // 有沒有安裝「星語公會養成.gs」
+function gdHasRank() { return typeof GD_RANK === 'object' && !!GD_RANK && typeof gdTune === 'function' && gdHasGrow(); } // 有沒有安裝「星語公會排行.gs」
 function gdPower(name, fresh) { // 隊伍最高戰力：遊戲存檔裡的紀錄（遊戲端計算，雲端沒有重算）
   var c = txCache(), hit = !fresh && c && c.get('gd_pw_' + name); if (hit) return +hit;
   var p = parse((loadSave(name).data || {})['zodiac_cg_prog_' + name] || '') || {}, v = Math.max(0, Math.floor(+((p.ts || {}).pw) || 0));
@@ -397,10 +437,11 @@ function gdOffFor(name) { // 不能使用公會的原因（空字串＝可以用
   if (!gdLive()) { var t = gdProp('GUILD_TESTERS').split(/[,，\s]+/); if (t.indexOf('*') < 0 && t.indexOf(name) < 0) return 'soon'; }
   return '';
 }
-function gdWho(u, ctx) {
-  var x = ctx.U[u.name]; if (!x) throw new Error('找不到玩家資料');
-  var o = rankFind(u.name), ch = o && o.d && o.d.ch;
-  return { name: u.name, uid: x.sid, cn: cleanTxt((ch && ch.name) || x.cn || '冒險者', 16), lv: o ? o.lv : x.lv, pw: 0 };
+function gdWho(u, ctx, quick) { // quick：2 分鐘內用上次的角色資料，不用每次讀整張玩家表和排行表。會檢查等級或班級的動作不能用
+  var c = txCache(), k = 'gd_who_' + u.name, hit = quick && c ? parse(c.get(k)) : null; if (hit) return Object.assign({ name: u.name, pw: 0 }, hit);
+  var x = (ctx || socUsers()).U[u.name]; if (!x) throw new Error('找不到玩家資料');
+  var o = rankFind(u.name), ch = o && o.d && o.d.ch, w = { uid: x.sid, cn: cleanTxt((ch && ch.name) || x.cn || '冒險者', 16), lv: o ? o.lv : x.lv, cls: (o && o.cls) || '' };
+  if (c) try { c.put(k, JSON.stringify(w), 120); } catch (e) { } return Object.assign({ name: u.name, pw: 0 }, w);
 }
 /** 建立公會：先建立（待付款）→ 記交易、扣款 → 公開。中途斷線時，下次打開公會會從斷掉的地方接著做，不會重複扣款 */
 function gdCreateAct(u, me, b) {
@@ -428,20 +469,20 @@ function gdSettle(u, gid, txid) { // 在鎖裡呼叫
   gdPaid(gid); return gdWal(u);
 }
 function gdMeView(u, me, light) {
-  var mem = gdRead([gdM(me.uid)])[0] || { gid: '', apps: {}, inv: {}, cool: 0 }, now = Date.now(), C = gdCfg(), g = null, pl = null, wal = null, stop = false, due = 0, chest = 0, grow = null;
+  var mem = gdRead([gdM(me.uid)])[0] || { gid: '', apps: {}, inv: {}, cool: 0 }, now = Date.now(), C = gdCfg(), g = null, pl = null, wal = null, stop = false, due = 0, chest = 0, rank = 0, grow = null;
   if (mem.gid) {
     var two = gdRead([gdG(mem.gid), gdP(me.uid)].concat(gdHasBoss() ? gdBossDuePaths(mem.gid, me.uid) : []).concat(gdHasGrow() ? gdChestPaths(mem.gid, me.uid) : [])); g = two[0]; pl = two[1]; if (gdHasBoss() && g && g.lv >= GD_BOSS_LV) due = gdBossDuePick(two.slice(2)).length;
-    if (gdHasGrow() && g && g.st === 'ok') chest = gdChestDue(mem.gid, pl, two.slice(-4)).length;
+    if (gdHasGrow() && g && g.st === 'ok') { chest = gdChestDue(mem.gid, pl, two.slice(-4)).length; if (gdHasRank()) { if (light) try { gdRankSettle(); } catch (e0) { } var rd = gdRankDue(mem.gid, pl, two[two.length - 1]); rank = rd && !rd.got ? 1 : 0; } }
     if (g && g.st === 'pay' && g.maker === me.uid && !light) { try { wal = withLock(function () { return gdSettle(u, mem.gid, g.tx); }); g = gdRead([gdG(mem.gid)])[0]; } catch (e) { g = null; } }
     if (g && g.st === 'stop') stop = true;
     if (g && g.st !== 'ok') g = null;
   }
   var inv = Object.keys(mem.inv || {}).filter(function (k) { return !g && mem.inv[k].at + C.invDays * 86400000 > now; });
   if (stop) return { success: true, off: 'stop' };
-  if (light) return { success: true, in: !!g, app: g ? gdFull(g, mem.gid, me.uid).appN : 0, noticeAt: g ? g.noticeAt || 0 : 0, inv: inv.length, quest: g && g.lv >= GD_LV.quest ? gdReady(pl) : 0, boss: g ? due : 0, chest: chest, bonus: g && gdHasGrow() ? gdBonusUse(g) : null };
+  if (light) return { success: true, in: !!g, app: g ? gdFull(g, mem.gid, me.uid).appN : 0, noticeAt: g ? g.noticeAt || 0 : 0, inv: inv.length, quest: g && g.lv >= GD_LV.quest ? gdReady(pl) : 0, boss: g ? due : 0, chest: chest, rank: rank, bonus: g && gdHasGrow() ? gdBonusUse(g) : null };
   if (g && gdHasGrow()) grow = gdTitleRun(u, me, mem.gid, g, pl);
   var out = { success: true, mode: gdLive() ? 'live' : 'test', now: now, cfg: { minJoin: C.minJoin, minCreate: C.minCreate, cost: C.cost, coolH: C.coolH }, me: { uid: me.uid, cn: me.cn, lv: me.lv, pw: gdPower(me.name) },
-    cool: mem.cool > now ? mem.cool : 0, guild: g ? gdFull(g, mem.gid, me.uid) : null, coin: (pl || {}).coin || 0, quest: g && g.lv >= GD_LV.quest ? gdReady(pl) : 0, boss: g ? due : 0, chest: chest, bonus: g && gdHasGrow() ? gdBonusUse(g) : null, stats: grow && grow.stats, titles: grow ? grow.got : [], grow: gdHasGrow(),
+    cool: mem.cool > now ? mem.cool : 0, guild: g ? gdFull(g, mem.gid, me.uid) : null, coin: (pl || {}).coin || 0, quest: g && g.lv >= GD_LV.quest ? gdReady(pl) : 0, boss: g ? due : 0, chest: chest, rank: rank, lvs: { quest: GD_LV.quest, shop: GD_LV.shop, boss: gdHasBoss() ? GD_BOSS_LV : 5, pet: gdHasGrow() ? GD_PET_LV : 4, research: gdHasGrow() ? GD_RES_LV : 6 }, bonus: g && gdHasGrow() ? gdBonusUse(g) : null, stats: grow && grow.stats, titles: grow ? grow.got : [], grow: gdHasGrow(),
     apps: g ? [] : Object.keys(mem.apps || {}).map(function (k) { return { gid: k, name: mem.apps[k].name, at: mem.apps[k].at }; }), inv: inv.map(function (k) { return { gid: k, name: mem.inv[k].name, by: mem.inv[k].by, at: mem.inv[k].at }; }) };
   if (g) {
     var mp = gdG(mem.gid) + '/members/' + me.uid, m = gdRead([mp])[0];
@@ -460,6 +501,7 @@ function gdMeView(u, me, light) {
 
    會動到星語錢包的交易分三步：① 先在 Firestore 留下 pending ② 錢包和「交易標記」（錢包表第 9 欄）用同一次寫入改好
    ③ Firestore 發貢獻幣、記限購、寫收據。中途斷線時，下次打開公會會從斷掉的地方接著做；看標記就知道扣過了沒有，所以不會重複扣款或重複發貨。
+   全站共用的鎖只包住 ②（讀寫錢包和信箱）；① 和 ③ 由 Firestore 交易保證只成立一次，所以很多人同時領獎時不用互相等。
    測試模式：不扣也不發金幣、星鑽、星願券、碎片，不寄信；貢獻幣和次數照算（在 test_ 集合）。
    進度來源：守護戰（交易紀錄）、閱讀（閱讀紀錄）讀雲端已有的紀錄；單字、文法、發音由遊戲回報次數，雲端只能檢查速度和每日上限。 */
 var GD_DON = [
@@ -528,37 +570,39 @@ function gdMine(T, me) { // 操作者的公會、個人資產、成員資料（�
 /* ----- 會動到錢包或信箱的交易 ----- */
 /** prep(A)：檢查條件，回傳這筆交易要做的事 { kind, item, name, w 錢包增減, mail 信件獎勵, coin 貢獻幣增減, exp, fund, con 貢獻, don 算一次捐獻, q 任務, buy 限購, own 擁有, fruit 星光果實, ts 稱號次數, log } */
 function gdTrade(u, me, tx, b, prep) {
-  return withLock(function () {
-    var pp = gdP(me.uid), old = gdRead([pp + '/receipts/' + tx])[0];
-    if (old) return b.push ? Object.assign({ already: true }, gdWal(u)) : { already: true };
-    if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
-    var bal = gdCharge() ? walletOf(getWalletSheet(u.name)) : null;
+    var pp = gdP(me.uid), rp = pp + '/receipts/' + tx, bal = null; if (b.push) withLock(function () { if (!gdRead([rp])[0]) walletPush(u, b.push.wallet, b.push.at, b.push.log); });
     var d = gdRun(function (T) {
+      if (T.get([rp])[0]) return null; // 收據也在交易裡讀：同一個編號同時送兩次，只會成立一次
       var A = gdMine(T, me); if (A.p.pending && A.p.pending.tx === tx) return A.p.pending; if (A.p.pending) throw new Error('上一筆公會交易還在處理，請再試一次');
-      var x = Object.assign(prep(A), { tx: tx, gid: A.gid, mAt: A.m.at, day: gdDay(), cn: me.cn, ch: gdCharge() });
-      Object.keys(x.w || {}).forEach(function (k) { if (x.ch && x.w[k] < 0 && bal[k] < -x.w[k]) throw new Error(RES_NAMES[k] + '不夠'); });
+      var x = Object.assign(prep(A), { tx: tx, gid: A.gid, mAt: A.m.at, day: gdDay(), cn: me.cn, ch: gdCharge(), sq: gdSeq(A.p) });
+      Object.keys(x.w || {}).forEach(function (k) { if (!x.ch || x.w[k] >= 0) return; bal = bal || walletOf(getWalletSheet(u.name)); if (bal[k] < -x.w[k]) throw new Error(RES_NAMES[k] + '不夠'); }); // 真正扣款時會在鎖裡再檢查一次
       if ((x.coin || 0) < 0 && (A.p.coin || 0) < -x.coin) throw new Error('貢獻幣不夠');
-      T.set(pp, Object.assign({}, A.p, { pending: x })); return x;
+      T.set(pp, Object.assign({}, A.p, { pending: x, sq: x.sq })); return x;
     });
+    if (!d) return b.push ? Object.assign({ already: true }, gdWal(u)) : { already: true };
     gdFinish(u, me, d); return b.push || d.w ? gdWal(u) : {};
-  });
 }
-function gdFinish(u, me, d) { // 在 ScriptLock 裡呼叫；可以重複執行
-  var pp = gdP(me.uid), s = gdRead([pp, pp + '/receipts/' + d.tx]); if (s[1] || !s[0] || !s[0].pending || s[0].pending.tx !== d.tx) return;
+function gdSeq(p) { return Math.max((p.sq || 0) + 1, Date.now()); } // 交易序號：同一位玩家一定越來越大（玩家資料被清掉也一樣）
+/** 在鎖裡呼叫；可以重複執行。錢包第 9 欄記著最後一筆公會交易「gd:序號:編號」（取消的是 gx）：
+ * 序號比它小＝早就處理完了；相同＝這筆扣過了；比較大才扣款。這樣鎖裡不用再連 Firestore，全班同時領獎也不會卡住 */
+function gdPay(u, me, d) {
+  var pp = gdP(me.uid); if (!d.sq || d.mail) { var s = gdRead([pp])[0]; if (!s || !s.pending || s.pending.tx !== d.tx) return; } // 沒有序號的舊交易、有信件的交易照原本的方式確認
   if (d.ch && d.w) {
-    var w = getWalletSheet(u.name), sh = sheet('wallet'), mark = 'gd:' + d.tx;
-    if (!w || String(sh.getRange(w.row, 9).getValue()) !== mark) {
-      var wl = walletOf(w), low = Object.keys(d.w).some(function (k) { return wl[k] + d.w[k] < 0; });
+    var w = getWalletSheet(u.name), sh = sheet('wallet'), mark = 'gd:' + (d.sq ? d.sq + ':' : '') + d.tx, last = /^(gd|gx):(\d+):/.exec(w && w.mark || ''), gone = last && d.sq === +last[2] && last[1] === 'gx';
+    if (d.sq && last && +last[2] > d.sq) return;
+    if (!w || w.mark !== mark) {
+      var wl = walletOf(w), low = gone || Object.keys(d.w).some(function (k) { return wl[k] + d.w[k] < 0; });
       if (low) { // 還沒扣款，餘額卻不夠了：取消這一筆，什麼都沒有扣、也沒有給
+        if (d.sq && w && !gone) { sh.getRange(w.row, 9).setValue('gx:' + d.sq + ':' + d.tx); SpreadsheetApp.flush(); } // 先記下取消，晚到的重送不會再扣
         gdRun(function (T) { var p = T.get([pp])[0]; if (p && p.pending && p.pending.tx === d.tx) T.update(pp, { pending: undefined }); });
         var e = new Error('餘額不夠，這筆交易已經取消，沒有扣款'); e.gdCancel = true; throw e;
       }
       Object.keys(d.w).forEach(function (k) { wl[k] += d.w[k]; });
       var at = Math.max(Date.now(), w ? w.at + 1 : 0), row = walletRow(u.name, wl, at).concat([mark]);
       if (w) sh.getRange(w.row, 1, 1, 9).setValues([row]); else sh.appendRow(row); // 金額和標記同一次寫入
-      SpreadsheetApp.flush();
       var c = txCache(); if (c) try { c.put('wat_' + u.name, String(at), 21600); } catch (e2) { }
       ledgSafe(function () { ledgWallet(u.name, w, wl, '星辰公會', d.tx, d.name + '（公會 ' + d.gid + '）'); });
+      SpreadsheetApp.flush();
       if (typeof dsMirror === 'function') dsMirror('wallet', u.name, { w: wl, at: at });
     }
   }
@@ -566,6 +610,9 @@ function gdFinish(u, me, d) { // 在 ScriptLock 裡呼叫；可以重複執行
     var id = 'gd' + hash('gdmail', me.uid + '|' + d.tx).slice(0, 18);
     if (!rows('mail').some(function (r) { return String(r[0]) === id; })) { sheet('mail').appendRow([id, u.name, '🏰 公會商店：' + d.name, '親愛的冒險者：\n\n這是你在公會商店用貢獻幣換到的「' + d.name + '」，請收下。', JSON.stringify(d.mail), '', new Date(), '公會商店']); SpreadsheetApp.flush(); }
   }
+}
+function gdFinish(u, me, d) { // 可以重複執行
+  var pp = gdP(me.uid); if (d.ch && (d.w || d.mail)) withLock(function () { gdPay(u, me, d); });
   gdRun(function (T) {
     var r = T.get([pp, pp + '/receipts/' + d.tx, gdG(d.gid), gdG(d.gid) + '/members/' + me.uid]), p = r[0], g = r[2], m = r[3], now = Date.now();
     if (r[1] || !p || !p.pending || p.pending.tx !== d.tx) return;
@@ -588,13 +635,13 @@ function gdFinish(u, me, d) { // 在 ScriptLock 裡呼叫；可以重複執行
 }
 function gdResume(u, me) { // 上次中斷的交易：先接著做完
   var p = gdRead([gdP(me.uid)])[0], d = p && p.pending; if (!d) return {};
-  try { withLock(function () { gdFinish(u, me, d); }); } catch (e) { if (!e.gdCancel) throw e; }
+  try { gdFinish(u, me, d); } catch (e) { if (!e.gdCancel) throw e; }
   return d.w && d.ch ? gdWal(u) : {};
 }
 
 /* ----- 捐獻 ----- */
 function gdDonateAct(u, me, b) {
-  var x = gdById(GD_DON, String(b.item || '')); if (!x || x.id === 'know') throw new Error('沒有這個捐獻方案'); gdDayOk(b.day);
+  var x = gdById(GD_DON, String(b.item || '')); if (!x || x.id === 'know') throw new Error('沒有這個捐獻方案'); gdDayOk(b.day); if (b.price !== undefined && +b.price !== x.cost) throw new Error('捐獻的費用已經更新，請重新打開這一頁');
   return gdTrade(u, me, gdTxOk(b.txid), b, function (A) { var w = {}; w[x.cur] = -x.cost; return Object.assign(gdDonDo(A, x), { w: w, cur: x.cur, cost: x.cost, log: x.name + '：' + x.cost + ' ' + RES_NAMES[x.cur] }); });
 }
 function gdDonDo(A, x) {
@@ -667,7 +714,7 @@ function gdWho7(gid, wk) { return gdQuery(gdG(gid) + '/quests/' + wk, { from: [{
 function gdSyncAct(u, me, b) { // 更新我的任務進度（打開公會任務、登入、學習告一段落時呼叫）
   var A0 = gdMyGuild(me), now = Date.now(), day = gdDay(), wk = gdWeek(), mp = gdG(A0.gid) + '/members/' + me.uid, m0 = gdRead([mp])[0]; if (!m0) throw new Error('找不到公會成員資料');
   var E = gdProof(u.name, m0.at), R = b.rep && typeof b.rep === 'object' ? b.rep : null; if (R && (!/^[\w-]{8,60}$/.test(String(R.id)) || R.day !== day)) R = null;
-  gdWeekDoc(A0.gid, wk, A0.g.n); var bm = gdHasBoss() && A0.g.lv >= GD_BOSS_LV && gdBossNeed(u.name, A0.gid, wk);
+  gdWeekDoc(A0.gid, wk, A0.g.n); if (gdHasRank()) gdRankTouch(A0.gid, A0.g); var bm = gdHasBoss() && A0.g.lv >= GD_BOSS_LV && gdBossNeed(u.name, A0.gid, wk);
   return gdRun(function (T) {
     var A = gdMine(T, me), p = A.p, was = JSON.stringify(p), D = Object.assign({}, gdDaily(p, day)), add = {}, seq = p.seq || []; if (A.gid !== A0.gid) throw new Error('公會已經變更，請重新打開');
     if (R && seq.indexOf(R.id) < 0) {
@@ -690,11 +737,11 @@ function gdGoal(q, base, hp) { var n = Math.ceil(q.need * base / 20); return q.i
 function gdQn(D, x) { return x.id !== 'isle' ? D[x.id] || 0 : D.boss ? D.boss : D.m ? 0 : D.isle || 0; } // D.m＝今天這一項要打公會魔王
 function gdBossHp(gid, wk) { var b = gdHasBoss() ? gdRead([gdB(gid, wk)])[0] : null; return b ? b.hp0 : 0; }
 function gdQuestView(me) {
-  var A = gdMyGuild(me), day = gdDay(), wk = gdWeek(), p = gdRead([gdP(me.uid)])[0] || {}, D = gdDaily(p, day), q = D.q || {}, out = { success: true, day: day, week: wk, lv: A.g.lv, open: A.g.lv >= GD_LV.quest, need: GD_LV.quest, coin: p.coin || 0, all: { coin: GD_ALL.coin, ticket: GD_ALL.ticket, exp: GD_ALL.exp, got: !!q.all }, weekRw: GD_WEEK_RW, weekly: [] };
+  var A = gdMyGuild(me), day = gdDay(), wk = gdWeek(), p = gdRead([gdP(me.uid)])[0] || {}, D = gdDaily(p, day), q = D.q || {}, out = { success: true, day: day, week: wk, lv: A.g.lv, bossLv: gdHasBoss() ? GD_BOSS_LV : 5, open: A.g.lv >= GD_LV.quest, need: GD_LV.quest, coin: p.coin || 0, all: { coin: GD_ALL.coin, ticket: GD_ALL.ticket, exp: GD_ALL.exp, got: !!q.all }, weekRw: GD_WEEK_RW, weekly: [] };
   out.daily = GD_DAILY.map(function (x) { return { id: x.id, name: x.id === 'isle' && (D.m || D.boss) ? '公會魔王' : x.name, need: x.need, unit: x.unit, coin: x.coin, n: Math.min(x.need, gdQn(D, x)), got: !!q[x.id] }; });
   if (!out.open) return out;
   var w = gdWeekDoc(A.gid, wk, A.g.n), L = gdWho7(A.gid, wk), mine = L.filter(function (x) { return x._id === me.uid; })[0] || {}, got = p.wk && p.wk.k === wk ? p.wk.q || {} : {};
-  var bh = A.g.lv >= 5 ? gdBossHp(A.gid, wk) : 0; out.base = w.base; out.weekly = GD_WEEKLY.filter(function (x) { return A.g.lv >= (x.lv || 0) && (x.id !== 'boss' || gdHasBoss()); }).map(function (x) { return { id: x.id, name: x.name, unit: x.unit, goal: gdGoal(x, w.base, bh), n: gdSum(L, x.id), mine: mine[x.id] || 0, got: !!got[x.id] }; });
+  var bh = gdHasBoss() && A.g.lv >= GD_BOSS_LV ? gdBossHp(A.gid, wk) : 0; out.base = w.base; out.weekly = GD_WEEKLY.filter(function (x) { return A.g.lv >= (x.lv || 0) && (x.id !== 'boss' || gdHasBoss()); }).map(function (x) { return { id: x.id, name: x.name, unit: x.unit, goal: gdGoal(x, w.base, bh), n: gdSum(L, x.id), mine: mine[x.id] || 0, got: !!got[x.id] }; });
   return out;
 }
 function gdDailyDone(D) { return GD_DAILY.every(function (x) { return gdQn(D, x) >= x.need; }); }
@@ -735,10 +782,10 @@ function gdLeft(p, s) { var o = (p.buy || {})[s.id]; return Math.max(0, s.lim - 
 function gdSoon(s) { return s.grow && !gdHasGrow() ? 4 : 0; }
 function gdShopView(me) {
   var A = gdMyGuild(me), p = gdRead([gdP(me.uid)])[0] || {};
-  return { success: true, lv: A.g.lv, open: A.g.lv >= GD_LV.shop, need: GD_LV.shop, coin: p.coin || 0, items: GD_SHOP.map(function (s) { return { id: s.id, name: s.name, cost: s.cost, per: s.per, lim: s.lim, left: gdLeft(p, s), lv: s.lv || GD_LV.shop, soon: gdSoon(s) }; }) };
+  return { success: true, lv: A.g.lv, open: A.g.lv >= GD_LV.shop, need: GD_LV.shop, coin: p.coin || 0, items: GD_SHOP.filter(function (s) { return !s.off; }).map(function (s) { return { id: s.id, name: s.name, cost: s.cost, per: s.per, lim: s.lim, left: gdLeft(p, s), lv: s.lv || GD_LV.shop, soon: gdSoon(s) }; }) };
 }
 function gdBuyAct(u, me, b) {
-  var s = gdById(GD_SHOP, String(b.item || '')); if (!s) throw new Error('沒有這個公會商品'); if (gdSoon(s)) throw new Error('這個商品還沒有開放'); if (+b.cost !== s.cost) throw new Error('價格已經更新，請重新打開商店');
+  var s = gdById(GD_SHOP, String(b.item || '')); if (!s) throw new Error('沒有這個公會商品'); if (s.off) throw new Error('這個商品目前沒有上架'); if (gdSoon(s)) throw new Error('這個商品還沒有開放'); if (+b.cost !== s.cost) throw new Error('價格已經更新，請重新打開商店');
   return gdTrade(u, me, gdTxOk(b.txid), b, function (A) {
     var need = s.lv || GD_LV.shop; if (A.g.lv < need) throw new Error('公會 Lv.' + need + ' 才能購買'); if (!gdLeft(A.p, s)) throw new Error('這個商品的限購次數已經用完了');
     var e = Math.floor(Math.random() * 5) * 10, rw = s.mail === 'SR' ? [{ k: 'card:' + (e + 6 + Math.floor(Math.random() * 3)), n: 1 }] : s.mail === 'SSR' ? [{ k: 'cf:' + (e + 9 + Math.floor(Math.random() * 2)), n: 1 }] : null; // 卡號：每個屬性 10 張，第 6～8 張是 SR、第 9～10 張是 SSR（和 cardgame.js 一致）
@@ -763,9 +810,9 @@ function guildAct(b) {
   if (PERMS[u.role]) throw new Error('管理員帳號不能加入公會');
   var off = gdOffFor(u.name); if (off) { if (op === 'me' || op === 'badge') return { success: true, off: off }; throw new Error('公會系統目前還沒有開放'); }
   if (op !== 'badge' && !gdCfg().on) { if (op === 'me') return { success: true, off: 'closed' }; throw new Error('公會系統目前暫停開放'); }
-  socSeen(u.name);
-  var ctx = socUsers(), me = gdWho(u, ctx), r = {};
-  if (['me', 'sync', 'quests', 'donates', 'shop', 'donate', 'know', 'knowEnd', 'questClaim', 'weekClaim', 'buy', 'boss', 'bossStart', 'bossEnd', 'bossClaim', 'pet', 'feed', 'treasure', 'chest', 'leave', 'dissolve'].indexOf(op) >= 0) r = gdResume(u, me);
+  socSeen(u.name); if (gdHasRank()) gdTune();
+  var ctx = null, users = function () { return ctx || (ctx = socUsers()); }, me = gdWho(u, null, ['create', 'join', 'cancel'].indexOf(op) < 0), r = {};
+  if (['me', 'sync', 'quests', 'donates', 'shop', 'donate', 'know', 'knowEnd', 'questClaim', 'weekClaim', 'buy', 'boss', 'bossStart', 'bossEnd', 'bossClaim', 'pet', 'feed', 'treasure', 'chest', 'ranking', 'rankClaim', 'leave', 'dissolve'].indexOf(op) >= 0) r = gdResume(u, me);
   switch (op) {
     case 'badge': return gdMeView(u, me, true);
     case 'me': return Object.assign({}, r, gdMeView(u, me));
@@ -783,22 +830,28 @@ function guildAct(b) {
     case 'bossOpen': case 'bossStart': case 'bossEnd': case 'bossClaim': if (!gdHasBoss()) throw new Error('公會魔王還沒有安裝'); r = gdBossAct(op, u, me, b); break;
     case 'pet': case 'research': case 'treasure': if (!gdHasGrow()) throw new Error('這項公會功能還沒有安裝'); return Object.assign({}, r, gdGrowAct(op, u, me, b));
     case 'feed': case 'resUp': case 'chest': if (!gdHasGrow()) throw new Error('這項公會功能還沒有安裝'); r = gdGrowAct(op, u, me, b); break;
+    case 'ranking': if (!gdHasRank()) return { success: true, none: true }; return Object.assign({}, r, gdRankAct(op, u, me, b));
+    case 'rankIn': if (!gdHasRank()) throw new Error('這項公會功能還沒有安裝'); return gdRankAct(op, u, me, b);
+    case 'rankClaim': if (!gdHasRank()) throw new Error('這項公會功能還沒有安裝'); r = gdRankAct(op, u, me, b); break;
+    case 'notices': return gdNoticeView(me);
+    case 'say': return Object.assign({ success: true }, gdSayAct(me, b.k));
     case 'list': return { success: true, list: gdTop() };
     case 'search': return { success: true, list: gdSearch(b.q) };
-    case 'members': return gdMembersView(me, ctx);
+    case 'members': return gdMembersView(me, users());
     case 'apps': var A = gdMyGuild(me); if (!gdCan(A.role, 'review')) throw new Error('你的職位不能審核申請'); return { success: true, list: gdQuery(gdG(A.gid), gdQ('applications', 'at', false, 100)).map(function (a) { return { uid: a._id, cn: a.cn, lv: a.lv, pw: a.pw, at: a.at }; }) };
     case 'logs': return { success: true, list: gdQuery(gdG(gdMyGuild(me).gid), gdQ('logs', 't', true, 60)).map(function (x) { return { t: x.t, k: x.k, who: x.who, txt: x.txt }; }) };
     case 'create': me.pw = gdPower(u.name); r = gdCreateAct(u, me, b); break;
     case 'join': me.pw = gdPower(u.name); r = gdJoinCore(me, b.gid); break;
     case 'cancel': r = gdCancelCore(me, b.gid); break;
     case 'answer': r = gdAnswerCore(me, b.uid, b.ok === true); break;
-    case 'invite': var n = ctx.S[String(b.uid || '').trim()]; if (!n) throw new Error('找不到這個星語 ID'); if (n === u.name) throw new Error('不能邀請自己'); if (socBlocked(socBlocks(), u.name, n)) throw new Error('不能邀請這位玩家'); r = gdInviteCore(me, gdWho({ name: n }, ctx)); break;
+    case 'invite': var n = users().S[String(b.uid || '').trim()]; if (!n) throw new Error('找不到這個星語 ID'); if (n === u.name) throw new Error('不能邀請自己'); if (socBlocked(socBlocks(), u.name, n)) throw new Error('不能邀請這位玩家'); r = gdInviteCore(me, gdWho({ name: n }, ctx)); break;
     case 'leave': r = gdLeaveCore(me); break;
     case 'kick': r = gdKickCore(me, b.uid); break;
     case 'role': r = gdRoleCore(me, b.uid, String(b.to || '')); break;
     case 'transfer': r = gdTransferCore(me, b.uid); break;
     case 'edit': r = gdEditCore(me, b.g); break;
-    case 'notice': r = gdNoticeCore(me, b.text); break;
+    case 'notice': r = gdNoticeCore(me, b.text, b); break;
+    case 'noticeDel': r = gdNoticeDel(me, b.id); break;
     case 'dissolve': r = gdDissolveCore(me, b.name); break;
     default: throw new Error('沒有這個公會功能');
   }
@@ -815,15 +868,17 @@ function adminGuildAct(b) {
   if (op === 'test') return { success: true, out: guildSelfTest() };
   if (op === 'testers') { var t = String(b.t || '').split(/[,，\s]+/).filter(String).slice(0, 200), ctx0 = socUsers(), no = t.filter(function (n) { return n !== '*' && !ctx0.U[n]; }); if (no.length) throw new Error('找不到這些玩家帳號：' + no.slice(0, 5).join('、')); var o0 = gdProp('GUILD_TESTERS'); P.setProperty('GUILD_TESTERS', t.join(',')); gmLog(u, '修改公會測試名單', '公會系統', why, o0, t.join(',')); return { success: true }; }
   if (op === 'mode') { if (b.live === true) { gdToken(true); gdRead([gdC('guildConfig') + '/main']); } var was = gdLive(); P.setProperty('GUILD_MODE', b.live === true ? 'live' : 'test'); gmLog(u, '切換公會模式', '公會系統', why, was ? '正式模式' : '測試模式', b.live === true ? '正式模式' : '測試模式'); return { success: true }; }
+  if (gdHasRank()) try { gdTune(); } catch (eT) { }
+  if (gdHasRank()) { r = gdAdmRead(op, b); if (r) return r; }
   if (op === 'get') {
-    var out = { success: true, mode: gdLive() ? 'live' : 'test', testers: gdProp('GUILD_TESTERS'), cfg: Object.assign({}, GD_DEF), boss: null, list: [], err: '' };
-    try { out.cfg = gdCfg(); if (gdHasBoss()) out.boss = gdBossCfg(); out.list = gdQuery('', { from: [{ collectionId: gdC('guilds') }], limit: 500 }).map(function (g) { return { gid: g._id, name: g.name, lead: g.leadN || '', lv: g.lv, n: g.n, cap: gdCap(g.lv), fund: g.fund || 0, st: g.st, at: g.at, cert: g.cert || 0 }; }).sort(function (x, y) { return (y.st === 'ok') - (x.st === 'ok') || y.at - x.at; }); } catch (e) { out.err = e.message; }
+    var out = { success: true, tune: null, cls: [], mode: gdLive() ? 'live' : 'test', testers: gdProp('GUILD_TESTERS'), cfg: Object.assign({}, GD_DEF), boss: null, list: [], err: '' };
+    try { out.cfg = gdCfg(); if (gdHasBoss()) out.boss = gdBossCfg(); if (gdHasRank()) { out.tune = gdTuneView(); var cl = clsOfAll(), cs = {}; Object.keys(cl).forEach(function (n) { if (cl[n]) cs[cl[n]] = (cs[cl[n]] || 0) + 1; }); out.cls = Object.keys(cs).sort().map(function (k) { return { k: k, n: cs[k] }; }); } out.list = gdQuery('', { from: [{ collectionId: gdC('guilds') }], limit: 500 }).map(function (g) { return { gid: g._id, name: g.name, lead: g.leadN || '', lv: g.lv, n: g.n, cap: gdCapOf(g), fund: g.fund || 0, st: g.st, at: g.at, cert: g.cert || 0, cls: g.cls || '', norank: !!g.norank }; }).sort(function (x, y) { return (y.st === 'ok') - (x.st === 'ok') || y.at - x.at; }); } catch (e) { out.err = e.message; }
     return out;
   }
   if (op === 'info') {
     if (!/^\d{6}$/.test(gid)) throw new Error('公會編號不正確'); var g0 = gdRead([gdG(gid)])[0]; if (!g0) throw new Error('找不到這個公會');
     var ctx = socUsers(), cls = clsOfAll(), ord = { leader: 0, vice: 1, elder: 2, member: 3 };
-    return { success: true, boss: gdHasBoss() ? gdBossAdm(gid) : null, g: { gid: gid, name: g0.name, desc: g0.desc || '', notice: g0.notice || '', lv: g0.lv, exp: g0.exp || 0, need: gdExpNeed(g0.lv), fund: g0.fund || 0, st: g0.st, cert: g0.cert || 0, certAt: g0.certAt || 0, grow: gdHasGrow() ? { pet: g0.pet || 1, stage: GD_PET_STAGE[gdPetStage(g0.pet || 1)][1], open: g0.lv >= GD_PET_LV, res: GD_RES.map(function (x) { return x.name + ' Lv.' + gdResLv(g0, x.id); }) } : null },
+    return { success: true, boss: gdHasBoss() ? gdBossAdm(gid) : null, g: { gid: gid, name: g0.name, desc: g0.desc || '', notice: g0.notice || '', lv: g0.lv, exp: g0.exp || 0, need: gdExpNeed(g0.lv), fund: g0.fund || 0, st: g0.st, cert: g0.cert || 0, certAt: g0.certAt || 0, cls: g0.cls || '', norank: !!g0.norank, hasRank: gdHasRank(), notes: gdNoteList(g0, gdRead([gdNoteP(gid)])[0]), dons: gdQuery(gdG(gid), gdQ('donations', 't', true, 60)).map(function (d) { return { t: d.t, uid: d.uid, cn: d.cn, name: (gdById(GD_DON, d.item) || {}).name || d.item, cost: d.cost || 0, cur: d.cur ? RES_NAMES[d.cur] || d.cur : '', coin: d.coin, exp: d.exp, fund: d.fund }; }), grow: gdHasGrow() ? { pet: g0.pet || 1, stage: GD_PET_STAGE[gdPetStage(g0.pet || 1)][1], open: g0.lv >= GD_PET_LV, res: GD_RES.map(function (x) { return x.name + ' Lv.' + gdResLv(g0, x.id); }) } : null },
       mem: gdQuery(gdG(gid), { from: [{ collectionId: 'members' }], limit: 60 }).map(function (m) { var n = ctx.S[m._id] || ''; return { uid: m._id, name: n, cn: m.cn, cls: n ? cls[n] || '' : '', lv: m.lv, pw: m.pw || 0, total: m.total || 0, role: gdRole(g0, m._id) }; }).sort(function (x, y) { return ord[x.role] - ord[y.role]; }),
       logs: gdQuery(gdG(gid), gdQ('logs', 't', true, 60)).map(function (x) { return { t: x.t, who: x.who, txt: x.txt }; }) };
   }
@@ -832,6 +887,7 @@ function adminGuildAct(b) {
     r = gdRun(function (T) { var m = T.get([gdM(sid)])[0]; if (!m || !(m.cool > Date.now())) throw new Error('這位玩家沒有在冷卻時間'); T.update(gdM(sid), { cool: 0 }); return m.cool; }); gmLog(u, '解除公會冷卻', cx.S[sid] || nm, why, new Date(r).toISOString(), ''); return { success: true };
   }
   if (!why) throw new Error('要填寫原因');
+  if (gdHasRank()) { r = gdAdmMore(op, u, b, why, gid); if (r) return r; }
   if (op === 'bossCfg') { if (!gdHasBoss()) throw new Error('還沒有安裝「星語公會魔王.gs」'); return gdBossSave(u, b.cfg, why); }
   if (op === 'cfg') {
     var x = b.cfg || {}, old = gdCfg(), N = { on: x.on === true, minJoin: gdInt(x.minJoin, 1, 200, old.minJoin), minCreate: gdInt(x.minCreate, 1, 200, old.minCreate), cost: gdInt(x.cost, 0, 10000000, old.cost), coolH: gdInt(x.coolH, 0, 720, old.coolH) };
@@ -844,10 +900,14 @@ function adminGuildAct(b) {
       var g = gdAdmGet(T, gid), B0 = {}, A0 = {}, D = Object.assign({}, S);
       if (key !== g.key) { var p = gdC('guildNames') + '/' + key; if (T.get([p])[0]) throw new Error('「' + name + '」已經有人使用'); T.del(gdC('guildNames') + '/' + g.key); T.set(p, { gid: gid, at: Date.now() }); }
       if (nt !== (g.notice || '')) { D.notice = nt; D.noticeAt = Date.now(); }
+      var nd = nt !== (g.notice || '') ? gdNoteList(g, T.get([gdNoteP(gid)])[0]) : null;
       Object.keys(D).forEach(function (k) { if (k !== 'noticeAt' && k !== 'key' && D[k] !== (g[k] || (typeof D[k] === 'number' ? 0 : ''))) { B0[k] = g[k]; A0[k] = D[k]; } });
       if (!Object.keys(A0).length) throw new Error('沒有任何修改');
-      D.rk = g.st === 'ok' ? gdRk(D) : undefined; T.update(gdG(gid), D); gmTxt(T, 'GM 修改公會資料'); return { b: B0, a: A0, n: g.name };
+      D.rk = g.st === 'ok' ? gdRk(D) : undefined; T.update(gdG(gid), D); gmTxt(T, 'GM 修改公會資料');
+      if (nd) { nd = nd.filter(function (y) { return y.txt !== g.notice; }); if (nt) { nd.forEach(function (y) { y.pin = false; }); nd.push({ id: 'n' + uid(), t: Date.now(), by: 'GM', txt: nt, pin: true }); } gdNoteSave(T, gid, g, nd, true); } return { b: B0, a: A0, n: g.name };
     });
+  } else if (op === 'noteDel') { // 刪除違規公告
+    r = gdRun(function (T) { var g = gdAdmGet(T, gid), L = gdNoteList(g, T.get([gdNoteP(gid)])[0]), o = gdById(L, String(b.id || '')); if (!o) throw new Error('這則公告已經刪除了'); gdNoteSave(T, gid, g, L.filter(function (y) { return y !== o; })); gmTxt(T, 'GM 刪除一則公告'); return { b: o.txt, a: '已刪除', n: g.name }; });
   } else if (op === 'stop') {
     r = gdRun(function (T) { var g = gdAdmGet(T, gid), to = b.on === true ? 'stop' : 'ok'; T.update(gdG(gid), { st: to, rk: to === 'ok' ? gdRk(g) : undefined }); gmTxt(T, to === 'stop' ? '公會被停權' : '解除停權'); return { b: g.st, a: to, n: g.name }; });
   } else if (op === 'cert') { // 官方認證章：只有 GM 能頒發或收回，會長改不到這個欄位
@@ -864,7 +924,7 @@ function adminGuildAct(b) {
     });
   } else throw new Error('沒有這個功能');
   gdDrop(); if (c) c.remove('gd_mb_' + gdC('') + gid);
-  gmLog(u, { set: '修改公會資料', stop: b.on === true ? '停權公會' : '解除公會停權', cert: b.on === true ? '頒發或更換公會認證章' : '收回公會認證章', dissolve: '強制解散公會', kick: '移除公會成員', role: '修改公會職位' }[op], r.n + '（' + gid + '）', why, r.b, r.a);
+  gmLog(u, { set: '修改公會資料', noteDel: '刪除公會公告', stop: b.on === true ? '停權公會' : '解除公會停權', cert: b.on === true ? '頒發或更換公會認證章' : '收回公會認證章', dissolve: '強制解散公會', kick: '移除公會成員', role: '修改公會職位' }[op], r.n + '（' + gid + '）', why, r.b, r.a);
   return { success: true };
 }
 
@@ -876,6 +936,7 @@ function guildSetupCheck() {
   if (sa) try { gdToken(true); L.push('✅ 服務帳戶登入成功'); gdRead([gdC('guildConfig') + '/main']); L.push('✅ Firestore 可以讀取'); } catch (e) { L.push('❌ ' + e.message + '　請確認 Firebase 主控台已建立 Firestore 資料庫（預設名稱）'); }
   L.push(gdHasBoss() ? '✅ 公會魔王已安裝' : '⚠️ 還沒有新增「星語公會魔王」指令碼，公會魔王不能使用');
   L.push(gdHasGrow() ? '✅ 守護獸、研究、寶箱、稱號已安裝' : '⚠️ 還沒有新增「星語公會養成」指令碼，守護獸、研究、寶箱、稱號不能使用');
+  L.push(gdHasRank() ? '✅ 排行、每週結算、GM 數值設定已安裝' : '⚠️ 還沒有新增「星語公會排行」指令碼（也需要「星語公會養成」），排行結算和 GM 數值設定不能使用');
   if (gdHasGrow() && !ttDefs().gd_new) L.push('❌ 「星語魔法學院雲端」還是舊版，沒有公會稱號，請更新');
   L.push(gdLive() ? '🟢 正式模式' : '🧪 測試模式，可以使用的帳號：' + (gdProp('GUILD_TESTERS') || '（沒有）'));
   Logger.log(L.join('\n')); return L;
@@ -884,7 +945,7 @@ function guildSetupCheck() {
 function guildSelfTest() {
   var tag = Date.now().toString(36), out = [], ids = [], ok = function (n, v) { out.push((v ? '✅ ' : '❌ ') + n); }, bad = function (fn, re) { try { fn(); return false; } catch (e) { return re.test(e.message); } };
   var P = function (i, lv) { return { uid: String(900000 + i), cn: '測試' + i, lv: lv || 20, pw: 5000 }; }, a = P(1), b = P(2), c = P(3), d = P(4), low = P(5, 4), nm = '測試' + tag.slice(-6);
-  GD_PREFIX = 'selftest_' + tag + '_';
+  GD_PREFIX = 'selftest_' + tag + '_'; if (gdHasRank()) gdTuneUse({}); // 用預設數值測，不受 GM 修改影響
   try {
     ok('等級不足不能建立', bad(function () { gdCreateCore(low, { name: nm }, 'tx-low-0001', false); }, /Lv/));
     var g = gdCreateCore(a, { name: nm, join: 'apply' }, 'tx-aaaa-0001', false).gid; ids.push(g);
@@ -914,16 +975,17 @@ function guildSelfTest() {
         ok('魔王：傷害有上限、重送不重複扣血與發獎', e1.dmg === 5000 * gdBossCfg().k * 10 && e2.already && bb.hp === bb.hp0 - e1.dmg && gdRead([gdP(b.uid)])[0].coin === 350); ok('魔王：還沒擊敗不能領獎', bad(function () { gdBossClaim(U, b, { week: gdWeek() }); }, /還沒有被擊敗/));
       } finally { gdPower = pw0; }
     }
-    if (gdHasGrow()) gdGrowTest(g, b, d, U, ok, bad);
+    if (gdHasGrow()) gdGrowTest(g, b, d, U, ok, bad); if (gdHasRank()) gdRankTest(g, b, d, U, ok, bad);
+    gdNoticeCore(b, '第一則', { pin: true }); gdNoticeCore(b, '第二則'); ok('公告：大廳顯示置頂的那一則，一般成員不能發', gdRead([gdG(g)])[0].notice === '第一則' && bad(function () { gdNoticeCore(d, 'x'); }, /不能使用/)); gdSayAct(d, 0); ok('快捷訊息：不能連續傳', bad(function () { gdSayAct(d, 0); }, /太快/));
     var kp = gdRead([gdP(b.uid)])[0].coin; gdDissolveCore(b, nm); ok('解散後貢獻幣保留', kp >= 300 && gdRead([gdP(b.uid)])[0].coin === kp); ok('解散後成員都離開、名稱釋放', !gdRead([gdM(a.uid)])[0].gid && !gdRead([gdC('guildNames') + '/' + gdNameKey(nm)])[0]);
   } catch (e) { out.push('❌ 中途停止：' + e.message); }
   try { // 清掉測試資料
     gdRun(function (T) {
-      ids.forEach(function (g) { var bk = gdG(g) + '/bosses/' + gdWeek(); ['who', 'records'].forEach(function (k) { T.query(bk, { from: [{ collectionId: k }], limit: 100 }).forEach(function (x) { T.del(bk + '/' + k + '/' + x._id); }); }); T.del(bk); if (gdHasGrow()) gdGrowClean(T, g); T.del(gdG(g) + '/quests/' + gdWeek()); T.query(gdG(g) + '/quests/' + gdWeek(), { from: [{ collectionId: 'who' }], limit: 100 }).forEach(function (x) { T.del(gdG(g) + '/quests/' + gdWeek() + '/who/' + x._id); }); T.del(gdC('guildBossRank') + '/' + g); ['members', 'applications', 'logs', 'donations'].forEach(function (k) { T.query(gdG(g), { from: [{ collectionId: k }], limit: 100 }).forEach(function (x) { T.del(gdG(g) + '/' + k + '/' + x._id); }); }); T.del(gdG(g)); });
+      ids.forEach(function (g) { var bk = gdG(g) + '/bosses/' + gdWeek(); ['who', 'records'].forEach(function (k) { T.query(bk, { from: [{ collectionId: k }], limit: 100 }).forEach(function (x) { T.del(bk + '/' + k + '/' + x._id); }); }); T.del(bk); if (gdHasGrow()) gdGrowClean(T, g); T.del(gdG(g) + '/quests/' + gdWeek()); T.query(gdG(g) + '/quests/' + gdWeek(), { from: [{ collectionId: 'who' }], limit: 100 }).forEach(function (x) { T.del(gdG(g) + '/quests/' + gdWeek() + '/who/' + x._id); }); T.del(gdC('guildBossRank') + '/' + g); ['announcements', 'says', 'members', 'applications', 'logs', 'donations'].forEach(function (k) { T.query(gdG(g), { from: [{ collectionId: k }], limit: 100 }).forEach(function (x) { T.del(gdG(g) + '/' + k + '/' + x._id); }); }); T.del(gdG(g)); });
       [a, b, c, d, low].forEach(function (p) { T.del(gdM(p.uid)); T.query(gdP(p.uid), { from: [{ collectionId: 'receipts' }], limit: 50 }).forEach(function (x) { T.del(gdP(p.uid) + '/receipts/' + x._id); }); T.del(gdP(p.uid)); }); T.del(gdC('guildNames') + '/' + gdNameKey(nm));
     });
   } catch (e) { out.push('⚠️ 測試資料沒有清乾淨：' + GD_PREFIX); }
-  GD_PREFIX = null; Logger.log(out.join('\n')); return out;
+  GD_PREFIX = null; if (gdHasRank()) try { gdTune(); } catch (e) { } Logger.log(out.join('\n')); return out;
 }
 
 (function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.guild = function (b) { return guildAct(b); }; ACTIONS.adminGuild = function (b) { return adminGuildAct(b); }; } } catch (e) { } })();

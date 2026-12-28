@@ -43,8 +43,8 @@
     return head + '<div class="gb-diffs">' + j.diffs.map(function (d, i) { var on = j.b && j.b.diff === i; return '<article class="' + (on ? 'on' : '') + '"><h4>' + d.name + '</h4><dl><dt>血量</dt><dd>' + big(d.hp) + '</dd><dt>攻擊力</dt><dd>' + fmt(d.atk) + '</dd><dt>最低戰力</dt><dd>' + fmt(d.pw) + '</dd></dl><button type="button" class="gd-btn" data-act="bopen" data-k="' + i + '"' + (on ? ' disabled' : '') + '>' + (on ? '目前難度' : '選擇') + '</button></article>'; }).join('') + '</div>';
   }
   function go(j) { // 挑戰按鈕
-    var b = j.b, pw = Math.max(j.pw, power()), why = j.off ? '公會魔王暫停開放' : !b ? '等會長或副會長選擇難度' : b.st !== 'on' ? '已擊敗，下週一再來' : pw < b.pw ? '隊伍戰力要 ' + fmt(b.pw) : j.left < 1 ? '今天的次數用完了' : '';
-    return '<div class="gb-go"><p>今天還可以挑戰 <b>' + j.left + '</b> / ' + j.tries + ' 次　・　我的最高戰力 <b>' + fmt(pw) + '</b></p>' + (j.bt && !why ? '<p class="gd-warn">有一場挑戰還沒有結算。重新開始會放棄那一場，用掉的次數不會還。</p>' : '') + '<button type="button" class="gd-btn big" data-act="bgo"' + (why || busy ? ' disabled' : '') + '>' + (why || (j.bt ? '放棄上一場，重新挑戰' : '開始挑戰')) + '</button></div>';
+    var b = j.b, pw = Math.max(j.pw, power()), why = j.off ? '公會魔王暫停開放' : j.shut ? '現在不是開放時間' : !b ? '等會長或副會長選擇難度' : b.st !== 'on' ? '已擊敗，下週一再來' : pw < b.pw ? '隊伍戰力要 ' + fmt(b.pw) : j.left < 1 ? '今天的次數用完了' : '';
+    return '<div class="gb-go">' + (j.time && j.time !== '每天' ? '<p>開放時間：' + j.time + '</p>' : '') + '<p>今天還可以挑戰 <b>' + j.left + '</b> / ' + j.tries + ' 次　・　我的最高戰力 <b>' + fmt(pw) + '</b></p>' + (j.bt && !why ? '<p class="gd-warn">有一場挑戰還沒有結算。重新開始會放棄那一場，用掉的次數不會還。</p>' : '') + '<button type="button" class="gd-btn big" data-act="bgo"' + (why || busy ? ' disabled' : '') + '>' + (why || (j.bt ? '放棄上一場，重新挑戰' : '開始挑戰')) + '</button></div>';
   }
   function board(j, h) {
     var me = h.uid(), T = [['mine', '公會傷害排行'], ['all', '全部公會排行'], ['rule', '規則與獎勵']], x = '';

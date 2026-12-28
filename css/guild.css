@@ -103,6 +103,10 @@
 .gt-list .gd-bar { flex: none; width: 100%; } .gt-list .gd-pic.art { width: 120px; } .gt-list .gb-rw { justify-content: center; } .gt-list article .gd-btn { margin-top: auto; } .gt-list .ok { border-color: #ffe08a; background: rgba(230, 168, 60, .24); } .gt-list .ok .gd-pic { animation: gpFloat 1.8s ease-in-out infinite; } .gt-list .got { opacity: .6; } .gt-sum { display: flex; flex-wrap: wrap; gap: 4px 48px; } .gt-due { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .gd-up .gd-pic.gp-evo { width: 260px; } .gd-up .gp-evo img { filter: drop-shadow(0 0 24px #8ff0dc); }
 
+/* 排行榜、公告 */
+.gk-rank em { text-align: right; font-size: 20px; font-weight: 900; color: #ffe08a; } .gd-rank em small { display: block; font-weight: 400; font-size: 12px; } .gd-rank .top1 { border-color: #ffd34d; background: rgba(230, 168, 60, .3); } .gd-rank .top2 { border-color: #d8e2f5; } .gd-rank .top3 { border-color: #e09a62; }
+.gk-notes { display: grid; gap: 14px; } .gk-notes .gd-acts { margin-top: 4px; } .gk-pin { display: inline-block; margin-right: 8px; padding: 1px 10px; border-radius: 99px; background: #b8862e; color: #fff; font-size: 14px; } .gk-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; } .gk-cls { color: #ffe08a; font-weight: 800; }
+
 /* 首頁左側按鈕 */
 #guildSide .gd-entry { position: absolute; left: -6px; top: 50%; width: 62px; height: 62px; transform: translateY(-50%); object-fit: contain; }
 body.is-staff #guildSide { display: none !important; }

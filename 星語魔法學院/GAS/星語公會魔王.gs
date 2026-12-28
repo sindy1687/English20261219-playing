@@ -31,14 +31,15 @@ var GD_BOSS = { // 獨立設定：GM 可以在「公會管理」修改；已經�
 var GD_BOSS_DN = ['初級', '中級', '高級', '超級', '地獄級'];
 var GD_BOSS_EL = ['fire', 'water', 'wood', 'light', 'dark']; // 每週輪換
 var GD_BOSS_INFO = { // sk：k 種類、n 數量或數值、every 覺醒後每幾回合一次、t 持續回合
-  fire: { name: '烈焰神凰・炎燼', race: '神獸族', skill: '燃燒珠', desc: '產生 4 顆燃燒珠，碰到就損失 3% 生命', sk: { k: 'burn', n: 4, every: 3, t: 3 } },
-  water: { name: '潮汐龍神・洛海', race: '神獸族', skill: '冰凍珠', desc: '冰凍 4 顆珠 2 回合，不能移動', sk: { k: 'ice', n: 4, every: 3, t: 2 } },
-  wood: { name: '森羅古神・翠穹', race: '神獸族', skill: '生命恢復', desc: '回復這場已經受到傷害的 15%', sk: { k: 'heal', n: 0.15, every: 3, t: 0 } },
-  light: { name: '聖耀天獅・曜星', race: '神獸族', skill: '連擊護盾', desc: '展開 4 Combo 護盾 2 回合，沒達到時傷害減半', sk: { k: 'shield', n: 4, every: 3, t: 2 } },
-  dark: { name: '幽月狐神・夜璃', race: '神獸族', skill: '暗盤封印', desc: '隱藏 6 顆珠的屬性 2 回合', sk: { k: 'dark', n: 6, every: 3, t: 2 } }
+  fire: { name: '烈焰神凰・炎燼', race: '神獸族', skill: '燃燒珠', sk: { k: 'burn', n: 4, every: 3, t: 3 } },
+  water: { name: '潮汐龍神・洛海', race: '神獸族', skill: '冰凍珠', sk: { k: 'ice', n: 4, every: 3, t: 2 } },
+  wood: { name: '森羅古神・翠穹', race: '神獸族', skill: '生命恢復', sk: { k: 'heal', n: 0.15, every: 3, t: 0 } },
+  light: { name: '聖耀天獅・曜星', race: '神獸族', skill: '連擊護盾', sk: { k: 'shield', n: 4, every: 3, t: 2 } },
+  dark: { name: '幽月狐神・夜璃', race: '神獸族', skill: '暗盤封印', sk: { k: 'dark', n: 6, every: 3, t: 2 } }
 };
 var GD_BOSS_RW = { join: { starCoin: 2000, coin: 50 }, kill: { starCoin: 10000, starGem: 100, wishTicket: 50, starShard: 20, coin: 300 },
   share: { starCoin: 20000, coin: 500 } }; // share：打完全部血量（100%）的額外獎勵，依個人傷害占比 × 難度倍率 mul 發。規格沒有寫數字
+var GD_BOSS_TIME = { d: [1, 1, 1, 1, 1, 1, 1], h0: 0, h1: 24 }; // 開放時間：d＝星期日～六、h0～h1 點（台灣時間）。GM 可以改
 var GD_BOSS_LV = 5, GD_BOSS_PWMAX = 300000; // 戰力紀錄來自遊戲存檔，超過這個數字就用這個數字算上限
 
 function gdBossCfg() {
@@ -51,6 +52,10 @@ function gdBossClean(x, D) { // 不合理的數字改用 D 的值
   o.diff = D.diff.map(function (d, i) { var y = L[i] || {}, m = +y.mul; return { hp: gdInt(y.hp, 1000, 1e11, d.hp), atk: gdInt(y.atk, 1, 1e7, d.atk), pw: gdInt(y.pw, 0, 1e7, d.pw), mul: isFinite(m) && y.mul != null ? Math.max(0, Math.min(100, m)) : d.mul }; });
   GD_BOSS_EL.forEach(function (e) { o.cd[e] = gdInt(cd[e], 1, 9, D.cd[e]); }); return o;
 }
+function gdBossDay() { return !!GD_BOSS_TIME.d[new Date(Date.now() + 28800000).getUTCDay()]; } // 今天有沒有開放
+function gdBossNow() { var h = new Date(Date.now() + 28800000).getUTCHours(); return gdBossDay() && h >= GD_BOSS_TIME.h0 && h < GD_BOSS_TIME.h1; }
+function gdBossTimeTxt() { var L = [], X = GD_BOSS_TIME; '日一二三四五六'.split('').forEach(function (c, i) { if (X.d[i]) L.push(c); }); return (L.length === 7 ? '每天' : L.length ? '星期' + L.join('、') : '這週暫停') + (L.length && (X.h0 > 0 || X.h1 < 24) ? ' ' + X.h0 + ':00～' + X.h1 + ':00' : ''); }
+function gdBossDesc(I) { var s = I.sk; return s.k === 'burn' ? '產生 ' + s.n + ' 顆燃燒珠，碰到就損失 3% 生命' : s.k === 'ice' ? '冰凍 ' + s.n + ' 顆珠 ' + s.t + ' 回合，不能移動' : s.k === 'heal' ? '回復這場已經受到傷害的 ' + Math.round(s.n * 100) + '%' : s.k === 'shield' ? '展開 ' + s.n + ' Combo 護盾 ' + s.t + ' 回合，沒達到時傷害減半' : '隱藏 ' + s.n + ' 顆珠的屬性 ' + s.t + ' 回合'; }
 function gdB(gid, wk) { return gdG(gid) + '/bosses/' + wk; }
 function gdWeekN(wk) { return Math.floor(Date.parse(wk + 'T00:00:00Z') / 604800000); }
 function gdBossEl(wk) { return GD_BOSS_EL[gdWeekN(wk) % 5]; }
@@ -63,7 +68,7 @@ function gdBossTx(wk, id) { return 'bk-' + wk + '-' + id; } // 擊敗獎勵：�
 /* ---------- 給星語公會.gs 用 ---------- */
 /** 今天的「公會魔王」任務要不要打魔王：魔王已開啟、還活著、戰力也夠才要；其他情況用星座關卡代替 */
 function gdBossNeed(name, gid, wk) {
-  var b = gdRead([gdB(gid, wk)])[0]; return !!(b && b.st === 'on' && gdBossCfg().on && gdPower(name) >= b.pw);
+  var b = gdRead([gdB(gid, wk)])[0]; return !!(b && b.st === 'on' && gdBossCfg().on && gdBossDay() && gdPower(name) >= b.pw);
 }
 /** 可以領的擊敗獎勵（這週和上週）。paths：要讀的文件；pick：把讀到的內容變成清單 */
 function gdBossDuePaths(gid, id) {
@@ -90,7 +95,7 @@ function gdBossOpen(me, x) { // 會長、副會長選難度。這週還沒有人
 
 /* ---------- 開始與結算 ---------- */
 function gdBossPack(b, bt, left, C) {
-  var I = GD_BOSS_INFO[b.el]; return { id: bt.id, left: left, turns: C.turns, hp: bt.hp, hp0: b.hp0, boss: { name: I.name, el: b.el, atk: b.atk, cd: b.cd, sk: I.sk, skill: I.skill, desc: I.desc } };
+  var I = GD_BOSS_INFO[b.el]; return { id: bt.id, left: left, turns: C.turns, hp: bt.hp, hp0: b.hp0, boss: { name: I.name, el: b.el, atk: b.atk, cd: b.cd, sk: I.sk, skill: I.skill, desc: gdBossDesc(I) } };
 }
 function gdBossStart(u, me, b) {
   var req = gdTxOk(b.txid), C = gdBossCfg(), pw = gdPower(u.name); if (!C.on) throw new Error('公會魔王目前暫停開放');
@@ -100,6 +105,7 @@ function gdBossStart(u, me, b) {
       if (!B) throw new Error('會長或副會長還沒有選擇這週的魔王');
       if (bt && bt.req === req && bt.week === wk && bt.gid === A.gid) return gdBossPack(B, bt, Math.max(0, C.tries - (D.bs || 0)), C); // 回應遺失後重送：同一場
       if (A.p.btr && A.p.btr.req === req) throw new Error('這場挑戰已經結算了');
+      if (!gdBossNow()) throw new Error('現在不是公會魔王的開放時間（' + gdBossTimeTxt() + '）');
       if (B.st !== 'on') throw new Error('這週的魔王已經被擊敗了，下週一再來挑戰');
       if (pw < B.pw) { var e = new Error('隊伍戰力要 ' + B.pw + ' 才能挑戰（你的紀錄是 ' + pw + '，剛提升的話請先存檔）'); e.gdPw = true; throw e; }
       if ((D.bs || 0) >= C.tries) throw new Error('今天已經挑戰 ' + C.tries + ' 次了，明天再來');
@@ -113,8 +119,7 @@ function gdBossStart(u, me, b) {
 }
 function gdBossEnd(u, me, b) {
   var id = String(b.id || ''); if (!/^gb-[\w-]{8,60}$/.test(id)) throw new Error('戰鬥編號不正確');
-  return withLock(function () {
-    if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
+    if (b.push) withLock(function () { walletPush(u, b.push.wallet, b.push.at, b.push.log); }); // 結算本身由 Firestore 交易保證只算一次，不用佔住全站的鎖
     var C = gdBossCfg(), pp = gdP(me.uid), flags, r = gdRun(function (T) {
       var p = T.get([pp])[0] || {}, bt = p.bt, now = Date.now(), wk = gdWeek(), day = gdDay(), last = p.btr; flags = [];
       if (last && last.id === id) return { res: parse(last.res), again: true, d: p.pending && p.pending.tx === id ? p.pending : null };
@@ -141,16 +146,15 @@ function gdBossEnd(u, me, b) {
       if (valid) {
         T.set(wp, { cn: me.cn, dmg: (W.dmg || 0) + hit, n: (W.n || 0) + 1, best: Math.max(W.best || 0, hit), at: now });
         var D = gdDaily(p, day); D.boss = (D.boss || 0) + 1; p.day = day; p.daily = D; res.gold = GD_BOSS_RW.join.starCoin; res.coin = GD_BOSS_RW.join.coin;
-        p.pending = { kind: 'boss', item: 'join', name: '公會魔王參與獎勵', w: { starCoin: res.gold }, coin: res.coin, con: res.coin, tx: id, gid: bt.gid, mAt: A.m.at, day: day, cn: me.cn, ch: gdCharge(), ts: { bc: 1 } };
+        p.pending = { kind: 'boss', item: 'join', name: '公會魔王參與獎勵', w: { starCoin: res.gold }, coin: res.coin, con: res.coin, tx: id, gid: bt.gid, mAt: A.m.at, day: day, cn: me.cn, ch: gdCharge(), sq: gdSeq(p), ts: { bc: 1 } }; p.sq = p.pending.sq;
       }
       res.my = (W.dmg || 0) + hit;
       T.set(bp + '/records/' + id, { t: now, uid: me.uid, cn: me.cn, dmg: hit, raw: raw, turns: turns, combo: gdInt(b.combo, 0, 9999, 0), sec: Math.round(sec), pw: bt.pw, flag: flags.join('；') });
-      p.btr = { id: id, req: bt.req, res: JSON.stringify(res) }; T.set(pp, p); return { res: res, d: p.pending };
+      p.btr = { id: id, req: bt.req, res: JSON.stringify(res) }; T.set(pp, p); return { res: res, d: p.pending, gid: bt.gid, g: A.g };
     });
-    if (r.d) gdFinish(u, me, r.d);
+    if (r.d) gdFinish(u, me, r.d); if (r.g && r.res.dmg && gdHasRank()) gdRankTouch(r.gid, r.g);
     if (flags.length) try { gmLog({ name: '系統', role: '' }, '公會魔王可疑戰鬥', u.name, flags.join('；'), { 回報傷害: r.res.raw }, { 採計傷害: r.res.dmg }); } catch (e) { }
     return Object.assign({}, r.res, r.again ? { already: true } : {}, gdWal(u));
-  });
 }
 /** 擊敗獎勵：公會有擊敗、自己有有效參與、現在還在這個公會。這週和上週的可以領 */
 function gdBossClaim(u, me, b) {
@@ -166,10 +170,10 @@ function gdBossClaim(u, me, b) {
 
 /* ---------- 給網頁看的資料 ---------- */
 function gdBossView(u, me) {
-  var A = gdMyGuild(me), C = gdBossCfg(), wk = gdWeek(), el = gdBossEl(wk), I = GD_BOSS_INFO[el], pw = gdPower(u.name), out = { success: true, lv: A.g.lv, need: GD_BOSS_LV, open: A.g.lv >= GD_BOSS_LV, off: !C.on, week: wk, pw: pw, can: gdCan(A.role, 'boss') };
+  var A = gdMyGuild(me), C = gdBossCfg(), wk = gdWeek(), el = gdBossEl(wk), I = GD_BOSS_INFO[el], pw = gdPower(u.name), out = { success: true, lv: A.g.lv, need: GD_BOSS_LV, open: A.g.lv >= GD_BOSS_LV, off: !C.on, shut: !gdBossNow(), time: gdBossTimeTxt(), week: wk, pw: pw, can: gdCan(A.role, 'boss') };
   if (!out.open) return out;
   var r = gdRead([gdP(me.uid)].concat(gdBossDuePaths(A.gid, me.uid))), p = r[0] || {}, B = r[1], D = gdDaily(p, gdDay());
-  out.info = { name: I.name, el: el, race: I.race, cd: B ? B.cd : C.cd[el], skill: I.skill, desc: I.desc };
+  out.info = { name: I.name, el: el, race: I.race, cd: B ? B.cd : C.cd[el], skill: I.skill, desc: gdBossDesc(I) };
   out.diffs = C.diff.map(function (d, i) { return { name: GD_BOSS_DN[i], hp: d.hp, atk: d.atk, pw: d.pw, mul: d.mul }; });
   out.coin = p.coin || 0; out.tries = C.tries; out.turns = C.turns; out.left = Math.max(0, C.tries - (D.bs || 0)); out.bt = p.bt ? { id: p.bt.id, at: p.bt.at } : null;
   out.rw = { join: GD_BOSS_RW.join, kill: GD_BOSS_RW.kill, share: GD_BOSS_RW.share }; out.due = gdBossDuePick(r.slice(1));

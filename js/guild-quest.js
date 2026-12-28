@@ -42,7 +42,7 @@
       }).join('') + '<li class="all"><div class="q"><b>全部完成</b><small>公會經驗 +' + j.all.exp + '</small></div><span class="gd-rw"><img src="assets/cg/icon-ticket.png" alt="星願券">+' + j.all.ticket + '</span>' + coin(j.all.coin) + btn({ id: 'all', got: j.all.got }, done, 'qall', '未完成') + '</li></ul>' +
         '<h4>本週共同任務</h4><p class="gd-hint">全公會一起累積，每週一 00:00 重置。這週的目標以 ' + j.base + ' 人計算，已經鎖定。有參與的成員才能領獎；第一次達成時公會經驗 +' + j.weekRw.exp + '。</p><ul class="gd-quests">' + j.weekly.map(function (x) {
           var ok = x.n >= x.goal; return '<li><div class="q"><b>' + h.esc(x.name) + ' <small>' + x.goal.toLocaleString('en-US') + ' ' + x.unit + '</small></b>' + bar(x.n, x.goal) + '<small>我的貢獻 ' + x.mine.toLocaleString('en-US') + '</small></div>' + coin(j.weekRw.coin) + btn(x, ok && x.mine > 0, 'qweek', ok ? '沒有參與' : '未達成') + '</li>';
-        }).join('') + (j.lv < 5 ? '<li class="off"><div class="q"><b>魔王討伐令</b><small>公會 Lv.5 開放</small></div></li>' : '') + '</ul>';
+        }).join('') + (j.lv < (j.bossLv || 5) ? '<li class="off"><div class="q"><b>魔王討伐令</b><small>公會 Lv.' + (j.bossLv || 5) + ' 開放</small></div></li>' : '') + '</ul>';
     },
     act: function (a, t, h) {
       var j = h.data(), k = t.dataset.k;

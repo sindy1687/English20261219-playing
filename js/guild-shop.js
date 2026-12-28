@@ -34,7 +34,7 @@
     submit: function (f, h) { if (Q && Q.qs[Q.i]) next(f.elements.a.value.trim(), h); },
     act: function (a, t, h) {
       var j = h.data(), x = j && j.items.filter(function (y) { return y.id === t.dataset.k; })[0];
-      if (a === 'give') return h.ask(x.name + '？', h.test() ? '測試模式：不會扣除貨幣。' : '會扣除 ' + fmt(x.cost) + ' ' + CUR[x.cur][0] + '。', '確定捐獻', function () { return h.trade('donate', { item: x.id, day: j.day }, '謝謝你的捐獻！貢獻幣 +' + x.coin); });
+      if (a === 'give') return h.ask(x.name + '？', h.test() ? '測試模式：不會扣除貨幣。' : '會扣除 ' + fmt(x.cost) + ' ' + CUR[x.cur][0] + '。', '確定捐獻', function () { return h.trade('donate', { item: x.id, day: j.day, price: x.cost }, '謝謝你的捐獻！貢獻幣 +' + x.coin); });
       if (a === 'know') return h.pop('<h3>知識捐獻</h3><p>雲端會出 ' + j.know.n + ' 題單字題，一次答對 ' + j.know.need + ' 題以上就完成捐獻。選擇題目的程度：</p><div class="gd-acts"><button type="button" class="gd-btn dim" data-act="popx">取消</button><button type="button" class="gd-btn" data-act="kgo" data-k="elem">國小單字</button><button type="button" class="gd-btn" data-act="kgo" data-k="junior">國中單字</button></div>');
       if (a === 'kgo') return start(t.dataset.k, h);
       if (a === 'kans') return Q && Q.qs[Q.i] && next(Q.qs[Q.i].o[+t.dataset.k], h);

@@ -36,9 +36,9 @@ var GD_CHEST = [ // need：以 20 位有效成員為基準
   { id: 'ch5', name: '傳說寶箱', need: 10000, w: { starGem: 100, wishTicket: 50 }, coin: 200 }
 ];
 var GD_EVER = 5000; // 永恆星龍使：個人養成累積要達到的經驗（規格只寫「達標」）
-var GD_TITLES = { // 稱號代號 → [看哪個數字, 需要多少]；名稱、稀有度在稱號系統的 TT_BASE。gd_king 要等第五階段的綜合排行
+var GD_TITLES = { // 稱號代號 → [看哪個數字, 需要多少]；名稱、稀有度在稱號系統的 TT_BASE。gd_king：領到週綜合排行第 1 名的獎勵（個人活躍要達標）
   gd_new: ['gdj', 1], gd_star: ['gdq', 10], gd_don: ['gdc', 1000], gd_know: ['gdl', 100], gd_feed: ['gdf', 50], gd_guard: ['gdb', 30], gd_res: ['gdr', 10], gd_pact: ['gdp', 50],
-  gd_conq: ['gdk', 20], gd_hero: ['gdc', 50000], gd_ever: ['gde', GD_EVER], gd_legend: ['shop', 1]
+  gd_king: ['gdt', 1], gd_conq: ['gdk', 20], gd_hero: ['gdc', 50000], gd_ever: ['gde', GD_EVER], gd_legend: ['shop', 1]
 };
 
 /* ---------- 加成 ---------- */
@@ -58,7 +58,7 @@ function gdBonusUse(g) { // 真正套用的加成：測試模式不增加經驗�
 function gdLcoin(name) { // 給稱號系統的 ttBonus：雲端發的學習金幣加成（0.05＝5%）。讀不到就當作沒有，不影響發獎
   try {
     if (!gdLive() || !gdSa()) return 0;
-    var c = txCache(), k = 'gd_lc_' + name, hit = c && c.get(k); if (hit) return +hit || 0;
+    var c = txCache(), k = 'gd_lc_' + name, hit = c && c.get(k); if (hit) return +hit || 0; if (gdHasRank()) gdTune();
     var x = socUsers().U[name], v = 0, m = x && x.sid ? gdRead([gdM(x.sid)])[0] : null, g = m && m.gid ? gdRead([gdG(m.gid)])[0] : null;
     if (g && g.st === 'ok' && gdCfg().on) v = gdBonus(g).coin / 100;
     if (c) try { c.put(k, String(v), 600); } catch (e) { } return v;
@@ -167,7 +167,7 @@ function gdChestAct(u, me, b) { // 每人每週每種一次；交易編號固定
 /* ---------- 公會稱號：用原本的稱號系統發放，寄信通知 ---------- */
 function gdTitleStats(p, g, m, pet, my) { // 研究、守護獸稱號要自己有出過力：在這個公會有貢獻、有養成紀錄
   var s = p.ts || {}, top = GD_RES.reduce(function (a, x) { return Math.max(a, gdResLv(g, x.id)); }, 0), lv = (pet || {}).lv || 0, ex = (my || {}).exp || 0;
-  return { gdj: 1, gdq: s.q || 0, gdc: p.total || 0, gdl: s.l || 0, gdf: s.fd || 0, gdb: s.bc || 0, gdk: s.bk || 0, gdr: (m || {}).total > 0 ? top : 0, gdp: ex > 0 ? lv : 0, gde: lv >= GD_PET_MAX ? ex : Math.min(ex, GD_EVER - 1), shop: p.own && p.own.title ? 1 : 0 };
+  return { gdj: 1, gdq: s.q || 0, gdc: p.total || 0, gdl: s.l || 0, gdf: s.fd || 0, gdb: s.bc || 0, gdk: s.bk || 0, gdt: s.kg || 0, gdr: (m || {}).total > 0 ? top : 0, gdp: ex > 0 ? lv : 0, gde: lv >= GD_PET_MAX ? ex : Math.min(ex, GD_EVER - 1), shop: p.own && p.own.title ? 1 : 0 };
 }
 /** 打開公會時檢查：新達成的稱號發一次、寄一封通知信。發到一半中斷，下次會補完，不會重複 */
 function gdTitleRun(u, me, gid, g, p) {
@@ -176,12 +176,12 @@ function gdTitleRun(u, me, gid, g, p) {
     var L = Object.keys(GD_TITLES).filter(function (id) { return done.indexOf(id) < 0; }), defs = L.length ? ttDefs() : {};
     L = L.filter(function (id) { var d = defs[id], t = GD_TITLES[id]; return d && d.on !== false && S[t[0]] >= (d.cond && d.cond[0] === t[0] ? ttNeed(d.cond) : t[1]); }); // GM 在稱號管理改過次數就照新的
     if (L.length) {
-      if (gdCharge()) withLock(function () {
+      if (gdCharge() && gdSoft(function () {
         L.forEach(function (id) {
           var d = defs[id], mid = 'gdt' + hash('gdtitle', me.uid + '|' + id).slice(0, 18); ttGive(u.name, id, '星辰公會', { defs: defs });
           if (!rows('mail').some(function (x) { return String(x[0]) === mid; })) sheet('mail').appendRow([mid, u.name, '🏰 獲得公會稱號：' + d.name, '親愛的冒險者：\n\n恭喜你獲得公會稱號「' + d.name + '」！\n取得條件：' + d.desc + '\n\n到「星語稱號殿堂」就可以佩戴。', '[]', '', new Date(), '星辰公會']);
-        }); SpreadsheetApp.flush();
-      });
+        }); SpreadsheetApp.flush(); return true;
+      }) === false) return { stats: S, got: got }; // 現在很忙，下次打開再發
       gdRun(function (T) { var q = T.get([gdP(me.uid)])[0] || {}, t = (q.tt || []).slice(); L.forEach(function (id) { if (t.indexOf(id) < 0) t.push(id); }); T.set(gdP(me.uid), Object.assign({}, q, { tt: t })); });
       got = L;
     }

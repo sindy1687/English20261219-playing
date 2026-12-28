@@ -2916,7 +2916,7 @@ function getWalletSheet(name) {
   var v = sheet('wallet').getDataRange().getValues();
   for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) {
     var w = {}; WALLET_KEYS.forEach(function (k, j) { w[k] = +v[i][walletColumn(k)] || 0; });
-    return { row: i + 1, wallet: w, at: +v[i][6] || 0 };
+    return { row: i + 1, wallet: w, at: +v[i][6] || 0, mark: String(v[i][8] === undefined ? '' : v[i][8]) }; // mark：最後一筆公會交易（星語公會.gs 的 gdPay）
   }
   return null;
 }
@@ -4298,7 +4298,7 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["gd_conq","公會星域征服者","guild","SR","⚔️","參與完成 20 次公會魔王討伐",["gdk",20]],
   ["gd_hero","傳說公會英雄","guild","SSR","🏅","公會累積貢獻達 50,000",["gdc",50000]],
   ["gd_ever","永恆星龍使","guild","SSR","🐉","公會守護獸達到 Lv.100，而且自己累積養成 5,000 經驗",["gde",5000]],
-  ["gd_king","星辰公會之王","guild","SSR","👑","公會週綜合排名第 1，而且個人活躍達標（第五階段開放）",["gdt",1]],
+  ["gd_king","星辰公會之王","guild","SSR","👑","領取公會週綜合排行第 1 名的獎勵（個人活躍要達標）",["gdt",1]],
   ["gd_legend","公會傳說","guild","SSR","🌟","在公會商店用 5,000 貢獻幣兌換的稱號",["gm",0]]];
 var TT_RANK = { w1: 'r_w1', w2: 'r_w2', w3: 'r_w3', m_level: 'r_mlv', m_cards: 'r_mcard', m_clear: 'r_mclear', m_combo: 'r_mcombo' };
 /* 稱號能力（與 titles.js 的 AB／AB_DEF 相同）：2＝轉珠戰鬥能力（可指定範圍 isle／tower）、1＝其他。

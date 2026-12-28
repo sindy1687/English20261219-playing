@@ -1,4 +1,4 @@
-/* 星語魔法學院：星辰公會（公會大廳、建立、搜尋、加入、退出、職位、公告、紀錄；任務在 guild-quest.js，捐獻與商店在 guild-shop.js，公會魔王在 guild-boss.js，守護獸、研究、寶箱在 guild-grow.js）
+/* 星語魔法學院：星辰公會（公會大廳、建立、搜尋、加入、退出、職位、公告、紀錄；任務在 guild-quest.js，捐獻與商店在 guild-shop.js，公會魔王在 guild-boss.js，守護獸、研究、寶箱在 guild-grow.js，排行榜和公告在 guild-ranking.js）
    圖片都用站長上傳到 assets/guild/ 的檔案；還沒上傳的位置顯示空框與名稱，不會出現破圖。 */
 (function () {
   'use strict';
@@ -67,7 +67,7 @@
     else if (!m) h = loading();
     else if (m.off) h = m.off === 'closed' ? note('公會系統暫停開放', '請稍後再來') : m.off === 'stop' ? note('你的公會目前被管理員停權', '公會資料還在，有問題請聯絡 GM') : note('公會大廳還在準備中', '開放時會再通知大家，敬請期待！');
     else if (!m.guild) h = lobby();
-    else h = ({ members: members, ranking: function () { return panel('公會等級排行', rank()); }, notice: notice, log: logs, management: manage }[st.v] || (PG[st.v] ? page : home))();
+    else h = ({ members: members, log: logs, management: manage }[st.v] || (PG[st.v] ? page : home))();
     el.innerHTML = h; if ($('.gd-form')) preview();
   }
 
@@ -88,14 +88,14 @@
     return '<div class="gd-cards">' + L.map(function (g) {
       var is = function (x) { return x.gid === g.gid; }, ap = m.apps.some(is), iv = m.inv.some(is);
       var why = g.n >= g.cap ? '已滿' : m.cool ? '冷卻中' : m.me.lv < m.cfg.minJoin ? 'Lv.' + m.cfg.minJoin + ' 開放' : iv ? '' : g.join === 'invite' ? '僅限邀請' : m.me.lv < g.minLv ? '等級不足' : m.me.pw < g.minPw ? '戰力不足' : '';
-      return '<article class="gd-card">' + emblem(g.em, g.fr) + '<div><h4>' + esc(g.name) + cert(g) + ' <small>Lv.' + g.lv + '</small></h4><p class="gd-tagline"><span>成員 ' + g.n + '/' + g.cap + '</span><span>' + D.join[g.join] + '</span><span>等級 ' + g.minLv + '↑</span>' + (g.minPw ? '<span>戰力 ' + fmt(g.minPw) + '↑</span>' : '') + '<span>編號 ' + g.gid + '</span></p><p>' + (esc(g.desc) || '（還沒有公會介紹）') + '</p></div>' +
-        (ap ? '<button type="button" class="gd-btn dim" data-act="cancel" data-gid="' + g.gid + '">取消申請</button>' : '<button type="button" class="gd-btn" data-act="join" data-gid="' + g.gid + '"' + (why ? ' disabled' : '') + '>' + (why || (iv ? '接受邀請' : g.join === 'free' ? '加入' : '申請加入')) + '</button>') + '</article>';
+      return '<article class="gd-card">' + emblem(g.em, g.fr) + '<div><h4>' + esc(g.name) + cert(g) + ' <small>Lv.' + g.lv + '</small></h4><p class="gd-tagline"><span>成員 ' + g.n + '/' + g.cap + '</span><span>' + D.join[g.join] + '</span><span>等級 ' + g.minLv + '↑</span>' + (g.minPw ? '<span>戰力 ' + fmt(g.minPw) + '↑</span>' : '') + '<span>編號 ' + g.gid + '</span>' + (g.cls ? '<span class="gk-cls">班級專屬</span>' : '') + '</p><p>' + (esc(g.desc) || '（還沒有公會介紹）') + '</p></div>' +
+        (ap ? '<button type="button" class="gd-btn dim" data-act="cancel" data-gid="' + g.gid + '">取消申請</button>' : '<button type="button" class="gd-btn" data-act="join" data-gid="' + g.gid + '"' + (why ? ' disabled' : '') + '>' + (why || (iv ? '接受邀請' : g.cls ? '本班加入' : g.join === 'free' ? '加入' : '申請加入')) + '</button>') + '</article>';
     }).join('') + '</div>';
   }
   function rank() {
     if (!st.list) return loading(); if (!st.list.length) return note('還沒有公會上榜');
     var my = st.me.guild && st.me.guild.gid;
-    return '<ol class="gd-rank">' + st.list.map(function (g, i) { return '<li class="' + (g.gid === my ? 'me' : '') + '"><b>' + (i + 1) + '</b>' + emblem(g.em, g.fr) + '<span>' + esc(g.name) + cert(g) + '<small>會長 ' + esc(g.lead) + '</small></span><em>Lv.' + g.lv + '</em><em>' + g.n + '/' + g.cap + ' 人</em></li>'; }).join('') + '</ol><p class="gd-hint">依公會等級與經驗排序，約每分鐘更新。魔王傷害排行在「公會魔王」裡；學習、活躍、綜合排行會在第五階段加入。</p>';
+    return '<ol class="gd-rank">' + st.list.map(function (g, i) { return '<li class="' + (g.gid === my ? 'me' : '') + '"><b>' + (i + 1) + '</b>' + emblem(g.em, g.fr) + '<span>' + esc(g.name) + cert(g) + '<small>會長 ' + esc(g.lead) + '</small></span><em>Lv.' + g.lv + '</em><em>' + g.n + '/' + g.cap + ' 人</em></li>'; }).join('') + '</ol><p class="gd-hint">依公會等級與經驗排序，約每分鐘更新。加入公會後可以看學習、活躍、魔王和綜合排行。</p>';
   }
   function mine() {
     var m = st.me, id = '<p class="gd-hint">你的星語 ID：<b>' + esc(m.me.uid) + '</b>（告訴會長，就能收到邀請）</p>';
@@ -126,14 +126,15 @@
   }
 
   /* ----- 公會大廳 ----- */
+  function lvOf(x) { var L = st.me && st.me.lvs; return (L && L[x[0]]) || x[2]; } // 開放等級以雲端為準（GM 可以改）
   function home() {
     var m = st.me, g = m.guild, pc = g.need ? Math.min(100, g.exp / g.need * 100) : 100;
     return '<aside class="gd-side">' + emblem(g.em, g.fr, 'xl') + '<h3>' + esc(g.name) + cert(g) + '</h3><p class="gd-no">編號 ' + g.gid + '</p><div class="gd-lv"><b>Lv.' + g.lv + '</b><div class="gd-bar"><i style="width:' + pc + '%"></i><span>' + (g.need ? fmt(g.exp) + ' / ' + fmt(g.need) : 'MAX') + '</span></div></div>' +
       '<dl><dt>成員</dt><dd>' + g.n + ' / ' + g.cap + '</dd><dt>在線</dt><dd>' + (m.online || 0) + '</dd><dt>我的職位</dt><dd>' + D.roles[g.role] + '</dd><dt>我的總貢獻</dt><dd>' + fmt(m.total) + '</dd><dt>公會資金</dt><dd>' + fmt(g.fund) + '</dd></dl>' +
       '<button type="button" class="gd-an" data-go="notice"><b>公會公告</b><span>' + (esc(g.notice) || '還沒有公告') + '</span></button></aside>' +
       '<div class="gd-hall"><p class="gd-desc">' + (esc(g.desc) || '歡迎來到公會大廳！') + '</p><nav class="gd-menu">' + D.menu.filter(function (x) { return !x[4] || can(x[4]); }).map(function (x) {
-        var soon = x[3] > 1, low = !soon && g.lv < x[2], n = x[0] === 'management' ? g.appN : x[0] === 'quest' ? m.quest : x[0] === 'boss' ? m.boss : x[0] === 'treasure' ? m.chest : 0;
-        return '<button type="button" data-go="' + x[0] + '" class="' + (soon || low ? 'soon' : '') + '">' + pic('guild-icon-' + x[0], '') + '<span>' + x[1] + '</span>' + (soon ? '<small>製作中</small>' : low ? '<small>公會 Lv.' + x[2] + ' 開放</small>' : '') + (n ? '<i class="gd-dot">' + n + '</i>' : '') + '</button>';
+        var soon = x[3] > 1, need = lvOf(x), low = !soon && g.lv < need, n = x[0] === 'management' ? g.appN : x[0] === 'quest' ? m.quest : x[0] === 'boss' ? m.boss : x[0] === 'treasure' ? m.chest : x[0] === 'ranking' ? m.rank : 0;
+        return '<button type="button" data-go="' + x[0] + '" class="' + (soon || low ? 'soon' : '') + '">' + pic('guild-icon-' + x[0], '') + '<span>' + x[1] + '</span>' + (soon ? '<small>製作中</small>' : low ? '<small>公會 Lv.' + need + ' 開放</small>' : '') + (n ? '<i class="gd-dot">' + n + '</i>' : '') + '</button>';
       }).join('') + '</nav></div>';
   }
   function members() {
@@ -150,10 +151,6 @@
     if (!self && can('role')) { ['vice', 'elder', 'member'].forEach(function (r) { if (p.role !== r) B('role', '設為' + D.roles[r], ' data-to="' + r + '"'); }); B('transfer', '轉讓會長'); }
     if (!self && can('kick') && p.role !== 'leader' && (g.role === 'leader' || p.role === 'member')) B('kick', '移出公會');
     pop('<div class="gd-who">' + face(p) + '<h3>' + esc(p.cn) + '</h3>' + (p.title ? '<p>✦ ' + esc(p.title) + ' ✦</p>' : '') + '<dl><dt>職位</dt><dd>' + D.roles[p.role] + '</dd><dt>等級</dt><dd>Lv.' + p.lv + '</dd><dt>隊伍戰力</dt><dd>' + fmt(p.pw) + '</dd><dt>總貢獻</dt><dd>' + fmt(p.total) + '</dd><dt>加入時間</dt><dd>' + when(p.at) + '</dd><dt>星語 ID</dt><dd>' + esc(p.uid) + '</dd></dl></div><div class="gd-acts">' + b + '<button type="button" class="gd-btn" data-act="popx">關閉</button></div>');
-  }
-  function notice() {
-    var g = st.me.guild;
-    return panel('公會公告', (g.notice ? '<p class="gd-paper">' + esc(g.notice) + '</p><p class="gd-hint">更新時間 ' + when(g.noticeAt) + '</p>' : note('還沒有公告')) + (can('notice') ? '<textarea class="gd-nt" maxlength="200" rows="4" aria-label="公告內容" placeholder="寫給成員的公告（最多 200 字）">' + esc(g.notice) + '</textarea><div class="gd-acts"><button type="button" class="gd-btn" data-act="notice">發布公告</button>' + (g.notice ? '<button type="button" class="gd-btn dim" data-act="nclear">清除公告</button>' : '') + '</div>' : ''));
   }
   function logs() {
     return panel('公會紀錄', !st.logs ? loading() : st.logs.length ? '<ul class="gd-logs">' + st.logs.map(function (x) { return '<li><span><em>' + esc(x.who) + '</em> ' + esc(x.txt) + '</span><time>' + when(x.t) + '</time></li>'; }).join('') + '</ul>' : note('還沒有紀錄'));
@@ -198,7 +195,7 @@
     var m = st.me; if (!m || m.off) return;
     var x = m.guild && PG[st.v], v = st.v;
     if (x) return st.pg[v] ? undefined : Promise.resolve(x.before ? x.before() : {}).then(function (d) { return C.call(x.op, d).then(function (j) { if (x.after) x.after(d.rep, j); st.pg[v] = j; if (st.me && st.me.guild) { st.me.coin = j.coin == null ? st.me.coin : j.coin; } if (st.v === v) { paint(); if (x.shown) x.shown(j, H); } }); }).catch(function (e) { if (st.v === v) { st.err = e.message; paint(); } });
-    var need = m.guild ? { members: ['mem', 'members'], ranking: ['list', 'list'], log: ['logs', 'logs'], management: can('review') && ['apps', 'apps'] }[st.v] : (st.tab === 'list' || st.tab === 'rank') && ['list', 'list'];
+    var need = m.guild ? { members: ['mem', 'members'], log: ['logs', 'logs'], management: can('review') && ['apps', 'apps'] }[st.v] : (st.tab === 'list' || st.tab === 'rank') && ['list', 'list'];
     if (!need || st[need[0]]) return;
     return C.call(need[1]).then(function (j) { st[need[0]] = j.list; if ($('.gd-form')) st.form = vals(); paint(); }, function (e) { st.err = e.message; paint(); });
   }
@@ -206,7 +203,7 @@
   function go(v) {
     var x = D.menu.filter(function (y) { return y[0] === v; })[0]; if (!x) return;
     if (x[3] > 1) return toast(x[1] + '還在製作中（第 ' + x[3] + ' 階段），完成後公會 Lv.' + x[2] + ' 開放');
-    if (st.me.guild.lv < x[2]) return toast('公會 Lv.' + x[2] + ' 開放' + x[1]);
+    if (st.me.guild.lv < lvOf(x)) return toast('公會 Lv.' + lvOf(x) + ' 開放' + x[1]);
     st.v = v; st.form = st.mem = st.apps = st.logs = null; st.pg = {}; see(); paint(); more(); $('.gd-main').scrollTop = 0;
   }
   function back() { if (PG[st.v] && PG[st.v].leave) PG[st.v].leave(); if (st.v !== 'home' && st.me && st.me.guild) { st.v = 'home'; st.err = ''; st.form = null; paint(); } else close(); }
@@ -222,8 +219,6 @@
       case 'yes': case 'no': return run('answer', { uid: id, ok: a === 'yes' }, function (j) { return j.ok ? j.cn + ' 加入公會了！' : j.gone || '已拒絕申請'; });
       case 'role': return run('role', { uid: id, to: t.dataset.to }, function (j) { return '已將 ' + j.cn + ' 設為' + D.roles[t.dataset.to]; });
       case 'invite': var v = $('.gd-inv').value.trim(); return /^\d{6}$/.test(v) ? run('invite', { uid: v }, '邀請已送出') : toast('請輸入 6 位數的星語 ID');
-      case 'notice': return run('notice', { text: $('.gd-nt').value }, '公告已發布');
-      case 'nclear': return ask('清除公告？', '目前的公告會被移除。', '清除', function () { return run('notice', { text: '' }, '公告已清除'); }, true);
       case 'kick': return ask('把 ' + nm + ' 移出公會？', '對方可以馬上加入其他公會。', '移出公會', function () { return run('kick', { uid: id }, '已移出公會'); }, true);
       case 'transfer': return ask('把會長轉讓給 ' + nm + '？', '轉讓後你會變成一般成員，不能自己收回。', '確定轉讓', function () { return run('transfer', { uid: id }, '會長已轉讓'); }, true);
       case 'leave': return ask('退出「' + g.name + '」？', '退出後 24 小時內不能加入其他公會。已獲得的公會幣、稱號和道具會保留，還沒領的公會獎勵不能再領。', '退出公會', function () { return run('leave', {}, '已退出公會'); }, true);
@@ -237,13 +232,13 @@
   /* ----- 首頁紅點：登入後只問一次有沒有公會、申請、公告 ----- */
   function seenKey() { return 'zguild_seen_' + (A().user ? A().user() : ''); }
   function see() {
-    var m = st.me, g = m && m.guild; if (m && !m.off) dot = { in: !!g, quest: m.quest || 0, boss: m.boss || 0, chest: m.chest || 0, app: g ? g.appN : 0, inv: g ? 0 : m.inv.length, noticeAt: g ? g.noticeAt : 0 };
+    var m = st.me, g = m && m.guild; if (m && !m.off) dot = { in: !!g, quest: m.quest || 0, boss: m.boss || 0, chest: m.chest || 0, rank: m.rank || 0, app: g ? g.appN : 0, inv: g ? 0 : m.inv.length, noticeAt: g ? g.noticeAt : 0 };
     if (g && st.v === 'notice') try { localStorage.setItem(seenKey(), g.noticeAt); } catch (e) { }
     badge();
   }
   function badge() {
     var el = document.getElementById('guildDot'); if (!el) return; var s = 0; try { s = +localStorage.getItem(seenKey()) || 0; } catch (e) { }
-    var n = dot ? (dot.app || 0) + (dot.inv || 0) + (dot.quest || 0) + (dot.boss || 0) + (dot.chest || 0) + (dot.noticeAt > s ? 1 : 0) : 0; el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
+    var n = dot ? (dot.app || 0) + (dot.inv || 0) + (dot.quest || 0) + (dot.boss || 0) + (dot.chest || 0) + (dot.rank || 0) + (dot.noticeAt > s ? 1 : 0) : 0; el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
   }
   function refresh() { if (!C.on() || (A().isTeacher && A().isTeacher())) return; C.call('badge').then(function (j) { dot = j.off ? null : j; setBonus(dot && dot.bonus); badge(); if (window.GuildQuest) window.GuildQuest.start(!j.off && j.in); }, function () { /* 還沒安裝或離線：不顯示紅點 */ }); }
   function open(v) { if (!ov) build(); ov.hidden = false; st.v = PG[v] ? v : 'home'; st.pg = {}; st.form = null; pop(''); $('.gd-main').focus(); return load(); }
