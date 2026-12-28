@@ -3912,6 +3912,11 @@ CG.invalidate = function () { S.inv = null; S.user = ''; }; // 換帳號或資�
 CG.newCard = function (cid) { return cardDef(cid) ? newInst(cid) : null; };
 CG.itemIcon = function (k) { return ITEMS[k] ? itemFace(k) : ''; };
 CG.grantItem = function (k, n) { if (!ITEMS[k]) return false; if (!S.inv || S.user !== A.user()) load(); addItem(k, n); save(); return true; };
+CG.grantFrag = function (cid, n) { // 信件送的角色卡片碎片（公會商店）：集滿自動合成角色卡
+  var d = CARDS.filter(function (x) { return x.id === +cid; })[0]; if (!d) return false; if (!S.inv || S.user !== A.user()) load();
+  var cf = S.inv.cfrag = S.inv.cfrag || {}, need = cfNeed(d); cf[d.id] = cfCnt(d.id) + Math.max(1, Math.min(100, Math.round(+n || 1)));
+  while (cf[d.id] >= need) { cf[d.id] -= need; addCard(d.id, true); } if (!cf[d.id]) delete cf[d.id]; save(); return true;
+};
 CG.grantCard = function (cid, n) { cid = +cid; if (!CARDS.some(function (d) { return d.id === cid; })) return false; if (!S.inv || S.user !== A.user()) load(); for (var i = 0; i < Math.max(1, Math.min(20, Math.round(+n || 1))); i++) addCard(cid, true); save(); return true; }; // GM 郵件送的卡牌（重複的會變成升星分身或碎片）
 /* 星辰交易所（market.js）用：可交易物品的名稱、圖示、數量；雲端改過背包後用 mktAdjust 同步 */
 var MKT_KEYS = ['exp_s', 'exp_m', 'exp_l', 'enh', 'star_s', 'star_l', 'evo', 'evo_l', 'mat_fire', 'mat_water', 'mat_wood', 'mat_light', 'mat_dark'];
@@ -4973,6 +4978,7 @@ function rollLoot(unit) {
     }
     loot[key] = (loot[key] || 0) + 1;
   });
+  if (BT.tt && BT.tt.drop && Math.random() < BT.tt.drop) { var gk = 'mat_' + BT.opt.el; loot[gk] = (loot[gk] || 0) + 1; } // 公會加成：額外素材掉落機率（每個敵人判斷一次，多掉 1 個屬性素材）
 }
 function grantLoot(rewards) {
   Object.keys(BT.loot).forEach(function (key) {
@@ -5143,6 +5149,8 @@ function enemyUnit(spec) {
   if (ov && ov.fix) u.fixCd = true;
   if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
   if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
+  if (ov && ov.max) u.max = Math.max(u.hp, ov.max); // 公會魔王：血條用全公會共同的總血量
+  if (ov && ov.gbo) u.gbo = JSON.parse(JSON.stringify(ov.gbo));
   if (ov && ov.face && /^(assets\/|https:\/\/)[^"'<>\s]+$/.test(ov.face)) u.face = ov.face; // 世界王：用專屬立繪
   return u;
 }
@@ -5288,6 +5296,7 @@ function enterWave(index) {
   BT.foe = { name:first.name, el:BT.opt.el, cd:cd, cd0:cd, age:0, units:units,
     boss:first.rank >= 3, skills:first.skills, shield:first.skills.includes('連擊盾') ? SHIELDS.森林守衛 : null };
   if (first.msb && first.msb.sh) BT.foe.shield = msShieldOn(first) ? [first.msb.sh, 0] : null; // 素材關卡 BOSS 的 Combo 護盾
+  if (first.gbo) gboApply(first);
   BT.foe.english = hasPower('英文封印');
   BT.foe.seal = hasPower('魔法封印') ? 1 : 0;
   BT.hazards = {};
@@ -5331,7 +5340,7 @@ function wavePowers() {
   var f = BT.foe, labels = {連擊盾:'未滿 3 Combo 減傷 50%',火盾:'火傷減半',冰凍:'冰凍 1 回合',燃燒:'碰火扣 3% HP',鎖定:'答對解鎖',回血:'每 4 回合回復 REC ×2（L10 起每 3 回合）',狂暴:'低於 30% 攻擊 ×1.5',召喚:'半血召喚',英文封印:f.english?'答對破盾':'已破盾',魔法封印:f.seal?'封技 1 回合':'已解封',第二形態:f.phase?'第' + '二三'[f.phase - 1] + '形態':'多階段',第三形態:f.phase === 3 ? '最終形態' : '三階段',
     高防禦:'所受傷害減半',反傷:'反彈 15% 傷害',復活:f.revived?'已復活':'倒下後復活一次',死限:f.dead?'限 ' + f.dead + ' 回合內擊敗':'回合限制',縮時:'轉珠時間 −3 秒',中毒:'每回合隊伍 −5% HP',暗盤:'部分符石被隱藏',屬性盾:f.shieldDown?'屬性盾已解除':'消除' + ELEMENTS[f.el].name + '符石破盾',回復盾:'未消回復珠傷害 ×0.3',燃燒珠:'生命 70% 以上時每 3 回合產生 3 顆燃燒珠（消除每顆扣 2% 生命）',連擊護盾:(f.units && f.units[0] && f.units[0].hp <= f.units[0].max * .7 ? '護盾中：未達 ' + (BT.opt.shieldN || 5) + ' Combo 無法造成傷害' : '生命 70% 以下展開 ' + (BT.opt.shieldN || 5) + ' Combo 護盾'),
     夢境連結:'生命 70% 以上：受到傷害 −40%，每 3 回合 3 顆珠變水珠',潮汐輪轉:'生命 70%～30%：治癒潮（回復 5%）與幻夢潮（冰凍 3 珠）輪流',夢海覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',星河傾注:'生命 70% 以上：每 2 回合星霧遮住 5 顆珠',時空逆流:'生命 70% 以下：轉珠時間 −2 秒；70%～30% 每 3 回合回復 8% 生命',未來覺醒:'生命 30% 以下：攻擊 ×1.5、CD 1、' + (BT.opt.shieldN || 5) + ' Combo 護盾',噬能:'消除' + ELEMENTS[f.el].name + '符石回復 REC ×1，每回合一次'};
-  return Array.from(new Set(f.units.flatMap(function(u){return u.skills;}))).map(function (k) { var m = ISLE_MECH[k]; return labels[k] || (m ? '生命 ' + ISLE_PH_NAME[m.ph] + '：' + m.d.replace('{s}', BT.opt.shieldN || 5) : undefined); }).concat(f.units.map(msDesc)).filter(Boolean).join(' · ');
+  return Array.from(new Set(f.units.flatMap(function(u){return u.skills;}))).map(function (k) { var m = ISLE_MECH[k]; return labels[k] || (m ? '生命 ' + ISLE_PH_NAME[m.ph] + '：' + m.d.replace('{s}', BT.opt.shieldN || 5) : undefined); }).concat(f.units.map(msDesc), f.units.map(gboDesc)).filter(Boolean).join(' · ');
 }
 function showWave() {
   if (BT.opt.moss) return showMoss();
@@ -5350,7 +5359,7 @@ function showWave() {
   stage.querySelector('.enemy .row1 > div:last-child > span:last-child').textContent = '類型：' + RANKS[first.rank][0];
   stage.querySelector('.enemy .sk div').innerHTML = '<b>獨立普攻與回復</b><small>每隻敵人獨立計算等級、攻擊倒數及治療倒數</small>';
   stage.querySelector('.wave-shield').textContent = wavePowers();
-  stage.querySelector('.cond').innerHTML = BT.opt.wb ? '<h4>世界王討伐</h4><p><i>⚔</i>' + BT.opt.wb.turns + ' 回合內造成最多傷害</p><p><i>⚔</i>隊伍倒下或回合用完都會結算傷害</p><p><i>⚔</i>不能使用復活道具</p>' : BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
+  stage.querySelector('.cond').innerHTML = BT.opt.wb ? '<h4>' + (BT.opt.wb.title || '世界王討伐') + '</h4><p><i>⚔</i>' + BT.opt.wb.turns + ' 回合內造成最多傷害</p><p><i>⚔</i>隊伍倒下或回合用完都會結算傷害</p><p><i>⚔</i>不能使用復活道具</p>' : BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
     '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
 }
 function damageWave(amount, aoe) {
@@ -5435,7 +5444,7 @@ function enemyEffects() {
     });
     if (notes.length) f.note = notes.join('；');
   }
-  msTick(f);
+  msTick(f); gboTick(f);
   if (hasPower('召喚') && !f.summoned && f.units[0].hp <= f.units[0].max/2) {
     f.summoned = true;
     var pool = BT.opt.waves ? BT.opt.waves[BT.wave].map(function (w) { return w[0]; }) : ['樹精'];
@@ -8704,7 +8713,7 @@ CG.ans = function (el) {
   }
   if (BT.opt.waves) { BT.foe.english = false; if (hasPower('鎖定')) { BT.hazards = {}; drawBoard(); } }
   BT.answers++; BT.streak++; BT.quizTime = 1; // 答對 +1 秒，和技能加秒分開算，不會互相蓋掉
-  if (window.DailyTasks) window.DailyTasks.record(mode === 'grammar' ? 'grammar' : mode === 'read' ? 'quiz' : 'word', 1);
+  if (window.DailyTasks) window.DailyTasks.record(mode === 'grammar' ? 'grammar' : mode === 'read' ? 'quiz' : 'word', 1, 'ans');
   if (BT.opt.waves && !BT.opt.moss) showWave();
   var milestone = BT.streak % 5;
   BT.studyCombo = milestone === 3 ? 1 : milestone === 0 ? 2 : 0;
@@ -9204,6 +9213,43 @@ CG.wbBattle = function (P, done) {
   var boss = [th[1], 4, [], null, 'boss', { hp: P.hp, atk: B.atk, cd: B.cd, cd1: B.cd1, fix: 1, name: B.name, msb: spec, face: B.face || B.art || '' }];
   startBattle({ name: '世界王・' + B.name, bg: 'bt-el-' + B.el, el: B.el, lv: 60, boss: true, waves: [[boss]], squad: '世界王', moveT: P.moveT,
     wb: { id: P.id, turns: P.turns, hp0: P.hp, atkX: P.atkX, hpX: P.hpX, recX: P.recX, done: done } });
+  return true;
+};
+/* ---------- 星辰公會魔王：沿用上面的結算流程；血條是全公會共同血量，階段依總血量比例（70%／40%／20%）切換 ----------
+   階段只往前不倒退；倍率直接指定，不會累乘：強化 ×1.3、狂暴 ×1.5 且 CD −1（最低 1）。 */
+var GBO_PH = [null, ['普通階段', ''], ['覺醒階段', '開始施放屬性技能'], ['強化階段', '攻擊 ×1.3'], ['狂暴階段', '攻擊 ×1.5・CD −1']];
+function gboPh(u) { var g = u.hp / u.max; return g <= .2 ? 4 : g <= .4 ? 3 : g <= .7 ? 2 : 1; }
+function gboApply(u) {
+  var m = u.gbo; m.ph = Math.max(m.ph || 1, gboPh(u)); u.msAtkX = m.ph === 4 ? 1.5 : m.ph === 3 ? 1.3 : 1;
+  if (m.ph === 4) { u.cd0 = Math.max(1, m.cd - 1); u.cd = Math.min(u.cd, u.cd0); }
+}
+function gboCast(u) {
+  var m = u.gbo, k = m.sk;
+  if (k.k === 'heal') enemyHeal(u, Math.max(0, BT.opt.wb.hp0 - u.hp) * k.n); // 只回復這場受到的傷害，不會超過開戰時的血量
+  else if (k.k === 'shield') { m.sh = k.t; BT.foe.shield = [k.n, .5]; }
+  else msHaz(k.k, k.n, k.t);
+  BT.foe.note = m.skill + '：' + m.desc;
+}
+function gboTick(f) {
+  var u = f.units && f.units[0], m = u && u.gbo; if (!m || u.hp <= 0) return;
+  if (m.sh > 0 && --m.sh <= 0) f.shield = null;
+  if (gboPh(u) > m.ph) { gboApply(u); m.n = 0; gboWake(u); return gboCast(u); }
+  if (m.ph >= 2 && (m.n = (m.n || 0) + 1) % m.sk.every === 0) { msAlert(u.name + '・' + m.skill); gboCast(u); }
+}
+function gboWake(u) { // 進入新階段：魔王覺醒動畫＋技能提示
+  var st = $('cgStage'), p = GBO_PH[u.gbo.ph]; if (!st) return; var old = st.querySelector('.gbo-wake'); if (old) old.remove();
+  var d = document.createElement('div'); d.className = 'gbo-wake el-' + BT.foe.el; d.setAttribute('role', 'status');
+  d.innerHTML = '<i></i>' + (u.face ? '<img src="' + u.face + '" alt="">' : '') + '<div><small>' + esc(u.name) + '</small><b>' + p[0] + '</b><span>' + p[1] + '・' + esc(u.gbo.skill) + '</span></div>';
+  st.appendChild(d); Sfx.play('magic-circle'); stageShake(10); setTimeout(function () { d.remove(); }, 2400);
+}
+function gboDesc(u) { var m = u && u.gbo; return m ? GBO_PH[m.ph || 1][0] + '・攻擊 CD ' + u.cd0 + '・' + m.skill + '（血量 70% 以下）：' + m.desc + '・40% 以下攻擊 ×1.3・20% 以下攻擊 ×1.5、CD −1' : ''; }
+CG.guildBoss = function (P, done) {
+  if (BT) return false;
+  if (!activeTeam()) { A.toast('請先到「隊伍編成」安排隊伍'); go('team'); return false; }
+  var B = P.boss, th = TW_TH[MS_TH[B.el] || 5];
+  startBattle({ name: '公會魔王・' + B.name, bg: 'bt-el-' + B.el, el: B.el, lv: 60, boss: true, squad: '公會魔王',
+    waves: [[[th[1], 4, [], null, 'boss', { hp: P.hp, max: P.hp0, atk: B.atk, cd: B.cd, fix: 1, name: B.name, face: B.face || '', gbo: { cd: B.cd, sk: B.sk, skill: B.skill, desc: B.desc } }]]],
+    wb: { id: P.id, title: '公會魔王', turns: P.turns, hp0: P.hp, done: done } });
   return true;
 };
 CG.wbArt = function (el) { try { var th = TW_TH[MS_TH[el] || 5], art = WAVE_ART[th[1]]; return art && /^[a-z]/.test(art) ? 'assets/cg/' + art + '.png' : ''; } catch (e) { return ''; } };

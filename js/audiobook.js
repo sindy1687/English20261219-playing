@@ -419,7 +419,7 @@
   function apply(S, j, Q, quiet) { // 記下成績、錯題、每日任務、EXP
     var r = recW(S.id), b = S.b, id = S.id; if (j.pass || j.star) r.s = Math.max(r.s || 0, j.star); r.best = Math.max(r.best || 0, j.sc); r.n = (r.n || 0) + 1; if (j.first) r.paid = 1; if (j.three) r.p3 = 1; r.at = Date.now(); touch(1);
     var bad = Q.qs.filter(function (q, i) { return !Q.res[i]; }); if (window.ZRead && ZRead.wrongAdd) bad.forEach(function (q) { ZRead.wrongAdd(mini(b, q), toRd(b, q)); });
-    if (j.pass) { try { if (window.DailyTasks) DailyTasks.record('grammar'); } catch (e) { } if (window.ZRead && ZRead.extDone) ZRead.extDone({ id: id, title: '🎧 ' + b.titleZh, sc: j.sc, s: j.star, ok: j.ok, n: j.n, sec: Math.max(30, Math.round((Date.now() - Q.t0) / 1000)), w: [], at: Date.now() }, !j.loc); }
+    if (j.pass) { try { if (window.DailyTasks) DailyTasks.record('grammar', 1, 'read'); } catch (e) { } if (window.ZRead && ZRead.extDone) ZRead.extDone({ id: id, title: '🎧 ' + b.titleZh, sc: j.sc, s: j.star, ok: j.ok, n: j.n, sec: Math.max(30, Math.round((Date.now() - Q.t0) / 1000)), w: [], at: Date.now() }, !j.loc); }
     if (j.xp && !j.dup) { var xp = window.ZT && ZT.boost ? ZT.boost(j.xp, ['gramXp', 'lexp', 'pexp']) : j.xp; j.xpG = xp; try { if (window.PlayerLevel && PlayerLevel.add) PlayerLevel.add(xp); } catch (e) { } }
     if (quiet) toast('🎧 《' + b.titleZh + '》測驗 ' + j.sc + ' 分' + (j.coin ? '，獲得金幣 ' + j.coin : ''));
   }

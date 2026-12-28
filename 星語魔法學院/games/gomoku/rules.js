@@ -1,7 +1,7 @@
 /* 星辰五子棋：規則（遊戲和雲端共用）。雙人經典 15×15；3、4 人預設 19×19。自己的同色棋子先連成五顆（或以上）獲勝，沒有禁手；2 對 2 時任一隊員完成同色五連，全隊獲勝 */
 var MP_R = typeof MP_R === 'object' && MP_R ? MP_R : {};
 MP_R.gomoku = {
-  N: 15, min: 2, max: 4, miss: 3, sizes: [15, 19], // 連續 3 次逾時出局（雙人時就是判負）
+  N: 15, min: 2, max: 4, miss: 3, sizes: [15, 19], board: 1, // board:1＝落子時要一起寫 state/board/{格}。連續 3 次逾時出局（雙人時就是判負）
   colors: ['赤焰紅', '冰晶藍', '森林綠', '月影紫'],
   /* 開局前確定的規則。n：人數；o.size：15／19；o.mode：ffa 個人混戰、team 2 對 2（只有 4 人可以） */
   conf: function (n, o) { o = o || {}; return { size: this.sizes.indexOf(+o.size) >= 0 ? +o.size : n > 2 ? 19 : 15, mode: n === 4 && o.mode === 'team' ? 'team' : 'ffa' }; },

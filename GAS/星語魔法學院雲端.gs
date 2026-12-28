@@ -4286,7 +4286,20 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["wb_l10","終焉一擊","event","SSR","💥","對世界王打出最後一擊 10 次",["wbl",10]],
   ["wb_d1e8","龍皇征服者","event","SSR","🐉","世界王傷害累計達 1 億",["wbd",100000000]],
   ["wb_t20","世界的支配者","event","LTD","👑","累計取得世界王傷害榜第 1 名 20 次",["wbt",20]],
-  ["wb_rule","星辰討伐王","event","LTD","🏆","在世界王商店用 500 枚世界王徽章兌換的限定稱號",["gm",0]]];
+  ["wb_rule","星辰討伐王","event","LTD","🏆","在世界王商店用 500 枚世界王徽章兌換的限定稱號",["gm",0]],
+  ["gd_new","公會新星","guild","N","🏰","首次加入星辰公會",["gdj",1]],
+  ["gd_star","星辰夥伴","guild","N","🤝","完成 10 次公會任務",["gdq",10]],
+  ["gd_don","星光奉獻者","guild","R","💝","公會累積貢獻達 1,000",["gdc",1000]],
+  ["gd_know","知識傳承者","guild","R","📖","完成 100 次公會學習任務（單字、文法、閱讀、發音）",["gdl",100]],
+  ["gd_feed","幼龍照護員","guild","R","🍎","餵食公會守護獸 50 次",["gdf",50]],
+  ["gd_guard","公會守護騎士","guild","SR","🛡️","挑戰公會魔王 30 次",["gdb",30]],
+  ["gd_res","星辰研究者","guild","SR","🔬","有貢獻的公會把任一研究升到 Lv.10",["gdr",10]],
+  ["gd_pact","龍之契約者","guild","SR","🐾","參與養成的公會守護獸達到 Lv.50",["gdp",50]],
+  ["gd_conq","公會星域征服者","guild","SR","⚔️","參與完成 20 次公會魔王討伐",["gdk",20]],
+  ["gd_hero","傳說公會英雄","guild","SSR","🏅","公會累積貢獻達 50,000",["gdc",50000]],
+  ["gd_ever","永恆星龍使","guild","SSR","🐉","公會守護獸達到 Lv.100，而且自己累積養成 5,000 經驗",["gde",5000]],
+  ["gd_king","星辰公會之王","guild","SSR","👑","公會週綜合排名第 1，而且個人活躍達標（第五階段開放）",["gdt",1]],
+  ["gd_legend","公會傳說","guild","SSR","🌟","在公會商店用 5,000 貢獻幣兌換的稱號",["gm",0]]];
 var TT_RANK = { w1: 'r_w1', w2: 'r_w2', w3: 'r_w3', m_level: 'r_mlv', m_cards: 'r_mcard', m_clear: 'r_mclear', m_combo: 'r_mcombo' };
 /* 稱號能力（與 titles.js 的 AB／AB_DEF 相同）：2＝轉珠戰鬥能力（可指定範圍 isle／tower）、1＝其他。
    雲端只計算雲端發的獎勵：每日學習計畫（dailyCoin／lcoin／wordCoin）、課程正式測驗（quizCoin／lcoin）；只加金幣，不加星鑽 */
@@ -4309,7 +4322,8 @@ function ttAbOf(d) {
   if (Array.isArray(d.ab)) return ttCleanAb(d.ab);
   return String(TT_AB_DEF[d.id] || '').split(',').filter(String).map(function (p) { var a = p.split(':'); return { k: a[0], v: +a[1], s: a[2] && a[2] !== 'all' ? a[2] : '' }; });
 }
-function ttBonus(name, keys) { // 佩戴中（擁有、有效、未到期，稱號與能力都啟用）的稱號對指定種類的加成，0.07＝7%
+function ttBonus(name, keys) { return ttWornBonus(name, keys) + (keys.indexOf('lcoin') >= 0 && typeof gdLcoin === 'function' ? gdLcoin(name) : 0); } // 稱號＋公會研究「黃金鍊金術」
+function ttWornBonus(name, keys) { // 佩戴中（擁有、有效、未到期，稱號與能力都啟用）的稱號對指定種類的加成，0.07＝7%
   try {
     var e = ttEq(name); if (!e || !e.id) return 0;
     var now = Date.now(), ok = ttRowsOf(name).some(function (r) { return r.id === e.id && r.st === '有效' && (!r.exp || ttTime(r.exp) > now); });
@@ -4319,7 +4333,7 @@ function ttBonus(name, keys) { // 佩戴中（擁有、有效、未到期，稱�
     return Math.min(60, s) / 100;
   } catch (er) { return 0; }
 }
-var TT_CATS = { learn: 1, adv: 1, rank: 1, event: 1, special: 1 }, TT_RARS = { N: 1, R: 1, SR: 1, SSR: 1, LTD: 1 };
+var TT_CATS = { learn: 1, adv: 1, rank: 1, event: 1, guild: 1, special: 1 }, TT_RARS = { N: 1, R: 1, SR: 1, SSR: 1, LTD: 1 };
 function ttBaseDefs() { var o = {}; TT_BASE.forEach(function (r, i) { o[r[0]] = { id: r[0], name: r[1], cat: r[2], rar: r[3], icon: r[4], desc: r[5], cond: r[6], exp: r[7] || 'forever', ord: i, on: true, hidden: false, fx: r[3] === 'LTD' }; }); return o; }
 function ttCustom() { // GM 新增／修改的稱號設定（快取 10 分鐘，修改時清掉）
   var c = txCache(), hit = c && c.get('tt_custom'); if (hit) return parse(hit) || {};
@@ -4340,7 +4354,7 @@ function ttCleanDef(c) {
   c = c || {}; var name = cleanTxt(c.name, 12).trim(); if (!name) return null;
   var o = { name: name, cat: TT_CATS[c.cat] ? c.cat : 'special', rar: TT_RARS[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: cleanTxt(c.desc, 80), on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
   o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
+  if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gdj|gdq|gdc|gdl|gdf|gdb|gdr|gdp|gdk|gde|gdt|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? cleanTxt(c.cond[1], 20) : Math.max(0, Math.round(+c.cond[1] || 0))];
   if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = String(c.img);
   if (Array.isArray(c.ab)) o.ab = ttCleanAb(c.ab); // 稱號能力：GM 修改後同步給全部玩家
   if (c.abOn === false) o.abOn = false;
@@ -4380,6 +4394,7 @@ function ttMeasure(cond, D) {
       if (!D.name) return 0; return revcAll().filter(function (x) { return x.name === D.name; }).length;
     case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': case 'wbc': // 世界王討伐（星語世界王.gs）；wbc＝收藏幾種世界王角色卡
       return typeof wbMeasure === 'function' && D.name ? wbMeasure(t, D.name) : 0;
+    case 'gdj': case 'gdq': case 'gdc': case 'gdl': case 'gdf': case 'gdb': case 'gdr': case 'gdp': case 'gdk': case 'gde': case 'gdt': return 0; // 公會稱號：由星語公會養成.gs 判斷和發放
     case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就（星語跨站世界.gs）
       return typeof xqMeasure === 'function' ? xqMeasure(t, D.name) : 0;
     case 'rdn': case 'rd3': case 'rdd': // 閱讀探索：用雲端的閱讀紀錄（讀完篇數、三星篇數、有讀完文章的天數）

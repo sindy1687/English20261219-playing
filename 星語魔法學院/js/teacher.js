@@ -305,7 +305,7 @@
   }
 
   /* ---------- 獎勵 ---------- */
-  function rwName(k) { if (REWARD[k]) return REWARD[k]; var cm = /^card:(\d+)$/.exec(k); if (cm) { var cd = (window.CG && CG.cardList ? CG.cardList() : []).filter(function (x) { return String(x.id) === cm[1]; })[0]; return '卡牌：' + (cd ? cd.zh : '#' + cm[1]); } var it = itemList().find(function (x) { return x.k === k; }); return it ? it.zh : k; }
+  function rwName(k) { if (REWARD[k]) return REWARD[k]; if (/^cf:\d+$/.test(k)) return rwName('card:' + k.slice(3)).replace('卡牌：', '') + '的卡牌碎片'; var cm = /^card:(\d+)$/.exec(k); if (cm) { var cd = (window.CG && CG.cardList ? CG.cardList() : []).filter(function (x) { return String(x.id) === cm[1]; })[0]; return '卡牌：' + (cd ? cd.zh : '#' + cm[1]); } var it = itemList().find(function (x) { return x.k === k; }); return it ? it.zh : k; }
   function rwIcon(k) { return REWARD_IC[k] || (window.CG && CG.itemIcon ? CG.itemIcon(k) : ''); }
   function itemList() { return window.CG && CG.itemList ? CG.itemList() : []; }
   function rwHtml(list) {
@@ -316,6 +316,7 @@
       var n = Math.max(0, parseInt(r.n, 10) || 0); if (!n) return;
       if (REWARD[r.k]) A().wallet.add(r.k, n, '郵件獎勵');
       else if (/^card:\d+$/.test(r.k)) { if (window.CG && CG.grantCard) CG.grantCard(r.k.slice(5), n); }
+      else if (/^cf:\d+$/.test(r.k)) { if (window.CG && CG.grantFrag) CG.grantFrag(r.k.slice(3), n); }
       else if (window.CG && CG.grantItem) CG.grantItem(r.k, n);
     });
   }
@@ -1656,7 +1657,7 @@
   var ttg = { sub: 'list', cat: 'all', j: null, edit: null, hold: null, holdList: null, q: '' };
   var TTG_COND = [['gm', 'GM 手動發放'], ['create', '完成角色創建'], ['ok', '累積答對題數'], ['a20', '20 題以上首答 90% 次數'], ['p20', '20 題以上全對次數'], ['streak', '連續學習天數'], ['days', '累積學習天數'],
     ['clear', '冒險通關數'], ['forest', '森林主線關卡數'], ['c5', '5 Combo 次數'], ['combo', '單回合最高 Combo'], ['isle', '完成 10 關的星域數'], ['isles', '星域通關總數'], ['tower', '星座試煉塔樓層'],
-    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['xwl', '跨世界：綁定的世界數'], ['xws', '跨世界：數學世界星星'], ['xwc', '跨世界：數學世界過關數'], ['xwq', '跨世界：完成雙世界學習週的週數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
+    ['cards', '卡片種類'], ['ssr', 'SSR 卡種類'], ['evo', '卡片進化次數'], ['power', '隊伍戰力'], ['rdn', '閱讀：讀完篇數'], ['rd3', '閱讀：三星篇數'], ['rdd', '閱讀：讀完文章的天數'], ['prn', '發音：跟讀過的單字數'], ['prd', '發音：練滿 5 字的天數'], ['ral', '閱讀：課文朗讀篇數'], ['rps', '閱讀：護照集滿頁數'], ['rrv', '閱讀：智慧複習天數'], ['rev', '閱讀：完成主題活動次數'], ['gdq', '公會：完成任務次數'], ['gdl', '公會：完成學習任務次數'], ['gdc', '公會：累積貢獻'], ['gdf', '公會：餵食守護獸次數'], ['gdb', '公會：挑戰魔王次數'], ['gdk', '公會：完成討伐次數'], ['gdr', '公會：研究等級'], ['gdp', '公會：守護獸等級'], ['gde', '公會：滿級守護獸的個人養成'], ['gdj', '公會：加入公會'], ['gdt', '公會：週綜合第 1（第五階段）'], ['xwl', '跨世界：綁定的世界數'], ['xws', '跨世界：數學世界星星'], ['xwc', '跨世界：數學世界過關數'], ['xwq', '跨世界：完成雙世界學習週的週數'], ['rank', '排行榜結算（系統）'], ['role', '帳號身分（系統）']];
   var TTG_EXP = [['forever', '永久'], ['week', '7 天（週榜）'], ['month', '至下次月榜結算'], ['days', '指定天數']];
   function ttgDefs() { return window.ZT ? ZT.mergeDefs((ttg.j || {}).custom || {}) : {}; }
   function ttgList() { var d = ttgDefs(); return Object.keys(d).map(function (k) { return d[k]; }).sort(function (a, b) { return a.ord - b.ord; }); }

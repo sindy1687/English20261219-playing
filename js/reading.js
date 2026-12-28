@@ -945,7 +945,7 @@
     var nx = nextArt(a);
     S.result = { star: star, score: score, ok: ok, best: r.best, unlock: first && nx && !nx0 ? nx.zt : '' };
     S.step = 5; S.lock = false;
-    if (window.DailyTasks && DailyTasks.record) try { DailyTasks.record('grammar'); } catch (e) { } // 每日學習計畫「文法／閱讀」
+    if (window.DailyTasks && DailyTasks.record) try { DailyTasks.record('grammar', 1, 'read'); } catch (e) { } // 每日學習計畫「文法／閱讀」
     paint();
     var need = !r.paid || (star === 3 && !r.p3);
     if (need) pay(a, star); else setRw('<small>這篇的首通' + (r.p3 ? '和三星' : '') + '獎勵已經領過了</small>');

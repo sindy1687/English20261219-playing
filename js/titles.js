@@ -11,11 +11,13 @@
   var IMG = 'assets/titles/';
   // 48 個內建稱號的專屬徽章圖：名牌中心高度%、名牌高度%、圖高/圖寬%、1=深色名牌（字用淺色）
   var ART = 'assets/titles/badge/';
-  var BAN = { t_new: [74.9,24.9,74], t_ok50: [74.6,25.6,74], t_ok100: [74.8,25.2,74], t_ok500: [71,21.8,78], t_ok1k: [70.5,22.2,74], t_ok3k: [69.8,21.3,77], t_ok10k: [78.5,16.7,81,1], t_acc: [78.5,19.9,75,1], t_perf: [79.4,17.9,78,1], t_d7: [80.9,17.5,83,1], t_d30: [79.5,17.9,78,1], t_d100: [79,14.1,79,1], a_first: [73.2,19.9,71], a_forest: [74.2,19.2,73], a_c5: [73.8,19.5,72], a_c10: [72.3,19.1,76], a_isle: [75.2,18.2,81], a_isle12: [71.4,14.7,94], a_tw10: [74,22.2,69,1], a_tw30: [75.6,21.1,73,1], a_tw50: [75.4,20.8,74,1], a_tw70: [76.4,19.6,81,1], a_tw90: [75,17.2,90,1], a_tw100: [75.5,15,89,1], r_w3: [70.5,24.6,74], r_w2: [70.1,23.6,73], r_w1: [70,21.8,75], r_mlv: [73.3,17.2,84], r_mcard: [72.5,19.7,82], r_mclear: [74.8,18.1,90], r_mcombo: [72.1,19.9,82], r_m5: [74.3,18.3,88], c_10: [76.7,26.4,69,1], c_30: [76.8,21.1,73,1], c_60: [75.9,17.5,75,1], c_ssr: [73.4,17.2,83,1], c_evo: [76.4,18.1,81,1], c_pw: [73.6,16.5,82,1], e_xmas: [76.3,16.9,79], e_cny: [72.8,16.4,84], e_moon: [76,17.2,76], e_hw: [72.7,17.9,77], e_anniv: [73.3,16.9,84], e_coop: [71.8,18.9,74], s_creator: [73.9,19,68], s_teacher: [77.9,18.9,65], s_guard: [73.4,19.9,67], s_legend: [70.8,19.8,65] };
+  var GART = { gd_new: '01', gd_star: '02', gd_don: '03', gd_know: '04', gd_feed: '05', gd_guard: '06', gd_res: '07', gd_pact: '08', gd_conq: '09', gd_hero: '10', gd_ever: '11', gd_king: '12' }; // 公會稱號用站長上傳的 assets/guild/guild-title-編號
+  function artOf(id) { return GART[id] ? 'assets/guild/guild-title-' + GART[id] + '.webp' : ART + id + '.webp'; }
+  var BAN = { gd_new: [50,50,47.1], gd_star: [51,55,40.6,1], gd_don: [47,55,37,1], gd_know: [55,50,41.1,1], gd_feed: [50,50,36.8], gd_guard: [49,48,38.6], gd_res: [50,40,44.6], gd_pact: [50,40,43.1,1], gd_conq: [50,32,46.1], gd_hero: [50,40,45.9,1], gd_ever: [50,38,45.4], gd_king: [50,36,50.9,1], t_new: [74.9,24.9,74], t_ok50: [74.6,25.6,74], t_ok100: [74.8,25.2,74], t_ok500: [71,21.8,78], t_ok1k: [70.5,22.2,74], t_ok3k: [69.8,21.3,77], t_ok10k: [78.5,16.7,81,1], t_acc: [78.5,19.9,75,1], t_perf: [79.4,17.9,78,1], t_d7: [80.9,17.5,83,1], t_d30: [79.5,17.9,78,1], t_d100: [79,14.1,79,1], a_first: [73.2,19.9,71], a_forest: [74.2,19.2,73], a_c5: [73.8,19.5,72], a_c10: [72.3,19.1,76], a_isle: [75.2,18.2,81], a_isle12: [71.4,14.7,94], a_tw10: [74,22.2,69,1], a_tw30: [75.6,21.1,73,1], a_tw50: [75.4,20.8,74,1], a_tw70: [76.4,19.6,81,1], a_tw90: [75,17.2,90,1], a_tw100: [75.5,15,89,1], r_w3: [70.5,24.6,74], r_w2: [70.1,23.6,73], r_w1: [70,21.8,75], r_mlv: [73.3,17.2,84], r_mcard: [72.5,19.7,82], r_mclear: [74.8,18.1,90], r_mcombo: [72.1,19.9,82], r_m5: [74.3,18.3,88], c_10: [76.7,26.4,69,1], c_30: [76.8,21.1,73,1], c_60: [75.9,17.5,75,1], c_ssr: [73.4,17.2,83,1], c_evo: [76.4,18.1,81,1], c_pw: [73.6,16.5,82,1], e_xmas: [76.3,16.9,79], e_cny: [72.8,16.4,84], e_moon: [76,17.2,76], e_hw: [72.7,17.9,77], e_anniv: [73.3,16.9,84], e_coop: [71.8,18.9,74], s_creator: [73.9,19,68], s_teacher: [77.9,18.9,65], s_guard: [73.4,19.9,67], s_legend: [70.8,19.8,65] };
   var RAR = { N: ['普通', '銀白色', 'rar-n'], R: ['稀有', '藍晶色', 'rar-r'], SR: ['史詩', '紫金色', 'rar-sr'], SSR: ['傳說', '黃金色', 'rar-ssr'], LTD: ['限定', '幻彩色', 'rar-ltd'] };
   var RAR_ORDER = { LTD: 5, SSR: 4, SR: 3, R: 2, N: 1 };
-  var CATS = [['all', '全部'], ['learn', '學習'], ['adv', '冒險'], ['rank', '排行'], ['event', '活動'], ['special', '特殊']];
-  var CAT_ZH = { learn: '學習', adv: '冒險', rank: '排行', event: '活動', special: '特殊' };
+  var CATS = [['all', '全部'], ['learn', '學習'], ['adv', '冒險'], ['rank', '排行'], ['event', '活動'], ['guild', '公會'], ['special', '特殊']];
+  var CAT_ZH = { learn: '學習', adv: '冒險', rank: '排行', event: '活動', guild: '公會', special: '特殊' };
   var EXP_ZH = { forever: '永久', week: '7 天', month: '至下次月榜結算' };
   /* ---------- 稱號能力 ----------
      AB：能力種類 → [名稱, 群組]；群組 b＝轉珠戰鬥（可指定範圍）、x＝經驗、c＝金幣、w＝單字冒險、k＝卡片養成
@@ -167,7 +169,20 @@
     ['wb_l10', '終焉一擊', 'event', 'SSR', '💥', '對世界王打出最後一擊 10 次', ['wbl', 10]],
     ['wb_d1e8', '龍皇征服者', 'event', 'SSR', '🐉', '世界王傷害累計達 1 億', ['wbd', 100000000]],
     ['wb_t20', '世界的支配者', 'event', 'LTD', '👑', '累計取得世界王傷害榜第 1 名 20 次', ['wbt', 20]],
-    ['wb_rule', '星辰討伐王', 'event', 'LTD', '🏆', '在世界王商店用 500 枚世界王徽章兌換的限定稱號', ['gm', 0]]
+    ['wb_rule', '星辰討伐王', 'event', 'LTD', '🏆', '在世界王商店用 500 枚世界王徽章兌換的限定稱號', ['gm', 0]],
+    ['gd_new', '公會新星', 'guild', 'N', '🏰', '首次加入星辰公會', ['gdj', 1]],
+    ['gd_star', '星辰夥伴', 'guild', 'N', '🤝', '完成 10 次公會任務', ['gdq', 10]],
+    ['gd_don', '星光奉獻者', 'guild', 'R', '💝', '公會累積貢獻達 1,000', ['gdc', 1000]],
+    ['gd_know', '知識傳承者', 'guild', 'R', '📖', '完成 100 次公會學習任務（單字、文法、閱讀、發音）', ['gdl', 100]],
+    ['gd_feed', '幼龍照護員', 'guild', 'R', '🍎', '餵食公會守護獸 50 次', ['gdf', 50]],
+    ['gd_guard', '公會守護騎士', 'guild', 'SR', '🛡️', '挑戰公會魔王 30 次', ['gdb', 30]],
+    ['gd_res', '星辰研究者', 'guild', 'SR', '🔬', '有貢獻的公會把任一研究升到 Lv.10', ['gdr', 10]],
+    ['gd_pact', '龍之契約者', 'guild', 'SR', '🐾', '參與養成的公會守護獸達到 Lv.50', ['gdp', 50]],
+    ['gd_conq', '公會星域征服者', 'guild', 'SR', '⚔️', '參與完成 20 次公會魔王討伐', ['gdk', 20]],
+    ['gd_hero', '傳說公會英雄', 'guild', 'SSR', '🏅', '公會累積貢獻達 50,000', ['gdc', 50000]],
+    ['gd_ever', '永恆星龍使', 'guild', 'SSR', '🐉', '公會守護獸達到 Lv.100，而且自己累積養成 5,000 經驗', ['gde', 5000]],
+    ['gd_king', '星辰公會之王', 'guild', 'SSR', '👑', '公會週綜合排名第 1，而且個人活躍達標（第五階段開放）', ['gdt', 1]],
+    ['gd_legend', '公會傳說', 'guild', 'SSR', '🌟', '在公會商店用 5,000 貢獻幣兌換的稱號', ['gm', 0]]
   ];
   function baseDefs() {
     var o = {}; BASE.forEach(function (r, i) { o[r[0]] = { id: r[0], name: r[1], cat: r[2], rar: r[3], icon: r[4], desc: r[5], cond: r[6], exp: r[7] || 'forever', sub: r[8] || '', ord: i, on: true, hidden: false, fx: r[3] === 'LTD' }; });
@@ -210,6 +225,8 @@
       case 'rps': return Object.keys((D.read || {}).ps || {}).length; // 閱讀護照：集滿（領過）的頁數
       case 'rrv': var RVd = ((D.read || {}).rv || {}).days || {}; return Object.keys(RVd).filter(function (k) { return RVd[k] && RVd[k].n > 0; }).length; // 智慧複習：有完成複習的天數（雲端用複習紀錄判斷）
       case 'rev': return Object.keys((D.read || {}).evg || {}).length; // 主題閱讀活動：完成（領過獎）的次數
+      case 'gdj': case 'gdq': case 'gdc': case 'gdl': case 'gdf': case 'gdb': case 'gdr': case 'gdp': case 'gdk': case 'gde': case 'gdt': // 公會稱號：最近一次打開公會讀到的數字（只用來顯示進度；雲端判斷發放）
+        return n(((window.ZGuild && ZGuild.stats && ZGuild.stats()) || {})[t]);
       case 'wbj': case 'wbk': case 'wbl': case 'wbd': case 'wbt': case 'wbc': // 世界王討伐：世界王畫面最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
         return n(((window.ZWorldBoss && ZWorldBoss.stats && ZWorldBoss.stats()) || {})[t]);
       case 'xwl': case 'xws': case 'xwc': case 'xwq': // 跨世界成就：世界傳送門最近一次讀到的數字（只用來顯示進度；雲端判斷發放）
@@ -272,14 +289,19 @@
     var d = st.defs[id]; if (!d || d.on === false || d.abOn === false) return null;
     return d;
   }
+  function guild(keys) { return window.ZGuild && ZGuild.bonus ? ZGuild.bonus(keys) : 0; } // 公會加成（守護獸、研究）：和稱號能力相加
   function bonus(keys, scope) { // 指定種類的加成合計（0.07＝7%）；scope：isle／tower（轉珠戰鬥用）
-    var d = wornDef(); if (!d) return 0; keys = [].concat(keys); var s = 0;
+    keys = [].concat(keys); return worn(keys, scope) + guild(keys);
+  }
+  function worn(keys, scope) {
+    var d = wornDef(), s = 0; if (!d) return 0;
     abOf(d).forEach(function (a) { if (keys.indexOf(a.k) >= 0 && (!a.s || a.s === scope)) s += a.v; });
     return Math.min(60, s) / 100;
   }
   function boost(n, keys, scope) { n = +n || 0; return n > 0 ? Math.round(n * (1 + bonus(keys, scope))) : n; }
   function battle(scope) { // 進入轉珠戰鬥時的稱號能力（鎖定這一份，整場不變）
-    var d = wornDef(), o = { id: d ? d.id : '', name: d ? d.name : '', atk: 0, hp: 0, rec: 0, el: {}, combo: [], boss: 0, cut: 0, time: 0 };
+    var d = wornDef(), o = { id: d ? d.id : '', name: d ? d.name : '', atk: 0, hp: 0, rec: 0, el: {}, combo: [], boss: 0, cut: 0, time: 0, drop: guild(['drop']) };
+    ['atk', 'hp', 'rec'].forEach(function (k) { o[k] = guild([k]); }); // 公會加成也在這裡鎖定，戰鬥中升級研究不會突然變強
     if (!d) return o;
     abOf(d).forEach(function (a) {
       if (a.s && a.s !== scope) return;
@@ -292,7 +314,7 @@
     o.cut = Math.min(.5, o.cut);
     return o;
   }
-  function setLock(on) { locked = !!on; }
+  function setLock(on) { locked = !!on; if (window.ZGuild && ZGuild.lock) ZGuild.lock(locked); }
 
   /* ---------- 雲端／本機預覽 API ---------- */
   function api(action, data) {
@@ -389,7 +411,7 @@
     var o = { name: name, cat: CAT_ZH[c.cat] ? c.cat : 'special', rar: RAR[c.rar] ? c.rar : 'N', icon: String(c.icon || '🏅').slice(0, 4), desc: String(c.desc || '').replace(/[<>]/g, '').slice(0, 80),
       on: c.on !== false, hidden: !!c.hidden, fx: !!c.fx };
     o.exp = c.exp === 'week' || c.exp === 'month' ? c.exp : +c.exp > 0 ? Math.min(3650, Math.round(+c.exp)) : 'forever';
-    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
+    if (Array.isArray(c.cond) && /^(create|ok|a20|p20|streak|days|clear|forest|c5|combo|isle|isles|tower|cards|ssr|evo|power|rdn|rd3|rdd|prn|prd|ral|rps|rrv|rev|xwl|xws|xwc|xwq|wbj|wbk|wbl|wbd|wbt|wbc|gdj|gdq|gdc|gdl|gdf|gdb|gdr|gdp|gdk|gde|gdt|gm|rank|role)$/.test(c.cond[0])) o.cond = [c.cond[0], c.cond[0] === 'rank' || c.cond[0] === 'role' ? String(c.cond[1]) : Math.max(0, Math.round(+c.cond[1] || 0))];
     if (c.img && /^(https:\/\/|assets\/)[^\s"'<>()]{1,300}$/.test(c.img)) o.img = c.img;
     if (Array.isArray(c.ab)) o.ab = abClean(c.ab);
     if (c.abOn === false) o.abOn = false;
@@ -418,14 +440,14 @@
     if (B && home) { // 首頁頭頂徽章：圖片撐滿寬度，字較大（金白字、深紫描邊）
       var r1 = B[2] / 100, nm1 = String(d.name || ''), fs1 = Math.min(B[1] * r1 * 0.55, 62 / Math.max(3, nm1.length));
       return '<span class="zt-bd art home zr-' + d.rar + '"><span class="zt-art" style="aspect-ratio:100/' + B[2] + '">' +
-        '<img src="' + ART + d.id + '.webp" alt=""><em class="hm" style="top:' + B[0] + '%;font-size:' + fs1.toFixed(2) + 'cqw">' + esc(nm1) + '</em></span></span>';
+        '<img src="' + artOf(d.id) + '" alt=""><em class="hm" style="top:' + B[0] + '%;font-size:' + fs1.toFixed(2) + 'cqw">' + esc(nm1) + '</em></span></span>';
     }
     if (B) {
       // 專屬徽章：圖片依比例放進固定的框，稱號名稱寫在名牌上（GM 改名也會跟著變）
       var r = B[2] / 100, nm = String(d.name || ''), w = Math.min(100, 75 / r);
       var fs = Math.min(B[1] * r * 0.5, 60 / Math.max(3, nm.length));
       return '<span class="zt-bd art zr-' + d.rar + (d.fx ? ' fx' : '') + (big ? ' big' : '') + '"><span class="zt-art" style="width:' + w.toFixed(1) + '%;aspect-ratio:100/' + B[2] + '">' +
-        '<img src="' + ART + d.id + '.webp" alt="" loading="lazy"><em class="' + (B[3] ? 'lt' : 'dk') + '" style="top:' + B[0] + '%;font-size:' + fs.toFixed(2) + 'cqw">' + esc(nm) + '</em></span></span>';
+        '<img src="' + artOf(d.id) + '" alt="" loading="lazy"><em class="' + (B[3] ? 'lt' : 'dk') + '" style="top:' + B[0] + '%;font-size:' + fs.toFixed(2) + 'cqw">' + esc(nm) + '</em></span></span>';
     }
     var img = d.img || IMG + RAR[d.rar][2] + '.webp';
     return '<span class="zt-bd zr-' + d.rar + (d.fx ? ' fx' : '') + (big ? ' big' : '') + '"><img src="' + esc(img) + '" alt=""><i>' + esc(d.icon || '🏅') + '</i></span>';
@@ -462,6 +484,7 @@
   }
   function goTo(d) { // 「前往挑戰」
     var c = d.cond[0], CG = window.CG; close();
+    if (d.cat === 'guild' && window.ZGuild) return ZGuild.open();
     if (/^rd/.test(c) && window.ZRead) return ZRead.open({ from: 'home' });
     if (/^xw/.test(c) && window.ZWorldPortal) return ZWorldPortal.open();
     if (!CG || !CG.open) return;
@@ -534,7 +557,7 @@
       : '<p class="zt-hint">這個分類還沒有稱號</p>';
     ov.innerHTML = '<div class="zt-pn">' +
       '<header class="zt-hd"><div class="zt-plq"><b>星語稱號殿堂</b></div><div class="zt-count"><img src="' + IMG + 'medal.webp" alt=""><span>已收藏<b>' + got + '</b> / ' + all.length + '</span></div><button type="button" class="zt-x" aria-label="關閉">✕</button></header>' +
-      '<nav class="zt-cats">' + CATS.map(function (c) { var n = c[0] === 'all' ? all.length : all.filter(function (t) { return t.cat === c[0]; }).length; return '<button type="button" data-cat="' + c[0] + '" class="' + (V.cat === c[0] ? 'on' : '') + '"><img src="' + IMG + 'cat-' + c[0] + '.webp" alt=""><span>' + c[1] + '<small>' + n + '</small></span></button>'; }).join('') + '</nav>' +
+      '<nav class="zt-cats">' + CATS.map(function (c) { var n = c[0] === 'all' ? all.length : all.filter(function (t) { return t.cat === c[0]; }).length; return '<button type="button" data-cat="' + c[0] + '" class="' + (V.cat === c[0] ? 'on' : '') + '"><img src="' + (c[0] === 'guild' ? 'assets/guild/guild-icon-entry.webp' : IMG + 'cat-' + c[0] + '.webp') + '" alt=""><span>' + c[1] + '<small>' + n + '</small></span></button>'; }).join('') + '</nav>' +
       '<div class="zt-body">' +
         '<aside class="zt-me"><div class="zt-char">' + charHtml() + '</div><p class="zt-who">' + esc(ch ? ch.name : user()) + '</p>' +
           '<div class="zt-eq"><small>佩戴中的稱號</small>' + (eq ? tagHtml(eq.name, 'lg') : '<span class="zt-none">尚未佩戴</span>') + '</div>' +
