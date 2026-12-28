@@ -327,7 +327,20 @@
   var box = { mails: [], news: [], bc: [], got: {}, tab: 'mail', sel: null, loaded: false, err: '', busy: false, chk: {}, cfGo: null };
   function stKey() { return 'zodiac_mail_' + user(); }
   function st() { var s; try { s = JSON.parse(localStorage.getItem(stKey()) || 'null'); } catch (e) { } s = s || {}; s.read = s.read || {}; s.seen = s.seen || {}; s.bcs = s.bcs || {}; return s; }
-  function stSave(s) { try { localStorage.setItem(stKey(), JSON.stringify(s)); } catch (e) { } }
+  function stSave(s) { try { localStorage.setItem(stKey(), JSON.stringify(s)); } catch (e) { } seenPush(s); }
+  /* 已讀跨裝置同步：/soc/seen/{自己}/m 信件、n 公告、b 系統；只有本人能讀寫 */
+  var sy = { uid: '', done: {}, off: null };
+  function seenPush(s) {
+    if (GM || !sy.uid || !window.ZNotify || !ZNotify.live()) return; var o = {}, n = 0;
+    [['m', s.read], ['n', s.seen], ['b', s.bcs]].forEach(function (p) { Object.keys(p[1]).forEach(function (id) { var k = p[0] + '/' + id; if (sy.done[k] || n >= 200 || !/^[\w-]{1,60}$/.test(id)) return; sy.done[k] = 1; o[k] = true; n++; if (p[0] !== 'b') ZNotify.read((p[0] === 'm' ? 'ml-' : 'nw-') + id); }); });
+    if (n) ZNotify.state().db.ref('soc/seen/' + sy.uid).update(o).catch(function () { });
+  }
+  function seenSync(z) {
+    if (sy.off) sy.off(); sy = { uid: '', done: {}, off: null }; if (z.old) return; var r = z.db.ref('soc/seen/' + z.uid), f = function (x) {
+      var v = x.val() || {}, s = st(), ch = false; [['m', 'read'], ['n', 'seen'], ['b', 'bcs']].forEach(function (p) { Object.keys(v[p[0]] || {}).forEach(function (id) { sy.done[p[0] + '/' + id] = 1; if (!s[p[1]][id]) { s[p[1]][id] = 1; ch = true; } }); });
+      sy.uid = z.uid; stSave(s); if (ch) { badge(); if (el('mbOv') && !el('mbOv').hidden) paint(); }
+    }; r.on('value', f, function () { }); sy.off = function () { r.off('value', f); };
+  }
   function unread() {
     var s = st();
     return box.mails.filter(function (m) { return !s.read[m.id] || (m.rewards && m.rewards.length && !box.got[m.id]); }).length +
@@ -578,7 +591,7 @@
         grant(rws.filter(function (r) { return !(cloud && j.wallet && REWARD[r.k]); }));
         if (cloud && c.upload) c.upload('郵件獎勵'); // 道具獎勵馬上存到雲端
         var n = (j.claimed || []).length;
-        toast(n > 1 ? '🎁 已領取 ' + n + ' 封信件的獎勵' : '🎁 領取成功：' + rws.map(function (r) { return rwName(r.k) + ' ×' + fmt(r.n); }).join('、'));
+        if (window.AM) AM.fx('reward'); toast(n > 1 ? '🎁 已領取 ' + n + ' 封信件的獎勵' : '🎁 領取成功：' + rws.map(function (r) { return rwName(r.k) + ' ×' + fmt(r.n); }).join('、'));
       })
       .catch(function (e) { toast('⚠️ ' + e.message); return refresh(); })
       .then(function () { box.busy = false; paint(); });
@@ -4999,9 +5012,15 @@
 
   window.ZTeacher = { open: openTc, call: call };
   if (GM) window.addEventListener('hashchange', function () { if (location.hash === '#tk' && el('tcOv') && !el('tcOv').hidden && canTab('tk')) go('tk'); });
-  window.ZInbox = { open: function (t) { openBox(t || 'mail'); }, counts: function () { // 通知中心用
+  if (window.ZNotify && !GM) {
+    ZNotify.hook('ready', function (z) { seenSync(z); refresh(); });
+    ZNotify.on(function () { if (!ZNotify.ready() && sy.off) { sy.off(); sy = { uid: '', done: {}, off: null }; } });
+    ZNotify.hook('read', function (x) { var p = x.t === 'mail' ? 'read' : /^nw-/.test(x.id) ? 'seen' : '', s; if (!p || !x.ref) return; s = st(); if (s[p][x.ref]) return; s[p][x.ref] = 1; stSave(s); badge(); });
+    ZNotify.hook('sys', function () { setTimeout(refresh, 500 + Math.random() * 8000); }); // 新公告：錯開時間再向雲端讀內容
+  }
+  window.ZInbox = { open: function (t, id) { openBox(t || 'mail', id); }, seenAll: function (t) { var s = st(); if (t === 'mail') box.mails.forEach(function (m) { s.read[m.id] = 1; }); else { box.news.forEach(function (n) { s.seen[n.id] = 1; }); box.bc.forEach(function (x) { s.bcs[x.id] = 1; }); } stSave(s); badge(); }, counts: function () { // 通知中心用
     if (!box.loaded || !user()) return null; var s = st();
-    return { mail: box.mails.filter(function (m) { return !s.read[m.id] || (m.rewards && m.rewards.length && !box.got[m.id]); }).length, news: box.news.filter(function (n) { return !s.seen[n.id]; }).length, sys: bcUnread(s), total: box.mails.length };
+    return { mailNew: box.mails.filter(function (m) { return !s.read[m.id]; }).length, mail: box.mails.filter(function (m) { return !s.read[m.id] || (m.rewards && m.rewards.length && !box.got[m.id]); }).length, news: box.news.filter(function (n) { return !s.seen[n.id]; }).length, sys: bcUnread(s), total: box.mails.length };
   } };
   if (GM) { gmBoot(); window.addEventListener('beforeunload', function (e) { if (cf.dirty || tc.dirty || (pl.e && pl.e.dirty)) { e.preventDefault(); e.returnValue = ''; } }); }
   else { window.Mailbox = { open: openBox, refresh: refresh, sync: sync, count: function () { return box.loaded ? box.mails.length : -1; } }; sync(); }

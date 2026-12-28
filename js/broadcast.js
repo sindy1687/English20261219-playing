@@ -76,25 +76,12 @@
     d.querySelector('.zb-x').onclick = done;
     if (x.rw) d.querySelector('em').onclick = function () { done(); if (window.ZInbox && ZInbox.open) ZInbox.open('mail'); };
     d._t = setTimeout(done, Math.max(3, Math.min(30, +x.secs || 5)) * 1000);
-    if (x.sound !== false && p.sound && !compact) chime(x.kind === 'maint');
+    if (x.sound !== false && p.sound && !compact) chime();
   }
   Z.preview = function (x) { if (showing) showing.remove(); showing = null; show(x, false, true); };
 
-  /* ---------- 提示音（不用音效檔，直接合成） ---------- */
-  var ac = null;
-  function chime(low) {
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
-      var t = ac.currentTime + 0.02, notes = low ? [659, 523, 440] : [784, 988, 1175, 1568];
-      notes.forEach(function (f, i) {
-        var o = ac.createOscillator(), g = ac.createGain(), s = t + i * 0.13;
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.12, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, s + 0.9);
-        o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + 0.95);
-      });
-    } catch (e) { /* 瀏覽器不允許就算了 */ }
-  }
+  /* ---------- 提示音（全站音訊的通知聲道） ---------- */
+  function chime() { if (window.AM) window.AM.note('sys'); }
 
   /* ---------- 首頁：在線的 GM（隱身的不會出現） ---------- */
   function paintGm() {

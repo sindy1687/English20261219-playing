@@ -608,7 +608,7 @@ function gdPay(u, me, d) {
   }
   if (d.ch && d.mail) {
     var id = 'gd' + hash('gdmail', me.uid + '|' + d.tx).slice(0, 18);
-    if (!rows('mail').some(function (r) { return String(r[0]) === id; })) { sheet('mail').appendRow([id, u.name, '🏰 公會商店：' + d.name, '親愛的冒險者：\n\n這是你在公會商店用貢獻幣換到的「' + d.name + '」，請收下。', JSON.stringify(d.mail), '', new Date(), '公會商店']); SpreadsheetApp.flush(); }
+    if (!rows('mail').some(function (r) { return String(r[0]) === id; })) { mailAdd([id, u.name, '🏰 公會商店：' + d.name, '親愛的冒險者：\n\n這是你在公會商店用貢獻幣換到的「' + d.name + '」，請收下。', JSON.stringify(d.mail), '', new Date(), '公會商店']); SpreadsheetApp.flush(); }
   }
 }
 function gdFinish(u, me, d) { // 可以重複執行
@@ -856,6 +856,7 @@ function guildAct(b) {
     default: throw new Error('沒有這個公會功能');
   }
   gdDrop(); var c = txCache(); if (c) try { var mm = gdRead([gdM(me.uid)])[0]; if (mm && mm.gid) c.remove('gd_mb_' + gdC('') + mm.gid); } catch (e) { }
+  if (typeof ntGuild === 'function') try { ntGuild(op, me, b, r || {}); } catch (e) { } // 即時通知：公告、邀請、申請、職位
   return Object.assign({ success: true }, r);
 }
 

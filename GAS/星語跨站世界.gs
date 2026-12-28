@@ -220,7 +220,7 @@ function xwQuestClaim(b) {
     if (!xqDone(q, P.have)) throw new Error('這個任務還沒完成');
     var rw = cleanRw(q[4]);
     sheet('xwq').appendRow([u.name, "'" + P.wk, q[0], new Date(), JSON.stringify(rw), JSON.stringify(P.have)]);
-    sheet('mail').appendRow([uid(), u.name, '🌈 跨世界任務完成：' + q[1], '親愛的冒險者：\n\n恭喜你完成本週的跨世界任務「' + q[1] + '」！這是你的獎勵，請收下。', JSON.stringify(rw), '', new Date(), '世界傳送門']);
+    mailAdd([uid(), u.name, '🌈 跨世界任務完成：' + q[1], '親愛的冒險者：\n\n恭喜你完成本週的跨世界任務「' + q[1] + '」！這是你的獎勵，請收下。', JSON.stringify(rw), '', new Date(), '世界傳送門']);
     return { success: true, id: q[0], rw: rw, mail: true, titles: xqTitles(u.name, null, null, true) };
   });
 }

@@ -272,7 +272,7 @@ function evMailIds() {
 var EV_IO = { mail: function (mid, to, title, body, rw) { // 同一個信件 id 只寄一次（後端冪等）
   if (!rw || !rw.length) return false;
   var ids = evMailIds(); if (ids[mid]) return false;
-  sheet('mail').appendRow([mid, to, safe(title), safe(body), JSON.stringify(rw), '', new Date(), '活動中心']); ids[mid] = 1; return true;
+  mailAdd([mid, to, safe(title), safe(body), JSON.stringify(rw), '', new Date(), '活動中心']); ids[mid] = 1; return true;
 } };
 /** 星辰素材關卡：進行中的「素材加倍」活動倍數（雲端掉落用） */
 function evMatX(now) {

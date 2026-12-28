@@ -38,15 +38,23 @@ const reset = async x => { await own('PUT', '', Object.assign({ cfg: { free: tru
   ok('關閉自由輸入後只能送短句和表情', !(await W('11', { 'dm/11/22/nb': msg('11') })) && await W('11', { 'dm/11/22/nc': { f: '11', k: 'phrase', x: 'Hello!', at: TS } }) && await W('11', { 'dm/11/22/nd': { f: '11', k: 'emoji', x: '🦉', at: TS } }));
   await own('PATCH', 'cfg', { free: true });
 
-  /* 未讀計數 */
-  ok('傳訊者可以累加未讀', await W('11', { 'un/22/11': { n: 1, at: TS } }));
-  ok('太快不能連加', !(await W('11', { 'un/22/11': { n: 2, at: TS } })));
-  await sleep(900);
-  ok('間隔夠可以再加', await W('11', { 'un/22/11': { n: 2, at: TS } }));
-  ok('不能亂跳數字、不能替別人算', !(await W('11', { 'un/22/11': { n: 99, at: TS } })) && !(await W('22', { 'un/22/11': { n: 3, at: TS } })) && !(await W('33', { 'un/11/22': { n: 1, at: TS } })));
-  ok('收訊者可以清掉自己的未讀，傳訊者不行', !(await W('11', { 'un/22/11': null })) && await W('22', { 'un/22/11': null }));
-  ok('未讀只有本人能看', await W('11', { 'un/22/11': { n: 1, at: TS } }) && await R('22', 'un/22') && !(await R('11', 'un/22')) && !(await R('33', 'un/22')));
-  await W('22', { 'un/22/11': null });
+  /* 未讀：收件者自己記「讀到哪裡」；傳訊者不能碰別人的節點 */
+  await own('PUT', 'un/22', { 11: { n: 2, at: 1 } });
+  ok('傳訊者不能寫對方的未讀數', !(await W('11', { 'un/22/11': { n: 3, at: TS } })) && !(await W('11', { 'un/22/11': null })) && !(await W('22', { 'un/22/11': { n: 0, at: TS } })));
+  ok('舊的未讀數：本人能讀、能清掉', await R('22', 'un/22') && !(await R('11', 'un/22')) && await W('22', { 'un/22/11': null }));
+  ok('已讀位置：本人能寫', await W('11', { 'rd/11/22': 1000 }) && await W('11', { 'rd/11/22': 2000 }) && await R('11', 'rd/11'));
+  ok('已讀位置：不能倒退、不能寫未來、不能刪、不能寫文字', !(await W('11', { 'rd/11/22': 1500 })) && !(await W('11', { 'rd/11/22': Date.now() + 1e6 })) && !(await W('11', { 'rd/11/22': null })) && !(await W('11', { 'rd/11/22': 'x' })));
+  ok('已讀位置：別人不能讀寫，鍵名只能是星語 ID', !(await R('22', 'rd/11')) && !(await W('22', { 'rd/11/22': 3000 })) && !(await W('11', { 'rd/11/abc': 3000 })) && await W('11', { 'rd/11/_v': TS }));
+
+  /* 通知：只有後端能寫 */
+  const NT = { t: 'sys', x: '公告', n: '系統公告', at: Date.now() }; await own('PUT', 'nt/11/nw-1', NT);
+  ok('通知只有本人能讀', await R('11', 'nt/11') && !(await R('22', 'nt/11')) && !(await R('11', 'nt')) && !(await R(null, 'nt/11')));
+  ok('玩家不能寫通知：自己的、別人的、修改、刪除都不行', !(await W('11', { 'nt/11/x1': NT })) && !(await W('22', { 'nt/11/x1': NT })) && !(await W('11', { 'nt/11/nw-1/x': '改' })) && !(await W('11', { 'nt/11/nw-1': null })));
+  ok('已讀標記：本人只能標真的存在的通知', await W('11', { 'ntr/11/nw-1': true }) && !(await W('11', { 'ntr/11/nope': true })) && !(await W('11', { 'ntr/11/nw-1': false })) && !(await W('11', { 'ntr/11/nw-1': null })));
+  ok('已讀標記：別人不能讀寫', !(await R('22', 'ntr/11')) && !(await W('22', { 'ntr/11/nw-1': true })));
+  await own('PUT', 'fr/11/22', { n: '阿明', ch: 'cat', lv: 3 });
+  ok('好友名單：本人唯讀', await R('11', 'fr/11') && !(await R('22', 'fr/11')) && !(await W('11', { 'fr/11/33': { n: 'x' } })) && !(await W('11', { 'fr/11/22': null })));
+  ok('信箱已讀：本人能寫，格式不對或別人不行', await W('11', { 'seen/11/m/m9': true }) && await R('11', 'seen/11') && !(await W('11', { 'seen/11/z/m9': true })) && !(await W('11', { 'seen/11/m/m9': 'x' })) && !(await W('22', { 'seen/11/m/m9': true })) && !(await R('22', 'seen/11')));
 
   /* 即時訊號 */
   await own('PUT', 'in/11/s1', { t: 'req', s: '22', at: Date.now() });
@@ -60,7 +68,7 @@ const reset = async x => { await own('PUT', '', Object.assign({ cfg: { free: tru
   /* 在線狀態（管理員用量頁計數用；玩家端看不到內容） */
   const P = async (m, p, b, u) => (await req(m, 'presence/' + p, b, u)).s === 200;
   ok('本人可以回報在線', await P('PUT', '11', TS, '11'));
-  ok('不能假冒別人在線、任何人都讀不到', !(await P('PUT', '22', TS, '11')) && !(await P('GET', '11', undefined, '11')) && !(await P('GET', '22', undefined, '22')) && !(await P('GET', '', undefined, '11')));
+  ok('不能假冒別人在線；只有好友看得到在線狀態', !(await P('PUT', '22', TS, '11')) && await P('GET', '11', undefined, '11') && await P('GET', '11', undefined, '22') && !(await P('GET', '11', undefined, '33')) && !(await P('GET', '', undefined, '11')));
   ok('在線值只能是現在時間', !(await P('PUT', '11', 123, '11')) && !(await P('PUT', '11', 'x', '11')));
   ok('本人可以下線', await P('DELETE', '11', undefined, '11'));
 

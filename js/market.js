@@ -517,7 +517,7 @@
   function open() {
     if (A().isTeacher && A().isTeacher()) return toast('管理員帳號不能使用星辰交易所，請到管理中心查看');
     if (!ov) build();
-    if (window.StarAudio) window.StarAudio.enter('market','shop');
+    if (window.StarAudio) window.StarAudio.enter('market','market');
     scale(); ov.hidden = false; $('.mk-pop').hidden = true; $('.mk-q').value = st.q; st.fav = null;
     paint(); load();
   }

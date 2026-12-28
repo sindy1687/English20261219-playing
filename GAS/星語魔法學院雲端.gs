@@ -1052,8 +1052,8 @@ var ACTIONS = {
     if (typeof ptCfg === 'function') { var pc = ptCfg(); if (pc && pc.on && (pc.mode === 'live' || (pc.testers || []).indexOf(u.name) >= 0)) { cl.pt = true; var ck = typeof ptCk === 'function' ? ptCk(socClass(u.name)) : ''; if (ck) cl.cls = ck; } }
     if (typeof cfCfg === 'function') { var cc = cfCfg(); if (cc && cc.open) cl.cf = cc.live ? 'live' : 'test'; }
     var tc = txCache();
-    if (cl.soc && tc && !tc.get('soc_m_ok')) { try { socMbSync(ctx); tc.put('soc_m_ok', '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
-    return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: feat, now: Date.now() };
+    var sk = typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'; if (cl.soc && tc && !tc.get(sk)) { try { socMbSync(ctx); if (sk === 'soc_m_ok2') ntFrSync(ctx); tc.put(sk, '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
+    return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: Object.assign({ nt: typeof ntPush === 'function' }, feat), now: Date.now() };
   },
   socAuth: function (b) { // Firebase 登入憑證：通訊錄即時層用（uid 是星語 ID，不是暱稱）
     var u = socMe(b), ctx = socUsers(), p = ctx.U[u.name];
@@ -1072,7 +1072,8 @@ var ACTIONS = {
     });
     B.forEach(function (x) { if (x.a === u.name) bl.push(x.b); });
     var badge = socBadge(u.name), c = txCache(), used = c ? +c.get('cnt_' + u.name + '_' + ymd(new Date())) || 0 : 0;
-    var friends = socProfiles(fr, ctx); friends.forEach(function (p) { p.unread = badge.by[p.sid] || 0; });
+    var friends = socProfiles(fr, ctx); var last = {}; dmRows().forEach(function (m) { var o = m.from === u.name ? m.to : m.to === u.name ? m.from : ''; if (o) last[o] = { x: m.text.slice(0, 40), at: dmTime(m.at), me: m.from === u.name }; });
+    friends.forEach(function (p) { p.unread = badge.by[p.sid] || 0; p.last = last[ctx.S[p.sid]] || null; });
     return { success: true, me: { sid: me.sid, name: socProfiles([u.name], ctx)[0].name, cls: socClass(u.name) }, friends: friends, inReq: socProfiles(inq, ctx), outReq: socProfiles(outq, ctx), blocks: socProfiles(bl, ctx),
       cfg: { free: !!cfg.free, scope: cfg.scope, cap: +cfg.cap || 0, used: used, quiet: socQuietNow(cfg), quietText: cfg.quiet || '', muted: !!socMutes()[u.name] },
       phrases: SOC_PHRASES, emoji: SOC_EMOJI, badge: badge };
@@ -1104,9 +1105,9 @@ var ACTIONS = {
       var mine = F.filter(function (x) { return x.st === '好友' && (x.a === u.name || x.b === u.name); }).length;
       if (mine >= SOC_MAX_FRIENDS) throw new Error('好友最多 ' + SOC_MAX_FRIENDS + ' 位');
       var myName = socProfiles([u.name], ctx)[0].name;
-      if (f) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socDrop([u.name, t]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); return { success: true, friend: true }; } // 對方也邀請過我：直接成為好友
+      if (f) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socDrop([u.name, t]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); if (typeof ntPush === 'function') ntFriend(ctx, u.name, t, 'acc'); return { success: true, friend: true }; } // 對方也邀請過我：直接成為好友
       if (F.filter(function (x) { return x.st === '邀請中' && x.a === u.name; }).length >= SOC_MAX_OUT) throw new Error('等待回覆的邀請太多了，請等對方回覆後再邀請');
-      sheet('friend').appendRow([u.name, t, '邀請中', new Date()]); socDrop(t); socSig(ctx, t, { t: 'req', s: ctx.U[u.name].sid, n: myName });
+      sheet('friend').appendRow([u.name, t, '邀請中', new Date()]); socDrop(t); socSig(ctx, t, { t: 'req', s: ctx.U[u.name].sid, n: myName }); if (typeof ntPush === 'function') ntFriend(ctx, u.name, t, 'req');
       return { success: true, sent: true };
     });
   },
@@ -1116,7 +1117,7 @@ var ACTIONS = {
       var ctx = socUsers(), t = socTarget(ctx, b.sid), f = socRel(socFriendRows(), u.name, t);
       if (!f || f.st !== '邀請中' || f.b !== u.name) throw new Error('這個邀請已經不存在了');
       var myName = socProfiles([u.name], ctx)[0].name;
-      if (b.ok) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); }
+      if (b.ok) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); if (typeof ntPush === 'function') ntFriend(ctx, u.name, t, 'acc'); }
       else { sheet('friend').deleteRow(f.row); socSig(ctx, t, { t: 'rej', s: ctx.U[u.name].sid }); }
       socDrop([u.name, t]); return { success: true };
     });
@@ -1136,6 +1137,7 @@ var ACTIONS = {
   },
   dmSend: function (b) { // 即時層模式：前端已把訊息送到 Firebase（b.id＝RTDB 推送鍵），這裡驗證＋存檔；不通過就把即時層那則改成「未通過審核」
     var u = socMe(b), cfg = socCfg(), kind = ['text', 'phrase', 'emoji'].indexOf(b.kind) >= 0 ? b.kind : 'text', text = String(b.text || '').replace(/[<>]/g, '').trim(), id = /^[\w-]{6,40}$/.test(String(b.id || '')) ? String(b.id) : uid();
+    var tc = txCache(), dup = b.id && tc && parse(tc.get('dmid_' + id) || ''); if (dup && dup.u === u.name) return { success: true, dup: true, msg: dup.m, used: dup.n }; // 回應遺失後重送：同一則只存一次
     return withLock(function () {
       var ctx = socUsers(), t = socTarget(ctx, b.to), res;
       try {
@@ -1163,15 +1165,17 @@ var ACTIONS = {
         if (c) try { c.put(ck, String(used + 1), 90000); c.put('last_' + u.name, String(Date.now()), 60); } catch (e) { }
         socDrop(t);
         res = { success: true, msg: { id: id, me: true, kind: kind, text: text, at: at.getTime() }, used: used + 1 };
+        if (c) try { c.put('dmid_' + id, JSON.stringify({ u: u.name, m: res.msg, n: res.used }), 900); } catch (e) { }
       } catch (e) { socVeto(ctx, u.name, t, id); throw e; }
       socEnsure(ctx, u.name, t, { id: id, k: kind, x: text, at: Date.now() }); // 對方分頁沒連上即時層時補一份
+      if (typeof ntPush === 'function') ntDm(ctx, u.name, t, res.msg);
       return res;
     });
   },
   dmPoll: function (b) { // 讀和一位好友的對話（since：只要這個時間以後的）；順便把對方傳來的標成已讀
-    var u = socMe(b), ctx = socUsers(), t = socTarget(ctx, b.with), since = +b.since || 0, sh = sheet('dm'), unread = [];
+    var u = socMe(b), ctx = socUsers(), t = socTarget(ctx, b.with), since = +b.since || 0, sh = sheet('dm'), unread = [], seen = Array.isArray(b.read) ? b.read.slice(0, 200).map(String) : null; // seen：畫面上真的顯示過的訊息；舊版網頁沒有這個欄位，照原本的方式全部標成已讀
     var L = dmRows().filter(function (m) { return (m.from === u.name && m.to === t) || (m.from === t && m.to === u.name); });
-    L.forEach(function (m) { if (m.to === u.name && !m.read) unread.push(m.row); });
+    L.forEach(function (m) { if (m.to === u.name && !m.read && (!seen || seen.indexOf(m.id) >= 0)) unread.push(m.row); });
     unread.forEach(function (r) { sh.getRange(r, 7).setValue(true); });
     if (unread.length) socDrop(u.name);
     var out = L.filter(function (m) { return dmTime(m.at) > since; }).slice(-80).map(function (m) { return { id: m.id, me: m.from === u.name, kind: m.kind, text: m.text, at: dmTime(m.at) }; });
@@ -1264,6 +1268,7 @@ var ACTIONS = {
     var g = gm(b, 'players'); superOnly(g, '通訊錄即時層');
     if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成：需要指令碼屬性 FB_SECRET 和 GUILD_SA');
     var n = socMbSync(socUsers()), mn = mailFbRebuild(), fn = 0;
+    if (typeof ntPush === 'function') ntFrSync(socUsers());
     try { fn = fsSaveRebuild(); } catch (e) { }
     gmLog(g, '通訊錄即時層同步', '', '好友 ' + n + ' 對、信箱 ' + mn + ' 人、存檔 ' + fn + ' 份', '', '');
     return { success: true, pairs: n, mails: mn, saves: fn };
@@ -1963,7 +1968,7 @@ var ACTIONS = {
     if (n.id) { var old = readNews().filter(function (x) { return x.id === String(n.id); })[0]; if (old && !newsIn(S, old)) throw new Error('這則公告不是只發給你負責的班級，只有超級GM 可以修改'); }
     var row = [n.id || uid(), safe(n.title), safe(n.body), n.start || '', n.end || '', !!n.pop, new Date(), to, g.name];
     withLock(function () { removeById('news', row[0]); mktHeadFix('news').appendRow(row); });
-    var no = newsObj(row); no.edit = true;
+    var no = newsObj(row); if (!n.id && typeof ntPush === 'function') try { ntNews(newsObj(row)); } catch (e) { } no.edit = true;
     gmLog(g, '發布公告', n.title || '', b.reason, '', no);
     return { success: true, news: no };
   },
@@ -3475,6 +3480,7 @@ function socMb(ctx, a, b, on) { // 好友關係鏡像到 soc/m（安全規則依
     if (!socReady()) return;
     var p = socPairKey(ctx, a, b); if (!p) return; var o = {}; o['m/' + p] = on ? true : null; socFb('patch', '', o);
   });
+  if (typeof ntPush === 'function') ntFr(ctx, a, b, on);
 }
 function socSig(ctx, name, x) { // 即時訊號：邀請、接受、解除好友、被禁言——對方馬上知道，不用等 30 秒輪詢
   socDefer(function () { if (!socReady()) return; var p = ctx.U[name]; if (p && p.sid) socFb('post', 'in/' + p.sid, Object.assign({ at: Date.now() }, x)); });
@@ -3516,6 +3522,7 @@ function mailFbDel(name, ids) { // 玩家刪除自己的信
 }
 function mailAdd(row) { // 寄信統一走這裡：寫試算表＋排鏡像（都做完才回，REST 排在鎖外）
   sheet('mail').appendRow(row); try { mailFbPush(mailObj(row)); } catch (e) { }
+  if (typeof ntPush === 'function') try { ntMail(mailObj(row)); } catch (e) { }
 }
 function mailFbOne(name) { // 重建單人節點（mailSync 自癒用，同步執行）
   var ctx = socUsers(), s = mailFbSid(ctx, name); if (!s || !fbFeat('mail')) return;
@@ -3578,6 +3585,7 @@ function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重�
 /** 每天自動備份後執行：即時層只留最近 100 則／聊天室；舊訊號留 7 天。正式紀錄都在試算表，這裡只是推送用 */
 function socDmPrune() {
   if (!socReady()) return 0;
+  if (typeof ntPush === 'function') try { ntPrune(); } catch (e) { }
   try { mailFbRebuild(); } catch (e) { } // 順便清掉過期的信件節點、補上漏掉的鏡像
   var n = 0, tops = socFb('get', 'dm', null, '&shallow=true') || {};
   Object.keys(tops).slice(0, 80).forEach(function (a) {

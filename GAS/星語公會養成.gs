@@ -179,7 +179,7 @@ function gdTitleRun(u, me, gid, g, p) {
       if (gdCharge() && gdSoft(function () {
         L.forEach(function (id) {
           var d = defs[id], mid = 'gdt' + hash('gdtitle', me.uid + '|' + id).slice(0, 18); ttGive(u.name, id, '星辰公會', { defs: defs });
-          if (!rows('mail').some(function (x) { return String(x[0]) === mid; })) sheet('mail').appendRow([mid, u.name, '🏰 獲得公會稱號：' + d.name, '親愛的冒險者：\n\n恭喜你獲得公會稱號「' + d.name + '」！\n取得條件：' + d.desc + '\n\n到「星語稱號殿堂」就可以佩戴。', '[]', '', new Date(), '星辰公會']);
+          if (!rows('mail').some(function (x) { return String(x[0]) === mid; })) mailAdd([mid, u.name, '🏰 獲得公會稱號：' + d.name, '親愛的冒險者：\n\n恭喜你獲得公會稱號「' + d.name + '」！\n取得條件：' + d.desc + '\n\n到「星語稱號殿堂」就可以佩戴。', '[]', '', new Date(), '星辰公會']);
         }); SpreadsheetApp.flush(); return true;
       }) === false) return { stats: S, got: got }; // 現在很忙，下次打開再發
       gdRun(function (T) { var q = T.get([gdP(me.uid)])[0] || {}, t = (q.tt || []).slice(); L.forEach(function (id) { if (t.indexOf(id) < 0) t.push(id); }); T.set(gdP(me.uid), Object.assign({}, q, { tt: t })); });

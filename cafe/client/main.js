@@ -85,7 +85,7 @@
     L.open(null).then(function (r) { S = r.S; first = r; boot(); }).catch(function (e) { if (/^(none|setup)$/.test(e.code)) { L.init({ username: '' }, {}); L.quit(); S = load(); return boot(); } $('#gate').innerHTML = '<div><h1>現在不能進入咖啡館</h1><p></p><button class="b go" onclick="location.reload()">再試一次</button> <a class="b" href="../index.html">回首頁</a></div>'; $('#gate p').textContent = e.message; });
   }
   function boot() { write(K + '_tab', tab);
-  C.app = { S: S, act: act, save: save, look: look, visit: visit, doIt: doIt, next: next, start: start };
+  C.app = { S: S, act: act, save: save, look: look, visit: visit, doIt: doIt, next: next, start: start, vis: function () { return vis; } };
   C.view.boot(S, ch, function (miss) { if (miss.length > 8) { $('#gate').innerHTML = '<div><h1>圖片沒有載入成功</h1><p>有 ' + miss.length + ' 張圖片下載失敗。請檢查網路後再試一次；如果剛更新網站，請確認 cafe/img 資料夾也有上傳。</p><button class="b go" onclick="location.reload()">再試一次</button></div>'; return; } C.ui.init(S); $('#hud').hidden = false; C.ui.tick(S, false); bind(); look(); $('#gate').hidden = true; last = performance.now(); requestAnimationFrame(frame); if (S.day.st !== 'closed') C.ui.tip('繼續上次的營業'); if (first) { told(first); if (first.made && read(K)) C.ui.tip('雲端是新的咖啡館，這台裝置的測試進度不會帶過去'); } else away(0); C.app.ready = true; });
   }
   enter();

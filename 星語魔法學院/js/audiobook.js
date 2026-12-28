@@ -135,7 +135,7 @@
       try { speechSynthesis.speak(u); } catch (e) { note(noVoiceText()); end(false); }
     };
     if (!src) return tts();
-    var a = P.el = new Audio(src); a.playbackRate = rate || s.rate; a.volume = s.vol;
+    var a = P.el = new Audio(src); a.playbackRate = rate || s.rate; if (window.AM && AM.voice) AM.voice(a, s.vol); else a.volume = s.vol;
     a.onplaying = function () { if (!t0) t0 = Date.now(); note(''); }; a.onended = function () { end(true); };
     var bad = false, fall = function () { if (P.tk !== tk || bad) return; bad = true; P.el = null; tts(); }; // 音檔壞了或還沒放上來：改用語音合成
     a.onerror = fall; var p = a.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError') { note('瀏覽器擋下了自動播放，請再按一次播放。'); return end(false); } fall(); });
@@ -235,6 +235,7 @@
       '<div class="za-tot" title="有聲書星數"><img src="' + UI + 'stars.webp" alt=""><span>' + tot + ' / ' + (IDX ? IDX.length * 3 : '—') + '</span></div></header>' +
       '<p class="za-note" id="zaNote" role="status"' + (NOTE ? '' : ' hidden') + '>' + (NOTE ? '🔇 ' + esc(NOTE) : '') + '</p>' +
       (V.err ? '<div class="za-pn za-msg"><p>⚠️ ' + esc(V.err) + '</p><button type="button" class="za-b" data-z="retry">再試一次</button></div>' : !IDX ? '<div class="za-pn za-msg"><p>書單載入中…</p></div>' : S ? bookHtml(S) : homeHtml()) + '</div>';
+    o.dataset.au = S && S.step === 2 ? 'play' : ''; // 音樂場景
     if (S && S.step === 2) { mark(); }
   }
 

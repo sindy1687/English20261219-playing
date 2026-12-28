@@ -8,5 +8,9 @@ service cloud.firestore {
     match /players/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
     }
+    // Notification history: written by the trusted backend; each player may only READ their own (and the shared 'all' list).
+    match /notices/{uid}/items/{id} {
+      allow read: if request.auth != null && (request.auth.uid == uid || uid == 'all');
+    }
   }
 }

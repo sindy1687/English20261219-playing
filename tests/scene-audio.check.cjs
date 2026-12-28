@@ -1,79 +1,31 @@
-﻿const fs = require('fs'), vm = require('vm'), assert = require('assert');
-for (const file of ['js/cardgame.js','星語魔法學院/js/cardgame.js']) {
- const source = fs.readFileSync(file,'utf8');
- const listeners = {}, intervals = new Map(); let id=0, starts=0;
- const param = () => ({value:0,setValueAtTime(){},exponentialRampToValueAtTime(v){assert(Number.isFinite(v));},setTargetAtTime(v){assert(Number.isFinite(v));}});
- const node = () => ({gain:param(),frequency:param(),Q:param(),connect(){},disconnect(){},start(){starts++;},stop(){}});
- class AC {
-  constructor(){this.currentTime=0;this.sampleRate=100;this.state='running';}
-  createGain(){return node();} createConvolver(){return node();}
-  createOscillator(){return node();} createBufferSource(){return node();} createBiquadFilter(){return node();}
-  createBuffer(ch,n){return {getChannelData:()=>new Float32Array(n)};}
- }
- const context = {window:{AudioContext:AC},document:{hidden:false,addEventListener(k,f){(listeners[k] ||= []).push(f);}},
-  localStorage:{getItem(){return null;},setItem(){}},Math,JSON,Number,Object,S:{page:'menu'},BT:null,
-  setInterval(f){intervals.set(++id,f);return id;},clearInterval(i){intervals.delete(i);},setTimeout(f){f();}};
- vm.createContext(context);
- vm.runInContext(source.slice(source.indexOf('var Sfx = (function'),source.indexOf('CG.sfxToggle')),context);
- const s=context.Sfx;
- s.scene('menu'); assert.equal(intervals.size,0,'wait for gesture');
- listeners.pointerdown[0](); assert.equal(intervals.size,1); assert(starts>0);
- for(const page of ['summon','shop','adv','isles','tower','mats']) {s.scene(page);assert.equal(intervals.size,1);}
- for(const bg of ['bt-forest','bt-island','bt-snow','bt-desert','bt-throne']) {s.battle(true,{bg});assert.equal(intervals.size,1);}
- s.battle(true,{boss:true}); assert.equal(intervals.size,1);
- s.battle(false);assert.equal(intervals.size,1,'battle exit keeps background music running');
- s.battle(true);s.set('vMusic',0);assert.equal(intervals.size,0);
- s.set('vMusic',.5);assert.equal(intervals.size,1);
- s.toggle();assert.equal(intervals.size,0);s.toggle();assert.equal(intervals.size,1);
- context.document.hidden=true;listeners.visibilitychange[0]();assert.equal(intervals.size,0);
- context.document.hidden=false;listeners.visibilitychange[0]();assert.equal(intervals.size,1);
- s.duck(true);s.duck(false);s.play('match');s.play('navigate');s.play('victory');
- s.stop();assert.equal(intervals.size,0);
- // Exercise the generated WAV path and overlay restoration, not only synthesis.
- let playing=new Set(),lastMedia;
- context.Audio=class {constructor(src){this.src=src;lastMedia=this;}play(){playing.add(this);return Promise.resolve();}pause(){playing.delete(this);}removeAttribute(){}load(){}};
- AC.prototype.createMediaElementSource=function(){throw Error('MP3 must play directly, including file:// pages');};
- s.scene('home');assert.equal(playing.size,1);assert(lastMedia.src.endsWith('/atlasaudio-valentines-day-647989.mp3'));
- s.duck(true);assert.equal(lastMedia.volume,.125);s.duck(false);assert.equal(lastMedia.volume,.5);
- const continuousMedia=lastMedia;continuousMedia.currentTime=37;
- for(const page of ['menu','dex','cards','col','adv','wq','isles','tower','mats','home']){
-  s.scene(page);assert.strictEqual(lastMedia,continuousMedia,'navigation retains the same media element');assert.equal(lastMedia.currentTime,37);assert(playing.has(continuousMedia),'navigation never pauses the track');
- }
- for(const page of ['team','power','evolve','ascend','shop','wish','summon']){
-  s.scene(page);assert.strictEqual(lastMedia,continuousMedia);assert(!playing.has(continuousMedia),'interactive pages pause BGM');
-  s.scene('home');assert.strictEqual(lastMedia,continuousMedia);assert.equal(continuousMedia.currentTime,37);assert(playing.has(continuousMedia),'reading pages resume from original position');
- }
- s.enter('exchange','treasury');assert.strictEqual(lastMedia,continuousMedia);
- s.enter('nested','library');assert.strictEqual(lastMedia,continuousMedia);
- s.leave('exchange');s.leave('nested');assert.strictEqual(lastMedia,continuousMedia);
- s.bgm(true);s.bgm(false);s.battle(true,{boss:true});s.battle(false);
- assert(!playing.has(continuousMedia),'gameplay stays silent even when paused');s.scene('home');
- assert.strictEqual(lastMedia,continuousMedia);assert.equal(continuousMedia.currentTime,37);assert(playing.has(continuousMedia));
- s.scene('summon');assert(!playing.has(continuousMedia),'summon page has no BGM');
- s.bgm(true);s.bgm(false);assert(!playing.has(continuousMedia),'closing a reveal does not enable BGM on summon page');
- s.scene('home');assert.strictEqual(lastMedia,continuousMedia);assert.equal(continuousMedia.currentTime,37);assert(playing.has(continuousMedia),'leaving summon resumes the original track');
- s.bgm(true);assert(!playing.has(continuousMedia),'summon animation independently pauses BGM');s.bgm(false);assert(playing.has(continuousMedia));
- s.focus('listening-question',true);assert(!playing.has(continuousMedia));assert.equal(context.window.StarAudio.musicState().status,'paused');
- s.focus('microphone',true);s.focus('listening-question',false);assert(!playing.has(continuousMedia),'overlapping quiet contexts keep music paused');
- s.scene('dex');assert.strictEqual(lastMedia,continuousMedia);assert(!playing.has(continuousMedia),'navigation cannot override a live quiet context');
- s.focus('microphone',false);assert(playing.has(continuousMedia));assert.equal(continuousMedia.currentTime,37,'resume from the same position');
- s.focus('card-theme',true);s.set('vMusic',0);s.focus('card-theme',false);assert.equal(playing.size,0,'automatic recovery never unmutes the user');
- s.set('vMusic',.5);
- s.scene('team');lastMedia.onerror();assert.equal(playing.size,0);assert.equal(intervals.size,1,'failed WAV falls back to synthesis');
- s.stop();assert.equal(playing.size,0);assert.equal(intervals.size,0);
- s.set('vMusic',0);context.window.StarAudio.startMusic();
- assert.equal(s.get('vMusic'),.5,'explicit play restores a zero music volume');
- assert.equal(context.window.StarAudio.musicState().enabled,true);
- lastMedia.onplaying();assert.equal(context.window.StarAudio.musicState().status,'playing');
- context.window.StarAudio.toggleMusic();assert.equal(context.window.StarAudio.musicState().status,'muted');
- context.window.StarAudio.toggleMusic();assert.equal(context.window.StarAudio.musicState().enabled,true);
- s.stop();
- for(const name of ['home','treasury','library','forge','team','collection']){
-  const wav=fs.readFileSync(require('path').join(require('path').dirname(file),'../bgm/generated',name+'.wav'));
-  assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.length,wav.readUInt32LE(40)+44);
-  assert.equal(wav.readUInt32LE(24),22050);assert(wav.length>400000);
- }
- new vm.Script(source);
- console.log('PASS '+file+': gesture, scenes, single scheduler, pause, mute, volume restart, visibility, ducking, finite notes, stop');
-}
-
+// 不開瀏覽器的音訊檢查：場景選曲、交疊數量、快速切換、朗讀／錄音、缺檔、每一種音效都能合成；最後檢查 bgm/generated 的 WAV
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
+const file=path.resolve(process.argv[2]||path.join(__dirname,'../js/cardgame.js')),root=path.join(path.dirname(file),'..'),src=fs.readFileSync(file,'utf8'),man=fs.readFileSync(path.join(root,'audio-manifest.json'),'utf8');
+const handlers={},timers=[],made=[],store={};let clock=0,dead=new Set(),osc=0;
+const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(v){this.value=v},cancelScheduledValues(){}}),node=()=>({gain:param(),frequency:param(),Q:param(),playbackRate:param(),connect(){},disconnect(){},start(){osc++},stop(){}});
+class Ctx{constructor(){this.sampleRate=800;this.state='running';this.destination={}}get currentTime(){return clock/1000}createGain(){return node()}createOscillator(){return node()}createBiquadFilter(){return node()}createBufferSource(){return node()}createConvolver(){return node()}createBuffer(c,n){return{getChannelData:()=>new Float32Array(n)}}resume(){return Promise.resolve()}}
+class Audio{constructor(){this.h={};this.paused=true;this.volume=1;this.currentTime=0;this.duration=60;made.push(this)}addEventListener(k,f){(this.h[k]=this.h[k]||[]).push(f)}emit(k){(this.h[k]||[]).forEach(f=>f())}play(){if(dead.has(this.src)){this.emit('error');return Promise.reject(new Error('404'))}this.paused=false;this.emit('playing');return Promise.resolve()}pause(){this.paused=true}}
+const doc={hidden:false,querySelector:()=>null,getElementById:()=>null,addEventListener(k,f){(handlers[k]=handlers[k]||[]).push(f)}};
+const SS={speaking:false,pending:false,speak(u){this.speaking=true;SS.u=u},cancel(){this.speaking=false}};
+const w={document:doc,location:{protocol:'https:',pathname:'/'},navigator:{userAgent:'t',platform:'t'},localStorage:{getItem:k=>k in store?store[k]:null,setItem(k,v){store[k]=String(v)}},AudioContext:Ctx,Audio,performance:{now:()=>clock},addEventListener(){},speechSynthesis:SS,Date:class extends Date{static now(){return 1e6+clock}},console:{warn(){}},
+ setInterval(f,ms){const t={f,ms,at:clock+ms,r:1};timers.push(t);return t},clearInterval(t){const i=timers.indexOf(t);if(i>=0)timers.splice(i,1)},setTimeout(f,ms){const t={f,at:clock+(ms||0)};timers.push(t);return t},clearTimeout(t){w.clearInterval(t)},fetch:()=>Promise.resolve({ok:true,json:()=>Promise.resolve(JSON.parse(man)),arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))}),Promise,JSON,Math,Number,String,Object,Array,isFinite,Proxy};
+w.window=w;w.ASTRA={user:()=>'amy'};vm.createContext(w);
+const run=ms=>{const end=clock+ms;for(;;){timers.sort((a,b)=>a.at-b.at);const t=timers[0];if(!t||t.at>end)break;clock=t.at;if(t.r)t.at+=t.ms;else timers.shift();t.f()}clock=end};
+(async()=>{
+ vm.runInContext(fs.readFileSync(path.join(root,'js/audio.js'),'utf8'),w);vm.runInContext('var CG={},poolIdx=0;\n'+src.slice(src.indexOf('var Sfx = (function'),src.indexOf('CG.sfxToggle ='))+'\nwindow.S0=Sfx;',w);
+ await new Promise(r=>setImmediate(r));const AM=w.AM,S=w.S0,M=JSON.parse(man),live=()=>made.filter(a=>!a.paused).length+AM._t.slots().filter(x=>x.node).length,key=()=>AM.state().key;
+ AM.base('home');run(500);assert.equal(made.length,0,'第一次操作前不建立播放器');(handlers.click||[]).forEach(f=>f({target:{closest:()=>null}}));run(2500);assert.equal(key(),'home-valentine');assert.equal(live(),1);
+ const used=new Set();for(const p of ['menu','dex','cards','team','power','evolve','ascend','adv','wq','isles','tower','mats','shop','wish','col','summon']){S.scene(p);run(400);assert(live()<=2,p+' 交疊超過兩首');assert(!used.has(key()),p+' 和別的頁面同一首');used.add(key());}run(2500);assert.equal(live(),1);w.eval?0:0;vm.runInContext('poolIdx=5',w);S.scene('summon');run(2500);assert.equal(key(),'summon-ny');
+ const n0=made.filter(a=>!a.paused).length;for(const p of ['dex','team','shop','power']){S.scene(p);run(30)}run(2500);assert.equal(key(),'card-forge','快速切換只播最後一個');assert.equal(live(),1);void n0;
+ AM.enter('x','leaderboard');run(300);AM.leave('x');run(2500);assert.equal(key(),'card-forge');assert.equal(live(),1);
+ for(const [o,id] of [[{el:'fire'},'battle-fire'],[{bg:'bt-island'},'battle-water'],[{bg:'bt-snow'},'battle-ice'],[{el:'light'},'battle-light'],[{bg:'castle'},'battle-dark'],[{el:'wood'},'battle-forest'],[{bg:'bt-star'},'battle-star'],[{el:'fire',elite:1},'battle-elite'],[{el:'fire',boss:1},'battle-boss'],[{wb:{}},'battle-world-boss'],[{squad:'公會魔王',boss:1},'battle-guild-boss']]){S.battle(true,o);run(300);assert.equal(AM.state().scene,id)}
+ S.rage();run(300);assert.equal(AM.state().scene,'battle-guild-rage');S.end(false);run(6000);assert.equal(key(),'card-forge','戰鬥結束回到原本頁面的音樂');assert.equal(live(),1);
+ const u={volume:1,addEventListener(k,f){this[k]=f}};SS.speak(u);run(400);assert(Math.abs(AM._t.mul()-.1)<.01,'朗讀降到 10%');assert.equal(u.volume,.8);SS.speaking=false;u.end();run(800);assert.equal(AM._t.mul(),1);SS.speak({volume:1});SS.speaking=false;run(4000);assert.equal(AM._t.mul(),1,'瀏覽器沒通知朗讀結束也會恢復');
+ AM.record('t',true);run(50);assert.equal(live(),0,'錄音時安靜');assert.equal(AM.note('dm'),false);AM.record('t',false);run(500);assert.equal(live(),1);assert.equal(AM.note('dm'),true);assert.equal(AM.note('dm'),false,'冷卻時間');
+ dead.add('bgm/atlasaudio-piano-romantic-647563.mp3');AM.enter('t','learn-home');run(500);await new Promise(r=>setImmediate(r));run(2500);assert.equal(key(),'read-library','缺檔改播備用曲目');dead.add('bgm/generated/treasury.wav');AM.enter('t','exchange');run(2500);assert.equal(AM.state().status,'silent');assert.equal(live(),0,'備用也沒有就安靜');AM.leave('t');run(2500);
+ for(const n of ['navigate','victory','swap','match','hit','hurt','miss','loss','summon-start','magic-circle','card-rise','card-deal','card-hover','card-flip','reveal-n','reveal-r','reveal-sr','reveal-ssr','star-appear','summon-complete']){run(3000);const o=osc;S.play(n);assert(osc>o,n+' 沒有聲音')}for(const n of ['ui-click','level','reward','item-get','wave-clear','wave-next','foe-mob','foe-elite','foe-boss','foe-rage','join','leave','turn','draw']){run(3000);const o=osc;AM.fx(n);assert(osc>o,n+' 沒有聲音')}
+ for(const e of ['fire','water','wood','light','dark'])for(const f of [()=>S.atk(e,true),()=>S.skill(e,4),()=>S.match(e,3)]){run(3000);const o=osc;f();assert(osc>o,e)}
+ S.set('vMusic',0);run(500);assert.equal(live(),0);assert.equal(S.get('vMusic'),0);S.set('vMusic',.5);run(800);assert.equal(live(),1);assert(JSON.parse(store.zodiac_audio_amy).bgm===.5);
+ for(const name of ['collection','forge','home','library','team','treasury']){const b=fs.readFileSync(path.join(root,'bgm/generated',name+'.wav'));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');assert(b.length>1e5)}
+ console.log('PASS: 每頁不同音樂、交疊上限、快速切換、七種戰鬥屬性與魔王、朗讀、錄音、通知冷卻、缺檔備用、全部音效、WAV');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -8,7 +8,7 @@
   function css(n) { return n * dpr; }
   function boot(state, meId, done) {
     S = state; dpr = Math.min(2, window.devicePixelRatio || 1);
-    var g = new Phaser.Game({ type: FILE ? Phaser.CANVAS : Phaser.AUTO, loader: FILE ? { imageLoadType: 'HTMLImageElement' } : {}, parent: 'view', transparent: true, width: innerWidth * dpr, height: innerHeight * dpr, scale: { mode: Phaser.Scale.NONE }, input: { mouse: { preventDefaultWheel: true } }, audio: { noAudio: true }, banner: false, render: { antialias: true, powerPreference: 'high-performance' }, scene: {
+    var g = new Phaser.Game({ type: FILE ? Phaser.CANVAS : Phaser.AUTO, loader: FILE ? { imageLoadType: 'HTMLImageElement' } : {}, parent: 'view', transparent: true, width: innerWidth * dpr, height: innerHeight * dpr, scale: { mode: Phaser.Scale.NONE }, input: { mouse: { preventDefaultWheel: true } }, audio: { noAudio: true }, banner: false, audio: { noAudio: true }, render: { antialias: true, powerPreference: 'high-performance' }, scene: {
       preload: function () {
         var L = this.load, one = function (k, u, n) { L.image(k, u + (FILE ? '' : '?v=' + (n || 1))); }; L.on('loaderror', function (f) { miss.push(f.key); });
         Object.keys(C.fu).forEach(function (k) { for (var d = 0; d < C.fu[k].dirs; d++) one('fu-' + k + '-' + d, A.fu(k, d)); if (C.fu[k].live) one('fa-' + k, A.live(k)); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].part === 'floor') L.spritesheet(k, A.skin(k) + (FILE ? '' : '?v=1'), { frameWidth: 128, frameHeight: 64 }); else one(k, A.skin(k)); });

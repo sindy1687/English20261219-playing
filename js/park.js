@@ -20,31 +20,23 @@
   function key() { return 'zodiac_park_' + user(); }
   function load() { var o = {}; try { o = JSON.parse(localStorage.getItem(key()) || '{}') || {}; } catch (e) { } o.fav = o.fav || []; o.rec = o.rec || []; o.best = o.best || {}; return o; }
   function save(o) { try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) { } }
-  var vol = { s: 0.7, m: 0.35 }; try { vol = Object.assign(vol, JSON.parse(localStorage.getItem('zp_vol') || '{}')); } catch (e) { }
-  function saveVol() { try { localStorage.setItem('zp_vol', JSON.stringify(vol)); } catch (e) { } }
+  var vol = { get s() { return W.AM.get('on.sfx') && !W.AM.get('mute') ? W.AM.get('sfx') : 0; }, get m() { return W.AM.get('on.bgm') && !W.AM.get('mute') ? W.AM.get('bgm') : 0; } }; // 音量和全站共用（js/audio.js）
   /* ---------- 載入 ---------- */
   function script(u) { if (!SC[u]) SC[u] = new Promise(function (ok, no) { var s = D.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { delete SC[u]; s.remove(); no(new Error('遊戲程式下載失敗')); }; D.head.appendChild(s); }); return SC[u]; }
   function style(u) { if (!SC[u]) SC[u] = new Promise(function (ok, no) { var s = el('link'); s.rel = 'stylesheet'; s.href = u; s.onload = ok; s.onerror = function () { delete SC[u]; s.remove(); no(new Error('遊戲樣式下載失敗')); }; D.head.appendChild(s); }); return SC[u]; }
   function image(u) { if (!IMGS[u]) IMGS[u] = new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete IMGS[u]; no(new Error('圖片下載失敗')); }; i.src = u; }); return IMGS[u]; }
 
   /* ================= 音效（即時合成，不用下載）與背景音樂 ================= */
-  var ac = null, bgm = null, SFX = {
+  var SFX = {
     click: [[660, .05, 'triangle', .3]], flip: [[520, .06, 'triangle', .3], [780, .06, 'triangle', .2, .04]], move: [[240, .05, 'sine', .25]], merge: [[440, .08, 'triangle', .35], [660, .1, 'triangle', .3, .05]],
     coin: [[988, .07, 'square', .12], [1319, .14, 'square', .12, .06]], star: [[880, .08, 'triangle', .3], [1175, .08, 'triangle', .3, .06], [1568, .14, 'triangle', .25, .12]], jump: [[300, .14, 'sine', .4, 0, 640]], spring: [[260, .25, 'sine', .45, 0, 1100]],
     hit: [[200, .16, 'sawtooth', .25, 0, 70]], hurt: [[330, .22, 'square', .2, 0, 90]], bounce: [[420, .05, 'square', .12]], shoot: [[900, .07, 'triangle', .1, 0, 400]], pop: [[600, .07, 'sine', .3, 0, 1200]], bad: [[220, .12, 'square', .16], [165, .2, 'square', .16, .1]],
     good: [[659, .08, 'triangle', .35], [880, .14, 'triangle', .35, .07]], power: [[523, .08, 'triangle', .3], [659, .08, 'triangle', .3, .07], [784, .08, 'triangle', .3, .14], [1047, .2, 'triangle', .3, .21]], nova: [[120, .5, 'sawtooth', .25, 0, 900]],
     count: [[523, .1, 'triangle', .35]], go: [[1047, .3, 'triangle', .35]], win: [[523, .12, 'triangle', .35], [659, .12, 'triangle', .35, .12], [784, .12, 'triangle', .35, .24], [1047, .4, 'triangle', .4, .36]], lose: [[392, .18, 'triangle', .35], [330, .18, 'triangle', .35, .18], [262, .4, 'triangle', .35, .36]]
-  }, lastS = {};
-  function actx() { if (!ac) try { ac = new (W.AudioContext || W.webkitAudioContext)(); } catch (e) { } if (ac && ac.state === 'suspended') ac.resume().catch(function () { }); return ac; }
-  function sfx(n) {
-    if (!(vol.s > 0) || !SFX[n]) return; var c = actx(), now = Date.now(); if (!c || now - (lastS[n] || 0) < 35) return; lastS[n] = now;
-    SFX[n].forEach(function (t) { try { var o = c.createOscillator(), g = c.createGain(), a = c.currentTime + (t[4] || 0); o.type = t[2]; o.frequency.setValueAtTime(t[0], a); if (t[5]) o.frequency.exponentialRampToValueAtTime(t[5], a + t[1]); g.gain.setValueAtTime(t[3] * vol.s, a); g.gain.exponentialRampToValueAtTime(.0008, a + t[1]); o.connect(g); g.connect(c.destination); o.start(a); o.stop(a + t[1] + .02); } catch (e) { } });
-  }
-  function music(on) { // 進入遊戲而且音量不是 0 才下載
-    if (!on || !(vol.m > 0)) { if (bgm) bgm.pause(); return; }
-    var u = /action|rpg/.test(R && R.g.cat) ? 'bgm/the_mountain-discovery-world-158068.mp3' : 'bgm/sonican-world-world-ritual-loop-630120.mp3';
-    if (!bgm || bgm._u !== u) { if (bgm) bgm.pause(); bgm = new Audio(u); bgm._u = u; bgm.loop = true; } bgm.volume = vol.m; var p = bgm.play(); if (p && p.catch) p.catch(function () { });
-  }
+  };
+  function actx() { return W.AM.ctx(); }
+  function sfx(n) { if (SFX[n]) W.AM.tones(SFX[n], .8, 'park-' + n); else W.AM.fx(n); }
+  function music(on, pause) { W.AM.hold('park-pause', !on && !!pause); } // 每款遊戲的音樂由場景決定，這裡只管暫停
 
   /* ================= 共用角色動畫 ================= */
   function charId() { var c = A().character && A().character(); return c && c.id || 'explorer'; }
@@ -78,7 +70,7 @@
   function best(id) { var c = info && info.best && info.best[id], l = load().best[id]; if (c) return { b: c.b, s: c.s, n: c.n, ms: c.ms || {} }; return l || { b: 0, s: 0, n: 0, ms: {} }; }
   function open(id) {
     if (!user()) return toast('請先登入');
-    if (!ov) build(); ov.hidden = false; D.body.classList.add('zp-open'); if (W.StarAudio && StarAudio.enter) StarAudio.enter('park', 'home');
+    if (!ov) build(); ov.hidden = false; D.body.classList.add('zp-open'); if (W.StarAudio && StarAudio.enter) StarAudio.enter('park', 'park-lobby');
     info = null; noCloud = ''; q = ''; cat = 'all'; if (id && !/^[a-z]+$/.test(id)) id = ''; ov.innerHTML = '<div class="zp-msg">遊樂園開門中…</div>';
     script(BASE + 'list.js?v=' + LISTV).then(function () { draw(); sync(); if (id) detail(id); }).catch(function () { ov.innerHTML = '<div class="zp-msg">遊樂園沒有載入成功，請檢查網路。<button class="zp-b big" data-a="reopen">再試一次</button><button class="zp-b" data-a="close">回首頁</button></div>'; });
   }
@@ -129,16 +121,19 @@
     }).catch(function(e){toast(e.message);}).finally(function(){busy=0;});
   }
   /* 線上多人：第一次進去才下載 */
-  function multi(g) {
+  function accept(i) { // 從通知接受邀請（任何畫面都可以）：打開遊樂園 → 線上多人 → 進房
+    if (!cloudOn()) return toast('線上多人需要登入雲端帳號'); if (window.ZMulti && ZMulti.accept && ZMulti.isOpen()) return ZMulti.accept(i); if (!ov || ov.hidden) open(); multi('', i);
+  }
+  function multi(g, i) {
     if (busy) return; busy = 1;
     var online = cloudOn(); toast(online ? '連線中…' : '正在開啟五子棋人機練習…');
-    Promise.all([script('js/arena.js?v=5-reversi').then(function () { return script('js/multi.js?v=10-zfb'); }), style('css/multi.css?v=3'), style('css/arena.css?v=5-reversi')]).then(function () {
+    Promise.all([script('js/arena.js?v=5-reversi').then(function () { return script('js/multi.js?v=12-audio'); }), style('css/multi.css?v=3'), style('css/arena.css?v=5-reversi')]).then(function () {
       busy = 0; if (!ov || ov.hidden) return;
-      if (online) return ZMulti.open(g);
+      if (online) return i ? ZMulti.accept(i) : ZMulti.open(g);
       return W.AstraArena.openPractice(g || 'gomoku', W.ZPark._x);
     }).catch(function (e) { busy = 0; toast(e.message); });
   }
-  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=3-zfb'), style('css/multi.css?v=3').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
+  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=5-audio'), style('css/multi.css?v=3').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
   function grid() { // 分類：多人和同樂會在上面的橫幅，這裡不重複放
     var o = load(), C = [['all', '全部遊戲']].concat(W.PARK_CATS.filter(function (c) { return c[0] !== 'party' && c[0] !== 'event'; }), [['fav', '我的最愛'], ['rec', '最近玩過']]), nav = $('.zg-nl'), P = W.PARK_PARTY, A = W.PARK_WORLD;
     if (!nav.children.length) nav.innerHTML = C.map(function (c) { return '<button data-a="cat" data-v="' + c[0] + '"><span><img src="' + LB + 'i-' + c[0] + '.webp" alt=""></span>' + c[1] + '</button>'; }).join('');
@@ -189,7 +184,7 @@
     var g = game(id); if (!g || busy) return; modal(null); busy = 1;
     if (R) destroy(); R = { g: g, mode: mode || '', on: false, st: 'load', t: 0, keys: {}, press: {}, ck: [], ptrs: [], score: 0, tm: [], stick: { x: 0, y: 0 }, touch: W.matchMedia && matchMedia('(pointer: coarse)').matches };
     if (!run || !run.isConnected) { run = el('div', 'zp-run'); ov.appendChild(run); } run.innerHTML = '<div class="zp-top"><button class="zp-pb" data-a="pause" aria-label="暫停">Ⅱ</button><b class="zp-nm">' + esc(g.name) + '</b><div class="zp-hud"></div><span class="zp-sc"><small>分數</small><b>0</b></span></div><div class="zp-stage"></div><div class="zp-pads"></div><div class="zp-lay"></div>';
-    D.body.classList.add('zp-play'); if (W.StarAudio && StarAudio.enter) StarAudio.enter('park-run', 'game'); actx();
+    D.body.classList.add('zp-play'); if (W.StarAudio && StarAudio.enter) StarAudio.enter('park-run', 'park-' + id); actx();
     var me = R, o = load(); o.rec = [id].concat(o.rec.filter(function (x) { return x !== id; })).slice(0, 12); save(o);
     layer('<h3>' + esc(g.name) + '</h3><p>載入遊戲中…</p><div class="zp-bar"><i></i></div>', 'load');
     var bar = function (p) { var i = run.querySelector('.zp-bar i'); if (i) i.style.width = Math.round(p * 100) + '%'; }, dir = BASE + id + '/', v = '?v=' + g.v;
@@ -211,7 +206,7 @@
   function spare(add) { var k = 'zp_used_' + user(), n = +localStorage.getItem(k) || 0; if (add === undefined) return Math.floor(n); try { if (add) localStorage.setItem(k, n + add); else localStorage.removeItem(k); } catch (e) { } }
   function layer(h, cls) { var l = run.querySelector('.zp-lay'); l.className = 'zp-lay ' + (cls || ''); l.innerHTML = h ? '<div class="zp-pn">' + h + '</div>' : ''; l.hidden = !h; if (h) { var f = l.querySelector('.big'); if (f) f.focus({ preventScroll: true }); } }
   function volUI() { return '<div class="zp-vol"><label><span>音效</span><input type="range" min="0" max="100" step="5" data-vol="s" value="' + Math.round(vol.s * 100) + '"></label><label><span>音樂</span><input type="range" min="0" max="100" step="5" data-vol="m" value="' + Math.round(vol.m * 100) + '"></label></div>'; }
-  function setVol(i) { vol[i.dataset.vol] = i.value / 100; saveVol(); if (i.dataset.vol === 's') sfx('click'); else if (bgm) { bgm.volume = vol.m; if (!vol.m) bgm.pause(); } }
+  function setVol(i) { var k = i.dataset.vol === 's' ? 'sfx' : 'bgm', v = i.value / 100; if (v) { W.AM.set('mute', false); W.AM.set(k, v); } W.AM.set('on.' + k, v > 0); if (k === 'sfx') sfx('click'); }
   function ready() { layer('<h3>' + esc(R.g.name) + modeName() + '</h3>' + how(R.g) + (sess.local ? '<p class="zp-warn">練習模式（' + esc(sess.local) + '）：不會獲得遊樂幣，也不會上排行榜。</p>' : '') + volUI() + '<div class="zp-act"><button class="zp-b" data-a="quit">回大廳</button><button class="zp-b big" data-a="start">開始</button></div>', 'ready'); }
   function modeName() { var m = (R.g.modes || []).filter(function (x) { return x[0] === R.mode; })[0]; return m ? '<small>' + esc(m[1]) + '</small>' : ''; }
   function runClick(a, v) {
@@ -243,7 +238,7 @@
     else { me.t += dt; if (!safeCall(function () { if (me.tick) me.tick(dt); timers(dt); })) return false; } return true;
   }
   function timers(dt) { var L = R.tm; if (!L.length) return; for (var i = 0; i < L.length; i++) L[i][0] -= dt; var due = L.filter(function (x) { return x[0] <= 0; }); if (due.length) { R.tm = L.filter(function (x) { return x[0] > 0; }); due.forEach(function (x) { x[1](); }); } }
-  function pause() { if (!R || R.st !== 'play' || !R.on) return; R.on = false; clearKeys(); music(false); pauseUI(); }
+  function pause() { if (!R || R.st !== 'play' || !R.on) return; R.on = false; clearKeys(); music(false, true); pauseUI(); }
   function pauseUI() { layer('<h3>暫停中' + modeName() + '</h3>' + volUI() + '<div class="zp-act col"><button class="zp-b big" data-a="resume">繼續遊戲</button><button class="zp-b" data-a="again">重新開始</button><button class="zp-b" data-a="help">操作說明</button>' + (R.g.quit ? '<button class="zp-b" data-a="finish">結束並結算</button>' : '') + '<button class="zp-b" data-a="quit">離開（不計成績）</button></div>', 'pause'); }
   function resume(quiet) { if (!R || R.st !== 'play') return; layer(''); R.on = true; R.last = 0; if (!quiet) music(true); }
   function stop() { if (!R) return; if (R.st === 'play' && !R.dead && R.t > 1) spare(R.t); try { if (W.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } R.dead = 1; R.on = false; if (R.raf) cancelAnimationFrame(R.raf); if (R.off) R.off.forEach(function (f) { f(); }); try { if (R.inst && R.inst.destroy) R.inst.destroy(); } catch (e) { } }
@@ -335,6 +330,6 @@
       guard: function (f) { return function () { var a = arguments, me2 = this; if (R !== me) return; safeCall(function () { f.apply(me2, a); }); }; }
     }; return z;
   }
-  W.ZPark = { _x: { esc: esc, el: el, face: face, sfx: sfx, actx: actx, volUI: volUI, setVol: setVol, toast: toast, api: api, undep: undep, image: image, script: script, style: style, user: user, sync: sync }, open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, play: play,
+  W.ZPark = { _x: { esc: esc, el: el, face: face, sfx: sfx, actx: actx, volUI: volUI, setVol: setVol, toast: toast, api: api, undep: undep, image: image, script: script, style: style, user: user, sync: sync }, accept: accept, open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, play: play,
     _t: { R: function () { return R; }, step: function (s) { var me = R, n = Math.round(s * 60); for (var i = 0; i < n && R === me && me.on; i++) if (!advance(me, 1 / 60)) break; }, key: hitKey, up: function (k) { if (R) R.keys[k] = 0; }, over: over } }; // _t：自動測試用
 })();

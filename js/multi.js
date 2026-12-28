@@ -27,11 +27,14 @@
   function err(e) { if (!e.quiet) X.toast(why(e)); }
 
   /* ================= 連線 ================= */
+  var want = null; // 從通知接受的邀請：連上後直接進房
+  function accept(i) { if (ov && !ov.hidden && db) return joinInv(i); want = i; if (!ov || ov.hidden) open(); }
+  function joinInv(i) { if (R && R.meta && R.meta.status === 'playing') return X.toast('對局還沒結束，結束後再接受邀請'); delete invs[i.inv]; inv(); return wait(function () { return X.api('mpJoin', { room: i.room, inv: i.inv }); }, '加入房間中…').then(function (j) { enter(j.room); }).catch(function (e) { err(e); if (!R) home(); }); }
   function open(g) {
-    if (ov && !ov.hidden) return; if (game(g)) gid = g; if (!ov) build(); ov.hidden = false; stop = 0; tab = 'pub'; lobby = {}; cache = {}; if (W.ZRT && ZRT.hold) ZRT.hold(true); X.actx();
+    if (ov && !ov.hidden) return; if (game(g)) gid = g; if (!ov) build(); ov.hidden = false; W.AM.enter('arena', 'arena-lobby'); stop = 0; tab = 'pub'; lobby = {}; cache = {}; if (W.ZRT && ZRT.hold) ZRT.hold(true); X.actx();
     page('<div class="zp-msg">連線到多人遊戲大廳…</div>'); var my = ++tk;
-    var S = ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return X.script(FB + n + FBV); }); }, Promise.resolve());
-    Promise.all([X.api('mpAuth'), S, X.script(BASE + 'shared/rng.js?v=1'), X.script(BASE + 'list.js?v=7')]).then(function (a) { if (my !== tk) return; me = a[0]; off = me.now - Date.now(); return login().then(function () { if (my !== tk) return; session(); if (me.room && me.lock === '') return enter(me.room); home(); }); })
+    var S = W.ZFB && W.firebase && W.firebase.auth && W.firebase.database ? Promise.resolve() : ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return X.script(FB + n + FBV); }); }, Promise.resolve());
+    Promise.all([X.api('mpAuth'), S, X.script(BASE + 'shared/rng.js?v=1'), X.script(BASE + 'list.js?v=7')]).then(function (a) { if (my !== tk) return; me = a[0]; off = me.now - Date.now(); return login().then(function () { if (my !== tk) return; session(); if (want) { var w = want; want = null; home(); return joinInv(w); } if (me.room && me.lock === '') return enter(me.room); home(); }); })
       .catch(function (e) { if (my !== tk) return; if (W.console) console.warn('[多人遊戲]', e.code || '', e.message); drop(); page('<div class="zp-msg"><span>' + esc(say(e)) + '</span><button class="zp-b big" data-m="practice">先玩人機練習</button><button class="zp-b" data-m="retry">重新連線</button><button class="zp-b" data-m="close">回遊樂園</button></div>'); });
   }
   function say(e) { var c = String(e.code || ''); if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(c)) return '多人遊戲的登入功能還沒有開啟，請通知老師。'; if (/custom-token|invalid-credential/.test(c)) return '多人遊戲的登入憑證沒有通過，請通知老師檢查設定。'; if (/network/.test(c) || /Failed to fetch|NetworkError|Load failed|timeout/i.test(e.message || "")) return '網路不穩，沒有連上多人遊戲。'; return why(e); }
@@ -45,12 +48,12 @@
   function session() { // 大廳期間一直維持的監聽：連線狀態、時間差、自己的邀請
     on(base, db.ref('.info/serverTimeOffset'), 'value', function (s) { off = +s.val() || 0; });
     on(base, db.ref('.info/connected'), 'value', function (s) { net = s.val() === true; var n = $('.zm-net'); if (n) netUI(n); if (net) { pres = ref('presence/' + me.uid).push(); pres.onDisconnect().remove(); pres.set(TS()).catch(function (e) { if (/PERMISSION/i.test(e.code || e.message)) note('多人遊戲的安全規則還沒有更新，請通知老師。'); }); if (R) seat(); } if (R) soon(); });
-    var iv = ref('invites/' + me.uid); on(base, iv, 'child_added', function (s) { var v = s.val(); if (!v || now() - v.at > 180000) { s.ref.remove().catch(function () { }); return; } invs[s.key] = v; inv(); }); on(base, iv, 'child_removed', function (s) { delete invs[s.key]; inv(); });
+    var iv = ref('invites/' + me.uid); on(base, iv, 'child_added', function (s) { var v = s.val(); if (!v || now() > (v.exp || v.at + 180000)) { s.ref.remove().catch(function () { }); return; } invs[s.key] = v; inv(); }); on(base, iv, 'child_removed', function (s) { delete invs[s.key]; inv(); });
     stop = setInterval(tick, 500);
   }
   function netUI(n) { n.classList.toggle('on', net); n.textContent = net ? '已連線' : '連線中…'; }
   function drop() { clearInterval(stop); stop = 0; free(base); lob(false); if (R) forget(); try { if (pres) { pres.onDisconnect().cancel(); pres.remove(); } } catch (e) { } pres = null; net = false; invs = {}; var a = app; app = db = null; if (a) setTimeout(function () { a.delete().catch(function () { }); }, 300); } // 稍等一下，讓「離開」的訊息送出去
-  function close(sure) { if (R && !R.spectator && R.meta && R.meta.status === 'playing' && !sure) return ask('現在離開，這一局會算你輸。', '確定離開', function () { leave(true); }); if (R && !R.spectator) leaveRoom(); tk++; drop(); if (W.AstraArena) W.AstraArena.closePractice(); ov.hidden = true; ov.innerHTML = ''; if (W.ZRT && ZRT.hold) ZRT.hold(false); if (W.ZPark.isOpen()) X.sync(); }
+  function close(sure) { if (R && !R.spectator && R.meta && R.meta.status === 'playing' && !sure) return ask('現在離開，這一局會算你輸。', '確定離開', function () { leave(true); }); if (R && !R.spectator) leaveRoom(); tk++; drop(); if (W.AstraArena) W.AstraArena.closePractice(); W.AM.leave('arena'); ov.hidden = true; ov.innerHTML = ''; if (W.ZRT && ZRT.hold) ZRT.hold(false); if (W.ZPark.isOpen()) X.sync(); }
 
   /* ================= 畫面外框 ================= */
   function build() {
@@ -69,7 +72,7 @@
   function note(t) { var n = $('.zp-note'); if (n) { n.hidden = !t; n.textContent = t || ''; } }
 
   /* ================= 大廳 ================= */
-  function home(msg) {
+  function home(msg) { W.AM.enter('arena', 'arena-lobby');
     var g = G(), dis = me.lock ? ' disabled' : '';
     page('<div class="zp-w za-shell">' + head('星辰對戰競技場', 'close') + '<p class="zp-note" role="status"' + (me.lock || msg ? '' : ' hidden') + '>' + esc(msg || me.lock) + '</p><div class="za-layout">' +
       '<aside class="zm-pn za-profile">' + X.face(me.ch) + '<h3>' + esc(me.name) + '</h3><p>每款遊戲獨立戰績<br>既有五子棋資料完整沿用</p><button class="zp-b" data-m="tab" data-v="rec">對戰紀錄</button><p>安全快捷訊息<br>無下注、無勝負押金</p></aside><main class="za-content">' +
@@ -147,10 +150,10 @@
         (m.arenaVersion && (g.cap || {}).ppl ? '<span>人數' + g.cap.ppl.map(function (x) { return '<button data-m="mset" data-k="max" data-v="' + x + '" class="' + (x === m.maxPlayers ? 'on' : '') + '">' + x + ' 人</button>'; }).join('') + '</span>' + (g.cap.mode && m.maxPlayers === 4 ? '<span>模式<button data-m="mset" data-k="mode" data-v="ffa" class="' + ((m.mode || 'ffa') === 'ffa' ? 'on' : '') + '">混戰</button><button data-m="mset" data-k="mode" data-v="team" class="' + (m.mode === 'team' ? 'on' : '') + '">2 對 2</button></span>' : '') + (g.cap.size ? '<span>棋盤' + g.cap.size.map(function (x) { return '<button data-m="mset" data-k="size" data-v="' + x + '" class="' + (x === (m.size || 15) ? 'on' : '') + '">' + x + '×' + x + '</button>'; }).join('') + '</span>' : '') + (g.cap.bo ? '<span>局數' + g.cap.bo.map(function (x) { return '<button data-m="mset" data-k="bo" data-v="' + x + '" class="' + (x === (m.bo || 1) ? 'on' : '') + '">' + (x === 1 ? '單局' : x + ' 局') + '</button>'; }).join('') + '</span>' : '') : '') : '<span>' + m.maxPlayers + ' 人・' + (m.mode === 'team' ? '2 對 2' : '混戰') + ((g.cap || {}).size ? '・' + (m.size || 15) + '×' + (m.size || 15) : '') + '・' + ((m.bo || 1) === 1 ? '單局' : (m.bo || 1) + ' 局積分賽') + '・每一手 ' + m.turnSec + ' 秒</span>') +
         (m.arenaVersion && m.series && m.series.games ? '<span class="zm-ser">' + '積分賽第 ' + (m.series.games + 1) + ' 局：' + Object.keys(m.series.pts || {}).map(function (k) { return (k.charAt(0) === 't' ? '第 ' + (+k.slice(1) + 1) + ' 隊' : esc(((R.players[k] || R.nm || {})[k] || {}).n || '玩家')) + ' ' + m.series.pts[k] + ' 勝'; }).join('　') + '</span>' : '') + '</div>' +
       '<div class="zp-act">' + (m.chat ? '<button class="zp-b" data-m="say">快捷訊息</button>' : '') + (host ? (m.arenaVersion && L.length < m.maxPlayers ? '<button class="zp-b" data-m="bot">電腦補位</button>' : '') + '<button class="zp-b big" data-m="start"' + (all ? '' : ' disabled') + '>' + (L.length < need ? '等待玩家加入' : all ? '開始對局' : '等大家準備') + '</button>' : '<button class="zp-b' + (mine.ready ? '' : ' big') + '" data-m="ready">' + (mine.ready ? '取消準備' : '我準備好了') + '</button>') + '</div></section></div>';
-    if (R.view !== 'room') { if (R.ui) { R.ui.inst.destroy(); R.ui = null; } page('<div class="zm-room"></div>'); R.view = 'room'; R.ended = 0; R.h = ''; } var b = $('.zm-room'); if (R.h !== h) { if (R.n && L.length > R.n) X.sfx('good'); R.n = L.length; R.h = h; b.innerHTML = h; }
+    if (R.view !== 'room') { if (R.ui) { R.ui.inst.destroy(); R.ui = null; } page('<div class="zm-room"></div>'); R.view = 'room'; W.AM.enter('arena', 'arena-room'); R.ended = 0; R.h = ''; } var b = $('.zm-room'); if (R.h !== h) { if (R.n && L.length > R.n) X.sfx('join'); if (R.n && L.length < R.n) X.sfx('leave'); R.n = L.length; R.h = h; b.innerHTML = h; }
   }
   function people(k) {
-    modal('<h3>邀請玩家</h3><p>對方在「線上多人」裡就會收到通知，也可以直接告訴他代碼 <b>' + esc(R.meta.roomCode) + '</b>。</p><nav class="zp-f" style="margin-top:12px">' + [['friend', '好友'], ['guild', '公會'], ['class', '班級']].map(function (x) { return '<button data-m="who" data-v="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</nav><div class="zm-who"><p class="zm-empty">讀取中…</p></div>', 1); var mk = people.k = {};
+    modal('<h3>邀請玩家</h3><p>對方在網站的任何畫面都會收到通知，也可以直接告訴他代碼 <b>' + esc(R.meta.roomCode) + '</b>。</p><nav class="zp-f" style="margin-top:12px">' + [['friend', '好友'], ['guild', '公會'], ['class', '班級']].map(function (x) { return '<button data-m="who" data-v="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</nav><div class="zm-who"><p class="zm-empty">讀取中…</p></div>', 1); var mk = people.k = {};
     X.api('mpPeople', { kind: k }).then(function (j) { var b = $('.zm-who'); if (!b || people.k !== mk) return; b.innerHTML = j.list.length ? '<ul class="zm-ls" style="max-height:46vh;overflow:auto">' + j.list.map(function (x) { return '<li>' + X.face(x.ch) + '<span class="t"><b>' + esc(x.n) + '</b><span class="zm-dot' + (x.on ? ' on' : '') + '">' + ['離線', '在網站上', '在多人大廳'][x.on] + '</span></span><button class="zp-b" data-m="send" data-v="' + esc(x.uid) + '">邀請</button></li>'; }).join('') + '</ul>' : '<p class="zm-empty">' + { friend: '還沒有好友可以邀請。', guild: '還沒有加入公會，或公會沒有其他成員。', class: '還沒有分配班級，或班上沒有其他同學。' }[k] + '</p>'; }).catch(function (e) { var b = $('.zm-who'); if (b && people.k === mk) b.innerHTML = '<p class="zm-empty">讀取失敗：' + esc(why(e)) + '</p>'; });
   }
 
@@ -164,13 +167,13 @@
       if (r.spectator) { var sayButton = $('[data-m="say"]'); if (sayButton) sayButton.remove(); }
       else if (me.arenaVersion >= 1) { var top = $('.zm-g .zp-top'); var controls = D.createElement('span'); controls.innerHTML = (r.order.length === 2 ? '<button class="zp-b" data-m="draw">申請平手</button>' : '') + '<button class="zp-b" data-m="resign">投降</button>'; top.appendChild(controls); }
       var ui = r.ui = { my: r.spectator ? 0 : r.order.indexOf(me.uid) }, api = { stage: $('.zm-st'), img: im, sfx: X.sfx, move: move, act: function (t, f) { ui.act = f; ui.at = t; tip(); }, room: function () { var tb = $('.zm-tb'), b = tb.getBoundingClientRect(), pls = $('.zm-pls'); if (pls) return [b.width - 16, b.height - pls.offsetHeight - 34]; var side = getComputedStyle(tb).gridTemplateColumns.split(' ').length > 1, h0 = $('.p0').offsetHeight, h1 = $('.p1').offsetHeight; return side ? [b.width - 2 * (b.height < 420 ? 130 : 196) - 40, b.height - 16] : [b.width - 16, b.height - Math.max(h0, 64) - Math.max(h1, 64) - 42]; } };
-      panel(); ui.inst = DEF[g.id].create(api); board(); ui.inst.fit(); X.sfx('go');
+      panel(); ui.inst = DEF[g.id].create(api); board(); ui.inst.fit(); W.AM.enter('arena', 'arena-' + g.id); X.sfx('go');
     }).catch(function (e) { r.loading = ''; if (R === r) { X.toast('遊戲載入失敗：' + e.message + '，重新連線中'); setTimeout(soon, 2000); } });
   }
   function rule() { return { size: R.size || 15, team: R.team || null, bots: R.bots || {} }; }
   function replay() { var A = [], i = 0; while (R.acts[i]) A.push(R.acts[i++]); return W.MP_R[R.meta.gameId].replay(R.order || [], A, rule(), { trust: 1 }); }
   function board() {
-    var m = R.meta, u = R.ui; if (!u || !u.inst || !R.order) return; var S = R.S = replay(); u.can = !R.spectator && m.status === 'playing' && !m.paused && !S.over && net && R.turn && R.turn.uid === me.uid && !R.outMap[me.uid] && R.turn.n === S.n && (S.n > 0 || now() >= R.turn.at) && !R.sent; u.inst.update(S, { can: u.can, my: u.my }); panel(); tip();
+    var m = R.meta, u = R.ui; if (!u || !u.inst || !R.order) return; var S = R.S = replay(); u.can = !R.spectator && m.status === 'playing' && !m.paused && !S.over && net && R.turn && R.turn.uid === me.uid && !R.outMap[me.uid] && R.turn.n === S.n && (S.n > 0 || now() >= R.turn.at) && !R.sent; if (u.can && !u.was) X.sfx('turn'); u.was = u.can; u.inst.update(S, { can: u.can, my: u.my }); panel(); tip();
     if (!R.spectator && S.over && m.status === 'playing' && !R.t.judge0) { R.t.judge0 = 1; var l = R.acts[S.n - 1]; if (l && l.by === me.uid) judge(); } if (m.status === 'finished') { if (!R.endAt) R.endAt = Date.now(); after(); } else R.endAt = 0;
   }
   function left() { return R.turn ? Math.ceil((R.turn.at + R.meta.turnSec * 1000 - now()) / 1000) : 0; }
@@ -220,7 +223,7 @@
     var win = wns.indexOf(me.uid) >= 0, v = x.why === 'void', d = !wns.length && !v, W2 = R.ui.inst.why[x.why], here = R.ord.filter(function (u) { return u !== me.uid && R.players[u]; }).length, t = { agreed: ['雙方同意平手', '雙方同意平手'], resign: ['對方投降', '你已投降'], leave: ['對方離開了對局', '你離開了對局'], gone: ['對方斷線超過 120 秒', '你斷線超過 120 秒'], timeout: ['對方連續 3 次逾時', '你連續 3 次逾時'], void: ['這一局不計勝負', '這一局不計勝負'] }[x.why] || W2 || ['', ''];
     var sub = t[win || d || v ? 0 : 1]; if (!win && !d && !v && wns.length) sub = (x.team >= 0 ? '第 ' + (x.team + 1) + ' 隊獲勝' : wns.map(wname).join('、') + ' 獲勝');
     var ser = x.series || (m.series && m.series.games ? m.series : null), serT = ser && ser.bo > 1 ? '第 ' + ser.games + ' 局・' + Object.keys(ser.pts || {}).map(function (k) { return (k.charAt(0) === 't' ? '第 ' + (+k.slice(1) + 1) + ' 隊' : wname(k)) + ' ' + ser.pts[k] + ' 勝'; }).join('　') + (ser.done ? '・積分賽結束' : '') : '';
-    if (!R.ended) { R.ended = 1; R.order0 = 1; X.sfx(win ? 'win' : d || v ? 'good' : 'lose'); } var p = (x.pts || {})[me.uid] || 0, c = (x.coin || {})[me.uid] || 0; l.hidden = false;
+    if (!R.ended) { R.ended = 1; R.order0 = 1; W.AM.enter('arena', 'arena-result'); X.sfx(win ? 'win' : d || v ? 'draw' : 'lose'); } var p = (x.pts || {})[me.uid] || 0, c = (x.coin || {})[me.uid] || 0; l.hidden = false;
     html(l, '<div class="zp-pn"><p class="zm-rt' + (win ? '' : ' l') + '">' + (win ? (x.team >= 0 ? '你的隊伍贏了！' : '你贏了！') : v ? '對局取消' : d ? '平手' : '這局輸了') + '</p><p>' + sub + '</p>' + (serT ? '<p class="zm-ser">' + serT + '</p>' : '') + (v || !c && !p ? '' : '<p class="zp-get"><img src="' + BASE + 'shared/img/coin.webp" alt="">+' + c + ' 遊樂幣　<small>積分 ' + (p > 0 ? '+' : '') + p + '</small></p>') + (!m.arenaVersion && !v && (x.n < 10 || x.sec < 40) ? '<p>太短的對局不計獎勵和積分。</p>' : '') + (m.status === 'waiting' && here ? '<p class="zp-nb">對方想再來一局！</p>' : !here ? '<p>其他玩家已經離開房間。</p>' : '') + '<div class="zp-act"><button class="zp-b" data-m="leave">回大廳</button><button class="zp-b" data-m="look">看棋盤</button><button class="zp-b big" data-m="again">' + (here ? (ser && !ser.done ? '下一局' : '再來一局') : '等新對手') + '</button></div></div>');
     if (R.look) l.hidden = true; if (R.look) html($('.zm-tip'), '<span>對局結束</span><button class="zp-b big" data-m="look">看結果</button>');
   }
@@ -248,5 +251,5 @@
     if (a === 'help') { var g = game(R.meta.gameId); return modal('<h3>' + esc(g.name) + '</h3><ul class="zp-how">' + g.how.map(function (x) { return '<li><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ul>' + X.volUI().replace(/<label><span>音樂[\s\S]*?<\/label>/, '') + '<div class="zp-act"><button class="zp-b big" data-m="shut">返回</button></div>'); }
     if (a === 'act') return R.ui && R.ui.act && R.ui.act(); if (a === 'look') { R.look = !R.look; return after(); } if (a === 'again') { var r = R; r.look = 0; return wait(function () { return X.api('mpAgain', { room: r.id }); }).then(function () { if (R === r) { r.back = 1; r.last = null; r.endAt = 0; soon(); } }).catch(err); }
   }
-  W.ZMulti = { open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, _t: { room: function () { return R; }, me: function () { return me; }, db: function () { return db; } } };
+  W.ZMulti = { accept: accept, playing: function () { return !!(R && !R.spectator && R.meta && R.meta.status === 'playing'); }, open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, _t: { room: function () { return R; }, me: function () { return me; }, db: function () { return db; } } };
 })();

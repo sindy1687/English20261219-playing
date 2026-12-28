@@ -6,7 +6,7 @@
   function load() { var o = need(), K = Object.keys(o); return Promise.all(K.map(function (k) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { IMG[k] = [i, o[k]]; ok(); }; i.onerror = function () { no(new Error('圖片下載失敗，請重新整理。')); }; i.src = k.indexOf('char-') ? 'img/' + k + '.webp?v=2' : '../games/shared/img/' + k + '.webp'; }); })); }
   function boot(box) {
     return load().then(function () { return new Promise(function (ok) {
-      A.game = new Phaser.Game({ type: location.protocol === 'file:' ? Phaser.CANVAS : Phaser.AUTO, parent: box, backgroundColor: '#1c1440', scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' }, banner: false, audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false }, render: { roundPixels: false }, scene: { create: function () { S = this; build(); ok(); }, update: function (t, d) { update(t, d); } } });
+      A.game = new Phaser.Game({ type: location.protocol === 'file:' ? Phaser.CANVAS : Phaser.AUTO, parent: box, backgroundColor: '#1c1440', scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' }, banner: false, audio: { noAudio: true }, audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false }, render: { roundPixels: false }, scene: { create: function () { S = this; build(); ok(); }, update: function (t, d) { update(t, d); } } });
     }); });
   }
   function build() {

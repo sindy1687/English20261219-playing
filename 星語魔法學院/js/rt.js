@@ -18,8 +18,17 @@
     if (!p.length) { var old = data; data = v && typeof v === 'object' ? v : {}; Object.keys(Object.assign({}, old, data)).forEach(function (k) { emit(k, init); }); return; }
     setPath(p, v); emit(p[0], init);
   }
+  var via = null, viaF = null;
+  /** 登入後已經有 Firebase 連線（js/notify.js）：公開快照改走那一條，關掉自己的，一位玩家只佔一個連線名額 */
+  function useDb(db) {
+    if (via) { try { via.off('value', viaF); } catch (e) { } via = viaF = null; live = false; }
+    if (!db) { open(); return; }
+    shut(); var one = true; via = db.ref('pub');
+    viaF = function (s) { var v = s.val() || {}, old = data, init = one; one = false; live = true; data = v; Object.keys(Object.assign({}, old, v)).forEach(function (k) { if (init || JSON.stringify(old[k]) !== JSON.stringify(v[k])) emit(k, init); }); };
+    via.on('value', viaF, function () { via = viaF = null; open(); });
+  }
   function open() {
-    if (!URL || !window.EventSource || es || held) return;
+    if (!URL || !window.EventSource || es || held || via) return;
     first = true;
     try { es = new EventSource(URL + '/pub.json'); } catch (e) { es = null; return; }
     es.onopen = function () { live = true; };
@@ -28,7 +37,7 @@
     es.addEventListener('patch', function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } Object.keys(d.data || {}).forEach(function (k) { apply((d.path === '/' ? '' : d.path) + '/' + k, d.data[k], false); }); live = true; });
     ['cancel', 'auth_revoked'].forEach(function (n) { es.addEventListener(n, function () { shut(); }); });
   }
-  function shut() { if (es) { try { es.close(); } catch (e) { } } es = null; live = false; }
+  function shut() { if (es) { try { es.close(); } catch (e) { } } es = null; if (!via) live = false; }
   document.addEventListener('visibilitychange', function () {
     clearTimeout(hideT);
     if (document.hidden) hideT = setTimeout(shut, 180000); else open();
@@ -51,7 +60,7 @@
   window.ZRT = {
     on: function (k, f) { (subs[k] = subs[k] || []).push(f); if (data[k] !== undefined) try { f(data[k], true); } catch (e) { } },
     get: function (k) { return data[k]; },
-    live: function () { return live; },
+    live: function () { return live; }, useDb: useDb,
     hold: function (v) { held = !!v; if (held) shut(); else open(); }, // 多人遊戲會自己連線：期間先放掉這一條，避免一個人佔兩個名額
     url: function () { return URL; }
   };

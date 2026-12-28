@@ -62,7 +62,7 @@
   function panel(title, body, tools) { return '<section class="gd-panel"><div class="gd-ph"><h3>' + title + '</h3>' + (tools || '') + '</div><div class="gd-pb">' + body + '</div></section>'; }
 
   function paint() {
-    if (!ov) return; top(); var el = $('.gd-main'), m = st.me, h;
+    if (!ov) return; top(); var el = $('.gd-main'), m = st.me, h; ov.dataset.au = m && !m.guild ? 'lobby' : st.v; // 音樂場景
     if (st.err) h = note(st.err, '可以再試一次', true);
     else if (!m) h = loading();
     else if (m.off) h = m.off === 'closed' ? note('公會系統暫停開放', '請稍後再來') : m.off === 'stop' ? note('你的公會目前被管理員停權', '公會資料還在，有問題請聯絡 GM') : note('公會大廳還在準備中', '開放時會再通知大家，敬請期待！');
@@ -236,9 +236,10 @@
     if (g && st.v === 'notice') try { localStorage.setItem(seenKey(), g.noticeAt); } catch (e) { }
     badge();
   }
+  var ntN = 0; // 公會通知未讀數（js/notify.js）；和公會待辦可能是同一件事，取大的，不相加
   function badge() {
     var el = document.getElementById('guildDot'); if (!el) return; var s = 0; try { s = +localStorage.getItem(seenKey()) || 0; } catch (e) { }
-    var n = dot ? (dot.app || 0) + (dot.inv || 0) + (dot.quest || 0) + (dot.boss || 0) + (dot.chest || 0) + (dot.rank || 0) + (dot.noticeAt > s ? 1 : 0) : 0; el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
+    var n = dot ? (dot.app || 0) + (dot.inv || 0) + (dot.quest || 0) + (dot.boss || 0) + (dot.chest || 0) + (dot.rank || 0) + (dot.noticeAt > s ? 1 : 0) : 0; n = Math.max(n, ntN); el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
   }
   function refresh() { if (!C.on() || (A().isTeacher && A().isTeacher())) return; C.call('badge').then(function (j) { dot = j.off ? null : j; setBonus(dot && dot.bonus); badge(); if (window.GuildQuest) window.GuildQuest.start(!j.off && j.in); }, function () { /* 還沒安裝或離線：不顯示紅點 */ }); }
   function open(v) { if (!ov) build(); ov.hidden = false; st.v = PG[v] ? v : 'home'; st.pg = {}; st.form = null; pop(''); $('.gd-main').focus(); return load(); }
@@ -264,7 +265,7 @@
     tx: function (k) { return st.txs[k] = st.txs[k] || C.txid(); }, done: function (k) { delete st.txs[k]; }, // 結果不明時沿用同一個交易編號
     reload: function () { st.pg = {}; return load(true); }, busy: function (p) { if (st.busy) return p; lock(true); return p.then(function (r) { lock(false); return r; }, function (e) { lock(false); throw e; }); },
     trade: function (op, d, msg) { var k = op + '|' + d.item; st.txs[k] = st.txs[k] || C.txid(); return run(op, Object.assign({ txid: st.txs[k] }, d), msg, true).then(function (r) { if (r.ok || r.server) delete st.txs[k]; return r; }); } }; // 結果不明時沿用同一個交易編號，再按一次也不會重複扣款
-  window.ZGuild = { page: function (v, x) { PG[v] = x; }, quest: function (n) { if (!dot) dot = { in: true }; dot.quest = n || 0; if (st.me) st.me.quest = n || 0; badge(); }, setBonus: setBonus, bonus: bonus, lock: function (on) { fixed = on ? { b: bon } : null; },
+  window.ZGuild = { notes: function (n) { if (n !== ntN) { ntN = n; badge(); } }, page: function (v, x) { PG[v] = x; }, quest: function (n) { if (!dot) dot = { in: true }; dot.quest = n || 0; if (st.me) st.me.quest = n || 0; badge(); }, setBonus: setBonus, bonus: bonus, lock: function (on) { fixed = on ? { b: bon } : null; },
     stats: function () { try { return JSON.parse(localStorage.getItem('zguild_stats_' + A().user()) || '{}') || {}; } catch (e) { return {}; } },
     open: open, close: close, reset: reset, refresh: refresh };
   setTimeout(refresh, 2500);

@@ -56,15 +56,15 @@
    if(b.hasAttribute('data-max')){quantity=limits(info.config.rates.find(r=>r.id===tab));product='';}
    if(b.hasAttribute('data-confirm'))return execute(false);if(b.hasAttribute('data-retry'))return execute(true);render();
   });dialog.addEventListener('change',e=>{if(e.target.type==='number'){quantity=Number(e.target.value);product='';render();}});
-  document.body.append(dialog);fitExchange();window.addEventListener('resize',fitExchange);dialog.showModal();window.StarAudio?.enter('exchange','treasury');render();refresh();timer=setInterval(refresh,10000);
+  document.body.append(dialog);fitExchange();window.addEventListener('resize',fitExchange);dialog.showModal();window.StarAudio?.enter('exchange','exchange');render();refresh();timer=setInterval(refresh,10000);
  }
  function install(){if(!A())return;
   const existing=document.getElementById('coinVal');if(!existing)return;
   const strip=document.createElement('div');strip.className='ex-home-wallet';strip.setAttribute('role','group');strip.setAttribute('aria-label','遊戲資源與兌換');strip.innerHTML=Object.entries(names).map(([key,n])=>`<button class="ex-resource" type="button" title="${n}・點擊取得與兌換" aria-label="${n}取得與兌換" data-open-ex="${({starCoin:'gold',starGem:'gems',wishTicket:'tickets'})[key]}"><img src="${icons[key]}" alt=""><b data-wallet="${key}"></b></button>`).join('');
   const musicButton=document.createElement('button');musicButton.className='ex-audio-toggle';musicButton.type='button';
   musicButton.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 3v12.2A4 4 0 1 0 11 19V7l9-2v8.2A4 4 0 1 0 22 17V0L9 3z"/></svg><span>音樂</span><i aria-hidden="true"></i>';
-  const syncMusicButton=()=>{const s=window.StarAudio?.musicState?.()||{enabled:false,status:'idle'};const labels={idle:'點一下播放音樂',blocked:'點一下播放音樂',loading:'音樂載入中',playing:'音樂播放中，點一下靜音',synth:'配樂播放中，點一下靜音',fallback:'原音檔載入失敗，正在播放備用配樂；點一下靜音',muted:'音樂已靜音，點一下播放',paused:'音樂已暫停，點一下播放'};musicButton.dataset.state=s.status;musicButton.setAttribute('aria-pressed',String(s.enabled));musicButton.title=labels[s.status]||labels.idle;musicButton.setAttribute('aria-label',musicButton.title);};
-  musicButton.addEventListener('click',()=>{window.StarAudio?.toggleMusic();syncMusicButton();});syncMusicButton();window.addEventListener('focus',syncMusicButton);window.addEventListener('astra-audio',syncMusicButton);
+  const syncMusicButton=()=>{const s=window.StarAudio?.musicState?.()||{enabled:false,status:'idle'};const labels={idle:'點一下播放音樂',blocked:'點一下播放音樂',loading:'音樂載入中',playing:'音樂播放中',synth:'配樂播放中',fallback:'原音檔載入失敗，正在播放備用配樂',muted:'音樂已關閉',paused:'音樂暫停中',silent:'這個畫面沒有音樂'};musicButton.dataset.state=s.status;musicButton.setAttribute('aria-pressed',String(s.enabled));musicButton.title=(labels[s.status]||labels.idle)+(s.title?'：'+s.title:'')+'（點一下打開音量設定）';musicButton.setAttribute('aria-label',musicButton.title);};
+  musicButton.addEventListener('click',()=>{window.AM?.panel();syncMusicButton();});syncMusicButton();window.addEventListener('focus',syncMusicButton);window.addEventListener('astra-audio',syncMusicButton);
   existing.parentElement.style.display='none';document.getElementById('gemVal').parentElement.style.display='none';existing.parentElement.parentElement.append(strip,musicButton);
   strip.addEventListener('click',e=>{const b=e.target.closest('[data-open-ex]');if(b)open(b.dataset.openEx);});updateBalances();
   window.addEventListener('zwallet',updateBalances);setInterval(updateBalances,2000);

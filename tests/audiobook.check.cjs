@@ -6,7 +6,7 @@ const { user, ctx, tabs, vm, tick, ok, res } = new Function('require', '__dirnam
 let web = {}, down = 0, gets = 0; ctx.UrlFetchApp = { fetch: u => { gets++; const f = u.replace(/^.*data\/audiobooks\//, '').split('?')[0], p = path.join(root, 'data/audiobooks', f), t = web[f] || (fs.existsSync(p) && fs.readFileSync(p, 'utf8')); return { getResponseCode: () => down ? 500 : t ? 200 : 404, getContentText: () => t || '' }; } };
 const gs = fs.readFileSync(path.join(root, 'GAS/星語有聲書.gs'), 'utf8'); vm.runInContext(gs, ctx);
 const js = path.join(root, 'js/audiobook.js'), cut = s => (/\/\* ab-plan 開始[\s\S]*?ab-plan 結束 \*\//.exec(s) || [''])[0].replace(/^[ \t]+/gm, '');
-if (fs.existsSync(js)) ok('遊戲和雲端的出題程式一模一樣', cut(gs) && cut(gs) === cut(fs.readFileSync(js, 'utf8').replace(/\r/g, '')) );
+if (fs.existsSync(js)) ok('遊戲和雲端的出題程式一模一樣', cut(gs) && cut(gs).replace(/\r/g, "") === cut(fs.readFileSync(js, 'utf8').replace(/\r/g, '')) );
 const IDX = JSON.parse(fs.readFileSync(path.join(root, 'data/audiobooks/index.json'))).books, B = Object.fromEntries(IDX.map(b => [b.id, JSON.parse(fs.readFileSync(path.join(root, 'data/audiobooks', b.id + '.json')))]));
 const post = (u, action, o = {}) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action, username: u, token: 'tok-' + u, ...o }) } }));
 const right = q => q.t === 'sq' || q.t === 'od' ? q.tk.map((x, i) => i) : q.t === 'sa' ? q.ref : q.a, wrong = q => q.t === 'sq' || q.t === 'od' ? q.tk.map((x, i) => i).reverse() : q.t === 'sa' ? 'zzz' : q.a ? 0 : 1;

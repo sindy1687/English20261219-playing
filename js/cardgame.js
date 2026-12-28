@@ -1393,8 +1393,7 @@ var CardMusic = (function () {
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function init() {
     if (ctx) return true;
-    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    ctx = window.AM.ctx(); if (!ctx) return false; master = ctx.createGain(); master.gain.value = 0; master.connect(window.AM.bus('theme'));
     // 簡易殘響：衰減雜訊脈衝
     verb = ctx.createConvolver(); var len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (var c = 0; c < 2; c++) { var dd = ir.getChannelData(c); for (var i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
@@ -1495,7 +1494,7 @@ var CardMusic = (function () {
       if (window.StarAudio) window.StarAudio.focus('card-theme', false);
       document.querySelectorAll('.cv-music').forEach(function (b) { b.classList.remove('on'); });
     },
-    duck: function (on) { if (ctx && master && cur) { var t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(on ? .12 : .5, t + .2); } }
+    duck: function () { } // 朗讀時的音量由 AM 自動處理
   };
   return api;
 })();
@@ -1633,7 +1632,7 @@ var CardVoice = (function () {
       try {
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text), pr = params(d), v = pickVoice(d, pr);
-        u.lang = 'en-US'; if (v) u.voice = v; u.pitch = pr.pitch; u.rate = pr.rate * (o.slow ? .62 : 1); u.volume = Sfx.get('vVoice');
+        u.lang = 'en-US'; if (v) u.voice = v; u.pitch = pr.pitch; u.rate = pr.rate * (o.slow ? .62 : 1);
         CardMusic.duck(true); Sfx.duck(true);
         u.onstart = function () { if (o.onstart) o.onstart(); };
         u.onboundary = function (e) { if (e.name === 'word' && o.onword) o.onword(e.charIndex); };
@@ -1648,7 +1647,7 @@ var CardVoice = (function () {
       try {
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(ln[0]), pr = params(d), v = pickVoice(d, pr);
-        u.lang = 'en-US'; if (v) u.voice = v; u.pitch = pr.pitch; u.rate = pr.rate; u.volume = Sfx.get('vVoice');
+        u.lang = 'en-US'; if (v) u.voice = v; u.pitch = pr.pitch; u.rate = pr.rate;
         CardMusic.duck(true); Sfx.duck(true);
         u.onend = u.onerror = function () { setTimeout(end, 900); };
         speechSynthesis.speak(u);
@@ -2335,23 +2334,14 @@ function rollPull(force) {
 }
 /* ---------- 抽卡音效（Web Audio 即時合成，不需音檔；開關存在 zodiac_sound） ---------- */
 var Sfx = (function () {
-  /* 音樂盒・夢幻風格：所有聲音即時合成（音樂盒鈴聲＋豎琴刮奏＋星光閃爍＋殘響），不需要音檔 */
-  var KEY = 'zodiac_sound', ctx = null, out = null, mus = null, bg = null, st = { sfx: true, vSfx: .8, vMusic: .5, vVoice: 1, calm: false }, ducked = false;
+  /* 音樂盒・夢幻風格：所有聲音即時合成（音樂盒鈴聲＋豎琴刮奏＋星光閃爍＋殘響），不需要音檔。
+     音量、開關、背景音樂、場景切換都在 js/audio.js（window.AM）；這裡只負責「怎麼響」，以及戰鬥要用哪個場景。
+     zodiac_sound 只留下動畫、戰鬥速度等非音量設定。 */
+  var AM = window.AM || (window.AM = new Proxy({}, { get: function (t, k) { return k === 'state' || k === 'prefs' ? function () { return {}; } : function () { }; } })); // audio.js 沒有載入：整個網站照常，只是沒有聲音
+  var KEY = 'zodiac_sound', ctx = null, out = null, st = { calm: false }, VOL = { vSfx: 'sfx', vMusic: 'bgm', vVoice: 'voice' };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
-  function C() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC();
-      // 殘響：合成的衰減雜訊脈衝（約 2.6 秒），讓聲音有夢幻的空間感
-      var len = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch); for (var i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-      var rev = ctx.createConvolver(); rev.buffer = ir; var wet = ctx.createGain(); wet.gain.value = .32; rev.connect(wet); wet.connect(ctx.destination);
-      out = ctx.createGain(); out.gain.value = st.vSfx; out.connect(ctx.destination); out.connect(rev);
-      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(ctx.destination); mus.connect(rev);
-    }
-    if (ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
-    return ctx;
-  }
+  function C() { ctx = AM.ctx(); out = ctx && AM.bus('sfx'); return ctx; } // 全站共用同一個 AudioContext
   var NOTE = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
   /* 音樂盒鈴聲：基音＋泛音（高泛音衰減較快），起音極快 */
   var PARTS = [[1, 1, 1], [2, .32, .55], [3, .12, .3], [4.2, .06, .18]];
@@ -2407,115 +2397,21 @@ var Sfx = (function () {
     }
   }
 
-  /* 背景音樂：音樂盒搖籃曲（3/4 拍，16 小節循環），旋律＋分解和弦＋柔和鋪底 */
-  // Original procedural scene scores: tonic, beat length and melody.
-  var themes = {
-    menu:[0,.55,[0,4,7,11,7,4,2,7]], explore:[0,.46,[0,2,7,9,7,4,2,4]],
-    shop:[5,.39,[4,7,9,7,2,4,7,0]], summon:[0,.62,[12,7,11,14,12,7,4,7]],
-    forest:[5,.52,[0,7,9,4,2,7,4,2]], sea:[2,.60,[0,4,9,7,4,2,7,4]],
-    snow:[7,.65,[12,11,7,4,9,7,2,4]], desert:[2,.44,[0,1,7,8,7,3,1,0]],
-    dark:[-3,.50,[0,3,7,10,8,7,3,2]], battle:[0,.40,[0,7,10,12,7,3,5,2]],
-    boss:[-2,.31,[0,3,7,8,7,3,2,0]],
-    home:[0,.52,[0,4,7,12,11,7,4,2]], treasury:[5,.43,[0,7,9,12,7,4,2,7]],
-    library:[2,.68,[0,2,7,4,9,7,4,2]], forge:[-3,.38,[0,3,7,12,10,7,5,3]],
-    team:[0,.47,[0,7,4,9,7,12,11,7]], collection:[7,.60,[0,4,7,11,14,11,7,4]]
-  };
-  var baseScene = null, overlays = [], failedTracks = {}, musicPositions = {}, mediaCache = {};
-  var musicFiles = {home:"bgm/atlasaudio-valentines-day-647989.mp3",menu:"bgm/atlasaudio-valentines-day-647989.mp3","summon-ny":"bgm/hitslab-chinese-new-year-652533.mp3"}; // summon-ny：節慶主題召喚的新年音樂
-  var generated = {menu:1,home:1,treasury:1,library:1,forge:1,team:1,collection:1,'summon-ny':1};
-  var WB_BGM = ['bgm/aberrantrealities-temple-of-questions-ultra-remaster-580835.mp3', 'bgm/hetyati--422598.mp3', 'bgm/sonican-world-world-ritual-loop-630120.mp3', 'bgm/the_mountain-discovery-world-158068.mp3']; // 世界王戰鬥：每場隨機一首
-  WB_BGM.forEach(function (u, i) { musicFiles['battle-wb' + i] = u; generated['battle-wb' + i] = 1; });
-  var wbBgmPick = null;
-  var scene = null, unlocked = false, battleOpt = {}, activeBattle = false;
-  var audioStatus = 'idle', audioError = '';
-  var quietReasons = {};
-  function isQuiet() { return Object.keys(quietReasons).some(function (k) { return !(activeBattle && (k === 'battle' || k === 'interactive-page')); }); }
-  function focusMusic(reason, on) {
-    if (on) quietReasons[reason] = true; else delete quietReasons[reason];
-    refreshMusic();
-  }
-  function applyMusicFocus(track) {
-    if (isQuiet()) {
-      track.focusPaused = true;
-      if (track.media) track.media.pause();
-      if (ctx) mus.gain.setTargetAtTime(0, ctx.currentTime, .08);
-      reportMusic('paused');
-    } else if (track.focusPaused) {
-      track.focusPaused = false;
-      if (ctx) mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), ctx.currentTime, .15);
-      if (track.media) {
-        reportMusic('loading');
-        var resumed = track.media.play();
-        if (resumed && resumed.catch) resumed.catch(function () { if (bg === track) reportMusic('blocked'); });
-      } else reportMusic(failedTracks[scene] ? 'fallback' : 'synth');
-    }
-  }
-  function reportMusic(status, error) {
-    audioStatus = status; audioError = error || '';
-    if (window.dispatchEvent && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('astra-audio'));
-  }
-  function musicState() {
-    return {enabled:!!st.sfx && st.vMusic > 0,status:!st.sfx || st.vMusic <= 0 ? 'muted' : document.hidden ? 'paused' : audioStatus,error:audioError,scene:scene,time:bg && bg.media ? bg.media.currentTime : 0,contextState:ctx ? ctx.state : 'idle'};
-  }
-  function enableMusic() {
-    unlocked = true; st.sfx = true;
-    if (!(st.vMusic > 0)) st.vMusic = st.vMusic0 > 0 ? st.vMusic0 : .5;
-    persist();
-    if (!scene) { baseScene = 'home'; scene = 'home'; }
-    delete failedTracks[scene]; stopMusic(); refreshMusic();
-  }
-  function toggleMusic() {
-    var state = musicState();
-    if (state.enabled && /^(playing|synth|fallback|loading)$/.test(state.status)) { st.vMusic0 = st.vMusic; api.set('vMusic', 0); }
-    else enableMusic();
-  }
-  /* ===== 轉珠戰鬥配樂：依戰鬥場景（背景）自動生成，每個場景一首、同場景每次相同 =====
-     場景名稱當種子 → 決定調性、速度、音階、和弦進行、旋律、貝斯與鼓的節奏；氣氛依場景類型（森林、海、雪…）。 */
-  var BATTLE_MOODS = {
-    forest: { root: 5, scale: [0, 2, 4, 7, 9], beat: [.34, .40], drums: 1 },          // 森林：明亮五聲音階
-    sea:    { root: 2, scale: [0, 2, 3, 5, 7, 9, 10], beat: [.36, .44], drums: 1 },   // 海島：Dorian
-    snow:   { root: 7, scale: [0, 2, 4, 6, 7, 9, 11], beat: [.38, .46], drums: 0 },   // 雪地、圖書館：Lydian 夢幻
-    desert: { root: 2, scale: [0, 1, 4, 5, 7, 8, 10], beat: [.30, .36], drums: 2 },   // 沙漠、火：Phrygian 異國風
-    dark:   { root: -3, scale: [0, 2, 3, 5, 7, 8, 10], beat: [.30, .38], drums: 2 },  // 城堡、黑暗：小調
-    sky:    { root: 0, scale: [0, 2, 4, 5, 7, 9, 11], beat: [.32, .40], drums: 1 },   // 星空、光：大調
-    boss:   { root: -2, scale: [0, 2, 3, 5, 7, 8, 11], beat: [.24, .29], drums: 3 }   // 頭目：和聲小調、快、重鼓
-  };
-  var genThemes = {}, battleSceneName = null;
-  function seedHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function seededRand(seed) { return function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function battleMood(opt) {
-    if (opt.boss) return 'boss';
+  /* ===== 場景：每個頁面、每種戰鬥各有自己的音樂（對照表在 audio-manifest.json） ===== */
+  var special = '', attr = 'battle-star', variant = '';
+  function battleAttr(opt) { // 關卡的背景、屬性、島嶼 → 七種場景
     var k = [opt.bg, opt.el, opt.isle].join(' ');
-    if (/snow|ice|capricorn|library/.test(k)) return 'snow';
-    if (/island|ocean|sea|water|aquarius|pisces|cancer/.test(k)) return 'sea';
-    if (/desert|fire|aries|leo|sagittarius/.test(k)) return 'desert';
-    if (/castle|throne|abyss|dark|scorpio/.test(k)) return 'dark';
-    if (/light|star|virgo|libra|gemini|taurus/.test(k)) return 'sky';
-    if (/forest|garden|meadow|wood/.test(k)) return 'forest';
-    return ['forest', 'sea', 'sky', 'dark'][seedHash(k) % 4];
+    if (/snow|ice|capricorn/.test(k)) return 'battle-ice';
+    if (/island|ocean|sea|water|aquarius|pisces|cancer/.test(k)) return 'battle-water';
+    if (/desert|fire|aries|leo|sagittarius/.test(k)) return 'battle-fire';
+    if (/castle|throne|abyss|dark|scorpio/.test(k)) return 'battle-dark';
+    if (/forest|garden|meadow|wood/.test(k)) return 'battle-forest';
+    if (/light|virgo|libra|gemini|taurus/.test(k)) return 'battle-light';
+    return 'battle-star';
   }
-  function battleScene(opt) {
-    opt = opt || {};
-    var mood = battleMood(opt), name = 'battle:' + mood + ':' + (opt.bg || opt.isle || opt.el || 'default');
-    if (genThemes[name]) return name;
-    var M = BATTLE_MOODS[mood], r = seededRand(seedHash(name)), n = M.scale.length;
-    var pick = function (a) { return a[Math.floor(r() * a.length)]; };
-    var prog = [0, pick([3, 4, 5]), pick([1, 3, 5]), pick([4, 4, 6])].map(function (d) { return d % n; });
-    var mel = [], deg = Math.floor(r() * 3) + 2;
-    for (var i = 0; i < 16; i++) { // 兩小節動機（八分音符），之後 A A' B A' 變奏
-      if (r() < (M.drums >= 2 ? .18 : .28)) { mel.push(null); continue; }
-      deg = Math.max(0, Math.min(n + 4, deg + pick([-2, -1, -1, 1, 1, 2, 0, 3])));
-      mel.push(deg);
-    }
-    var b = mel.slice(8).concat(mel.slice(0, 8)).map(function (x, j) { return x == null ? (j % 4 ? null : 2) : x + (j % 3 ? 1 : -1); });
-    genThemes[name] = {
-      mood: mood, tonic: 48 + M.root + Math.floor(r() * 5) - 2, beat: M.beat[0] + (M.beat[1] - M.beat[0]) * r(),
-      scale: M.scale, prog: prog, mel: mel.concat(mel.map(function (x, j) { return j === 7 || j === 15 ? (x == null ? 0 : 0) : x; }), b, mel),
-      bass: pick([[1,0,0,1,1,0,1,0], [1,0,1,0,1,0,1,1], [1,1,0,1,1,0,1,0], [1,0,0,0,1,0,1,0]]),
-      kick: pick([[1,0,0,0,1,0,0,0], [1,0,0,1,0,0,1,0], [1,0,1,0,1,0,0,1]]), drums: M.drums,
-      arp: r() < .5
-    };
-    return name;
+  function pageMusic(page) {
+    AM.battle(null); AM.hold('battle-pause', false);
+    AM.base(page === 'home' ? 'home' : page === 'summon' && typeof poolIdx !== 'undefined' && poolIdx === 5 ? 'card-summon-ny' : 'card-' + page); // 節慶主題召喚有專屬音樂
   }
   var noiseBuf = null;
   function hit(t, dur, freq, vol, dest, type) { // 鼓：濾波雜訊（小鼓、鈸）
@@ -2538,108 +2434,12 @@ var Sfx = (function () {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
   }
-  function battleBar(track, th) { // 排一小節（4 拍、8 個八分音符）
-    var bar = track.bar++, e = th.beat / 2, sc = th.scale, n = sc.length, t0 = track.next, bus = track.bus;
-    var deg = function (i) { return sc[((i % n) + n) % n] + 12 * Math.floor(i / n); };
-    var cd = th.prog[bar % 4], chord = [cd, cd + 2, cd + 4].map(function (i) { return th.tonic + deg(i); });
-    pad(chord.map(function (m) { return m + 12; }), t0, th.beat * 4, .014, bus, true);
-    for (var k = 0; k < 8; k++) {
-      var t = t0 + k * e, m = th.mel[(bar % 8) * 8 + k];
-      if (m != null) bell(th.tonic + 24 + deg(m), t, e * 1.7, .034, bus, true);
-      if (th.arp && k % 2) bell(chord[(k >> 1) % 3] + 24, t, e * .8, .012, bus, true);
-      if (th.bass[k]) pluck(th.tonic - 12 + deg(cd), t, e * .9, th.drums >= 2 ? .09 : .07, bus);
-      if (th.drums && th.kick[k]) kick(t, th.drums >= 3 ? .22 : th.drums === 2 ? .17 : .11, bus);
-      if (th.drums >= 2 && (k === 2 || k === 6)) hit(t, .14, 1800, .07, bus);
-      if (th.drums) hit(t, .05, 8000, k % 2 ? .02 : .028, bus, 'highpass');
-      if (th.drums >= 3 && k % 2) hit(t + e / 2, .04, 9000, .016, bus, 'highpass');
-    }
-    track.next += th.beat * 4;
-  }
-  function stopMusic() {
-    if (!bg || !ctx) return;
-    var old = bg; bg = null; clearInterval(old.iv);
-    if (old.media && Number.isFinite(old.media.currentTime)) musicPositions[old.url] = old.media.currentTime;
-    if (old.media) old.media.pause();
-    old.bus.gain.setTargetAtTime(0, ctx.currentTime, .08);
-    setTimeout(function () { if (old.media) { var reused = bg && bg.media === old.media; if (!reused) old.media.pause(); if (!reused && mediaCache[old.url] !== old.media) { old.media.removeAttribute('src'); old.media.load(); } if (old.source) old.source.disconnect(); } old.bus.disconnect(); }, 700);
-  }
-  function refreshMusic() {
-    if (!unlocked || !scene || document.hidden || !st.sfx || st.vMusic <= 0) { stopMusic(); reportMusic(!st.sfx || st.vMusic <= 0 ? 'muted' : !unlocked ? 'blocked' : 'paused'); return; }
-    if (bg && bg.scene === scene) { applyMusicFocus(bg); return; }
-    stopMusic(); var c = C(); if (!c) return;
-    var bus = c.createGain(); bus.gain.value = 0; bus.connect(mus);
-    var track = bg = {scene:scene, bus:bus, bar:0, next:c.currentTime+.05};
-    mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), c.currentTime, .1);
-    bus.gain.setTargetAtTime(1, c.currentTime, .3);
-    // Keep file:// MP3 playback on HTMLAudioElement. Routing local files through
-    // MediaElementAudioSourceNode can silently produce zero output due to CORS.
-    if (generated[scene] && !failedTracks[scene] && typeof Audio === 'function') {
-      try {
-        track.url = musicFiles[scene] || 'bgm/generated/' + scene + '.wav';
-        var media = track.media = mediaCache[track.url] || (mediaCache[track.url] = new Audio(track.url));
-        media.onloadedmetadata = function () { if (musicPositions[track.url] && Number.isFinite(media.duration) && media.duration > 0) media.currentTime = musicPositions[track.url] % media.duration; };
-        media.loop = true; media.preload = 'auto'; media.volume = st.vMusic * (ducked ? .25 : 1); reportMusic('loading');
-        media.onplaying = function () { if (bg === track) { if (isQuiet()) applyMusicFocus(track); else reportMusic('playing'); } };
-        media.onwaiting = function () { if (bg === track) reportMusic('loading'); };
-        function fallback(error) {
-          if (bg !== track) return;
-          if (error && error.name === 'NotAllowedError') { stopMusic(); unlocked = false; reportMusic('blocked', '瀏覽器正在等待播放操作'); return; }
-          failedTracks[track.scene] = true; delete mediaCache[track.url]; stopMusic(); refreshMusic();
-        }
-        media.onerror = fallback;
-        if (isQuiet()) { applyMusicFocus(track); return; }
-        var promise = media.play(); if (promise && promise.catch) promise.catch(fallback);
-        return;
-      } catch (e) { if (track.media) track.media.pause(); failedTracks[scene] = true; }
-    }
-    function tick() {
-      if (bg !== track) return;
-      if (track.next < c.currentTime) track.next = c.currentTime+.05;
-      if (track.next > c.currentTime+.3) return;
-      if (genThemes[track.scene]) { battleBar(track, genThemes[track.scene]); return; }
-      var th = themes[track.scene] || themes.menu, beat = th[1], bar = track.bar++;
-      var root = 48+th[0]+[0,-3,-5,-7][bar%4];
-      var third = /boss|battle|dark|desert|forge/.test(track.scene) ? 3 : 4;
-      pad([root,root+third,root+7],track.next,beat*4,.018,bus,true);
-      for (var j=0;j<4;j++) {
-        var t = track.next+j*beat;
-        bell(root+24+th[2][(bar*4+j)%8],t,beat*2,.038,bus,true);
-        bell(root+(j%2 ? 7 : 0),t,beat*.9,.05,bus,true);
-        if (activeBattle) bell(root+12+third,t+beat/2,beat*.5,.025,bus,true);
-      }
-      track.next += beat*4;
-    }
-    tick(); track.iv = setInterval(tick,100); reportMusic(failedTracks[scene] ? 'fallback' : 'synth', failedTracks[scene] ? '音檔載入失敗，使用備用配樂' : ''); applyMusicFocus(track);
-  }
-  // All in-game pages share one live player, so navigation never pauses or seeks it.
-  function resolveScene() { scene = activeBattle && battleSceneName ? battleSceneName : baseScene === 'summon-ny' ? 'summon-ny' : baseScene || overlays.length ? 'home' : null; refreshMusic(); } // 節慶召喚有專屬音樂，其他頁面維持原本的首頁音樂
-  function chooseScene(name) { baseScene = name; resolveScene(); }
-  function enterOverlay(id, theme) { quietReasons['overlay:'+id] = !/^(library|collection|home)$/.test(theme); if (!quietReasons['overlay:'+id]) delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); overlays.push({id:id,theme:theme}); resolveScene(); }
-  function leaveOverlay(id) { delete quietReasons['overlay:'+id]; overlays = overlays.filter(function (x) { return x.id !== id; }); resolveScene(); }
-  function pageMusic(page) {
-    activeBattle = false; battleSceneName = null;
-    if (/^(home|menu|dex|cards|col|adv|wq|isles|tower|mats)$/.test(page)) delete quietReasons['interactive-page'];
-    else quietReasons['interactive-page'] = true;
-    delete quietReasons.battle;
-    if (page === 'summon') quietReasons['summon-page'] = true;
-    else delete quietReasons['summon-page'];
-    if (page === 'summon' && typeof poolIdx !== 'undefined' && poolIdx === 5) { delete quietReasons['interactive-page']; delete quietReasons['summon-page']; return chooseScene('summon-ny'); } // 節慶主題召喚：播新年音樂
-    chooseScene(({home:'home',dex:'library',cards:'collection',team:'team',power:'forge',evolve:'forge',ascend:'forge',col:'collection',menu:'menu',summon:'summon',shop:'shop',wish:'shop',adv:'explore',wq:'explore',isles:'sea',tower:'dark',mats:'forest'})[page] || 'menu');
-  }
-  function unlock() {
-    unlocked = true;
-    if (ctx && ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
-    refreshMusic();
-  }
-  document.addEventListener('click', function (e) { if (scene === 'shop' && e.target.closest && e.target.closest('.cg-btn')) api.play('navigate'); });
-  document.addEventListener('pointerdown', unlock, {passive:true});
-  document.addEventListener('keydown', unlock);
-  document.addEventListener('visibilitychange', refreshMusic);
+  document.addEventListener('click', function (e) { if (AM.state().scene === 'card-shop' && e.target.closest && e.target.closest('.cg-btn')) api.play('navigate'); });
   /* ===== 轉珠戰鬥：依屬性與場景自動套用的音效 =====
      攻擊命中、消珠、施放技能都依屬性換音色；打到弱點多一層爆擊聲；頭目戰與大傷害的打擊更重。 */
   var lastElSfx = {};
   function elTone(kind, el, at, opt) {
-    var c = C(); if (!c || !st.sfx) return;
+    var c = C(); if (!c || !sfxOn()) return;
     opt = opt || {};
     var key = kind + el, now = c.currentTime; if (lastElSfx[key] && now - lastElSfx[key] < .04) return; lastElSfx[key] = now; // 同一瞬間的重複聲音合併
     var t = now + (at || 0), v = kind === 'match' ? .55 : 1;
@@ -2669,52 +2469,57 @@ var Sfx = (function () {
     }
     if (opt.weak) { bell(100, (at || 0) + .04, .35, .04); hit(t + .02, .06, 7000, .05, out, 'highpass'); } // 打到弱點：清脆爆擊
   }
+  function sfxOn() { return AM.get('on.sfx') && !AM.get('mute'); }
+  var foeN = 0, revAt = 0, revK = -1, RK = { N: 0, R: 1, SR: 2, SSR: 3 };
   var api = {
-    on: function () { return st.sfx; },
-    get: function (k) { return st[k]; },
+    on: sfxOn,
+    get: function (k) { if (k === 'sfx') return sfxOn(); if (VOL[k]) return AM.get('on.' + VOL[k]) && !AM.get('mute') ? AM.get(VOL[k]) : 0; return st[k]; },
     set: function (k, v) {
-      st[k] = /^(vSfx|vMusic|vVoice)$/.test(k) ? Math.max(0, Math.min(1, Number(v) || 0)) : v;
-      persist();
-      if (ctx) { out.gain.value = st.vSfx; mus.gain.setTargetAtTime(st.vMusic * (ducked ? .25 : 1), ctx.currentTime, .1); }
-      if (bg && bg.media) bg.media.volume = st.vMusic * (ducked ? .25 : 1);
-      refreshMusic();
+      if (k === 'sfx') return AM.set('on.sfx', !!v);
+      if (VOL[k]) { v = Math.max(0, Math.min(1, Number(v) || 0)); if (v && AM.get('mute')) AM.set('mute', false); if (v) AM.set(VOL[k], v); return AM.set('on.' + VOL[k], v > 0); } // 拉到 0＝關掉那個聲道
+      st[k] = v; persist();
     },
-    toggle: function () { api.set('sfx', !st.sfx); return st.sfx; },
+    toggle: function () { if (AM.get('mute')) { AM.set('mute', false); AM.set('on.sfx', true); } else AM.set('on.sfx', !AM.get('on.sfx')); return sfxOn(); },
     scene: pageMusic,
-    focus: focusMusic,
-    enter: enterOverlay,
-    leave: leaveOverlay,
-    stop: function () { activeBattle = false; battleSceneName = null; overlays = []; quietReasons = {}; chooseScene(null); },
+    focus: function (k, on) { var id = { 'chest-game': 'wq-chest', 'review-game': 'wq-review', 'ascend-question': 'ascend-question' }[k]; if (id) return on ? AM.enter(k, id) : AM.leave(k); if (k === 'card-theme') AM.hold(k, on); }, // 朗讀、錄音由 AM 自動處理
+    enter: AM.enter,
+    leave: AM.leave,
+    stop: AM.clear,
+    /* 戰鬥開始／結束：依屬性、精英、魔王、世界王、公會魔王選音樂 */
     battle: function (on, opt) {
-      if (opt) { battleOpt = opt; wbBgmPick = opt.wb ? 'battle-wb' + Math.floor(Math.random() * WB_BGM.length) : null; if (wbBgmPick) delete musicPositions[musicFiles[wbBgmPick]]; } // 新的一場才重抽；暫停／繼續維持同一首
-      activeBattle = !!on;
-      if (on) quietReasons.battle = true; // 戰鬥結束後大廳音樂維持暫停，直到換頁
-      battleSceneName = on ? (battleOpt.wb && wbBgmPick ? wbBgmPick : battleScene(battleOpt)) : null; // 世界王用隨機的 mp3；其他戰鬥場景一首自動生成的配樂
-      chooseScene('home');
+      AM.hold('battle-pause', false); if (!on) { special = ''; return AM.battle(null); } opt = opt || {};
+      attr = battleAttr(opt); variant = opt.bg || opt.isle || opt.el || ''; special = opt.squad === '公會魔王' ? 'battle-guild-boss' : opt.wb ? 'battle-world-boss' : ''; // 公會魔王也帶 wb，要先判斷
+      AM.battle(special || attr, special ? '' : variant, true); if (!special && !opt.waves) api.wave(opt.boss ? 'boss' : opt.elite ? 'elite' : 'mob');
     },
-    bgm: function (on) { focusMusic('summon-animation', !!on); },
-    duck: function (on) { ducked = on; if (bg && bg.media) bg.media.volume = st.vMusic * (on ? .25 : 1); if (ctx) mus.gain.setTargetAtTime(st.vMusic * (on ? .25 : 1), ctx.currentTime, .15); },
+    wave: function (kind) { if (!special) AM.phase(kind === 'boss' ? 'battle-boss' : kind === 'elite' ? 'battle-elite' : null); }, // 換波：精英、魔王波換成專屬音樂
+    rage: function () { if (special !== 'battle-world-boss') AM.phase(special ? 'battle-guild-rage' : 'battle-rage'); AM.fx('foe-rage'); },
+    pause: function (on) { AM.hold('battle-pause', !!on); },
+    end: function (win) { api.battle(false); AM.sting(win ? 'victory' : 'loss', 3); },
+    foe: function (u, i, kind) { if (!u) return; var id = u._au || (u._au = ++foeN); AM.foe((u.name || 'foe') + '#' + id, i, u.el, kind || (u.boss || u.kind === 'boss' ? 'big' : '')); }, // 每隻怪物自己的攻擊聲、自己的計時
+    /* 揭曉：只在卡片翻到正面的瞬間呼叫。連續翻開時，同級或較低的只留一聲輕響，不會十聲疊在一起 */
+    reveal: function (rar, soft) { var n = Date.now(), k = RK[rar] || 0; if (n - revAt < 700 && k <= revK) { if (AM.can('reveal-tick', .3)) bell(pent(8 + k), 0, .3, .025); return; } revAt = n; revK = k; api.play('reveal-' + rar.toLowerCase(), 0, soft); },
+    bgm: function () { }, duck: function () { }, // 召喚動畫有自己的音樂；朗讀時的音量由 AM 自動處理
     whoosh: function () { api.play('summon-start'); },
-    flip: function (at) { if (st.sfx) { air(at, .14, 2500, 6000, .05); bell(91, at + .03, .5, .05); } },
-    chime: function (rar, at, soft) { if (st.sfx) chime(rar, at, soft); },
+    flip: function (at) { if (AM.can('flip', .2)) { air(at, .14, 2500, 6000, .05); bell(91, at + .03, .5, .05); } },
+    chime: function (rar, at, soft) { if (AM.can('chime', 1)) chime(rar, at, soft); },
     /* 消珠：保留 Combo 越高音越高的刮奏，再疊上該屬性的音色 */
-    match: function (el, combo) { if (!st.sfx) return; api.play('match', 0, false, combo); elTone('match', el); },
+    match: function (el, combo) { if (!sfxOn()) return; api.play('match', 0, false, combo); elTone('match', el); },
     /* 角色攻擊命中：屬性音色；weak＝打到弱點 */
     atk: function (el, weak) { elTone('atk', el, 0, { weak: weak }); },
     /* 施放技能：魔法陣＋施放者屬性；轉珠時配合翻轉動畫逐顆往上爬音 */
     skill: function (el, conv) {
-      if (!st.sfx) return; api.play('magic-circle'); elTone('skill', el, .05);
+      if (!sfxOn()) return; api.play('magic-circle'); elTone('skill', el, .05);
       for (var i = 0; i < Math.min(conv || 0, 12); i++) bell(pent(5 + i), .12 + i * .035, .35, .03);
     },
     /* 總傷害打擊：頭目戰更重；大傷害多一聲低音轟鳴 */
     impact: function (big, boss) {
-      if (!st.sfx) return; api.play('hit');
+      if (!sfxOn()) return; api.play('hit');
       var c = C(); if (!c) return; var t = c.currentTime;
       if (boss) { kick(t, .22, out); bell(31, .03, .9, .12); }
       if (big) { kick(t + .05, .18, out); hit(t + .05, .5, 160, .16, out, 'lowpass'); }
     },
     play: function (name, at, soft, k) {
-      if (!st.sfx || (name === 'navigate' && !unlocked)) return; at = at || 0;
+      if (!AM.can(name, /reveal|victory|loss|complete/.test(name) ? 1.5 : .4, /reveal|victory|loss|hurt/.test(name))) return; at = at || 0; C();
       switch (name) {
         case 'navigate': bell(79,0,.22,.025); bell(84,.06,.3,.02); break;
         case 'victory': [72,76,79,84].forEach(function (n,i) { bell(n,i*.16,1.5,.065); }); pad([48,55,60],.45,2,.025); break;
@@ -2736,8 +2541,9 @@ var Sfx = (function () {
       }
     }
   };
-  window.StarAudio = {home:function () { pageMusic('home'); }, stop:api.stop, enter:enterOverlay, leave:leaveOverlay, play:api.play, toggle:api.toggle, on:api.on, startMusic:enableMusic, toggleMusic:toggleMusic, musicState:musicState, focus:focusMusic};
-  if (document.getElementById) { var home = document.getElementById('homeView'); if (home && !home.hidden) pageMusic('home'); }
+  AM.game = api;
+  ['navigate', 'victory', 'swap', 'hit', 'hurt', 'miss', 'loss', 'summon-start', 'magic-circle', 'card-rise', 'card-flip', 'summon-complete'].forEach(function (n) { AM.reg(n, function () { api.play(n); }); });
+  if (document.getElementById) { var home = document.getElementById('homeView'); if (home && !home.hidden) AM.base('home'); }
   return api;
 })();
 CG.sfxToggle = function (btn) { var on = Sfx.toggle(); document.querySelectorAll('.rv-snd').forEach(function (b) { b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('off', !on); }); };
@@ -3313,7 +3119,7 @@ var Summon = (function () {
     if (!multi) setState('card-flipping'); else ov.classList.add('anyflip');
     var pre = 0;
     if (big && !quick && !cm && !fs) { // 傳說角色：畫面變暗→光環聚集→緩慢升高→旋轉
-      pre = 700; ov.classList.add('ssr-go'); var c0 = center(el); fx.gather(c0.x, c0.y, 90, '#ffe08a'); Sfx.play('magic-circle');
+      pre = 700; ov.classList.add('ssr-go'); var c0 = center(el); fx.gather(c0.x, c0.y, 90, '#ffe08a'); // 這時還沒揭曉，不能出現不一樣的聲音
     }
     return new Promise(function (done) {
       T(function () {
@@ -3324,7 +3130,7 @@ var Summon = (function () {
             el.classList.remove('flipping'); el.classList.add('shown', 'pop'); if (rar === 'SSR') ov.classList.remove('ssr-go');
             var c = center(el); fx.burst(c.x, c.y, d.el, rar, d.fx === 'ice');
             if (!cm) shatterFx(el, rar);
-            Sfx.play('reveal-' + rar.toLowerCase(), 0, multi && rk < 2);
+            Sfx.reveal(rar, multi && rk < 2);
             if (big && !cm) { ov.classList.add('flash'); T(function () { ov.classList.remove('flash'); }, 700); }
             if (!multi) reveal(i); else { if (!g.it) { if (rk >= 2 && !quick) CardVoice.say(d, (g.frag || g.dup) ? 'dup' : 'summon', null, false, tierOf(d, g.inst && g.inst.stage)); collectPhrase(d, lineOf(g)); } if (flipped.every(Boolean)) T(function () { summary(); }, fs ? 250 : quick ? 400 : 700); }
             done();
@@ -3474,7 +3280,7 @@ var Summon = (function () {
     got.forEach(function (g, i) { var el = cardEl(i); flipped[i] = true; el.style.setProperty('--fd', '0s'); el.style.setProperty('--rot', '180deg'); el.classList.add('flipped', 'shown'); });
     if (multi) { got.forEach(function (g) { if (!g.it) collectPhrase(g.d, lineOf(g)); }); summary(); }
     else if (isSsrChar(got[0]) && !ssxDone[0]) { reveal(0); showSsr(0, true, function () { }); } // 跳過：直接顯示展示畫面的最終畫面
-    else { Sfx.play('reveal-' + got[0].d.rar.toLowerCase()); reveal(0); }
+    else { Sfx.reveal(got[0].d.rar); reveal(0); }
     ov.querySelector('.sms-skip').style.display = 'none';
   }
   function bind() {
@@ -4436,7 +4242,7 @@ CG.fgEnhanceDo = function () {
   if (inst.lv > lv0) { // 等級數字跳動＋升級音效
     Sfx.play('reveal-r'); var el = $('fzLv'), v = lv0;
     if (el) { el.classList.add('pop'); var iv = setInterval(function () { v++; el.textContent = v; if (v >= inst.lv) { clearInterval(iv); setTimeout(function () { el.classList.remove('pop'); }, 400); } }, Math.max(40, 600 / (inst.lv - lv0))); el.textContent = lv0; }
-    A.toast('升級！Lv.' + lv0 + ' → Lv.' + inst.lv);
+    window.AM.fx('level'); A.toast('升級！Lv.' + lv0 + ' → Lv.' + inst.lv);
   } else { Sfx.play('reveal-n'); A.toast('強化完成！'); }
 };
 /* 升星：重複卡、升星道具或星辰碎片（擇一），需先升到目前星數的等級上限 */
@@ -6125,7 +5931,7 @@ function msConv(u, n) { // 中級：攻擊後把 n 顆符石轉成自己的屬�
 }
 function msCast(u, i) {
   var m = u.msb, sk = m.sk === 'smash' ? ['毀滅重擊', 'hit', 2.5] : MS_ESK[m.sk], dmg = 0;
-  msAlert(u.name + '・' + sk[0]);
+  msAlert(u.name + '・' + sk[0]); Sfx.foe(u, i, sk[1] === 'guard' ? 'guard' : 'skill');
   if (sk[1] === 'hit') dmg = foeStrike(u, i, Math.round(unitAttack(u) * sk[2]));
   else if (sk[1] === 'heal') enemyHeal(u, u.max * sk[2]);
   else if (sk[1] === 'guard') m.guard = sk[3];
@@ -6153,8 +5959,8 @@ function msTick(f) {
       if (m.d >= 4) {
         if (m.ph === 2) { cd = Math.max(1, m.cd - 1); note = msTrait(u) + '・' + m.sh + ' Combo 護盾'; }
         if (m.ph === 3) { u.msAtkX = 1.5; note = '龍帝怒吼・攻擊 ×1.5'; }
-        if (m.ph === 4) { cd = m.rcd; u.msAtkX = 1.8; note = '毀滅狂暴・攻擊 ×1.8・CD ' + m.rcd; }
-      } else { cd = m.rcd; u.msAtkX = 1.5; note = '狂暴・攻擊 ×1.5・CD ' + m.rcd; }
+        if (m.ph === 4) { cd = m.rcd; u.msAtkX = 1.8; note = '毀滅狂暴・攻擊 ×1.8・CD ' + m.rcd; Sfx.rage(); }
+      } else { cd = m.rcd; u.msAtkX = 1.5; note = '狂暴・攻擊 ×1.5・CD ' + m.rcd; Sfx.rage(); }
       if (cd < u.cd0) { u.cd0 = cd; u.cd = Math.min(u.cd, cd); }
       msAlert(u.name + '・' + note); f.note = note;
       if (u === f.units[0] && m.sh) f.shield = msShieldOn(u) ? [m.sh, 0] : null;
@@ -6445,7 +6251,7 @@ function battleVolume(key, label) {
   return '<label>' + label + '<input type="range" min="0" max="100" data-volume="' + key + '" value="' + value + '"><output>' + value + '%</output></label>';
 }
 document.addEventListener('visibilitychange', function () {
-  if (BT) { BT.last=performance.now(); Sfx.battle(!BT.paused); }
+  if (BT) BT.last=performance.now(); // 切到別的分頁時音樂怎麼處理，由 AM 決定
 });
 /* ======================================================================
    轉珠戰鬥 CD 規則（回合制）：每移動一次珠子算一回合
@@ -6542,7 +6348,7 @@ function foePhase(u) {
   var cd = foeCdOf(u.ftype, t.cd, u.lv);
   t.phases.forEach(function (p) { if (ratio < p[0]) cd = Math.min(cd, foeCdOf(u.ftype, p[1], u.lv)); });
   // 狂暴只會加速，不會因為治療恢復而解除。
-  if (cd < u.cd0) { u.cd0 = cd; u.cd = Math.min(u.cd, cd); }
+  if (cd < u.cd0) { u.cd0 = cd; u.cd = Math.min(u.cd, cd); if (BT.foe.boss && !u._rage) { u._rage = 1; Sfx.rage(); } }
   if (t.aoeBelow && ratio < t.aoeBelow) u.aoe = true;
 }
 function enemyHeal(u, amount) {
@@ -6696,7 +6502,7 @@ function pickTarget() { // 坦克型優先承受攻擊，沒有坦克就輪流
 function foeStrike(u, i, base) {
   var t = pickTarget(); if (t < 0) return 0;
   BT.target = t;
-  orbAnimIn(enemyNode(i));
+  orbAnimIn(enemyNode(i)); Sfx.foe(u, i, u.aoe ? 'big' : '');
   var n = hitParty(base), total = n;
   logStrike(u.name, true, BT.party[t].name, n);
   attackFX(enemyNode(i), $('cgTeam').children[t], n);
@@ -6835,7 +6641,7 @@ async function waveIntro(battle, kind, ov) { // WAVE X/Y 字幕與登場，結�
   $('cgStage').classList.add('wave-hold');
   ov.innerHTML = '<div class="wt-box">' + (kind === 'boss' ? '<em>⚠ WARNING ⚠</em>' : kind === 'elite' ? '<em>菁英來襲</em>' : '') +
     '<b>WAVE ' + (battle.wave + 1) + '/' + battle.opt.waves.length + '</b><strong>' + waveNames() + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>';
-  Sfx.play(kind === 'boss' ? 'magic-circle' : 'card-rise');
+  window.AM.fx('wave-next'); setTimeout(function () { if (BT === battle) window.AM.fx('foe-' + kind); }, 350);
   if (!await waveHold(battle, T[kind] - T.enter)) return false;
   ov.classList.add('out'); waveReveal();
   if (T.enter && !await waveHold(battle, T.enter)) return false;
@@ -6848,10 +6654,10 @@ async function nextWave(battle) {
   var kind = waveKind(battle.opt.waves[battle.wave+1]), ov = waveVeil(kind);
   ov.innerHTML = '<div class="wt-box clear"><b>WAVE CLEAR</b></div>';
   $('cgMsg').textContent = ''; $('cgFoeCd').textContent = '—'; $('cgFoeCd').className = '';
-  Sfx.play('reveal-n');
+  window.AM.fx('wave-clear');
   if (!await waveHold(battle, (waveCalm() ? WAVE_MS_CALM : WAVE_MS).clear)) return false;
   enterWave(battle.wave+1); prepareEnemies(); updBars(); paintClocks();
-  if (battle.foe.boss) {Sfx.battle(false); Sfx.battle(!battle.paused);}
+  Sfx.wave(kind);
   if (!await waveIntro(battle, kind, ov)) return false;
   battle.transition=false; return true;
 }
@@ -6912,7 +6718,6 @@ var WQ = (function () {
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(typeof w === 'string' ? w : spoken(w));
       u.lang = 'en-US'; u.rate = slow ? .65 : .85;
-      u.volume = Sfx.get('vVoice'); u.onstart = function () { Sfx.duck(true); }; u.onend = u.onerror = function () { Sfx.duck(false); };
       if (window.ZVoice) ZVoice.apply(u); else { var v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0]; if (v) u.voice = v; } // 好聽的發音（learning.js）
       speechSynthesis.speak(u);
     } catch (e) { }
@@ -7515,7 +7320,7 @@ var WQ = (function () {
   function plGain(n) {
     var result = window.PlayerLevel.add(n), up = result.gained;
     paintXp();
-    if (up) { pop($q('.wqb-player'), '升級！Lv.' + result.lv, 'heal'); var badge = $('wqPLv'); if (badge && badge.animate) badge.animate([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:400}); A.toast('🎉 冒險者升到 Lv.' + result.lv + ' 了！'); }
+    if (up) { window.AM.sting('level', 1.5); pop($q('.wqb-player'), '升級！Lv.' + result.lv, 'heal'); var badge = $('wqPLv'); if (badge && badge.animate) badge.animate([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:400}); A.toast('🎉 冒險者升到 Lv.' + result.lv + ' 了！'); }
   }
   function playerHtml(c) {
     var d = cardDef(c.cid);
@@ -7536,7 +7341,7 @@ var WQ = (function () {
   function sndBtn() { var b = $q('.wqb-snd'); if (!b) return; var on = Sfx.on(); b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function sndToggle() {
     var on = Sfx.toggle();
-    if (!on) { Sfx.set('vMusic0', Sfx.get('vMusic')); Sfx.set('vMusic', 0); } else Sfx.set('vMusic', Sfx.get('vMusic0') || .5);
+    window.AM.set('on.bgm', on);
     sndBtn();
   }
   function team(on) {
@@ -7564,7 +7369,7 @@ var WQ = (function () {
     B.enemies.forEach(function (e) { if (ANIM_N[e.art]) animPreload(e.art); }); animBoss(1);
     var last = i === B.plan.length - 1;
     banner((last ? 'BOSS 登場！' : 'Wave ' + (i + 1) + '/' + B.plan.length) + '<small>' + (B.phases ? PHASE_TXT.fight[0] + '・' + PHASE_TXT.fight[2] : typeName(B.type)) + '</small>', function () { B.lock = false; nextQ(); });
-    Sfx.play(last ? 'magic-circle' : 'card-rise');
+    Sfx.wave(last ? 'boss' : 'mob'); if (i) window.AM.fx('wave-next'); setTimeout(function () { if (B) window.AM.fx(last ? 'foe-boss' : 'foe-mob'); }, 350);
   }
   function paintGoals() {
     var acc = B.asked ? B.firstOk / B.asked : 0, g = [B.ended && B.won, B.asked > 0 && acc >= .8, B.maxCombo >= 10];
@@ -7596,7 +7401,7 @@ var WQ = (function () {
     B.sealed = p.k === 'seal';
     if (p.k === 'rage' && boss) { boss.rage = true; boss.cdM = Math.round(boss.cdM * .6); boss.cd = Math.min(boss.cd, boss.cdM); boss.atk = Math.round(boss.atk * 1.5); }
     paintWave(); paintFoes(); paintSkills(); paintBuffs(); animBoss(2);
-    Sfx.play(p.k === 'rage' ? 'hurt' : p.k === 'seal' ? 'magic-circle' : 'card-rise');
+    if (p.k === 'rage') Sfx.rage(); else Sfx.play(p.k === 'seal' ? 'magic-circle' : 'card-rise');
     banner(txt[1] + '<small>' + txt[2] + '</small>', function () { B.lock = false; nextQ(); });
   }
   function banner(html, then) {
@@ -7676,7 +7481,7 @@ var WQ = (function () {
     applyHit(e);
   }
   function applyHit(e) {
-    B.hp -= e.atk; B.lastHit = e.atk; paintHp(); Sfx.play('hurt');
+    B.hp -= e.atk; B.lastHit = e.atk; paintHp(); Sfx.foe(e, B.enemies.indexOf(e), e.rage ? 'big' : ''); Sfx.play('hurt');
     var b = $('wqBattle'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     pop($q('.wqb-hp'), '-' + fmt(e.atk), 'hurt');
     if (B.hp <= 0) finish(false);
@@ -8199,7 +8004,7 @@ var WQ = (function () {
     if (!B || B.ended) return;
     if (on && B.bagOpen) bag(false);
     if (on && B.teamOpen) team(false);
-    B.paused = on; Sfx.battle(!on); $('wqPause').hidden = !on; $('wqBattle').classList.toggle('paused', on);
+    B.paused = on; Sfx.pause(on); $('wqPause').hidden = !on; $('wqBattle').classList.toggle('paused', on);
     if (on) { try { speechSynthesis.cancel(); } catch (e) { } $q('.wq-resume').focus(); }
     else { var f = B.def ? $q('.wqb-defopt:not([disabled])') : $q('.wqb-q button:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
   }
@@ -8312,7 +8117,7 @@ var WQ = (function () {
       if (opt.onWin) opt.onWin({ stars: starN, rewards: rewards });
     }
     save();
-    Sfx.play(won ? 'victory' : 'loss');
+    window.AM.sting(won ? 'victory' : 'loss', 3);
     result(R, won, starN, acc, rewards);
   }
   function result(R, won, starN, acc, rewards) {
@@ -8378,7 +8183,7 @@ var WQ = (function () {
       save();
       setTimeout(function () {
         box.innerHTML = '<div class="wq-chest-anim"><i class="rays"></i><img src="assets/cg/res-chest.png" alt=""></div>';
-        Sfx.play('reveal-sr');
+        window.AM.sting('reward', 1.5); Sfx.play('reveal-sr');
         setTimeout(function () {
           box.innerHTML = '<div class="wq-chest-done"><div class="wq-chest-pic"><i class="rays"></i><img src="assets/cg/res-chest.png" alt=""></div><div><b>寶箱打開了！</b>' +
             rewardCards(got) + (slips ? '<small>配錯 ' + slips + ' 次，全部配對正確可以多拿水晶</small>' : '') + '</div></div>';
@@ -8646,7 +8451,7 @@ function orbBattle(opt) {
   });
   startClock();
   if (opt.waves && !opt.moss) waveReveal(1300);
-  Sfx.battle(true, opt);
+  Sfx.battle(true, opt); if (opt.waves) Sfx.wave(waveKind(opt.waves[0]));
   if (opt.moss) {
     var opening = BT;
     opening.moving = true; opening.transition=true;
@@ -8740,7 +8545,7 @@ CG.ans = function (el) {
   $('cgMsg').textContent = (reward || '答對！冷卻 -1') + ' · 轉珠 ' + moveSeconds() + ' 秒';
   updBars(); drawTeam(); drawSkills(); skillClear(BT);
 };
-CG.pause = function (on) { if (!BT || drag) return; BT.paused = on; $('cgStage').classList.toggle('paused', on); BT.last=performance.now(); Sfx.battle(!on); $('cgPause').hidden = !on; if (!on) autoStep(); };
+CG.pause = function (on) { if (!BT || drag) return; BT.paused = on; $('cgStage').classList.toggle('paused', on); BT.last=performance.now(); Sfx.pause(on); $('cgPause').hidden = !on; if (!on) autoStep(); };
 CG.battleAuto = function () { if (!BT) return; BT.auto = !BT.auto; $('cgAuto').classList.toggle('on', BT.auto); autoStep(); };
 function autoStep() {
   if (!BT || !BT.auto || BT.moving || BT.paused) return;
@@ -9121,7 +8926,7 @@ function endBattle(winRes) {
   if (!BT) return;
   if (BT.opt.wb) return wbEndBattle(winRes);
   stopClock(); Sfx.focus('battle', false);
-  Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
+  Sfx.end(winRes);
   var result = BT, page = S.page;
   var comboBest = (S.prog && S.prog.combo && S.prog.combo.all) || 0;
   var hint = winRes ? starHint(result, winRes.stars) : nearMiss(result, comboBest);
@@ -9198,7 +9003,7 @@ function win() {
 function lose() { endBattle(false); }
 /* ---------- 星辰世界王討伐戰：用雲端開戰時鎖定的世界王數值打一場（傷害由 worldboss.js 送回雲端） ---------- */
 function wbEndBattle(winRes) {
-  stopClock(); Sfx.focus('battle', false); Sfx.battle(false); Sfx.play(winRes ? 'victory' : 'loss');
+  stopClock(); Sfx.focus('battle', false); Sfx.end(winRes);
   var r = BT, foeLeft = Math.max(0, (r.foe.units || []).reduce(function (n, u) { return n + Math.max(0, u.hp); }, 0));
   var info = { win: !!winRes, turn: r.turn, combo: r.maxCombo, dmg: Math.max(0, Math.round(r.opt.wb.hp0 - foeLeft)), dead: r.hp <= 0 };
   if (noteCombo(r.maxCombo)) save();
@@ -9240,7 +9045,7 @@ function gboWake(u) { // 進入新階段：魔王覺醒動畫＋技能提示
   var st = $('cgStage'), p = GBO_PH[u.gbo.ph]; if (!st) return; var old = st.querySelector('.gbo-wake'); if (old) old.remove();
   var d = document.createElement('div'); d.className = 'gbo-wake el-' + BT.foe.el; d.setAttribute('role', 'status');
   d.innerHTML = '<i></i>' + (u.face ? '<img src="' + u.face + '" alt="">' : '') + '<div><small>' + esc(u.name) + '</small><b>' + p[0] + '</b><span>' + p[1] + '・' + esc(u.gbo.skill) + '</span></div>';
-  st.appendChild(d); Sfx.play('magic-circle'); stageShake(10); setTimeout(function () { d.remove(); }, 2400);
+  st.appendChild(d); if (u.gbo.ph >= 4) Sfx.rage(); else Sfx.play('magic-circle'); stageShake(10); setTimeout(function () { d.remove(); }, 2400);
 }
 function gboDesc(u) { var m = u && u.gbo; return m ? GBO_PH[m.ph || 1][0] + '・攻擊 CD ' + u.cd0 + '・' + m.skill + '（血量 70% 以下）：' + m.desc + '・40% 以下攻擊 ×1.3・20% 以下攻擊 ×1.5、CD −1' : ''; }
 CG.guildBoss = function (P, done) {

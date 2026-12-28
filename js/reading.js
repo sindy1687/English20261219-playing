@@ -309,7 +309,7 @@
   window.addEventListener('resize', function () { if (isOpen()) fit(); });
 
   function paint() {
-    var ov = document.getElementById('zrOv'); if (!ov || ov.hidden) return;
+    var ov = document.getElementById('zrOv'); if (!ov || ov.hidden) return; ov.dataset.au = V.S ? 'read' : ''; // 音樂場景
     var tot = totalStars(), max = arts().length * 3, canMile = MILE.some(function (m) { return tot >= m[0] && !rd().mile[m[0]]; });
     var head = '<div class="zr-logo"><img src="' + UI + 'logo.webp" alt=""><b>星語魔法學院</b><small>Astra English Academy</small></div>' +
       '<button type="button" class="zr-back" data-zr="back"><img src="' + UI + 'back.webp" alt=""><span>返回</span></button>' +

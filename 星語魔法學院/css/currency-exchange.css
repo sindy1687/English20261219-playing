@@ -82,6 +82,8 @@
 .ex-home-wallet .ex-resource img{width:30px;height:30px;flex-shrink:0}
 .ex-home-wallet .ex-resource b{font:800 19px/1 'Microsoft JhengHei',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ex-audio-toggle{position:absolute;right:15px;top:78px;z-index:75;display:flex;align-items:center;justify-content:center;gap:5px;width:68px;height:42px;padding:4px 6px;border:1px solid #cfad57;border-radius:12px;background:linear-gradient(#503466,#30204d);color:#ffe6a1;font:15px/1 'Microsoft JhengHei',sans-serif;cursor:pointer;box-sizing:border-box}
+.ex-audio-toggle::after{content:'';position:absolute;inset:-1px}
+@media (pointer:coarse){.ex-audio-toggle::after{inset:-3px -15px -42px -12px}} /* 手機畫面會縮小：觸控範圍放大，外觀不變 */
 .ex-audio-toggle svg{width:20px;height:20px;flex-shrink:0}
 .ex-audio-toggle i{position:absolute;right:0;bottom:0;width:7px;height:7px;border-radius:50%;background:#a88b71;border:1px solid #30204d}
 .ex-audio-toggle[data-state=playing] i,.ex-audio-toggle[data-state=synth] i{background:#83e6b0;box-shadow:0 0 5px #83e6b0}

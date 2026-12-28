@@ -14,7 +14,7 @@
   function say(e) { var c = String(e.code || ''); return /configuration-not-found|operation-not-allowed|admin-restricted/.test(c) ? '多人連線的登入功能還沒有開啟，請通知老師。' : /custom-token|invalid-credential/.test(c) ? '登入憑證沒有通過，請通知老師檢查設定。' : /network/.test(c) ? '網路不穩，沒有連上多人連線的伺服器。' : e.message; }
   function link(op) { // op：races 或 coop。第一次進多人房間才下載 Firebase、登入
     if (db) return L.ask({ op: op }); if (linking) return linking.then(function () { return L.ask({ op: op }); }); var got = null;
-    linking = ['app', 'auth', 'database'].reduce(function (p, x) { return p.then(function () { return script(FB + x + FBV); }); }, Promise.resolve()).then(function () { return L.ask({ op: op, auth: true }); }).then(function (j) {
+    linking = (W.firebase && W.firebase.auth && W.firebase.database ? [] : ['app', 'auth', 'database']).reduce(function (p, x) { return p.then(function () { return script(FB + x + FBV); }); }, Promise.resolve()).then(function () { return L.ask({ op: op, auth: true }); }).then(function (j) {
       got = j; me = j.uid; root = j.root; var Z = W.ZODIAC_CLOUD || {}, f = W.firebase, a, d; if (!Z.rtdb || !Z.firebase) throw new Error('多人連線還沒有設定完成'); app = f.initializeApp(Object.assign({}, Z.firebase, { databaseURL: Z.rtdb }), 'cf' + Date.now()); d = app.database();
       if (Z.emu) { d.useEmulator(Z.emu.host, Z.emu.port, { mockUserToken: { sub: me, cf: root.split('/')[1] } }); return d; } // 只給自動測試用的本機模擬器
       a = app.auth(); return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (u) { if (u.user.uid !== me) throw new Error('登入身分不一致'); return d; });

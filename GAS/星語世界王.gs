@@ -308,7 +308,7 @@ var WB_IO = { mail: function (mid, to, title, body, rw) {
   if (!rw || !rw.length) return false;
   if (!WB_MEM.mids) { var o = {}, sh = sheet('mail'), last = sh.getLastRow(); if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { o[String(r[0])] = 1; }); WB_MEM.mids = o; }
   if (WB_MEM.mids[mid]) return false;
-  sheet('mail').appendRow([mid, to, safe(title), safe(body), JSON.stringify(rw), '', new Date(), '世界王']); WB_MEM.mids[mid] = 1; return true;
+  mailAdd([mid, to, safe(title), safe(body), JSON.stringify(rw), '', new Date(), '世界王']); WB_MEM.mids[mid] = 1; return true;
 }, bc: function (title, body) { try { bcAuto('boss', '系統', '世界王', title, body, 'gold'); } catch (e) { } } };
 function wbNotify(S, key, title, body) { // 全服通知（每種只發一次）
   var C = wbCfg(); S.nt = S.nt || {}; if (!C.notify || S.nt[key]) return; S.nt[key] = Date.now();

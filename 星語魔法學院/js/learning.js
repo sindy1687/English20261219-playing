@@ -268,6 +268,7 @@
     }).catch(function () { });
   }
   function popReward(title, rw) {
+    if (window.AM) AM.fx('reward');
     var el = document.createElement('div'); el.className = 'zl-pop';
     el.innerHTML = '<div class="zl-popc"><img src="' + IMG + 'chest.webp" alt=""><h4>' + esc(title) + '</h4><p>' +
       (rw[0] ? '<span><img src="assets/tower/rw-coin.webp" alt="">金幣 +' + fmt(rw[0]) + '</span>' : '') +
@@ -306,7 +307,7 @@
   function wkDay() { var d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + '日一二三四五六'[d.getDay()] + '）'; }
   function paint() {
     var ov = document.getElementById('zlOv'); if (!ov || ov.hidden) return;
-    noteTasks();
+    noteTasks(); ov.dataset.au = V.view; // 音樂場景
     var L = logRead(), c = (A().character && A().character()) || {}, lv = window.PlayerLevel && PlayerLevel.get ? PlayerLevel.get() : null;
     var left = '<aside class="zl-l"><div class="zl-me"><div class="zl-avw"><div class="zl-av">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '🧙') + '</div></div><b>' + esc(c.name || user()) + '</b>' +
       (lv && lv.lv ? '<small class="zl-lvn">冒險等級 Lv.' + lv.lv + '</small>' : '') + '<p class="zl-stk"><img src="assets/cg/learn-ic-fire.png" alt="">連續學習 <b>' + streak(L) + '</b> 天</p></div>' +
@@ -537,7 +538,7 @@
   }
   function asgExam(a) { // 任務測驗：和正式測驗同一個作答畫面，題目由雲端出（答案不會傳到這台裝置）
     if (P || E) return;
-    var el = examEl(); E = { asg: a.id, unit: '', name: a.title, wait: 1 }; el.innerHTML = '<div class="zl-prc"><div class="zl-end"><p>📝 正在準備考卷…</p></div></div>';
+    var el = examEl(); el.dataset.quiz = '1'; E = { asg: a.id, unit: '', name: a.title, wait: 1 }; el.innerHTML = '<div class="zl-prc"><div class="zl-end"><p>📝 正在準備考卷…</p></div></div>';
     capi('asgStart', { id: a.id }).then(function (j) {
       if (!E || E.asg !== a.id) return;
       E = { asg: a.id, unit: '', name: a.title, id: j.id, qs: j.qs, key: null, ans: j.qs.map(function () { return ''; }), i: 0, at: Date.now(), min: j.min, pass: j.pass };
@@ -666,7 +667,7 @@
   function examStart(id) {
     var u = units().m[id]; if (!u) return;
     if (P) return;
-    var el = examEl(); E = { unit: id, name: u.name, wait: 1 }; el.innerHTML = '<div class="zl-prc"><div class="zl-end"><p>📝 正在準備考卷…</p></div></div>';
+    var el = examEl(); el.dataset.quiz = '1'; E = { unit: id, name: u.name, wait: 1 }; el.innerHTML = '<div class="zl-prc"><div class="zl-end"><p>📝 正在準備考卷…</p></div></div>';
     var go = function (id2, qs, key, min) { E = { unit: id, name: u.name, id: id2, qs: qs, key: key, ans: qs.map(function () { return ''; }), i: 0, at: Date.now(), min: min || CRS_MIN }; examPaint(); clearInterval(eTimer); eTimer = setInterval(examTick, 1000); };
     if (cloudOn()) {
       A().cloud.api('quizStart', { unit: id }).then(function (j) {
@@ -1072,11 +1073,12 @@
     } else return;
     P = { kind: kind, mode: mode, qs: qs, i: 0, ok: 0, first: true, fixed: 0, added: 0, opt: opt || null, right: [], miss: 0, t0: Date.now() };
     if (!(opt && (opt.unit || opt.asg))) setLast(kind, kind === 'card' ? '單字卡・' + MODE_NAME[mode] : PR_NAME[kind]);
-    var el = document.getElementById('zlPr'); if (!el) { el = document.createElement('div'); el.id = 'zlPr'; el.className = 'zl-pr'; document.body.appendChild(el); }
+    var el = document.getElementById('zlPr'); if (!el) { el = document.createElement('div'); el.id = 'zlPr'; el.className = 'zl-pr'; document.body.appendChild(el); } el.dataset.quiz = P && P.kind === 'quiz' ? '1' : ''; el.dataset.au = kind;
     el.hidden = false; prPaint();
   }
   function prClose() { var el = document.getElementById('zlPr'); if (el) { el.hidden = true; el.innerHTML = ''; } if (P && P.tm) clearInterval(P.tm); P = null; recDrop(); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) { } recStop(); paint(); }
   function prTitle() { if (P.opt && P.opt.asg) { var a0 = agOf(P.opt.asg); return '班級任務・' + esc(a0 ? a0.title : '') + (P.kind === 'asgfix' ? '・訂正' : ''); } if (P.opt && P.opt.unit) { var u0 = units().m[P.opt.unit]; return (u0 ? u0.name.replace(/^.*?・/, '') + '・' : '') + STEPS[P.opt.step][2]; } return P.kind === 'card' ? '單字卡・' + MODE_NAME[P.mode] : PR_NAME[P.kind]; }
+  function mine(url) { var a = new Audio(url); return window.AM && AM.voice ? AM.voice(a) || a : a; } // 播自己的錄音：背景音樂讓開
   function prPaint() {
     var el = document.getElementById('zlPr'); if (!el || !P) return;
     var head = '<div class="zl-prh"><b>' + prTitle() + '</b><span>' + Math.min(P.i + 1, P.qs.length) + ' / ' + P.qs.length + '</span><button type="button" class="zl-x" data-prx aria-label="離開">✕</button></div>' +
@@ -1366,9 +1368,9 @@
     el.querySelector('[data-self]').onclick = function () { step(null); };
     var rb = el.querySelector('[data-rec]'), pb = el.querySelector('[data-play]');
     if (rb) {
-      var arm = function () { rb.onclick = function () { recStart(rb, function (url) { rb.textContent = '🎙️ 再錄一次'; arm(); if (url && pb) { pb.hidden = false; new Audio(url).play().catch(function () { }); } }); }; };
+      var arm = function () { rb.onclick = function () { recStart(rb, function (url) { rb.textContent = '🎙️ 再錄一次'; arm(); if (url && pb) { pb.hidden = false; mine(url).play().catch(function () { }); } }); }; };
       arm(); if (REC.url && pb) pb.hidden = false;
-      if (pb) pb.onclick = function () { if (REC.url) new Audio(REC.url).play().catch(function () { }); };
+      if (pb) pb.onclick = function () { if (REC.url) mine(REC.url).play().catch(function () { }); };
     }
     var mic = el.querySelector('[data-mic]'), lab = mic && mic.querySelector('span');
     if (mic) mic.onclick = function () {

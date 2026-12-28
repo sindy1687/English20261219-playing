@@ -240,7 +240,15 @@ var MP_ACT = {
   },
   mpJoin: function (b) {
     var me = mpMe(b, 1), code = String(b.code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''), id = b.room; if (code) { id = mpGet('codes/' + code.slice(0, 8)); if (!id) throw new Error('找不到這個房間代碼'); }
-    return withLock(function () { return mpEnter(me, mpLoad(id), !!code || !!b.inv && !!mpGet('invites/' + me.uid + '/' + mpId(b.inv)), b.inv); });
+    return withLock(function () {
+      if (!b.inv) return mpEnter(me, mpLoad(id), !!code, b.inv);
+      // 用邀請加入：在鎖裡重新確認邀請還在、沒有過期、是這個房間，進房時同時刪掉邀請，所以同一則不能接受兩次
+      var ip = 'invites/' + me.uid + '/' + mpId(b.inv), iv = mpGet(ip);
+      if (!iv) { var r0 = mpGet('rooms/' + mpId(id)); if (r0 && r0.players && r0.players[me.uid]) return mpEnter(me, mpLoad(id), true); throw new Error('這個邀請已經使用過或取消了'); }
+      if (Date.now() > (+iv.exp || iv.at + MP_INV_MS)) { mpPatch(mpKV(ip, null)); throw new Error('這個邀請已經過期了，請對方再邀請一次'); }
+      if (id && String(id) !== String(iv.room)) throw new Error('邀請和房間不一致');
+      try { return mpEnter(me, mpLoad(iv.room), true, b.inv); } catch (e) { if (/關閉|已經開始|離開/.test(e.message)) mpPatch(mpKV(ip, null)); throw e; }
+    });
   },
   /** 快速配對：找一個有人在等的公開房間，沒有就自己開一個等 */
   mpQuick: function (b) {
@@ -346,7 +354,9 @@ var MP_ACT = {
   mpInvite: function (b) {
     var me = mpMe(b, 1), r = mpLoad(b.room), t = String(b.uid || ''), n = me.ctx.S[t]; if (!r.players[me.uid] || r.meta.status !== 'waiting') throw new Error('現在不能邀請'); if (!n || t === me.uid) throw new Error('找不到這位玩家'); if (r.players[t]) throw new Error('對方已經在房間裡');
     if (socBlocked(socBlocks(), me.name, n)) throw new Error('沒辦法邀請這位玩家'); if (!mpFriend(me, n) && !(me.cls && socClass(n) === me.cls)) { var g = mpGid(me.uid); if (!g || mpGid(t) !== g) throw new Error('只能邀請好友、同公會成員或同班同學'); }
-    var c = txCache(), k = 'mp_inv_' + me.uid + '_' + t; if (c && c.get(k)) throw new Error('剛剛邀請過了，請等一下'); if (c) c.put(k, '1', 20); mpPatch(mpInv({}, t, r, me.n, me.ch)); return {};
+    var c = txCache(), k = 'mp_inv_' + me.uid + '_' + t; if (c && c.get(k)) throw new Error('剛剛邀請過了，請等一下'); if (c) c.put(k, '1', 20); var iv = mpInv({}, t, r, me.n, me.ch), key = Object.keys(iv)[0], o = iv[key]; mpPatch(iv);
+    if (typeof ntPush === 'function') ntPush([t], { id: 'gi-' + key.split('/').pop(), t: 'game', s: me.uid, n: me.n, ch: me.ch, x: '邀請你一起玩「' + o.gn + '」', inv: key.split('/').pop(), room: o.room, g: o.g, gn: o.gn, c: o.c, m: o.m, exp: o.exp });
+    return {};
   },
   /** 好友、公會、班級正在等人的房間 */
   mpRooms: function (b) { var me = mpMe(b), ix = mpGet('index') || {}, gid = null, F = socFriendRows(), out = []; Object.keys(ix).forEach(function (id) { var x = ix[id], w = ''; if (x.st !== 'waiting' || x.n >= x.max || !x.n && !x.tea) return; if (x.seats) { if (x.seats[me.uid]) w = 'class'; } else if (x.type === 'class') { if (me.cls && x.cls === me.cls) w = 'class'; } else if (x.type === 'guild') { if (gid === null) gid = mpGid(me.uid); if (gid && x.gid === gid) w = 'guild'; } else if (x.type === 'friend') { var f = socRel(F, me.name, me.ctx.S[x.host] || ''); if (f && f.st === '好友') w = 'friend'; } if (w) out.push({ room: id, g: x.g, n: x.n, max: x.max, hn: x.hn, hc: x.hc, type: w, tea: !!x.tea }); }); return { list: out.slice(0, 40) }; },
@@ -359,7 +369,8 @@ var MP_ACT = {
 function mpKV(k, v) { var o = {}; o[k] = v; return o; }
 function mpStaff() { var S = {}; rows('user').forEach(function (r) { if (PERMS[r[4]]) S[String(r[0])] = 1; }); return S; }
 function mpPatchReady(id, uid) { mpPatch(mpKV('rooms/' + id + '/players/' + uid + '/ready', true)); }
-function mpInv(o, to, r, n, ch) { o['invites/' + to + '/' + mpNewId()] = { n: n, ch: ch, room: r.id, g: r.meta.gameId, type: r.meta.roomType, at: Date.now() }; return o; }
+var MP_INV_MS = 180000; // 邀請 3 分鐘內有效
+function mpInv(o, to, r, n, ch) { var t = Date.now(); o['invites/' + to + '/' + mpNewId()] = { n: n, ch: ch, room: r.id, g: r.meta.gameId, gn: (MP_GAMES[r.meta.gameId] || {}).name || '多人遊戲', type: r.meta.roomType, c: mpSeats(r).length, m: r.meta.maxPlayers || 2, at: t, exp: t + MP_INV_MS }; return o; }
 function mpHostOf(b, me) { var r = mpLoad(b.room); if (r.meta.hostUid !== me.uid) throw new Error('只有房主可以這樣做'); if (r.meta.status !== 'waiting') throw new Error('對局已經開始'); return r; }
 function mpEnter(me, r, code, inv) {
   var m = r.meta, o = {}; if (inv && /^[A-Za-z0-9]{8,24}$/.test(String(inv))) o['invites/' + me.uid + '/' + inv] = null; if (r.players[me.uid]) { mpFree(me, o, r.id); o['who/' + me.uid] = r.id; mpPatch(o); return { room: r.id, code: m.roomCode }; } mpGame(m.gameId, me);

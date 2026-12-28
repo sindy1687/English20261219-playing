@@ -4,6 +4,7 @@
 
     "presence": {
       "$uid": {
+        ".read": "auth != null && auth.token.soc === true && (auth.uid === $uid || (auth.uid < $uid ? root.child('soc/m/' + auth.uid + '/' + $uid).val() === true : root.child('soc/m/' + $uid + '/' + auth.uid).val() === true))",
         ".write": "auth != null && auth.token.soc === true && auth.uid === $uid",
         ".validate": "newData.val() === now"
       }
@@ -242,16 +243,44 @@
       "un": {
         "$uid": {
           ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
+          "$peer": { ".write": "auth != null && auth.token.soc === true && auth.uid === $uid && !newData.exists()" }
+        }
+      },
+
+      "fr": { "$uid": { ".read": "auth != null && auth.token.soc === true && auth.uid === $uid" } },
+
+      "rd": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
           "$peer": {
-            ".write": "auth != null && auth.token.soc === true && ((auth.uid === $peer && newData.exists() && newData.child('at').val() === now && ((!data.exists() && newData.child('n').val() === 1) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && now > data.child('at').val() + 800))) || (auth.uid === $uid && !newData.exists()))",
-            ".validate": "newData.hasChildren(['n', 'at']) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 9999 && newData.child('n').val() % 1 === 0 && newData.child('at').val() === now",
-            "n": {}, "at": {},
-            "$x": {
-              ".validate": false
-            }
+            ".write": "auth != null && auth.token.soc === true && auth.uid === $uid && newData.isNumber() && (!data.exists() || newData.val() >= data.val())",
+            ".validate": "$peer.matches(/^([0-9]{1,12}|_v)$/) && newData.val() > 0 && newData.val() <= now"
           }
         }
       },
+
+      "nt": { "$uid": { ".read": "auth != null && auth.token.soc === true && auth.uid === $uid", ".indexOn": ["at"] } },
+
+      "ntr": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.token.soc === true && auth.uid === $uid && newData.exists() && root.child('soc/nt/' + $uid + '/' + $id).exists()",
+            ".validate": "newData.val() === true"
+          }
+        }
+      },
+
+      "seen": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
+          "$k": {
+            ".validate": "$k.matches(/^[mnb]$/)",
+            "$id": { ".write": "auth != null && auth.token.soc === true && auth.uid === $uid", ".validate": "newData.val() === true && $id.length <= 60" }
+          }
+        }
+      },
+
       "in": {
         "$uid": {
           ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",

@@ -22,60 +22,28 @@
   function setMute(sid, on) { var m = mutes(); if (on) m[sid] = 1; else delete m[sid]; try { localStorage.setItem(muteKey(), JSON.stringify(m)); } catch (e) { } }
 
   /* ----- Firebase 即時層：訊息直寫 RTDB、邀請／解除好友／未讀即時推送；連不上就退回雲端輪詢 ----- */
-  var FB = 'js/vendor/firebase-', FBV = '-compat.js?v=13.5.1';
-  var fb = { st: 0, p: null, at: 0, app: null, db: null, uid: '', un: {}, dmRef: null, base: [] };
-  function loadJs(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('無法載入即時層元件')); }; document.head.appendChild(s); }); }
+  var N = window.ZNotify, fb = { st: 0, db: null, uid: '', dmRef: null, base: [], feat: {} };
   function pairOf(sid) { return fb.uid < sid ? fb.uid + '/' + sid : sid + '/' + fb.uid; }
-  function fbReady() { // 連上即時層；失敗不影響使用（照舊每 10 秒問雲端）
-    if (fb.p && fb.st !== 0) return fb.p;
-    if (fb.st === 0 && Date.now() - fb.at < 60000 && fb.at) return fb.p || Promise.resolve(); // 剛失敗過，等一分鐘再試
-    fb.st = 1; fb.at = Date.now();
-    var C = window.ZODIAC_CLOUD || {};
-    fb.p = Promise.resolve().then(function () {
-      if (!C.rtdb || !C.firebase || !cloudOn() || !(A().user && A().user())) throw new Error('即時層沒有設定');
-      if (window.ZFB) return ZFB.go(api).then(function (z) { if (z.claims.soc !== true) throw new Error('通訊錄即時層目前暫停中'); fb.uid = z.uid; fb.feat = z.feat || {}; return z.db; }); // 共用連線（統一登入）
-      return ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return loadJs(FB + n + FBV); }); }, Promise.resolve())
-        .then(function () { return api('socAuth'); }).then(function (j) {
-          var f = window.firebase;
-          fb.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'soc' + Date.now());
-          fb.db = fb.app.database();
-          var a = fb.app.auth();
-          return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
-            if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
-            fb.uid = j.uid; fb.feat = j.feat || {}; return fb.db;
-          });
-        });
-    }).then(function (db) {
-      fb.db = db; fb.st = 2; fbListen();
-      if (st.chat) dmAttach(st.chat.sid);
-    }).catch(function (e) { fbDrop(); if (window.console) console.warn('[通訊錄即時層]', e && (e.code || e.message) || e); });
-    return fb.p;
+  /** 連上即時層（全站共用 js/notify.js 的那一條連線，登入後就開始，不用等打開通訊錄） */
+  function fbReady() { return N ? N.start() : Promise.resolve(null); }
+  function live() { return !!(N && N.ready()); }
+  function bind(s) { // 連線好了：接上通訊錄自己要的兩個監聽（訊號、社交設定）
+    fbDrop(); fb.st = 2; fb.db = s.db; fb.uid = s.uid; fb.feat = s.feat || {}; fb.old = s.old;
+    var r = s.db.ref('soc/in/' + s.uid), h = function (x) { var v = x.val(); x.ref.remove().catch(function () { }); onSignal(v); };
+    r.on('child_added', h, function () { }); fb.base.push(function () { r.off('child_added', h); });
+    var c = s.db.ref('soc/cfg'), g = function (x) { var v = x.val(); if (!v || !st.info) return; if (v.free !== undefined) st.info.cfg.free = !!v.free; if (v.words !== undefined) st.info.cfg.words = v.words; if (v.quiet !== undefined) st.info.cfg.quietText = v.quiet; st.info.cfg.quiet = quietNow(); paintChatHead(); };
+    c.on('value', g, function () { }); fb.base.push(function () { c.off('value', g); });
+    if (s.old) loadInfo(); // 後端或安全規則還沒更新：好友名單由雲端提供
+    if (st.chat) dmAttach(st.chat.sid); badge();
   }
-  function fbDrop() { // 換帳號／連不上：全部拆掉，回到雲端輪詢
+  function fbDrop() { // 換帳號、連不上：拆掉通訊錄的監聽，回到雲端輪詢
     fb.base.splice(0).forEach(function (f) { try { f(); } catch (e) { } });
-    if (fb.dmRef) { try { fb.dmRef.off(); } catch (e) { } } fb.dmRef = null;
-    var a = fb.app; fb = { st: 0, p: null, at: fb.at, app: null, db: null, uid: '', un: {}, dmRef: null, base: [], feat: {} };
-    if (a) setTimeout(function () { a.delete().catch(function () { }); }, 300);
-  }
-  function fbListen() { // 整個連線期間的監聽：訊號、未讀計數、社交設定、在線狀態
-    var pr = fb.db.ref('presence/' + fb.uid); // 在線人數：管理員用量頁用（只有鍵名，內容是時間戳）
-    try { pr.onDisconnect().remove(); pr.set(window.firebase.database.ServerValue.TIMESTAMP); } catch (e) { }
-    fb.base.push(function () { try { pr.remove(); } catch (e) { } });
-    var r = fb.db.ref('soc/in/' + fb.uid);
-    var h = function (s) { var v = s.val(); s.ref.remove().catch(function () { }); onSignal(v); };
-    r.on('child_added', h); fb.base.push(function () { r.off('child_added', h); });
-    var u = fb.db.ref('soc/un/' + fb.uid);
-    var set = function (s) { var v = s.val(); if (v && +v.n > 0) fb.un[s.key] = +v.n; else delete fb.un[s.key]; badge(); };
-    u.on('child_added', set); u.on('child_changed', set); u.on('child_removed', function (s) { delete fb.un[s.key]; badge(); });
-    fb.base.push(function () { u.off(); });
-    var c = fb.db.ref('soc/cfg');
-    var g = function (s) { var v = s.val(); if (!v || !st.info) return; if (v.free !== undefined) st.info.cfg.free = !!v.free; if (v.words !== undefined) st.info.cfg.words = v.words; if (v.quiet !== undefined) st.info.cfg.quietText = v.quiet; st.info.cfg.quiet = quietNow(); paintChatHead(); };
-    c.on('value', g); fb.base.push(function () { c.off('value', g); });
+    if (fb.dmRef) { try { fb.dmRef.off(); } catch (e) { } } fb = { st: 0, db: null, uid: '', dmRef: null, base: [], feat: {} };
   }
   function onSignal(v) { // 即時訊號：邀請、對方接受、被解除好友、被禁言
     if (!v || !v.t) return;
-    if (v.t === 'req') toast('🔔 ' + (v.n || '同學') + ' 想加你為好友');
-    else if (v.t === 'acc') { toast('🎉 ' + (v.n || '對方') + ' 接受了你的好友邀請'); if (window.ZNotice && ZNotice.selfFriend) ZNotice.selfFriend(); }
+    if (v.t === 'req') { if (fb.old) toast('🔔 ' + (v.n || '同學') + ' 想加你為好友'); } // 新版後端會送正式通知（右上角卡片）
+    else if (v.t === 'acc') { if (fb.old) toast('🎉 ' + (v.n || '對方') + ' 接受了你的好友邀請'); if (window.ZNotice && ZNotice.selfFriend) ZNotice.selfFriend(); }
     else if (v.t === 'cut' && st.chat && st.chat.sid === v.s) { toast('你們已經不是好友了'); st.chat = null; dmAttach(null); paintRight(); }
     if (ov && !ov.hidden) loadInfo(); else refreshBadge();
   }
@@ -86,13 +54,12 @@
     fb.dmRef = r;
     r.on('child_added', function (s) {
       var v = s.val(); if (!v || !v.at) return;
-      if (st.msgs.some(function (m) { return m.id === s.key; })) return;
-      var m = { id: s.key, me: v.f === fb.uid, kind: v.k, text: v.x, at: +v.at };
+      var dup = st.msgs.filter(function (m) { return m.id === s.key; })[0]; if (dup) { dup.at = dup.rt = +v.at; if (v.k === 'hidden') { dup.kind = 'hidden'; dup.text = v.x; } return paintMsgs(); }
+      var m = { id: s.key, me: v.f === fb.uid, kind: v.k, text: v.x, at: +v.at, rt: +v.at }; // rt：即時層的時間，已讀位置只用這個算
       var pend = m.me && st.msgs.filter(function (x) { return x.pending && x.kind === m.kind && x.text === m.text; })[0];
-      if (pend) { pend.id = m.id; pend.at = m.at; delete pend.pending; }
+      if (pend) { pend.id = m.id; pend.at = pend.rt = m.at; delete pend.pending; }
       else { st.msgs.push(m); st.msgs.sort(function (a, b) { return a.at - b.at; }); }
       st.since = Math.max(st.since, m.at); st.loading = false;
-      if (!m.me) clearUn(v.f);
       paintMsgs();
     }, dmDenied);
     r.on('child_changed', function (s) { var v = s.val(); st.msgs.forEach(function (m) { if (m.id === s.key && v) { if (v.k === 'hidden') { m.kind = 'hidden'; m.text = v.x; } } }); paintMsgs(); }, dmDenied);
@@ -102,7 +69,19 @@
     if (!st.chat) return;
     toast('你們已經不是好友了'); st.chat = null; dmAttach(null); paintRight(); loadInfo();
   }
-  function clearUn(sid) { if (fb.st === 2 && sid) fb.db.ref('soc/un/' + fb.uid + '/' + sid).remove().catch(function () { }); }
+  /* 已讀：聊天室開著、分頁看得到、而且捲到最新訊息，才把畫面上的訊息標成已讀；其他聊天室不受影響 */
+  function seeing(sid) { var b = $('.sf-msgs'); return !!(ov && !ov.hidden && st.chat && st.chat.sid === sid && document.visibilityState === 'visible' && b && b.scrollHeight - b.scrollTop - b.clientHeight < 60); }
+  var tellT = 0;
+  function markSeen() {
+    var c = st.chat; if (!c || !seeing(c.sid)) return; var top = 0, ids = [];
+    st.msgs.forEach(function (m) { if (m.me || m.pending) return; if (m.rt > top) top = m.rt; if (!m.told) ids.push(m); });
+    if (top && N) N.readChat(c.sid, top);
+    if (ids.length && !tellT) tellT = setTimeout(function () { // 正式紀錄（試算表）也標已讀，等一下一起送
+      tellT = 0; if (st.chat !== c) return; var L = st.msgs.filter(function (m) { return !m.me && !m.pending && !m.told; }); if (!L.length || !seeing(c.sid)) return; L.forEach(function (m) { m.told = 1; });
+      api('dmPoll', { with: c.sid, since: Date.now() + 6e4, read: L.map(function (m) { return m.id; }) }).then(function () { if (lastBadge && lastBadge.by) { lastBadge.u -= lastBadge.by[c.sid] || 0; delete lastBadge.by[c.sid]; badge(); } }).catch(function () { L.forEach(function (m) { m.told = 0; }); });
+    }, 1500);
+  }
+  document.addEventListener('visibilitychange', markSeen);
   /* 本機先檢查（和雲端 socFilter 一樣）：擋下來的訊息根本不會送到對方畫面；雲端仍會再檢查一次 */
   var SOC_BAD = ['白痴', '白癡', '智障', '去死', '幹你', '靠北', '廢物', '垃圾人', '賤', 'fuck', 'shit', 'bitch', 'asshole', 'dick'];
   function filterText(text) {
@@ -149,7 +128,7 @@
   /* ----- 首頁紅點 ----- */
   function dmBadge() { // 即時層連著就用 Firebase 的未讀計數，不然用雲端算的
     var m = mutes(), n = 0;
-    if (fb.st === 2) { Object.keys(fb.un).forEach(function (s) { if (!m[s]) n += fb.un[s]; }); return n; }
+    var c = N && N.counts(); if (c) return c.dm;
     if (lastBadge) Object.keys(lastBadge.by || {}).forEach(function (s) { if (!m[s]) n += lastBadge.by[s]; });
     return n;
   }
@@ -177,6 +156,7 @@
       if (e.key === 'Enter' && e.target.classList.contains('sf-q')) { e.preventDefault(); search(); }
       if (e.key === 'Escape') { if (!$('.sf-pop').hidden) $('.sf-pop').hidden = true; else close(); }
     });
+    ov.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('sf-msgs')) markSeen(); }, true);
     ov.addEventListener('input', function (e) { if (e.target.classList.contains('sf-filter')) { st.q = e.target.value; paintFriends(true); } });
     window.addEventListener('resize', scale);
   }
@@ -221,11 +201,11 @@
   function infoCache() { try { return JSON.parse(localStorage.getItem(infoKey()) || 'null'); } catch (e) { return null; } }
   function loadInfo() {
     return api('socInfo', {}).then(function (j) {
-      st.info = j; st.err = ''; badge(j.badge);
+      st.info = j; st.err = ''; badge(j.badge); if (N) N.setFriends(j.friends);
       try { localStorage.setItem(infoKey(), JSON.stringify(j)); } catch (e) { }
       if (st.chat) { var f = j.friends.filter(function (x) { return x.sid === st.chat.sid; })[0]; if (f) st.chat = f; }
-      paintLeft(); if (st.chat) paintChatHead(); else paintRight();
-    }).catch(function (e) { st.err = e.message; paintLeft(); });
+      if (!ov) return; paintLeft(); if (st.chat) paintChatHead(); else paintRight();
+    }).catch(function (e) { st.err = e.message; if (ov) paintLeft(); });
   }
   function paintLeft() {
     var i = st.info, n = function (x) { return x ? '<i>' + x + '</i>' : ''; };
@@ -258,14 +238,19 @@
   function row(p, right, extra) {
     return '<div class="sf-row" data-sid="' + esc(p.sid) + '">' + avatar(p) + '<span class="sf-who"><b>' + esc(p.name) + '</b><small>Lv.' + (p.lv || 1) + (p.cls ? '・' + esc(p.cls) : '') + (p.title ? (window.ZT ? ' ' + ZT.tag(p.title) : '・👑 ' + esc(p.title)) : '') + '</small></span>' + (extra || '') + '<span class="sf-act">' + right + '</span></div>';
   }
+  function roomOf(p) { return live() ? N.room(p.sid) : null; }
+  function unOf(p) { return roomOf(p) ? N.unread(p.sid) : live() ? 0 : p.unread || 0; }
+  function onOf(p) { var r = roomOf(p); return r && r.online != null ? r.online || p.online : p.online; }
+  function lastOf(p) { var r = roomOf(p), a = r && r.last, b = p.last; return a && (!b || a.at >= b.at - 6e4) ? a : b || a; }
   function paintFriends(keepFocus) {
     var i = st.info, m = mutes(), q = st.q.trim().toLowerCase(), body = $('.sf-lbody');
-    var L = i.friends.filter(function (p) { return (!q || p.name.toLowerCase().indexOf(q) >= 0) && (!st.onOnly || p.online); }).sort(function (a, b) { return (b.unread || 0) - (a.unread || 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0) || a.name.localeCompare(b.name); });
+    var L = i.friends.filter(function (p) { return (!q || p.name.toLowerCase().indexOf(q) >= 0) && (!st.onOnly || onOf(p)); }).sort(function (a, b) { var x = lastOf(a), y = lastOf(b); return (y ? y.at : 0) - (x ? x.at : 0) || (onOf(b) ? 1 : 0) - (onOf(a) ? 1 : 0) || a.name.localeCompare(b.name); }); // 最新訊息排最前面
     var list = L.map(function (p) {
-      return '<button type="button" class="sf-fr' + (st.chat && st.chat.sid === p.sid ? ' on' : '') + '" data-sid="' + esc(p.sid) + '">' + avatar(p) +
-        '<span class="sf-who"><b>' + esc(p.name) + '</b><small>Lv.' + p.lv + '・' + (p.online ? '在線' : '離線') + '</small></span>' + (m[p.sid] ? '<span class="sf-mute">🔕</span>' : '') + (p.unread ? '<i class="sf-n">' + p.unread + '</i>' : '') + '</button>';
+      var o = onOf(p), l = lastOf(p), u = unOf(p);
+      return '<button type="button" class="sf-fr' + (u ? ' un' : '') + (st.chat && st.chat.sid === p.sid ? ' on' : '') + '" data-sid="' + esc(p.sid) + '">' + avatar(Object.assign({}, p, { online: !!o })) +
+        '<span class="sf-who"><b>' + esc(p.name) + '</b><small class="sf-last">' + (l ? (l.me ? '你：' : '') + esc(l.x) : 'Lv.' + p.lv + '・' + (o ? '在線' : '離線')) + '</small></span>' + (l ? '<span class="sf-tm">' + tstr(l.at) + '</span>' : '') + (m[p.sid] ? '<span class="sf-mute">🔕</span>' : '') + (u ? '<i class="sf-n">' + (u > 99 ? '99+' : u) + '</i>' : '') + '</button>';
     }).join('');
-    if (keepFocus && body.querySelector('.sf-flist')) { body.querySelector('.sf-flist').innerHTML = list || '<p class="sf-empty sm">找不到</p>'; return; }
+    var fl = body.querySelector('.sf-flist'); if (keepFocus && fl) { if (fl._h !== list) { fl._h = list; fl.innerHTML = list || '<p class="sf-empty sm">找不到</p>'; } return; } // 內容沒變就不重畫，避免點到一半按鈕被換掉
     body.innerHTML = '<div class="sf-frow"><span class="sf-fs"><img src="assets/cg/soc-ico-search.png" alt=""><input class="sf-filter" placeholder="搜尋好友" value="' + esc(st.q) + '"></span>' +
       '<span class="sf-fpills"><button type="button" data-act="onf" data-v="0" class="' + (st.onOnly ? '' : 'on') + '">全部</button><button type="button" data-act="onf" data-v="1" class="' + (st.onOnly ? 'on' : '') + '">在線</button></span></div>' +
       '<div class="sf-flist">' + (list || (i.friends.length ? '<p class="sf-empty sm">找不到</p>' : '<p class="sf-empty">還沒有好友<br><small>到「＋新增好友」用星語 ID 或角色名稱找同學吧！</small></p>')) + '</div>';
@@ -298,7 +283,7 @@
   }
   function notice() { return '<div class="sf-notice"><img src="assets/cg/soc-shield.png" alt=""><div><b>安全聊天</b><p>網址、電話、Email、LINE 等聯絡方式會被擋下。若遇到不舒服的訊息，請點訊息旁的旗幟檢舉。老師只會看到被檢舉的訊息及前後幾句。</p></div></div>'; }
   function paintChatHead() {
-    var c = st.chat, h = $('.sf-chead'); if (!c || !h) return;
+    var c = st.chat, h = $('.sf-chead'); if (!c || !h) return; c = Object.assign({}, c, { online: !!onOf(c) });
     var m = mutes()[c.sid];
     h.innerHTML = avatar(c, 'md') + '<span class="sf-who"><b>' + esc(c.name) + ' <small>Lv.' + c.lv + '</small></b><small class="' + (c.online ? 'sf-on' : '') + '">' + (c.online ? '● 在線' : '○ 離線（上線後就會看到你的訊息）') + '</small></span>' +
       '<span class="sf-tools"><button type="button" data-act="profile">👤 查看</button><button type="button" data-act="mute">' + (m ? '🔔 取消靜音' : '🔕 靜音') + '</button><button type="button" data-act="unfriend">🗑 刪除好友</button><button type="button" data-act="block">⛔ 封鎖</button></span>';
@@ -329,30 +314,31 @@
         (!m.me && m.kind !== 'hidden' ? '<button type="button" class="sf-rep" data-act="report" data-id="' + esc(m.id) + '" title="檢舉這則訊息">⚑</button>' : '') + '</span></div>';
     }).join('');
     if (atBottom || st.scrollDown) { box.scrollTop = box.scrollHeight; st.scrollDown = false; }
+    markSeen();
   }
   function openChat(sid) {
     var f = (st.info.friends || []).filter(function (x) { return x.sid === sid; })[0]; if (!f) return;
     st.chat = f; st.msgs = []; st.since = 0; st.loading = true; st.scrollDown = true;
-    clearUn(sid);
     paintFriends(false); paintRight(); pollChat();
     fbReady().then(function () { if (st.chat && st.chat.sid === sid) dmAttach(sid); });
   }
   function pollChat() {
     clearTimeout(tChat); var c = st.chat; if (!c || !ov || ov.hidden) return;
-    api('dmPoll', { with: c.sid, since: st.since }).then(function (j) {
+    var tell = seeing(c.sid) ? st.msgs.filter(function (m) { return !m.me && !m.pending && !m.told; }) : []; tell.forEach(function (m) { m.told = 1; });
+    api('dmPoll', { with: c.sid, since: live() && st.msgs.length ? Math.max(0, st.since - 1) : st.since, read: tell.map(function (m) { return m.id; }) }).then(function (j) {
       if (st.chat !== c) return;
       st.loading = false;
       if (j.msgs.length) {
         var have = {}; st.msgs.forEach(function (m) { if (!m.pending) have[m.id] = 1; });
-        st.msgs = st.msgs.filter(function (m) { return !m.pending; }).concat(j.msgs.filter(function (m) { return !have[m.id]; }));
+        st.msgs = st.msgs.filter(function (m) { return !m.pending || live(); }).concat(j.msgs.filter(function (m) { return !have[m.id]; })).sort(function (a, b) { return a.at - b.at; });
         st.since = j.msgs[j.msgs.length - 1].at;
       }
       if (c.online !== j.online) { c.online = j.online; paintChatHead(); }
-      if (c.unread) { c.unread = 0; paintFriends(true); if (lastBadge && lastBadge.by) { lastBadge.u -= lastBadge.by[c.sid] || 0; delete lastBadge.by[c.sid]; badge(); } }
+      if (c.unread) { c.unread = 0; if (st.tab === 'friends') paintFriends(true); }
       if (!j.friend) { toast('你們已經不是好友了'); st.chat = null; dmAttach(null); loadInfo(); return; }
       paintMsgs();
     }).catch(function (e) { st.loading = false; paintMsgs(); if (/找不到/.test(e.message)) { st.chat = null; paintRight(); } })
-      .then(function () { if (st.chat === c) tChat = setTimeout(pollChat, (document.hidden ? POLL_CHAT * 3 : POLL_CHAT) * (fb.st === 2 ? 3 : 1)); }); // 即時層連著時輪詢只是備援，間隔拉長
+      .then(function () { if (st.chat === c) tChat = setTimeout(pollChat, live() ? 120000 : document.hidden ? POLL_CHAT * 3 : POLL_CHAT); }); // 即時層連著時輪詢只是備援，兩分鐘一次
   }
   function sendText() { var inp = $('.sf-in'); if (!inp || inp.disabled) return; var t = inp.value.trim(); if (!t) return; send('text', t, inp); }
   function send(kind, text, inp) {
@@ -368,8 +354,8 @@
         var i = st.msgs.indexOf(tmp); if (i >= 0) { st.msgs[i].id = key; delete st.msgs[i].pending; }
         if (inp) inp.value = ''; paintMsgs();
         if (st.info) { st.info.cfg.used++; paintChatHead(); } // 先扣額度，雲端回來再校正
-        fb.db.ref('soc/un/' + c.sid + '/' + fb.uid).transaction(function (v) { return { n: ((v && +v.n) || 0) + 1, at: TS }; }, function () { }); // 對方首頁紅點
-        api('dmSend', { id: key, to: c.sid, kind: kind, text: text }).then(function (j) {
+        store({ id: key, to: c.sid, kind: kind, text: text }).then(  // 對方直接監聽這個聊天室，未讀由對方自己算，這裡不寫別人的節點
+          function (j) {
           if (st.info) { st.info.cfg.used = j.used; paintChatHead(); }
         }).catch(function (e) { toast(e.message); });
       }).catch(function (e) {
@@ -386,6 +372,12 @@
       }).catch(function (e) { st.msgs = st.msgs.filter(function (m) { return m !== tmp; }); paintMsgs(); toast(e.message); })
         .then(done);
     }
+  }
+  /* 正式存檔排隊送：後端規定兩則要隔 1 秒，連續傳送時一則一則送；回應遺失用同一個編號重送，不會存兩次 */
+  var line = Promise.resolve();
+  function store(d) {
+    var go = function (n) { return api('dmSend', d).catch(function (e) { if (n >= 3 || !/傳太快|逾時|lock|忙|連線|fetch|network|沒有回應/i.test(e.message)) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return go(n + 1); }); }); };
+    var p = line.then(function () { return go(0); }); line = p.catch(function () { }).then(function () { return new Promise(function (r) { setTimeout(r, 1100); }); }); return p;
   }
   function reportPop(id) {
     var p = $('.sf-pop');
@@ -427,11 +419,12 @@
     open('friends'); if (!cloudOn()) return;
     return loadInfo().then(function () { if (!st.info) return; if ((st.info.friends || []).some(function (x) { return x.sid === sid; })) openChat(sid); else toast('要先成為好友才能密語'); });
   }
-  function reset() { st = { tab: 'friends', info: null, chat: null, msgs: [], since: 0, q: '', found: null }; lastBadge = null; fbDrop(); close(); badge(); }
-  function counts() { var b = lastBadge; if (!b && fb.st !== 2) return null; return { req: (b && b.r) || 0, dm: dmBadge(), f: b ? b.f : 0 }; } // 通知中心用
+  function reset() { if (N && N.state() && N.state().user === (A().user && A().user())) return badge(); // 同一位玩家重新整理首頁：連線和監聽照舊
+    if (N) N.stop(); st = { tab: 'friends', info: null, chat: null, msgs: [], since: 0, q: '', found: null }; lastBadge = null; fbDrop(); close(); badge(); }
+  function counts() { var b = lastBadge; if (!b && !live()) return null; return { req: (b && b.r) || 0, dm: dmBadge(), f: b ? b.f : 0 }; } // 通知中心用
   window.ZSocial = { open: open, close: close, badge: badge, refreshBadge: refreshBadge, addFriend: addBySid, chat: chatWith, reset: reset, counts: counts,
-    fbReady: fbReady, fbState: function () { return fb.st === 2 ? { db: fb.db, uid: fb.uid, feat: fb.feat || {} } : null; } }; // fbState 給信箱即時層用（soc/mail/{uid}）
-  window.addEventListener('pagehide', function () { if (fb.db) fb.db.goOffline(); }); // 換頁時分頁可能被暫存：主動斷線，回來再接
-  window.addEventListener('pageshow', function (e) { if (e.persisted && fb.db) fb.db.goOnline(); });
+    fbReady: fbReady, unread: function () { return dmBadge(); }, fbState: function () { return live() ? { db: N.state().db, uid: N.state().uid, feat: N.state().feat || {} } : null; } }; // fbState 給信箱即時層用（soc/mail/{uid}）
+  if (N) { N.hook('ready', bind); N.hook('seeing', seeing); N.hook('filter', filterText); N.on(function () { if (!N.ready() && fb.st) fbDrop(); badge(); if (ov && !ov.hidden && st.info) { if (st.tab === 'friends') paintFriends(true); if (st.chat) headOn(); } }); }
+  var hOn = null; function headOn() { var o = !!onOf(st.chat); if (o !== hOn) { hOn = o; paintChatHead(); } }
   setTimeout(function () { refreshBadge(); fbReady(); }, 1500);
 })();

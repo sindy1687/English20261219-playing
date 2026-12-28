@@ -134,7 +134,7 @@ function abSubmitAct(b) {
       var w = getWallet(u.name), wl = walletOf(w), at = Math.max(Date.now(), w ? w.at + 1 : 0); wl.starCoin += out.coin;
       putWallet(u.name, wl, at, w, '有聲書圖書館', b.txid, '《' + bk.titleZh + '》首次完成'); out.wallet = wl; out.at = at;
     }
-    if (three) sheet('mail').appendRow([uid(), u.name, '🎧 有聲書三星獎勵', '親愛的冒險者：\n\n恭喜你第一次用三顆星讀完《' + bk.titleZh + '》（' + bk.titleEn + '）！這是圖書館送你的禮物，請收下。', JSON.stringify(cleanRw([{ k: 'wishTicket', n: rw[2] }])), '', now, '星辰有聲書圖書館']);
+    if (three) mailAdd([uid(), u.name, '🎧 有聲書三星獎勵', '親愛的冒險者：\n\n恭喜你第一次用三顆星讀完《' + bk.titleZh + '》（' + bk.titleEn + '）！這是圖書館送你的禮物，請收下。', JSON.stringify(cleanRw([{ k: 'wishTicket', n: rw[2] }])), '', now, '星辰有聲書圖書館']);
     var tyx = JSON.stringify(ty);
     sheet('abl').appendRow([now, u.name, s.id, safe(bk.titleZh), sc, star, ok, n, sec, JSON.stringify(wr), tyx, shn, cpn]);
     if (pass) { // 通過才算讀完一篇：接上原本的閱讀排行、每日閱讀、連續天數、閱讀稱號
