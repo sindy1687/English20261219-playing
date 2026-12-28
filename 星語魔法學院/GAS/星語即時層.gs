@@ -23,12 +23,13 @@ var FB_Q = null, FB_IN_POST = false; // doPost 會把 FB_IN_POST 設成 true：�
 function fbProps() { var p = PropertiesService.getScriptProperties(); return { url: String(p.getProperty('FB_URL') || FB_DEF_URL).replace(/\/+$/, ''), secret: p.getProperty('FB_SECRET') || '' }; }
 function fbOn() { try { return !!fbProps().secret; } catch (e) { return false; } }
 /** 排入待推送（同一個請求裡同一個 key 只送最後一次） */
-function fbMark(key, val) { if (!FB_Q) FB_Q = {}; FB_Q[key] = val; if (!FB_IN_POST) fbFlush(); }
+function fbMark(key, val) { if (typeof fbFeat === 'function' && !fbFeat('pub')) return; if (!FB_Q) FB_Q = {}; FB_Q[key] = val; if (!FB_IN_POST) fbFlush(); }
 /** 送出排隊的資料：一次 PATCH /pub（多個 key 一起送） */
 function fbFlush() {
   var q = FB_Q; FB_Q = null; if (!q) return 0;
   var c = fbProps(); if (!c.secret) return 0;
   try {
+    if (typeof fbuHit === 'function') fbuHit('pub', Object.keys(q).length);
     var r = UrlFetchApp.fetch(c.url + '/pub.json?auth=' + encodeURIComponent(c.secret), { method: 'patch', contentType: 'application/json', payload: JSON.stringify(q), muteHttpExceptions: true });
     var code = r.getResponseCode();
     if (code >= 300) PropertiesService.getScriptProperties().setProperty('FB_ERR', new Date().toISOString() + ' ' + code + ' ' + String(r.getContentText()).slice(0, 200));

@@ -33,8 +33,8 @@
     adminXw: 'players', adminTk: 'support', adminTkGet: 'support', adminTkReply: 'support', adminTkSet: 'support',
     adminClass: 'learn', adminAsgSave: 'learn', adminAsgDel: 'learn', adminAsgConfirm: 'learn', adminStudent: 'learn', adminCmt: 'learn', adminClsSet: 'learn', adminTeachCls: 'staff',
     adminReadList: ['learn', 'content'], adminReadSave: ['learn', 'content'], adminReadDel: ['learn', 'content'], adminReadCover: ['learn', 'content'], adminReadStats: 'learn',
-    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content', adminWb: 'content', adminGuild: 'content', adminRt: 'settings' };
-  var TAB_PERM = { events: 'content', wb: 'content', guild: 'content', rt: 'settings', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', park: 'learn', party: 'learn', world: 'learn', cafe: 'learn', read: 'learn', images: 'images', layout: 'layout' };
+    adminEvList: 'content', adminEvGet: 'content', adminEvSave: 'content', adminEvSet: 'content', adminEvRun: 'content', adminWb: 'content', adminGuild: 'content', adminRt: 'settings', adminFb: 'settings' };
+  var TAB_PERM = { events: 'content', wb: 'content', guild: 'content', rt: 'settings', fb: 'settings', xw: 'players', titles: 'players', tk: 'support', exchange:'shop', econ: 'players', online: 'players', broadcast: 'news', rank: 'players', rwd: 'players', social: 'players', market: 'players', cards: 'content', items: 'content', summon: 'content', stages: 'content', tower: 'content', matst: 'content', battle: 'content', words: 'study', quiz: 'study', learn: 'learn', cls: 'learn', park: 'learn', party: 'learn', world: 'learn', cafe: 'learn', read: 'learn', images: 'images', layout: 'layout' };
   function canTab(t) { if (t === 'rwd' && isT()) return false; return can(TAB_PERM[t] || t); } // 排行榜獎勵會影響全部玩家：只有超級GM
   function isT() { return myRole() === 'teacher'; } // 教師的後台資料只有自己負責的班級（伺服器端過濾）
   function ALLW(s) { return isT() ? '我負責班級的全部學生' : (s || '全部玩家'); }
@@ -342,8 +342,45 @@
     if (!dot) { dot = document.createElement('i'); dot.className = 'mb-dot'; b.appendChild(dot); }
     dot.textContent = n > 99 ? '99+' : n;
   }
+  /* 信件即時層：連上 Firebase 時信件走 soc/mail/{星語ID} 即時推送，不用再叫 inbox 掃三張表；公告＋系統通知照樣走雲端 */
+  var fbMail = { ref: null, uid: '', asked: false, deny: '' };
+  function fbMailSt() { return !GM && window.ZSocial && ZSocial.fbState ? ZSocial.fbState() : null; }
+  function mailOff() { if (fbMail.ref) { try { fbMail.ref.off(); } catch (e) { } } fbMail.ref = null; fbMail.uid = ''; }
+  function mailOn(f) {
+    if (fbMail.ref && fbMail.uid === f.uid) return;
+    mailOff(); fbMail.uid = f.uid; fbMail.asked = false;
+    var r = f.db.ref('soc/mail/' + f.uid); fbMail.ref = r;
+    r.on('value', function (s) {
+      var v = s.val(), mails = [], got = {}, now = Date.now();
+      if (!v && !fbMail.asked) { fbMail.asked = true; call('mailSync', {}).catch(function () { }); } // 節點還沒建：叫雲端補建，建完監聽會再觸發
+      Object.keys(v || {}).forEach(function (k) {
+        var m = v[k] || {};
+        var e = m.end ? day(m.end, true) : null; if (e && now > e.getTime()) return; // 過期的不顯示（跟雲端 liveMails 一樣）
+        m.id = k; if (m.got) got[k] = 1; mails.push(m);
+      });
+      var keep = el('mbOv') && !el('mbOv').hidden && box.loaded ? box.mails.map(function (m) { return m.id; }) : null;
+      mails.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+      box.mails = mails; box.got = got;
+      if (keep) box.mails.sort(function (a, b) { var ia = keep.indexOf(a.id), ib = keep.indexOf(b.id); return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib); });
+      Object.keys(box.chk || {}).forEach(function (id) { if (!box.mails.some(function (m) { return m.id === id; })) delete box.chk[id]; });
+      box.loaded = true; box.err = ''; badge();
+      if (el('mbOv') && !el('mbOv').hidden) paint();
+    }, function () { fbMail.deny = fbMail.uid; mailOff(); refresh(); }); // 安全規則擋下（還沒貼新規則）→ 退回 inbox 模式，這次連線不再重試
+  }
   function refresh() {
-    var u = user(); if (!u) { box.mails = []; box.news = []; box.bc = []; box.got = {}; badge(); return Promise.resolve(); }
+    var u = user(); if (!u) { box.mails = []; box.news = []; box.bc = []; box.got = {}; mailOff(); badge(); return Promise.resolve(); }
+    var f = fbMailSt(); if (f && (fbMail.deny === f.uid || (f.feat && f.feat.mail === false))) f = null; // 信箱鏡像被管理員暫停時退回 inbox
+    if (f) { // 即時層模式：信走 Firebase，這裡只更新公告＋系統通知
+      mailOn(f);
+      return call('newsIn').then(function (j) {
+        if (user() !== u) return;
+        box.news = (j.news || []).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+        box.bc = j.bc || []; box.err = ''; badge(); popNews();
+        if (el('mbOv') && !el('mbOv').hidden) paint();
+      }).catch(function (e) { box.err = e.message; badge(); if (el('mbOv') && !el('mbOv').hidden) paint(); });
+    }
+    mailOff();
+    if (window.ZSocial && ZSocial.fbReady) ZSocial.fbReady().then(function () { if (fbMailSt()) refresh(); }); // 連線還在路上，連好就換即時層模式
     return call('inbox').then(function (j) {
       if (user() !== u) return;
       var keep = el('mbOv') && !el('mbOv').hidden && box.loaded ? box.mails.map(function (m) { return m.id; }) : null; // 信箱開著時維持目前順序，新信放最上面，不會一直跳
@@ -558,7 +595,7 @@
     ['遊戲內容', [['shop', '🛍️', '商店管理'], ['exchange', '💱', '貨幣兌換所'], ['cards', '🃏', '卡牌管理'], ['items', '🎒', '道具管理'], ['summon', '🔮', '召喚管理'], ['stages', '🗺️', '關卡與怪物'], ['tower', '🗼', '星座試煉塔管理'], ['matst', '💎', '星辰素材關卡管理'], ['events', '🎉', '活動中心管理'], ['wb', '🐲', '世界王管理'], ['guild', '🏰', '公會管理'], ['battle', '⚔️', '戰鬥設定']]],
     ['學習', [['cls', '🏫', '班級學習管理'], ['words', '📖', '教材管理'], ['quiz', '📝', '題庫管理'], ['read', '📚', '閱讀管理'], ['park', '🎡', '遊樂園管理'], ['party', '🎤', '星語同樂會'], ['world', '🗺️', '星語大陸'], ['cafe', '☕', '魔法咖啡館'], ['learn', '📈', '學習紀錄']]],
     ['美術', [['images', '🖼️', '圖片管理'], ['layout', '📐', '版面管理']]],
-    ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定'], ['rt', '⚡', '即時層（Firebase）']]]
+    ['系統', [['staff', '🔐', '帳號權限'], ['logs', '📜', '操作紀錄'], ['backup', '💾', '備份與還原'], ['settings', '⚙️', '系統設定'], ['rt', '⚡', '即時層（Firebase）'], ['fb', '📈', 'Firebase 用量']]]
   ];
   function navName(t) { var n = ''; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === t) n = x[1] + ' ' + x[2]; }); }); return n; }
   function ensureTc() {
@@ -635,7 +672,7 @@
     ov.querySelectorAll('.gm-nav [data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tc.tab); });
     ov.querySelector('.gm-title').textContent = navName(tc.tab);
     var P = { exchange: function(){ window.CurrencyExchange.admin(el('tcOv').querySelector('.tc-body')); }, dash: paintDash, players: paintPlayers, shop: paintShop, mail: paintMail, news: paintNews, staff: paintStaff, logs: paintLogs, backup: paintBackup, settings: paintSettings,
-      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, wb: paintWb, guild: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 公會管理需要雲端模式</p>'); window.GuildAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, park: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 遊樂園管理需要雲端模式</p>'); window.ParkAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, party: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 同樂會管理需要雲端模式</p>'); window.PartyAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, world: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 星語大陸管理需要雲端模式</p>'); window.WorldAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, cafe: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 咖啡館管理管理需要雲端模式</p>'); window.CafeAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, rt: paintRt, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
+      cards: paintCards, items: paintItems, summon: paintSummon, stages: paintStages, tower: paintTower, matst: paintMatst, events: paintEvents, wb: paintWb, guild: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 公會管理需要雲端模式</p>'); window.GuildAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, park: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 遊樂園管理需要雲端模式</p>'); window.ParkAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, party: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 同樂會管理需要雲端模式</p>'); window.PartyAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, world: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 星語大陸管理需要雲端模式</p>'); window.WorldAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, cafe: function () { if (!url()) return tcBody('<p class="tc-err">⚠️ 咖啡館管理管理需要雲端模式</p>'); window.CafeAdmin.paint(el('tcOv').querySelector('.tc-body'), call, toast); }, rt: paintRt, fb: paintFb, titles: paintTitles, battle: paintBattle, words: paintWords, quiz: paintQuiz, learn: paintLearn, cls: paintCls, read: paintRead, images: paintImages, layout: paintLayout, rank: paintRank, rwd: paintRwd, online: paintOnline, econ: paintEcon, xw: paintXw, tk: paintTk, social: paintSocial, market: paintMarket, broadcast: paintBroadcast };
     if (/^(shop|mail|news)$/.test(tc.tab)) needList(P[tc.tab]);
     else if (/^(cards|items|summon|stages|tower|matst|battle|words|quiz|images|layout)$/.test(tc.tab)) needCfg(P[tc.tab]);
     else if (tc.tab === 'learn') { if (!cf.base) cf.base = window.CG && CG.baseData ? CG.baseData() : {}; P.learn(); }
@@ -3829,7 +3866,7 @@
     };
     body.querySelector('.so-sync').onclick = function () {
       if (!confirm('把目前的好友關係、暫停密語名單和社交設定整個同步到 Firebase 即時層？\n（部署即時層後跑一次，或修復不同步時用）')) return;
-      call('adminSocSync', {}).then(function (r) { toast('已同步：好友 ' + (r.pairs || 0) + ' 對'); }).catch(function (e) { alert(e.message); });
+      call('adminSocSync', {}).then(function (r) { toast('已同步：好友 ' + (r.pairs || 0) + ' 對' + (r.mails != null ? '、信箱 ' + r.mails + ' 人' : '') + (r.saves != null ? '、存檔 ' + r.saves + ' 份' : '')); }).catch(function (e) { alert(e.message); });
     };
     body.querySelector('.so-mute').onclick = function () {
       var n = body.querySelector('.so-mname').value; if (!n) return alert('請先選擇玩家');
@@ -4171,6 +4208,42 @@
     var B = el('tcOv').querySelector('.tc-body');
     B.querySelector('.rt-re').onclick = function () { rts.j = null; rts.out = ''; paintRt(); };
     B.querySelector('.rt-test').onclick = function () { this.disabled = true; call('adminRt', { op: 'test' }).then(function (r) { rts.out = '✅ 寫入成功（' + r.ms + ' 毫秒）<br>' + (r.pubRead ? '✅ 公開資料可以讀取' : '❌ 讀不到 /pub：請檢查安全規則') + '<br>' + (r.privLocked ? '✅ 其他資料已鎖住（學生讀不到）' : '⚠️ 根目錄可以被讀取：請改安全規則') + '<br>已同步今天的世界王與活動版本。'; rts.j = null; paintRt(); }).catch(function (e) { rts.out = '❌ ' + esc(e.message); paintRt(); }); };
+  }
+  /* ---------- 📈 Firebase 用量：GAS 端的估算計數（不是官方計費數據）＋高耗用功能暫停開關 ---------- */
+  var fbs = { j: null, out: '' };
+  var FB_MOD = { pub: '公開推送（世界王／GM）', rtdb: '通訊錄＋信箱鏡像（RTDB 寫）', fs: 'Firestore 寫入（公會等）', fsr: 'Firestore 讀取', api_soc: '通訊錄動作', api_mail: '信箱動作', api_mkt: '交易所', api_mp: '多人遊戲', api_party: '同樂會', api_xw: '跨站世界', api_cafe: '咖啡館', api_guild: '公會', api_tk: '客服回報', api_sync: '定期檢查', api_learn: '學習紀錄', api_admin: '管理端', api_auth: '登入', api_save: '存檔／錢包', api_other: '其他雲端動作' };
+  function fbApiTotal(d) { var t = 0; Object.keys(d || {}).forEach(function (k) { if (k.slice(0, 4) === 'api_') t += +d[k] || 0; }); return t; }
+  function fbBar(v, q) { var p = q > 0 ? Math.min(100, Math.round(v / q * 100)) : 0; var c = p >= 90 ? '#dc2626' : p >= 75 ? '#f59e0b' : p >= 50 ? '#eab308' : '#22c55e'; return '<div style="background:#e2e8f0;border-radius:5px;height:9px;overflow:hidden;margin:3px 0 2px"><div style="width:' + p + '%;height:100%;background:' + c + '"></div></div>'; }
+  function paintFb() {
+    if (!fbs.j) { tcBody('<p class="tc-wait">讀取中…</p>'); return call('adminFb', { op: 'get' }).then(function (j) { fbs.j = j; paintFb(); }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); }); }
+    var j = fbs.j, d = j.days[j.days.length - 1] || {}, fm = j.feat || {}, conns = j.conns || 0;
+    var Q = { conn: 100, fs: 20000, fsr: 50000, dl: 10 * 1024 * 1024 * 1024 }; // Spark 每日免費額度
+    var worst = Math.max(Math.round(conns / Q.conn * 100), Math.round((d.fs || 0) / Q.fs * 100), Math.round((d.fsr || 0) / Q.fsr * 100));
+    var warn = worst >= 90 ? '<div class="tc-tip" style="background:#fee2e2">🔴 有一項估算用量已達今日免費額度 90% 以上，建議立刻暫停下方高耗用功能。</div>' : worst >= 75 ? '<div class="tc-tip" style="background:#fef3c7">🟠 有一項估算用量已達今日免費額度 75% 以上，請留意。</div>' : worst >= 50 ? '<div class="tc-tip" style="background:#fef9c3">🟡 有一項估算用量已達今日免費額度 50%。</div>' : '';
+    var ck = function (k, label, note) { return '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-feat="' + k + '"' + (fm[k] !== false ? ' checked' : '') + '><span><b>' + label + '</b><br><small>' + note + '</small></span></label>'; };
+    tcBody('<div class="gm-kpis">' + kpi('🧑‍🤝‍🧑', '即時連線', (conns < 0 ? '？' : conns) + ' / ' + Q.conn) + kpi('📅', '今日 RTDB 寫入', String(d.rtdb || 0)) + kpi('🔥', '今日 Firestore 讀/寫', (d.fsr || 0) + ' / ' + (d.fs || 0)) + kpi('☁️', '今日雲端動作', String(fbApiTotal(d))) + '</div>' +
+      '<section class="tc-sec"><h5>📈 Firebase 免費額度估算<small>Apps Script 端累計的呼叫次數，<b>不是</b> Firebase 官方計費數據；正式用量以 Firebase 主控台為準。下載流量（10 GB/月）與儲存量（1 GB）此頁無法估算，請到主控台查看。</small></h5>' +
+      warn +
+      '<p><b>即時連線數</b>（上限 100）' + fbBar(conns, Q.conn) + '</p>' +
+      '<p><b>Firestore 寫入</b>（每日 20,000）' + fbBar(d.fs || 0, Q.fs) + '<b>Firestore 讀取</b>（每日 50,000）' + fbBar(d.fsr || 0, Q.fsr) + '</p>' +
+      '<p>RTDB 即時鏡像寫入（估算）：今日 ' + (d.rtdb || 0) + ' 次、公開推送 ' + (d.pub || 0) + ' 次。RTDB 沒有每日寫入上限，但同時連線數與下載量有上限。</p>' +
+      '<div class="tc-bar"><button class="tc-btn ghost gm-sm fb-re">↻ 重新整理</button><span style="font-size:12px;color:#64748b">資料時間：' + esc(j.at || '') + '</span></div>' +
+      (d.d ? '<p style="font-size:12px;color:#64748b">今日（' + esc(d.d) + '）依模組估算：' + Object.keys(FB_MOD).map(function (k) { return d[k] ? FB_MOD[k] + ' ' + d[k] : ''; }).filter(Boolean).join('、') + '</p>' : '') +
+      '<details style="margin-top:6px"><summary style="font-size:12px;cursor:pointer">近 14 天逐日計數</summary><table class="tc-table" style="font-size:12px"><tr><th>日期</th><th>RTDB</th><th>推送</th><th>FS 寫</th><th>FS 讀</th><th>雲端動作</th></tr>' + j.days.map(function (x) { return '<tr><td>' + esc(x.d || '') + '</td><td>' + (x.rtdb || 0) + '</td><td>' + (x.pub || 0) + '</td><td>' + (x.fs || 0) + '</td><td>' + (x.fsr || 0) + '</td><td>' + fbApiTotal(x) + '</td></tr>'; }).join('') + '</table></details>' +
+      '</section>' +
+      '<section class="tc-sec"><h5>🎚️ 高耗用功能暫停開關<small>關掉之後，該功能退回原本的 Apps Script 模式（較慢但不花 Firebase 額度）。設定立即生效，學生端重新連線後套用。</small></h5>' +
+      ck('pub', '公開推送（世界王血量、GM 登場）', '關閉後學生端退回定期輪詢') +
+      ck('soc', '通訊錄＋密語即時（RTDB）', '關閉後密語退回 10 秒輪詢、好友異動即時同步暫停') +
+      ck('mail', '信箱即時鏡像（RTDB）', '關閉後信箱退回掃表模式') +
+      ck('save', '存檔 Firestore 鏡像', '關閉後玩家讀存檔退回 Apps Script（較慢）') +
+      '<div class="tc-bar"><button class="tc-btn fb-feat">💾 儲存開關</button></div>' +
+      (fbs.out ? '<div class="tc-tip">' + fbs.out + '</div>' : '') + '</section>');
+    var B = el('tcOv').querySelector('.tc-body');
+    B.querySelector('.fb-re').onclick = function () { fbs.j = null; fbs.out = ''; paintFb(); };
+    B.querySelector('.fb-feat').onclick = function () {
+      var feat = {}; B.querySelectorAll('[data-feat]').forEach(function (i) { feat[i.dataset.feat] = i.checked; });
+      this.disabled = true; call('adminFb', { op: 'feat', feat: feat }).then(function (r) { fbs.out = '✅ 已儲存：' + Object.keys(r.feat).map(function (k) { return FB_MOD[k] ? FB_MOD[k].split('（')[0] : k; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 5).join('、') + '…立即生效'; fbs.j = null; paintFb(); }).catch(function (e) { fbs.out = '❌ ' + esc(e.message); paintFb(); });
+    };
   }
   var evs = { j: null, f: null, id: '', flt: '', det: null, out: '' };
   var EV_STC = { draft: '', sched: ' ok', live: ' ok', paused: ' warn', off: ' warn', arch: '' };

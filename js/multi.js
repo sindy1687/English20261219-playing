@@ -37,8 +37,9 @@
   function say(e) { var c = String(e.code || ''); if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(c)) return '多人遊戲的登入功能還沒有開啟，請通知老師。'; if (/custom-token|invalid-credential/.test(c)) return '多人遊戲的登入憑證沒有通過，請通知老師檢查設定。'; if (/network/.test(c) || /Failed to fetch|NetworkError|Load failed|timeout/i.test(e.message || "")) return '網路不穩，沒有連上多人遊戲。'; return why(e); }
   function login() {
     var C = W.ZODIAC_CLOUD || {}, f = W.firebase; if (!C.rtdb || !C.firebase) return Promise.reject(new Error('多人遊戲還沒有設定完成'));
+    if (C.emu) { app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'mp' + Date.now()); db = app.database(); db.useEmulator(C.emu.host, C.emu.port, { mockUserToken: { sub: me.uid, mp: true } }); return Promise.resolve(); } // 只給自動測試用的本機模擬器
+    if (W.ZFB) return ZFB.go(X.api).then(function (z) { if (z.uid !== me.uid) throw new Error('登入身分不一致'); if (z.claims.mp !== true) throw new Error('多人遊戲目前沒有開放'); db = z.db; me.token = ''; }); // 統一登入：共用連線
     app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'mp' + Date.now()); db = app.database();
-    if (C.emu) { db.useEmulator(C.emu.host, C.emu.port, { mockUserToken: { sub: me.uid, mp: true } }); return Promise.resolve(); } // 只給自動測試用的本機模擬器
     var a = app.auth(); return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(me.token); }).then(function (u) { me.token = ''; if (u.user.uid !== me.uid) throw new Error('登入身分不一致'); });
   }
   function session() { // 大廳期間一直維持的監聽：連線狀態、時間差、自己的邀請

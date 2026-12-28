@@ -60,6 +60,7 @@ function gdCall(verb, body) {
   for (var i = 0; i < 2; i++) {
     var r;
     try {
+      if (typeof fbuHit === 'function') fbuHit(verb.indexOf('runQuery') >= 0 ? 'fsr' : 'fs');
       r = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/' + encodeURI(gdDocName('')) + encodeURI(verb), { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + gdToken(i > 0) }, payload: JSON.stringify(body), muteHttpExceptions: true });
     } catch (e) { if (/GUILD_SA|服務帳戶/.test(String(e.message))) throw e; throw gdRetryErr('連不上公會資料庫，請稍後再試'); }
     var code = r.getResponseCode(), o = parse(r.getContentText());

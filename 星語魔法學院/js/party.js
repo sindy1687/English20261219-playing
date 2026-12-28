@@ -30,8 +30,10 @@
   }
   function say(e) { var c = String(e.code || ''); if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(c)) return '同樂會的登入功能還沒有開啟，請通知老師。'; if (/custom-token|invalid-credential/.test(c)) return '登入憑證沒有通過，請通知老師檢查設定。'; if (/network/.test(c)) return '網路不穩，沒有連上同樂會。'; return why(e); }
   function login() {
-    var C = W.ZODIAC_CLOUD || {}, f = W.firebase; if (!C.rtdb || !C.firebase) return Promise.reject(new Error('同樂會還沒有設定完成')); app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'pt' + Date.now()); db = app.database();
-    if (C.emu) { db.useEmulator(C.emu.host, C.emu.port, { mockUserToken: { sub: me.uid, pt: true, staff: me.staff, cls: me.ck || 'none' } }); return Promise.resolve(); } // 只給自動測試用的本機模擬器
+    var C = W.ZODIAC_CLOUD || {}, f = W.firebase; if (!C.rtdb || !C.firebase) return Promise.reject(new Error('同樂會還沒有設定完成'));
+    if (C.emu) { app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'pt' + Date.now()); db = app.database(); db.useEmulator(C.emu.host, C.emu.port, { mockUserToken: { sub: me.uid, pt: true, staff: me.staff, cls: me.ck || 'none' } }); return Promise.resolve(); } // 只給自動測試用的本機模擬器
+    if (W.ZFB && !me.staff) return ZFB.go(api).then(function (z) { if (z.uid !== me.uid) throw new Error('登入身分不一致'); if (z.claims.pt !== true) throw new Error('同樂會目前沒有開放'); db = z.db; me.token = ''; }); // 統一登入：共用連線（staff 的 uid 不同，走舊路）
+    app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'pt' + Date.now()); db = app.database();
     var a = app.auth(); return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(me.token); }).then(function (u) { me.token = ''; if (u.user.uid !== me.uid) throw new Error('登入身分不一致'); });
   }
   function session() {

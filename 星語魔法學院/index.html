@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1242,10 +1242,27 @@
       if (window.CG && window.CG.cfgCheck && j.cfgVer != null) window.CG.cfgCheck(j.cfgVer); // GM 發布了新的卡牌／道具／召喚設定
       if (window.ZT && j.tt) window.ZT.sync(true); // 有新稱號（雲端自動解鎖、GM 發放）
       if (j.wallet && (+j.walletAt || 0) > walletAt(u) && !wPushT && !wPushP) setWalletFromCloud(u, j.wallet, j.walletAt);
-      if ((+j.rev || 0) > localRev(u)) return callApi({ action: 'download', username: u, token: s.token }).then((d) => { if (d && d.success) applyServerSave(u, d.data, d.rev); });
+      if ((+j.rev || 0) > localRev(u)) return fsDownload(u, '', j.rev).then((d) => d || callApi({ action: 'download', username: u, token: s.token })).then((d) => { if (d && d.success) applyServerSave(u, d.data, d.rev); });
     }).catch(() => { /* 離線 */ });
   }
   function uploadPayload(u, token) { return { action: 'upload', username: u, token: token, data: collectLocalGameData(u), rev: localRev(u) }; }
+  /* ----- 存檔 Firestore 鏡像：玩家讀自己的 players/{星語ID}，省去 Apps Script 掃 Drive；鏡像壞了自動回 GAS ----- */
+  const zApi = (a, d) => { const s = cloudSession(); return callApi(Object.assign({ action: a, username: s.username, token: s.token }, d || {})).then((j) => { if (!j || !j.success) throw new Error((j && j.message) || '雲端沒有回應'); return j; }); };
+  let fsSyncAsked = false;
+  async function fsDownload(username, h, minRev) {
+    try {
+      if (!window.ZFB) return null;
+      const z = await ZFB.go(zApi);
+      if (!z || !z.db) return null;
+      const pk = await ZFB.fsGet('players/' + z.uid, ['rev', 'h']); // 小讀：只拿版本＋雜湊碼
+      if (!pk || (+pk.rev || 0) < (+minRev || 0)) { if (!fsSyncAsked) { fsSyncAsked = true; zApi('saveSync').catch(() => {}); } return null; } // 鏡像不存在或落後：回 GAS，順便請雲端補建
+      if (h && pk.h === h) return { success: true, same: true, rev: +pk.rev || 0 };
+      const d = await ZFB.fsGet('players/' + z.uid);
+      if (!d || !d.data) return null;
+      const data = JSON.parse(d.data);
+      return data ? { success: true, data: data, rev: +d.rev || 0 } : null;
+    } catch (e) { return null; } // 任何失敗都回原本的雲端下載
+  }
   async function restoreFromCloud(username, token) {
     if (localStorage.getItem('zodiac_unsynced_' + username)) { // 上次登出時存檔沒上傳完：先補上傳，成功才下載；失敗就保留本機資料，不要被雲端蓋掉
       if (await uploadData(false, 'logout-resume', true).catch(() => false)) { try { localStorage.removeItem('zodiac_unsynced_' + username); } catch (_) {} }
@@ -1253,7 +1270,7 @@
     }
     let b0 = await SaveBase.get(username); // 瀏覽器記住的雲端存檔：雲端沒有變就不用再下載整份
     if (b0 && (!b0.data || saveHash(b0.data) !== b0.h)) b0 = null;
-    const j = await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' });
+    const j = (await fsDownload(username, b0 ? b0.h : '')) || (await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' }));
     const data = j && j.success ? (j.same && b0 ? b0.data : j.data) : null;
     if (data) {
       Object.keys(data).forEach((k) => { if (restoreKey(k, username)) try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ } });
@@ -2201,7 +2218,7 @@
 </script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="js/sentences.js?v=2-d" defer></script>
-<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=337-save" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=3-cert-fix" defer></script><script src="js/teacher.js?v=105-fb" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=14-reversi" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=9-fb" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
+<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=337-save" defer></script><script src="js/rt.js?v=2-d" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=1-d" defer></script><script src="js/guild-cloud.js?v=1-d" defer></script><script src="js/guild.js?v=3-cert-fix" defer></script><script src="js/teacher.js?v=109-syncmsg" defer></script><script src="js/titles.js?v=13-wbc-d" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=17-park" defer></script><script src="js/reading.js?v=9-book" defer></script><script src="js/audiobook.js?v=2" defer></script><script src="js/park.js?v=14-reversi" defer></script><script src="js/broadcast.js?v=2-d" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=2-utility-row-d" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/fbauth.js?v=2-fssave" defer></script><script src="js/social.js?v=10-fbmon" defer></script><script src="js/market.js?v=11-ui-d" defer></script>
 <script src="js/currency-exchange.js?v=12-resource-tray-d" defer></script>
 </body>
 </html>

@@ -33,27 +33,34 @@
     var C = window.ZODIAC_CLOUD || {};
     fb.p = Promise.resolve().then(function () {
       if (!C.rtdb || !C.firebase || !cloudOn() || !(A().user && A().user())) throw new Error('即時層沒有設定');
-      return ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return loadJs(FB + n + FBV); }); }, Promise.resolve());
-    }).then(function () { return api('socAuth'); }).then(function (j) {
-      var f = window.firebase;
-      fb.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'soc' + Date.now());
-      fb.db = fb.app.database();
-      var a = fb.app.auth();
-      return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
-        if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
-        fb.uid = j.uid; fb.st = 2; fbListen();
-        if (st.chat) dmAttach(st.chat.sid);
-      });
+      if (window.ZFB) return ZFB.go(api).then(function (z) { if (z.claims.soc !== true) throw new Error('通訊錄即時層目前暫停中'); fb.uid = z.uid; fb.feat = z.feat || {}; return z.db; }); // 共用連線（統一登入）
+      return ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return loadJs(FB + n + FBV); }); }, Promise.resolve())
+        .then(function () { return api('socAuth'); }).then(function (j) {
+          var f = window.firebase;
+          fb.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'soc' + Date.now());
+          fb.db = fb.app.database();
+          var a = fb.app.auth();
+          return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
+            if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
+            fb.uid = j.uid; fb.feat = j.feat || {}; return fb.db;
+          });
+        });
+    }).then(function (db) {
+      fb.db = db; fb.st = 2; fbListen();
+      if (st.chat) dmAttach(st.chat.sid);
     }).catch(function (e) { fbDrop(); if (window.console) console.warn('[通訊錄即時層]', e && (e.code || e.message) || e); });
     return fb.p;
   }
   function fbDrop() { // 換帳號／連不上：全部拆掉，回到雲端輪詢
     fb.base.splice(0).forEach(function (f) { try { f(); } catch (e) { } });
     if (fb.dmRef) { try { fb.dmRef.off(); } catch (e) { } } fb.dmRef = null;
-    var a = fb.app; fb = { st: 0, p: null, at: fb.at, app: null, db: null, uid: '', un: {}, dmRef: null, base: [] };
+    var a = fb.app; fb = { st: 0, p: null, at: fb.at, app: null, db: null, uid: '', un: {}, dmRef: null, base: [], feat: {} };
     if (a) setTimeout(function () { a.delete().catch(function () { }); }, 300);
   }
-  function fbListen() { // 整個連線期間的監聽：訊號、未讀計數、社交設定
+  function fbListen() { // 整個連線期間的監聽：訊號、未讀計數、社交設定、在線狀態
+    var pr = fb.db.ref('presence/' + fb.uid); // 在線人數：管理員用量頁用（只有鍵名，內容是時間戳）
+    try { pr.onDisconnect().remove(); pr.set(window.firebase.database.ServerValue.TIMESTAMP); } catch (e) { }
+    fb.base.push(function () { try { pr.remove(); } catch (e) { } });
     var r = fb.db.ref('soc/in/' + fb.uid);
     var h = function (s) { var v = s.val(); s.ref.remove().catch(function () { }); onSignal(v); };
     r.on('child_added', h); fb.base.push(function () { r.off('child_added', h); });
@@ -422,7 +429,8 @@
   }
   function reset() { st = { tab: 'friends', info: null, chat: null, msgs: [], since: 0, q: '', found: null }; lastBadge = null; fbDrop(); close(); badge(); }
   function counts() { var b = lastBadge; if (!b && fb.st !== 2) return null; return { req: (b && b.r) || 0, dm: dmBadge(), f: b ? b.f : 0 }; } // 通知中心用
-  window.ZSocial = { open: open, close: close, badge: badge, refreshBadge: refreshBadge, addFriend: addBySid, chat: chatWith, reset: reset, counts: counts };
+  window.ZSocial = { open: open, close: close, badge: badge, refreshBadge: refreshBadge, addFriend: addBySid, chat: chatWith, reset: reset, counts: counts,
+    fbReady: fbReady, fbState: function () { return fb.st === 2 ? { db: fb.db, uid: fb.uid, feat: fb.feat || {} } : null; } }; // fbState 給信箱即時層用（soc/mail/{uid}）
   window.addEventListener('pagehide', function () { if (fb.db) fb.db.goOffline(); }); // 換頁時分頁可能被暫存：主動斷線，回來再接
   window.addEventListener('pageshow', function (e) { if (e.persisted && fb.db) fb.db.goOnline(); });
   setTimeout(function () { refreshBadge(); fbReady(); }, 1500);

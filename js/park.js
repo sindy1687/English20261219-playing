@@ -132,13 +132,13 @@
   function multi(g) {
     if (busy) return; busy = 1;
     var online = cloudOn(); toast(online ? '連線中…' : '正在開啟五子棋人機練習…');
-    Promise.all([script('js/arena.js?v=5-reversi').then(function () { return script('js/multi.js?v=9-ladder'); }), style('css/multi.css?v=3'), style('css/arena.css?v=5-reversi')]).then(function () {
+    Promise.all([script('js/arena.js?v=5-reversi').then(function () { return script('js/multi.js?v=10-zfb'); }), style('css/multi.css?v=3'), style('css/arena.css?v=5-reversi')]).then(function () {
       busy = 0; if (!ov || ov.hidden) return;
       if (online) return ZMulti.open(g);
       return W.AstraArena.openPractice(g || 'gomoku', W.ZPark._x);
     }).catch(function (e) { busy = 0; toast(e.message); });
   }
-  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=2'), style('css/multi.css?v=3').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
+  function party() { if (!cloudOn()) return toast('星語同樂會需要登入雲端帳號'); if (busy) return; busy = 1; toast('連線中…'); Promise.all([script('js/party.js?v=3-zfb'), style('css/multi.css?v=3').then(function () { return style('css/party.css?v=1'); })]).then(function () { busy = 0; if (ov && !ov.hidden) ZParty.open(); }).catch(function (e) { busy = 0; toast(e.message); }); }
   function grid() { // 分類：多人和同樂會在上面的橫幅，這裡不重複放
     var o = load(), C = [['all', '全部遊戲']].concat(W.PARK_CATS.filter(function (c) { return c[0] !== 'party' && c[0] !== 'event'; }), [['fav', '我的最愛'], ['rec', '最近玩過']]), nav = $('.zg-nl'), P = W.PARK_PARTY, A = W.PARK_WORLD;
     if (!nav.children.length) nav.innerHTML = C.map(function (c) { return '<button data-a="cat" data-v="' + c[0] + '"><span><img src="' + LB + 'i-' + c[0] + '.webp" alt=""></span>' + c[1] + '</button>'; }).join('');

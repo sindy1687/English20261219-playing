@@ -104,10 +104,13 @@ function doPost(e) {
     var fn = ACTIONS[b.action];
     if (!fn) return json({ success: false, message: '未知的動作：' + b.action });
     try { FB_IN_POST = true; } catch (x) { }
+    try { fbuHit('api_' + fbuGroup(b.action)); } catch (x) { }
     var out = fn(b);
     try { if (typeof fbFlush === 'function') fbFlush(); } catch (x) { } // 即時層：離開鎖之後才推送到 Firebase
+    try { if (typeof socFlush === 'function') socFlush(); } catch (x) { } // 通訊錄即時層：同樣離開鎖才送，不讓 REST 佔著鎖
     return json(out);
   } catch (err) {
+    try { if (typeof socFlush === 'function') socFlush(); } catch (x) { } // 失敗路徑排的不通過標記（socVeto）也要送出去
     return json({ success: false, message: String(err.message || err) });
   }
 }
@@ -161,7 +164,7 @@ var ACTIONS = {
     var u = auth(b), w = getWallet(u.name), v = sheet('user').getRange(u.row, 11).getValue(), st = readSettings();
     var tt = ttFlag(u.name); var soc = null, mkt = null, bc = null, me = null; if (!PERMS[u.role]) { try { socSeen(u.name); soc = socBadge(u.name); } catch (e) { } try { mkt = mktBadge(u.name); } catch (e) { } }
     try { if (PERMS[u.role] && b.game) me = gmBeat(u); bc = bcSync(u, b); } catch (e) { } // GM 降臨、世界廣播
-    var mailN = null; try { mailN = liveMails(u.name).length; } catch (e) { }
+    var mailN = null; try { var mc = txCache(), mk = 'mailn_' + u.name, mv = mc && mc.get(mk); if (mv === null || mv === undefined) { mailN = liveMails(u.name).length; if (mc) mc.put(mk, String(mailN), 180); } else mailN = +mv; } catch (e) { } // 信箱紅點：3 分鐘快取，不用每次掃三張表
     var tk = null; try { tk = tkBadge(u); } catch (e) { } // GM 聯絡中心：玩家看未讀回覆、GM 看待處理數量
     return { success: true, rev: +v || 0, wallet: w ? w.wallet : null, walletAt: w ? w.at : 0, cfgVer: cfgVer(), tt: tt, maint: st.maint && !PERMS[u.role] ? st.msg : '', soc: soc, mkt: mkt,
       bc: bc ? bc.bc : null, bcAt: bc ? bc.bcAt : 0, gms: bc ? bc.gms : null, gmMe: me ? { st: me.st, disp: me.disp } : null, mail: mailN, tk: tk };
@@ -171,6 +174,22 @@ var ACTIONS = {
     var ch = []; try { ch = bcChannel(b.username); } catch (e) { }
     var u0 = findUser(b.username), myc = u0 && PERMS[u0.role] ? null : socClass(b.username);
     return { success: true, mails: liveMails(b.username), news: readNews().filter(function (n) { return inRange(n) && (myc === null || newsFor(n, myc)); }), got: Object.keys(gotSet(b.username)), bc: ch };
+  },
+  newsIn: function (b) { // 信箱即時層模式：只給公告＋系統通知（信件本體走 Firebase mail/，不用再掃三張表）
+    auth(b);
+    var ch = []; try { ch = bcChannel(b.username); } catch (e) { }
+    var u0 = findUser(b.username), myc = u0 && PERMS[u0.role] ? null : socClass(b.username);
+    return { success: true, news: readNews().filter(function (n) { return inRange(n) && (myc === null || newsFor(n, myc)); }), bc: ch };
+  },
+  mailSync: function (b) { // 信箱即時層：自己的信箱節點還沒建時叫一次，補建後 Firebase 監聽就會收到
+    var u = auth(b); if (PERMS[u.role]) return { success: true };
+    if (!socReady()) throw new Error('即時層還沒有設定完成');
+    mailFbOne(u.name);
+    return { success: true };
+  },
+  saveSync: function (b) { // 存檔 Firestore 鏡像：自己的鏡像還沒建時叫一次，補建後下次就能直接讀
+    var u = auth(b); if (PERMS[u.role]) return { success: true };
+    return { success: true, ok: fsSaveOne(u.name) };
   },
   /* ----- 星語稱號殿堂 ----- */
   titleInfo: function (b) { var u = auth(b); return withLock(function () { return ttInfo(u); }); },
@@ -326,7 +345,7 @@ var ACTIONS = {
       var tot = rdRows(u.name).reduce(function (n, r) { return n + r.s; }, 0);
       if (tot < k) throw new Error('閱讀星數還不夠（目前 ' + tot + ' 顆）');
       sheet('rdm').appendRow([u.name, k, new Date()]);
-      if (m[2].length) sheet('mail').appendRow([uid(), u.name, '📚 閱讀星數獎勵（' + k + ' 顆星）', '親愛的冒險者：\n\n恭喜你在魔法圖書館累積了 ' + k + ' 顆閱讀星星！這是你的獎勵，請收下。', JSON.stringify(cleanRw(m[2])), '', new Date(), '魔法圖書館']);
+      if (m[2].length) mailAdd([uid(), u.name, '📚 閱讀星數獎勵（' + k + ' 顆星）', '親愛的冒險者：\n\n恭喜你在魔法圖書館累積了 ' + k + ' 顆閱讀星星！這是你的獎勵，請收下。', JSON.stringify(cleanRw(m[2])), '', new Date(), '魔法圖書館']);
       var title = m[3] ? ttGive(u.name, m[3], '閱讀星數 ' + k, { why: '閱讀探索累積 ' + k + ' 顆星', by: '系統' }) : false;
       var res = { success: true, k: k, mail: m[2].length > 0, title: !!title };
       txAdd(u.name, 'read', '閱讀星數獎勵 ' + k, 1, 0, '', '', b.txid, res);
@@ -441,7 +460,7 @@ var ACTIONS = {
       if (have < need) throw new Error('「' + T[2] + '」還差 ' + (need - have) + ' 篇才能集滿第 ' + pg + ' 頁');
       var rw = cleanRw(RP_PG[pg - 1]);
       sheet('rps').appendRow([u.name, th, pg, new Date()]);
-      sheet('mail').appendRow([uid(), u.name, '🛂 閱讀護照：' + T[2] + ' 第 ' + pg + ' 頁集滿', '親愛的冒險者：\n\n恭喜你在「' + T[2] + '」主題讀完 ' + need + ' 篇文章，集滿了閱讀護照第 ' + pg + ' 頁！這是你的獎勵。', JSON.stringify(rw), '', new Date(), '魔法圖書館']);
+      mailAdd([uid(), u.name, '🛂 閱讀護照：' + T[2] + ' 第 ' + pg + ' 頁集滿', '親愛的冒險者：\n\n恭喜你在「' + T[2] + '」主題讀完 ' + need + ' 篇文章，集滿了閱讀護照第 ' + pg + ' 頁！這是你的獎勵。', JSON.stringify(rw), '', new Date(), '魔法圖書館']);
       return { success: true, th: th, pg: pg, rw: rw, titles: rdTitles(u) };
     });
   },
@@ -479,7 +498,7 @@ var ACTIONS = {
       if (n < e.goal) throw new Error('還差 ' + (e.goal - n) + ' 篇才能完成這個活動');
       var rw = cleanRw(e.rw), defs = ttDefs(), tg = false;
       sheet('revc').appendRow([e.id, u.name, new Date(), n]);
-      if (rw.length) sheet('mail').appendRow([uid(), u.name, '🌟 主題閱讀活動完成：' + e.title, '親愛的冒險者：\n\n恭喜你在活動期間讀完 ' + n + ' 篇文章，完成了主題閱讀活動「' + e.title + '」！這是你的獎勵。', JSON.stringify(rw), '', new Date(), '魔法圖書館']);
+      if (rw.length) mailAdd([uid(), u.name, '🌟 主題閱讀活動完成：' + e.title, '親愛的冒險者：\n\n恭喜你在活動期間讀完 ' + n + ' 篇文章，完成了主題閱讀活動「' + e.title + '」！這是你的獎勵。', JSON.stringify(rw), '', new Date(), '魔法圖書館']);
       if (e.tt && defs[e.tt] && defs[e.tt].on !== false) tg = ttGive(u.name, e.tt, '閱讀活動', { defs: defs, why: '完成主題閱讀活動「' + e.title + '」', by: e.by });
       return { success: true, rw: rw, tt: tg ? defs[e.tt].name : '', n: n, titles: rdTitles(u) };
     });
@@ -564,7 +583,7 @@ var ACTIONS = {
       if (p.n < o.goal) throw new Error('全班還沒達成目標（' + p.n + ' / ' + o.goal + ' 篇）');
       var rw = cleanRw(o.rw), now = new Date();
       var co = o.ids.length > 0;
-      if (rw.length) p.who.forEach(function (n) { sheet('mail').appendRow([uid(), n, (co ? '📖 班級共讀達成：' : '🏆 班級閱讀挑戰達成：') + o.title, '恭喜！' + o.cls + '一起完成了' + (co ? '共讀活動' : '閱讀挑戰') + '「' + o.title + '」（' + o.goal + ' 篇）。謝謝你的參與，這是你的獎勵。', JSON.stringify(rw), '', now, co ? '班級共讀' : '班級閱讀挑戰']); });
+      if (rw.length) p.who.forEach(function (n) { mailAdd([uid(), n, (co ? '📖 班級共讀達成：' : '🏆 班級閱讀挑戰達成：') + o.title, '恭喜！' + o.cls + '一起完成了' + (co ? '共讀活動' : '閱讀挑戰') + '「' + o.title + '」（' + o.goal + ' 篇）。謝謝你的參與，這是你的獎勵。', JSON.stringify(rw), '', now, co ? '班級共讀' : '班級閱讀挑戰']); });
       sheet('rch').getRange(o.row, 8).setValue('已發放'); sheet('rch').getRange(o.row, 11, 1, 2).setValues([[now, p.who.length]]);
       gmLog(g, '發放班級閱讀挑戰獎勵', o.cls + '：' + o.title, b.reason || '', '', { 學生: p.who.join('、'), 獎勵: rw });
       return { success: true, n: p.who.length };
@@ -914,6 +933,7 @@ var ACTIONS = {
       });
       if (!gone.length) throw new Error('沒有可以刪除的信件（獎勵還沒領取的信不能刪）');
       var sh = sheet('mdel'); sh.getRange(sh.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
+      try { mailFbDel(b.username, gone); } catch (e) { }
       return { success: true, deleted: gone };
     });
   },
@@ -940,6 +960,7 @@ var ACTIONS = {
       var at = Math.max(Date.now(), w ? w.at + 1 : 0);
       putWallet(b.username, out, at, w, '郵件獎勵', done.join(','));
       mktAllowAdd(b.username, rws.reduce(function (t, r) { var k = String(r.k || ''), n = Math.max(0, Math.round(+r.n || 0)); return t + (MKT_BASE.hasOwnProperty(k) && k !== 'ex' && k.indexOf('dup_') !== 0 ? n * MKT_BASE[k][0] : /^card:\d+$/.test(k) ? n * MKT_ALLOW.pull.SSR : 0); }, 0)); // 信件寄來的道具不算可疑增加
+      try { mailFbGot(b.username, done); } catch (e) { }
       return { success: true, claimed: done, rewards: rws, wallet: out, at: at };
     });
   },
@@ -1020,12 +1041,26 @@ var ACTIONS = {
   },
   /* ----- 星語通訊錄 ----- */
   socBadge: function (b) { var u = auth(b); if (PERMS[u.role]) return { success: true, soc: null }; socSeen(u.name); return { success: true, soc: socBadge(u.name) }; },
+  fbAuth: function (b) { // 統一 Firebase 登入：一次簽發所有即時功能共用的憑證，玩家一個分頁只佔一條連線
+    var u = auth(b), ctx = socUsers(), p = ctx.U[u.name];
+    if (!p || !p.sid) throw new Error('這個帳號還沒有星語 ID');
+    if (PERMS[u.role]) throw new Error('管理員帳號請用各功能原本的登入');
+    var c = fbProps(); if (!c.secret || !gdSa()) throw new Error('Firebase 還沒有設定完成');
+    var cl = {}, feat = fbFeatAll();
+    if (feat.soc) cl.soc = true;
+    if (typeof mpReady === 'function' && mpReady()) cl.mp = true;
+    if (typeof ptCfg === 'function') { var pc = ptCfg(); if (pc && pc.on && (pc.mode === 'live' || (pc.testers || []).indexOf(u.name) >= 0)) { cl.pt = true; var ck = typeof ptCk === 'function' ? ptCk(socClass(u.name)) : ''; if (ck) cl.cls = ck; } }
+    if (typeof cfCfg === 'function') { var cc = cfCfg(); if (cc && cc.open) cl.cf = cc.live ? 'live' : 'test'; }
+    var tc = txCache();
+    if (cl.soc && tc && !tc.get('soc_m_ok')) { try { socMbSync(ctx); tc.put('soc_m_ok', '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
+    return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: feat, now: Date.now() };
+  },
   socAuth: function (b) { // Firebase 登入憑證：通訊錄即時層用（uid 是星語 ID，不是暱稱）
     var u = socMe(b), ctx = socUsers(), p = ctx.U[u.name];
     if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成：需要指令碼屬性 FB_SECRET 和 GUILD_SA');
     var c = txCache();
     if (c && !c.get('soc_m_ok')) { try { socMbSync(ctx); c.put('soc_m_ok', '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
-    return { success: true, token: socToken(p.sid), uid: p.sid, now: Date.now() };
+    return { success: true, token: socToken(p.sid), uid: p.sid, now: Date.now(), feat: { mail: fbFeat('mail') } };
   },
   socInfo: function (b) { // 打開通訊錄：好友、邀請、封鎖、設定
     var u = socMe(b), ctx = socUsers(), F = socFriendRows(), B = socBlocks(), cfg = socCfg(), me = ctx.U[u.name];
@@ -1189,7 +1224,7 @@ var ACTIONS = {
     return withLock(function () {
       var m = socMutes(); if (b.on) m[u.name] = { by: g.name, at: new Date().toISOString(), reason: cleanTxt(b.reason, 100) }; else delete m[u.name];
       PropertiesService.getScriptProperties().setProperty('SOC_MUTE', JSON.stringify(m));
-      try { var ctx = socUsers(); if (ctx.U[u.name]) { socFb('put', 'ban/' + ctx.U[u.name].sid, b.on ? true : null); socSig(ctx, u.name, { t: 'mute' }); } } catch (e) { }
+      try { var ctx = socUsers(); if (ctx.U[u.name]) { var sid = ctx.U[u.name].sid; socDefer(function () { socFb('put', 'ban/' + sid, b.on ? true : null); }); socSig(ctx, u.name, { t: 'mute' }); } } catch (e) { }
       gmLog(g, b.on ? '暫停玩家密語' : '恢復玩家密語', u.name, b.reason, '', '');
       return { success: true };
     });
@@ -1205,7 +1240,7 @@ var ACTIONS = {
         var L = dmRows(), m = L.filter(function (x) { return x.id === String(r[4]); })[0];
         if (m) {
           sheet('dm').getRange(m.row, 5, 1, 2).setValues([['hidden', '（這則訊息已被老師移除）']]);
-          try { var ctx = socUsers(), pair = socPairKey(ctx, m.from, m.to); if (pair) socFb('patch', 'dm/' + pair + '/' + m.id, { k: 'hidden', x: '（這則訊息已被老師移除）' }); } catch (e) { }
+          try { var ctx = socUsers(), pair = socPairKey(ctx, m.from, m.to); if (pair) socDefer(function () { socFb('patch', 'dm/' + pair + '/' + m.id, { k: 'hidden', x: '（這則訊息已被老師移除）' }); }); } catch (e) { }
         }
         var near = parse(String(r[9] || '')) || []; near.forEach(function (x) { if (x.hit) x.hidden = true; }); sh.getRange(row, 10).setValue(JSON.stringify(near));
       }
@@ -1225,12 +1260,34 @@ var ACTIONS = {
       return { success: true };
     });
   },
-  adminSocSync: function (b) { // 通訊錄即時層：把好友關係、禁言名單、社交設定整個重建到 Firebase（部署後跑一次或要修復時用）
+  adminSocSync: function (b) { // 通訊錄即時層：把好友關係、禁言名單、社交設定、信箱整個重建到 Firebase（部署後跑一次或要修復時用）
     var g = gm(b, 'players'); superOnly(g, '通訊錄即時層');
     if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成：需要指令碼屬性 FB_SECRET 和 GUILD_SA');
-    var n = socMbSync(socUsers());
-    gmLog(g, '通訊錄即時層同步', '', '好友 ' + n + ' 對', '', '');
-    return { success: true, pairs: n };
+    var n = socMbSync(socUsers()), mn = mailFbRebuild(), fn = 0;
+    try { fn = fsSaveRebuild(); } catch (e) { }
+    gmLog(g, '通訊錄即時層同步', '', '好友 ' + n + ' 對、信箱 ' + mn + ' 人、存檔 ' + fn + ' 份', '', '');
+    return { success: true, pairs: n, mails: mn, saves: fn };
+  },
+  adminFb: function (b) { // Firebase 用量監控（網站內估算，正式計費數據以 Firebase 主控台為準）
+    var g = gm(b, 'settings'); superOnly(g, 'Firebase 用量');
+    var p = PropertiesService.getScriptProperties(), op = String(b.op || 'get');
+    if (op === 'feat') { // 高耗用功能暫停開關（約 1 分鐘內全體生效）
+      var all = fbFeatAll(); ['pub', 'soc', 'mail', 'save'].forEach(function (k) { if (b.feat && k in b.feat) all[k] = !!b.feat[k]; });
+      p.setProperty('FB_FEAT', JSON.stringify(all)); fbFeatReset();
+      gmLog(g, 'Firebase 功能開關', '', JSON.stringify(all), '', '');
+      return { success: true, feat: all };
+    }
+    var days = [], ks = p.getKeys().filter(function (x) { return x.slice(0, 4) === 'FBU_'; }).sort().slice(-14);
+    ks.forEach(function (k) { var o = parse(p.getProperty(k)) || {}; o.d = k.slice(4); days.push(o); });
+    var c = fbProps(), conns = -1, seen = {};
+    try { // 在線人數＝通訊錄即時層 presence ＋ 多人遊戲 presence 的聯集（每個 uid 算一人）
+      [['/presence', ''], ['/multiplayer/presence', '']].forEach(function (pp) {
+        var r = UrlFetchApp.fetch(c.url + pp[0] + '.json?auth=' + encodeURIComponent(c.secret) + '&shallow=true', { muteHttpExceptions: true });
+        if (r.getResponseCode() === 200) Object.keys(parse(r.getContentText()) || {}).forEach(function (k) { seen[k] = 1; });
+      });
+      conns = Object.keys(seen).length;
+    } catch (e) { }
+    return { success: true, on: typeof fbProps === 'function' && typeof gdSa === 'function' && !!c.secret && !!gdSa(), url: c.url, days: days, conns: conns, feat: fbFeatAll() };
   },
   /* ----- 星辰交易所（玩家之間用金幣買賣道具） ----- */
   mktInfo: function (b) { // 打開交易所：市場上的商品、求購、好友交易、我的攤位、交易信箱、紀錄、規則
@@ -1730,7 +1787,7 @@ var ACTIONS = {
     var disp = gmStOf(gmStAll(), g.name).disp, from = GM_TITLE + '・' + disp;
     var title = cleanTxt(c.title, 40).trim() || '🎁 ' + from + ' 的禮物', body = cleanTxt(c.body, 500).trim() || from + ' 送給你一份禮物，請收下！';
     var row = [uid(), to === '*' ? '*' : to.join(','), safe(title), safe(body), JSON.stringify(rw), c.end ? dstr(c.end) : '', new Date(), from];
-    withLock(function () { sheet('mail').appendRow(row); });
+    withLock(function () { mailAdd(row); });
     var n = to === '*' ? Object.keys(socUsers().U).length : to.length;
     gmLog(g, '批量發放獎勵', { all: '全部玩家', online: '在線玩家', cls: '班級：' + [].concat(c.list || []).join('、'), users: '指定玩家' }[c.target] || c.target, reason, '', { 信件id: row[0], 人數: n, 標題: title, 獎勵: rw, 對象: to === '*' ? '全部' : to });
     return { success: true, id: row[0], n: n };
@@ -1861,7 +1918,7 @@ var ACTIONS = {
       for (var i = v.length - 1; i >= 1; i--) {
         if (ids.indexOf(String(v[i][0])) < 0 || String(v[i][11]) !== '失敗') continue;
         var rw = (parse(String(v[i][9])) || []).filter(function (r) { return r.k !== 'title'; });
-        sheet('mail').appendRow([uid(), v[i][7], '🏆 排行榜獎勵（補發）', '親愛的冒險者：\n\n這是之前沒有順利送達的排行榜獎勵，現在補發給你，請收下！', JSON.stringify(rw), '', new Date(), '排行榜']);
+        mailAdd([uid(), v[i][7], '🏆 排行榜獎勵（補發）', '親愛的冒險者：\n\n這是之前沒有順利送達的排行榜獎勵，現在補發給你，請收下！', JSON.stringify(rw), '', new Date(), '排行榜']);
         if (v[i][10]) rwdTitleGive(String(v[i][7]), String(v[i][10]), 'manual', +rwdCfg().titleDays || 0, null);
         sh.getRange(i + 1, 12, 1, 2).setValues([['補發成功', iso(new Date())]]); n++;
       }
@@ -1889,7 +1946,7 @@ var ACTIONS = {
       m.to = tl;
     }
     var row = [uid(), m.to === '*' ? '*' : [].concat(m.to || []).join(','), safe(m.title), safe(m.body), JSON.stringify(m.rewards || []), m.end || '', new Date(), m.fromName || '老師'];
-    withLock(function () { sheet('mail').appendRow(row); });
+    withLock(function () { mailAdd(row); });
     var mo = mailObj(row);
     gmLog(g, '寄出訊息', m.to === '*' ? '全部玩家' : row[1], b.reason, '', mo);
     return { success: true, mail: mo };
@@ -1917,6 +1974,7 @@ var ACTIONS = {
     if (k === 'mail' && old && !mailIn(scopeCtx(g), old)) throw new Error('這封信也寄給了其他班級的玩家，只有超級GM 可以收回');
     if (k === 'news' && old && !newsIn(scopeCtx(g), old)) throw new Error('這則公告不是只發給你負責的班級，只有超級GM 可以刪除');
     withLock(function () { removeById(k, b.id); });
+    if (k === 'mail' && old) try { mailFbPull(old); } catch (e) { }
     gmLog(g, k === 'mail' ? '收回訊息' : '刪除公告', old ? old.title : b.id, b.reason, old || '', '');
     return { success: true };
   },
@@ -2273,6 +2331,7 @@ function writeSave(name, sv) {
     sheet('user').getRange(u.row, 8, 1, 4).setValues([[gmNameBad(c.name) && !PERMS[u.role] ? '冒險者' : c.name || c.id || '', st.lv || 1, at, sv.rev || 0]]);
   }
   if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // 星語雲端資料庫：同步寫入（第二階段）
+  if (typeof fsSavePush === 'function') fsSavePush(name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // Firestore 存檔鏡像：離開鎖才打，失敗不影響存檔
 }
 /** 存檔上傳後要做的事（整份上傳、只傳變動都一樣） */
 function saveCommit(u, b, cur, data) {
@@ -2952,7 +3011,7 @@ var LOCK_DEPTH = 0; // 已經拿到鎖時再呼叫 withLock 就直接執行（�
 function withLock(fn) {
   if (LOCK_DEPTH) return fn();
   var l = LockService.getScriptLock(); l.waitLock(20000); LOCK_DEPTH++;
-  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); }
+  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); if (!LOCK_DEPTH && typeof socFlush === 'function') try { socFlush(); } catch (e) { } } // 排程觸發（沒有 doPost）也要把排隊的即時層寫入送出去
 }
 function uid() { return Utilities.getUuid().slice(0, 12); }
 function ymd(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
@@ -3247,8 +3306,8 @@ function rwdRun(o, by) {
             }
             var label = rwdPeriod(o.per, o.key);
             var body = rwdFill(cfg.tpl.body, { per: RWD_PER_ZH[o.per] || '', cat: RANK_NAMES[cat], r: y.r, period: label, rw: rwdZhList(parts), titleTxt: title ? '\n另外獲得限定稱號「' + title + '」。' : '', name: y.name });
-            if (mailRw.length || cfg.method !== 'wallet') sheet('mail').appendRow([uid(), y.n, rwdFill(cfg.tpl.title, { per: RWD_PER_ZH[o.per] || '', cat: RANK_NAMES[cat], r: y.r, period: label }), body, JSON.stringify(mailRw), '', new Date(), '排行榜']);
-            else if (title) sheet('mail').appendRow([uid(), y.n, rwdFill(cfg.tpl.title, { per: RWD_PER_ZH[o.per] || '', cat: RANK_NAMES[cat], r: y.r, period: label }), body, '[]', '', new Date(), '排行榜']);
+            if (mailRw.length || cfg.method !== 'wallet') mailAdd([uid(), y.n, rwdFill(cfg.tpl.title, { per: RWD_PER_ZH[o.per] || '', cat: RANK_NAMES[cat], r: y.r, period: label }), body, JSON.stringify(mailRw), '', new Date(), '排行榜']);
+            else if (title) mailAdd([uid(), y.n, rwdFill(cfg.tpl.title, { per: RWD_PER_ZH[o.per] || '', cat: RANK_NAMES[cat], r: y.r, period: label }), body, '[]', '', new Date(), '排行榜']);
             if (ttName) ttRankGrant(y.n, o.per, ttId, by); // 稱號殿堂：週榜 7 天、月榜到下次結算
             if (xt) rwdTitleGive(y.n, xt, o.per, +cfg.titleDays || 0, titleGot);
           } catch (e) { st = '失敗'; note = String(e && e.message || e); }
@@ -3375,39 +3434,131 @@ function socTarget(ctx, sid) { var n = ctx.S[String(sid || '')]; if (!n) throw n
 function socClass(name) { var o = rankFind(name); return o ? o.cls : ''; }
 
 /* ---------- 通訊錄即時層（Firebase RTDB 的 /soc；密語和訊號即時送達，試算表仍是正式紀錄） ---------- */
-function socReady() { return typeof fbProps === 'function' && typeof gdSa === 'function' && !!fbProps().secret && !!gdSa(); }
+var SOC_Q = [];
+function socDefer(f) { // 跟 fbMark 同一招：鎖裡面只排隊，doPost 結尾離開鎖才打 REST，信箱、領獎等其他請求不用排隊等
+  if ((typeof FB_IN_POST !== 'undefined' && FB_IN_POST) || LOCK_DEPTH) { SOC_Q.push(f); return; }
+  try { f(); } catch (e) { }
+}
+function socFlush() { var q = SOC_Q; SOC_Q = []; for (var i = 0; i < q.length; i++) try { q[i](); } catch (e) { } try { fbuFlush(); } catch (e) { } }
+/* ---------- Firebase 用量估算＋高耗用開關（管理中心「Firebase 用量」頁；正式數據以 Firebase 主控台為準） ---------- */
+var FBU_M = null; // 同一次執行先記在記憶體，結尾一次寫進屬性（多打一次屬性讀寫而已，不拖慢每個請求）
+function fbuHit(k, n) { try { (FBU_M = FBU_M || {})[k] = (+FBU_M[k] || 0) + (n || 1); } catch (e) { } }
+function fbuFlush() {
+  if (!FBU_M) return; var m = FBU_M; FBU_M = null;
+  var p = PropertiesService.getScriptProperties(), k = 'FBU_' + ymd(new Date()), o = parse(p.getProperty(k)) || {};
+  Object.keys(m).forEach(function (x) { o[x] = (+o[x] || 0) + m[x]; });
+  p.setProperty(k, JSON.stringify(o));
+  if (Math.random() < 0.05) { var ks = p.getKeys().filter(function (x) { return x.slice(0, 4) === 'FBU_' && x < k; }).sort(); ks.slice(0, Math.max(0, ks.length - 45)).forEach(function (x) { p.deleteProperty(x); }); } // 留最近 45 天
+}
+function fbFeatAll() { var d = { pub: true, soc: true, mail: true, save: true }, f = parse(PropertiesService.getScriptProperties().getProperty('FB_FEAT')) || {}; Object.keys(d).forEach(function (k) { if (k in f) d[k] = !!f[k]; }); return d; }
+function fbFeat(k) { var c = txCache(), hit = c && c.get('fbfeat'), all = hit ? parse(hit) || fbFeatAll() : fbFeatAll(); if (!hit && c) try { c.put('fbfeat', JSON.stringify(all), 60); } catch (e) { } return all[k] !== false; }
+function fbFeatReset() { var c = txCache(); if (c) try { c.remove('fbfeat'); } catch (e) { } }
+function fbuGroup(a) { // 動作分桶：用量頁按功能顯示
+  var t = String(a || ''), m = [['dm', 'soc'], ['soc', 'soc'], ['friend', 'soc'], ['inbox', 'mail'], ['mail', 'mail'], ['newsIn', 'mail'], ['claim', 'mail'], ['mkt', 'mkt'], ['mp', 'mp'], ['party', 'party'], ['xw', 'xw'], ['cafe', 'cafe'], ['guild', 'guild'], ['tk', 'tk'], ['read', 'learn'], ['daily', 'learn'], ['syncCheck', 'sync'], ['login', 'auth'], ['fbAuth', 'auth'], ['socAuth', 'auth'], ['mpAuth', 'auth'], ['ptAuth', 'auth'], ['admin', 'admin'], ['save', 'save']];
+  for (var i = 0; i < m.length; i++) if (t.indexOf(m[i][0]) === 0) return m[i][1]; return 'other';
+}
+function socReady() { return typeof fbProps === 'function' && typeof gdSa === 'function' && !!fbProps().secret && !!gdSa() && fbFeat('soc'); }
 function socFb(verb, path, body, q) {
   var c = fbProps(), r = UrlFetchApp.fetch(c.url + '/soc' + (path ? '/' + path : '') + '.json?auth=' + encodeURIComponent(c.secret) + (q ? '&' + String(q).replace(/^[?&]+/, '') : ''), { method: verb, contentType: 'application/json', payload: body === undefined ? undefined : JSON.stringify(body), muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('通訊錄即時層連線失敗（' + r.getResponseCode() + '）：' + String(r.getContentText() || '').slice(0, 160)); return parse(r.getContentText());
+  fbuHit('rtdb'); if (r.getResponseCode() !== 200) throw new Error('通訊錄即時層連線失敗（' + r.getResponseCode() + '）：' + String(r.getContentText() || '').slice(0, 160)); return parse(r.getContentText());
 }
-/** 替這位玩家簽發 Firebase 登入憑證（soc 身分）；和多人遊戲的 mpToken 同一種做法 */
-function socToken(sid) {
+/** 替這位玩家簽發 Firebase 登入憑證；claims 由呼叫端依各功能狀態決定（和多人遊戲的 mpToken 同一種做法） */
+function fbToken(sid, claims) {
   var sa = gdSa(), now = Math.floor(Date.now() / 1000), enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
-  var head = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: sid, claims: { soc: true } });
+  var head = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: sid, claims: claims });
   return head + '.' + Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head, sa.private_key)).replace(/=+$/, '');
 }
+function socToken(sid) { return fbToken(sid, { soc: true }); }
 function socPairKey(ctx, a, b) { var x = ctx.U[a], y = ctx.U[b]; if (!x || !y || !x.sid || !y.sid) return ''; var p = [String(x.sid), String(y.sid)].sort(); return p[0] + '/' + p[1]; }
 function socMb(ctx, a, b, on) { // 好友關係鏡像到 soc/m（安全規則依它決定能不能讀寫對話）
-  try { var p = socPairKey(ctx, a, b); if (!p) return; var o = {}; o['m/' + p] = on ? true : null; socFb('patch', '', o); } catch (e) { }
+  socDefer(function () {
+    if (!socReady()) return;
+    var p = socPairKey(ctx, a, b); if (!p) return; var o = {}; o['m/' + p] = on ? true : null; socFb('patch', '', o);
+  });
 }
 function socSig(ctx, name, x) { // 即時訊號：邀請、接受、解除好友、被禁言——對方馬上知道，不用等 30 秒輪詢
-  try { var p = ctx.U[name]; if (p && p.sid) socFb('post', 'in/' + p.sid, Object.assign({ at: Date.now() }, x)); } catch (e) { }
+  socDefer(function () { if (!socReady()) return; var p = ctx.U[name]; if (p && p.sid) socFb('post', 'in/' + p.sid, Object.assign({ at: Date.now() }, x)); });
 }
-function socCfgFb(cfg) { try { if (socReady()) socFb('put', 'cfg', { free: !!cfg.free, act: cfg.act !== false, quiet: String(cfg.quiet || ''), words: String(cfg.words || '') }); } catch (e) { } }
+function socCfgFb(cfg) { socDefer(function () { if (socReady()) socFb('put', 'cfg', { free: !!cfg.free, act: cfg.act !== false, quiet: String(cfg.quiet || ''), words: String(cfg.words || '') }); }); }
 function socVeto(ctx, from, to, id) { // 即時層的訊息先到了但驗證沒過：把那則改成「未通過審核」，未讀計數扣回
-  try {
+  socDefer(function () {
+    if (!socReady()) return;
     var p = socPairKey(ctx, from, to); if (!p || !id) return;
     var cur = socFb('get', 'dm/' + p + '/' + id); if (!cur || cur.f !== ctx.U[from].sid) return;
     socFb('patch', 'dm/' + p + '/' + id, { k: 'hidden', x: '（這則訊息未通過審核）' });
     var un = socFb('get', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid);
     if (un && +un.n > 1) socFb('patch', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid, { n: +un.n - 1 }); else socFb('delete', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid);
-  } catch (e) { }
+  });
 }
 function socEnsure(ctx, from, to, m) { // 傳訊息的人分頁沒連上即時層（或舊版網頁）：由雲端補寫這則
-  try {
+  socDefer(function () {
+    if (!socReady()) return;
     var p = socPairKey(ctx, from, to); if (!p || !m.id) return;
     if (!socFb('get', 'dm/' + p + '/' + m.id)) socFb('put', 'dm/' + p + '/' + m.id, { f: ctx.U[from].sid, k: m.k, x: m.x, at: m.at });
-  } catch (e) { }
+  });
+}
+/* ---------- 信箱即時層（RTDB 的 /mail/{星語ID}/{信id}：信件鏡像，玩家直接讀不掃表；試算表仍是正式紀錄） ---------- */
+function mailFbObj(m, got) { var o = { title: m.title, body: m.body, rewards: m.rewards || [], end: m.end || '', at: m.at || '', fromName: m.fromName || '老師' }; if (got) o.got = true; return o; }
+function mailFbSid(ctx, name) { var p = ctx.U[name]; return p ? String(p.sid || '') : ''; }
+function mailFbTargets(ctx, to) { return (to === '*' ? Object.keys(ctx.U) : [].concat(to || [])).map(function (n) { return mailFbSid(ctx, n); }).filter(String); }
+function mailFbPatch(o) { if (Object.keys(o).length) socFb('patch', '', o); }
+function mailFbPush(mo) { // 寄出一封信：扇出到各收件人節點（一次 PATCH 寫完）
+  socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var o = {}; mailFbTargets(socUsers(), mo.to).forEach(function (s) { o['mail/' + s + '/' + mo.id] = mailFbObj(mo, false); }); mailFbPatch(o); });
+}
+function mailFbPull(mo) { // 收回一封信：從各收件人節點移除
+  socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var o = {}; mailFbTargets(socUsers(), mo.to).forEach(function (s) { o['mail/' + s + '/' + mo.id] = null; }); mailFbPatch(o); });
+}
+function mailFbGot(name, ids) { // 領取獎勵：標記 got（前端看到就會把領取鈕變成已領）
+  socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var s = mailFbSid(socUsers(), name); if (!s) return; var o = {}; [].concat(ids).forEach(function (id) { o['mail/' + s + '/' + id + '/got'] = true; }); mailFbPatch(o); });
+}
+function mailFbDel(name, ids) { // 玩家刪除自己的信
+  socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var s = mailFbSid(socUsers(), name); if (!s) return; var o = {}; [].concat(ids).forEach(function (id) { o['mail/' + s + '/' + id] = null; }); mailFbPatch(o); });
+}
+function mailAdd(row) { // 寄信統一走這裡：寫試算表＋排鏡像（都做完才回，REST 排在鎖外）
+  sheet('mail').appendRow(row); try { mailFbPush(mailObj(row)); } catch (e) { }
+}
+function mailFbOne(name) { // 重建單人節點（mailSync 自癒用，同步執行）
+  var ctx = socUsers(), s = mailFbSid(ctx, name); if (!s || !fbFeat('mail')) return;
+  var got = gotSet(name), o = {}; liveMails(name).forEach(function (m) { o[m.id] = mailFbObj(m, got[m.id]); });
+  socFb('put', 'mail/' + s, o);
+}
+function mailFbRebuild() { // 全部玩家的信箱節點重建：整表只掃一次，一次 PATCH（adminSocSync、每日修剪用）
+  if (!socReady() || !fbFeat('mail')) return 0;
+  var ctx = socUsers(), gotBy = {}, delBy = {};
+  rows('claim').forEach(function (r) { var n = String(r[0]); (gotBy[n] = gotBy[n] || {})[String(r[1])] = 1; });
+  rows('mdel').forEach(function (r) { var n = String(r[0]); (delBy[n] = delBy[n] || {})[String(r[1])] = 1; });
+  var mails = readMails().filter(inRange), o = {}, cnt = 0;
+  Object.keys(ctx.U).forEach(function (n) {
+    var s = mailFbSid(ctx, n); if (!s) return; cnt++;
+    var del = delBy[n] || {}, got = gotBy[n] || {}, node = {};
+    mails.forEach(function (m) { if ((m.to === '*' || m.to.indexOf(n) >= 0) && !del[m.id]) node[m.id] = mailFbObj(m, got[m.id]); });
+    o['mail/' + s] = node;
+  });
+  mailFbPatch(o);
+  return cnt;
+}
+/* ---------- Firestore 存檔鏡像：players/{星語ID}；前端讀存檔走 Firebase，正式資料仍是 Drive 存檔 ---------- */
+function fsReady() { return typeof gdCall === 'function' && !!gdSa() && fbFeat('save'); }
+function fsSaveFields(sv) { return { rev: sv.rev || 0, at: sv.at || '', h: saveHash(sv.data), data: JSON.stringify(sv.data || {}) }; }
+function fsSavePush(name, sv) { // 存檔驗證寫入後鏡像到 Firestore；失敗不影響存檔本身（離開鎖才打 REST）
+  socDefer(function () {
+    if (!fsReady()) return;
+    var p = socUsers().U[name]; if (!p || !p.sid) return;
+    gdCall(':commit', { writes: [{ update: { name: gdDocName('players/' + p.sid), fields: gdFields(fsSaveFields(sv)) } }] });
+  });
+}
+function fsSaveOne(name, ctx) { // 立刻重鏡一位玩家（補建、自癒、整建用；會打一次 REST）
+  if (!fsReady()) return false;
+  var p = (ctx || socUsers()).U[name]; if (!p || !p.sid) return false;
+  var sv = loadSaveSheet(name);
+  gdCall(':commit', { writes: [{ update: { name: gdDocName('players/' + p.sid), fields: gdFields(fsSaveFields(sv)) } }] });
+  return true;
+}
+function fsSaveRebuild() { // 全部玩家的存檔鏡像整建（adminSocSync）；一人一個 commit，跳過失敗的
+  if (!fsReady()) return 0;
+  var ctx = socUsers(), n = 0;
+  Object.keys(ctx.U).forEach(function (name) { try { if (fsSaveOne(name, ctx)) n++; } catch (e) { } });
+  return n;
 }
 function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重建到 soc/m；回傳好友對數（socAuth 第一次連線和管理員手動同步都用）
   if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成');
@@ -3427,6 +3578,7 @@ function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重�
 /** 每天自動備份後執行：即時層只留最近 100 則／聊天室；舊訊號留 7 天。正式紀錄都在試算表，這裡只是推送用 */
 function socDmPrune() {
   if (!socReady()) return 0;
+  try { mailFbRebuild(); } catch (e) { } // 順便清掉過期的信件節點、補上漏掉的鏡像
   var n = 0, tops = socFb('get', 'dm', null, '&shallow=true') || {};
   Object.keys(tops).slice(0, 80).forEach(function (a) {
     var bs; try { bs = socFb('get', 'dm/' + a, null, '&shallow=true') || {}; } catch (e) { return; }
@@ -3705,7 +3857,7 @@ function bcDue() { // 到了發送時間、有附獎勵但還沒寄信的廣播�
       if (t.kind === 'users') to = t.list.join(',');
       else if (t.kind === 'cls') to = rankRead().filter(function (o) { return t.list.indexOf(o.cls) >= 0; }).map(function (o) { return o.name; }).join(',');
       var id = to ? uid() : '-';
-      if (to) sheet('mail').appendRow([id, to, safe(x.title), safe(x.body), JSON.stringify(x.rw), '', new Date(), GM_TITLE + (x.byName ? '・' + x.byName : '')]);
+      if (to) mailAdd([id, to, safe(x.title), safe(x.body), JSON.stringify(x.rw), '', new Date(), GM_TITLE + (x.byName ? '・' + x.byName : '')]);
       bcSheet().getRange(x.row, 17).setValue(id);
     });
     bcDrop();

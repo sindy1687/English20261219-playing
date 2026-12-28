@@ -1,0 +1,59 @@
+/* 統一 Firebase 登入層：全站玩家共用一個 Firebase app＋一條 RTDB 連線。
+   通訊錄、多人遊戲、同樂會各自呼叫 ZFB.go(api) 拿 {db, uid, claims, feat}；
+   api 是各功能自己的雲端呼叫函式（action→Promise<json>），ZFB 只管登入。
+   憑證效期一小時，55 分鐘內重複呼叫直接回已登入的連線，不會再打後台。
+   連不上丟錯：各功能自己決定怎麼退回舊模式。 */
+window.ZFB = (function () {
+  'use strict';
+  var FB = 'js/vendor/firebase-', FBV = '-compat.js?v=13.5.1';
+  var st = { app: null, db: null, uid: '', claims: {}, feat: {}, exp: 0, p: null, js: null };
+  function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('無法載入即時層元件')); }; document.head.appendChild(s); }); }
+  function js() { if (!st.js) st.js = ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return load(FB + n + FBV); }); }, Promise.resolve()); return st.js; }
+  function cur() { return { db: st.db, uid: st.uid, claims: st.claims, feat: st.feat }; }
+  function go(api, data) {
+    if (st.db && st.exp > Date.now() + 60000) return Promise.resolve(cur());
+    if (st.p) return st.p;
+    st.p = js().then(function () { return api('fbAuth', data || {}); }).then(function (j) {
+      var C = window.ZODIAC_CLOUD || {}, f = window.firebase;
+      if (!C.rtdb || !C.firebase) throw new Error('Firebase 還沒有設定完成');
+      if (!st.app) { st.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'zfb'); st.db = st.app.database(); }
+      var a = st.app.auth();
+      return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
+        if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
+        st.uid = j.uid; st.claims = j.claims || {}; st.feat = j.feat || {}; st.exp = Date.now() + 55 * 60000;
+      });
+    }).then(function () { st.p = null; return cur(); }, function (e) { st.p = null; throw e; });
+    return st.p;
+  }
+  function reset() { // 換帳號：登出後下次 go() 會重新取憑證（app 不刪，重簽即可）
+    st.uid = ''; st.claims = {}; st.feat = {}; st.exp = 0;
+    try { if (st.app) st.app.auth().signOut(); } catch (e) { }
+  }
+  /* ----- Firestore REST：用登入後的 ID token 直接讀文件，不用再載入 firestore SDK ----- */
+  function fsDec(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return +v.integerValue;
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsDec);
+    if ('mapValue' in v) return fsObj(v.mapValue.fields);
+    return null;
+  }
+  function fsObj(f) { var o = {}; Object.keys(f || {}).forEach(function (k) { o[k] = fsDec(f[k]); }); return o; }
+  function fsGet(path, mask) { // path 例：'players/u123'；mask＝只要的欄位名（小讀取省流量）
+    if (!st.app) return Promise.reject(new Error('還沒登入 Firebase'));
+    var u = st.app.auth().currentUser;
+    if (!u) return Promise.reject(new Error('還沒登入 Firebase'));
+    return u.getIdToken().then(function (t) {
+      var C = window.ZODIAC_CLOUD || {}, pid = C.firebase && C.firebase.projectId;
+      var url = 'https://firestore.googleapis.com/v1/projects/' + pid + '/databases/(default)/documents/' + path + (mask && mask.length ? '?mask.fieldPaths=' + mask.map(encodeURIComponent).join('&mask.fieldPaths=') : '');
+      return fetch(url, { headers: { Authorization: 'Bearer ' + t } });
+    }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('Firestore 讀取失敗（' + r.status + '）');
+      return r.json();
+    }).then(function (j) { return j && j.fields ? fsObj(j.fields) : null; });
+  }
+  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet };
+})();

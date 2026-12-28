@@ -2,6 +2,13 @@
   "rules": {
     "pub": { ".read": true, ".write": false },
 
+    "presence": {
+      "$uid": {
+        ".write": "auth != null && auth.token.soc === true && auth.uid === $uid",
+        ".validate": "newData.val() === now"
+      }
+    },
+
     "cafe": {
       "$mode": {
         "rooms": {
@@ -251,6 +258,11 @@
           "$k": {
             ".write": "auth != null && auth.token.soc === true && auth.uid === $uid && data.exists() && !newData.exists()"
           }
+        }
+      },
+      "mail": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid"
         }
       }
     }

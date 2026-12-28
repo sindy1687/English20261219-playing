@@ -52,5 +52,17 @@ const reset = async x => { await own('PUT', '', Object.assign({ cfg: { free: tru
   await own('PUT', 'in/11/s1', { t: 'req', s: '22', at: Date.now() });
   ok('訊號只有本人能讀、只能刪', await R('11', 'in/11') && !(await R('22', 'in/11')) && await W('11', { 'in/11/s1': null }) && !(await W('11', { 'in/11/s2': { t: 'cut' } })) && !(await W('22', { 'in/11/s3': { t: 'cut' } })));
 
+  /* 信箱鏡像 */
+  await own('PUT', 'mail/11/m9', { title: '測試信', body: '內容', rewards: [], end: '', at: '2026-01-01T00:00:00Z', fromName: '老師' });
+  ok('信箱只有本人能讀', await R('11', 'mail/11') && await R('11', 'mail/11/m9') && !(await R('22', 'mail/11')) && !(await R(null, 'mail/11')) && !(await R('11', 'mail')));
+  ok('信箱不能由玩家寫入', !(await W('11', { 'mail/11/m9': null })) && !(await W('11', { 'mail/11/xx': { title: 'x' } })) && !(await W('22', { 'mail/22/xx': { title: 'x' } })));
+
+  /* 在線狀態（管理員用量頁計數用；玩家端看不到內容） */
+  const P = async (m, p, b, u) => (await req(m, 'presence/' + p, b, u)).s === 200;
+  ok('本人可以回報在線', await P('PUT', '11', TS, '11'));
+  ok('不能假冒別人在線、任何人都讀不到', !(await P('PUT', '22', TS, '11')) && !(await P('GET', '11', undefined, '11')) && !(await P('GET', '22', undefined, '22')) && !(await P('GET', '', undefined, '11')));
+  ok('在線值只能是現在時間', !(await P('PUT', '11', 123, '11')) && !(await P('PUT', '11', 'x', '11')));
+  ok('本人可以下線', await P('DELETE', '11', undefined, '11'));
+
   console.log((fail ? '❌ ' : '✅ ') + '通訊錄即時層安全規則：通過 ' + pass + '，失敗 ' + fail); end(fail ? 1 : 0);
 })();
