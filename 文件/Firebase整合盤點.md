@@ -80,7 +80,7 @@
 |---|---|---|
 | 1 ✅ | 統一 Firebase Auth：`fbAuth` 動作一次簽發 `{soc, mp, pt, cls, cf}` 全部 claim；前端 `js/fbauth.js` 共用一個 app＋一條連線 | 玩家端 social/multi/party 已接入；同樂會 staff（不同 uid）和咖啡館（其他站）維持各自登入；每分頁連線數從最多 3 條降為 1 條 |
 | 2 ✅ | 存檔 Firestore 鏡像：`writeSave` 驗證寫入後鏡像到 `players/{uid}`；前端 `ZFB.fsGet` 用 ID token 走 Firestore REST 直接讀 | 寫入仍只能經 GAS；鏡像壞了自動回 `download` 動作＋`saveSync` 補建 |
-| 3 | App Check（reCAPTCHA）＋Remote Config（活動開關） | 皆免費 |
+| 3 ✅ | App Check＋Remote Config 基礎建設：`firebase-app-check-compat.js`、`firebase-remote-config-compat.js` 已 vendor；`ZFB` 在 `cloud-config.js` 填了 `appCheck` 站台金鑰就自動啟動；`ZFB.rcGet(key, dft)` 提供非敏感設定讀取 | 主控台建 reCAPTCHA v3 → 填金鑰 → 觀察後才「強制執行」（步驟見雲端設定說明） |
 | 4 | 資料遷移＋10 位學生負載測試（連線、額度、權限） | 先完整備份再動 |
 
 ### Phase 1 細節
@@ -97,6 +97,12 @@
 - `firestore.rules`：`players/{uid}` 只准 `request.auth.uid == uid` 讀，不開放寫；服務帳戶（GAS）繞過規則。
 - 前端 `fsDownload`（index.html）：ZFB 登入 → `fsGet` 拿鏡像 → `h` 相同回 `same`（不重傳）→ 缺/舊回 GAS `download` 並呼叫 `saveSync` 自癒補建。`save` 功能開關（用量頁第 4 個）可整個關掉。
 - 「🔥 同步好友到 Firebase」按鈕現在會連存檔鏡像一起整建（回報「好友 X 對、信箱 Y 人、存檔 Z 份」）。
+
+### Phase 3 細節
+
+- **App Check**：`ZODIAC_CLOUD.appCheck` 填 reCAPTCHA v3 站台金鑰 → ZFB 建 app 後、簽入前啟動 `appCheck.activate(ReCaptchaV3Provider)`；RTDB／Firestore 請求自動帶 App Check token。留空＝不啟用、功能照舊。主控台「強制執行」要等新前端全數更新後再開（GAS 用密鑰／服務帳戶，不受影響）。
+- **Remote Config**：`ZFB.rcGet('key', dft)` → 字串 Promise，5 分鐘抓一次（`minimumFetchIntervalMillis`）；參數在主控台 Remote Config 編輯，免部署、只放公開資訊。
+- 兩個 SDK 都是按需載入（`js2` lazy load），沒設定不會多下載 ~76KB。
 
 ### 免費額度守則（實作時遵守）
 

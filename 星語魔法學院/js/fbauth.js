@@ -6,9 +6,10 @@
 window.ZFB = (function () {
   'use strict';
   var FB = 'js/vendor/firebase-', FBV = '-compat.js?v=13.5.1';
-  var st = { app: null, db: null, uid: '', claims: {}, feat: {}, exp: 0, p: null, js: null };
+  var st = { app: null, db: null, uid: '', claims: {}, feat: {}, exp: 0, p: null, js: null, ac: false, rc: null, rcp: null };
   function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('無法載入即時層元件')); }; document.head.appendChild(s); }); }
   function js() { if (!st.js) st.js = ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return load(FB + n + FBV); }); }, Promise.resolve()); return st.js; }
+  function js2(n) { return load(FB + n + FBV); }
   function cur() { return { db: st.db, uid: st.uid, claims: st.claims, feat: st.feat }; }
   function go(api, data) {
     if (st.db && st.exp > Date.now() + 60000) return Promise.resolve(cur());
@@ -16,11 +17,19 @@ window.ZFB = (function () {
     st.p = js().then(function () { return api('fbAuth', data || {}); }).then(function (j) {
       var C = window.ZODIAC_CLOUD || {}, f = window.firebase;
       if (!C.rtdb || !C.firebase) throw new Error('Firebase 還沒有設定完成');
-      if (!st.app) { st.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'zfb'); st.db = st.app.database(); }
-      var a = st.app.auth();
-      return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
-        if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
-        st.uid = j.uid; st.claims = j.claims || {}; st.feat = j.feat || {}; st.exp = Date.now() + 55 * 60000;
+      if (!st.app) st.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'zfb');
+      var d = Promise.resolve();
+      if (C.appCheck && !st.ac) d = js2('app-check').then(function () { // App Check 要在連線前啟動（reCAPTCHA v3，ZODIAC_CLOUD.appCheck 填站台金鑰）
+        st.ac = true; var ac = st.app.appCheck();
+        try { ac.activate(new f.appCheck.ReCaptchaV3Provider(C.appCheck), true); } catch (e) { try { ac.activate(C.appCheck, true); } catch (e2) { if (window.console) console.warn('[AppCheck]', e2); } }
+      });
+      return d.then(function () {
+        if (!st.db) st.db = st.app.database();
+        var a = st.app.auth();
+        return a.setPersistence(f.auth.Auth.Persistence.NONE).then(function () { return a.signInWithCustomToken(j.token); }).then(function (r) {
+          if (!r.user || r.user.uid !== j.uid) throw new Error('登入身分不一致');
+          st.uid = j.uid; st.claims = j.claims || {}; st.feat = j.feat || {}; st.exp = Date.now() + 55 * 60000;
+        });
       });
     }).then(function () { st.p = null; return cur(); }, function (e) { st.p = null; throw e; });
     return st.p;
@@ -55,5 +64,19 @@ window.ZFB = (function () {
       return r.json();
     }).then(function (j) { return j && j.fields ? fsObj(j.fields) : null; });
   }
-  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet };
+  /* ----- Remote Config：非敏感活動設定（Firebase 主控台編輯；5 分鐘抓一次） ----- */
+  function rc() { // 回傳 Remote Config 實體（已 fetch＋activate）；還沒登入就拒絕
+    if (!st.app) return Promise.reject(new Error('還沒登入 Firebase'));
+    if (st.rc) return Promise.resolve(st.rc);
+    if (!st.rcp) st.rcp = js2('remote-config').then(function () {
+      var rc = st.app.remoteConfig();
+      rc.settings.minimumFetchIntervalMillis = 300000;
+      return rc.fetchAndActivate().then(function () { st.rc = rc; return rc; });
+    });
+    return st.rcp;
+  }
+  function rcGet(key, dft) { // 拿非敏感設定值；沒這個鍵或連不上回 dft
+    return rc().then(function (rc) { var v = rc.getValue(key); return v.getSource() === 'static' ? dft : v.asString(); }).catch(function () { return dft; });
+  }
+  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet, rcGet: rcGet };
 })();

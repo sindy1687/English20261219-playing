@@ -8,5 +8,7 @@ window.ZODIAC_CLOUD = {
   // Firebase 即時層（只讀公開的 /pub：世界王血量、活動版本、GM 廣播）。留空＝不用即時層，照舊輪詢 Apps Script。
   rtdb: 'https://astra-learning-academy-d267e-default-rtdb.asia-southeast1.firebasedatabase.app',
   // Firebase 網頁設定（公開資訊，不是密碼；之後改用 Firebase 登入時才會用到）
-  firebase: { apiKey: 'AIzaSyAk80DQ642mw0g0h_Gq67bET9aQA76TI60', authDomain: 'astra-learning-academy-d267e.firebaseapp.com', projectId: 'astra-learning-academy-d267e', storageBucket: 'astra-learning-academy-d267e.firebasestorage.app', messagingSenderId: '221612698291', appId: '1:221612698291:web:b4f261131764a7df845ec6' }
+  firebase: { apiKey: 'AIzaSyAk80DQ642mw0g0h_Gq67bET9aQA76TI60', authDomain: 'astra-learning-academy-d267e.firebaseapp.com', projectId: 'astra-learning-academy-d267e', storageBucket: 'astra-learning-academy-d267e.firebasestorage.app', messagingSenderId: '221612698291', appId: '1:221612698291:web:b4f261131764a7df845ec6' },
+  // App Check（reCAPTCHA v3 站台金鑰；Firebase 主控台 → App Check → 註冊應用程式拿到。留空＝不啟用）
+  appCheck: ''
 };
