@@ -3377,8 +3377,8 @@ function socClass(name) { var o = rankFind(name); return o ? o.cls : ''; }
 /* ---------- 通訊錄即時層（Firebase RTDB 的 /soc；密語和訊號即時送達，試算表仍是正式紀錄） ---------- */
 function socReady() { return typeof fbProps === 'function' && typeof gdSa === 'function' && !!fbProps().secret && !!gdSa(); }
 function socFb(verb, path, body, q) {
-  var c = fbProps(), r = UrlFetchApp.fetch(c.url + '/soc' + (path ? '/' + path : '') + '.json?auth=' + encodeURIComponent(c.secret) + (q || ''), { method: verb, contentType: 'application/json', payload: body === undefined ? undefined : JSON.stringify(body), muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('通訊錄即時層連線失敗（' + r.getResponseCode() + '）'); return parse(r.getContentText());
+  var c = fbProps(), r = UrlFetchApp.fetch(c.url + '/soc' + (path ? '/' + path : '') + '.json?auth=' + encodeURIComponent(c.secret) + (q ? '&' + String(q).replace(/^[?&]+/, '') : ''), { method: verb, contentType: 'application/json', payload: body === undefined ? undefined : JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('通訊錄即時層連線失敗（' + r.getResponseCode() + '）：' + String(r.getContentText() || '').slice(0, 160)); return parse(r.getContentText());
 }
 /** 替這位玩家簽發 Firebase 登入憑證（soc 身分）；和多人遊戲的 mpToken 同一種做法 */
 function socToken(sid) {
@@ -3412,13 +3412,13 @@ function socEnsure(ctx, from, to, m) { // 傳訊息的人分頁沒連上即時�
 function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重建到 soc/m；回傳好友對數（socAuth 第一次連線和管理員手動同步都用）
   if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成');
   var want = {}; socFriendRows().forEach(function (f) { if (f.st !== '好友' || !ctx.U[f.a] || !ctx.U[f.b]) return; var p = [String(ctx.U[f.a].sid), String(ctx.U[f.b].sid)].sort(); want[p[0] + '/' + p[1]] = true; });
-  var cur = socFb('get', 'm', null, '?shallow=true') || {}, o = {};
+  var cur = socFb('get', 'm', null, '&shallow=true') || {}, o = {};
   Object.keys(want).forEach(function (p) { var xy = p.split('/'); if (!(cur[xy[0]] && cur[xy[0]][xy[1]])) o['m/' + p] = true; });
   Object.keys(cur).forEach(function (a) { var bs = cur[a]; if (bs && typeof bs === 'object') Object.keys(bs).forEach(function (b) { if (!want[a + '/' + b]) o['m/' + a + '/' + b] = null; }); });
   if (Object.keys(o).length) socFb('patch', '', o);
   socCfgFb(socCfg());
   var ban = {}, mts = socMutes(); Object.keys(mts).forEach(function (n) { if (ctx.U[n]) ban[ctx.U[n].sid] = true; });
-  var curB = socFb('get', 'ban', null, '?shallow=true') || {}, o2 = {};
+  var curB = socFb('get', 'ban', null, '&shallow=true') || {}, o2 = {};
   Object.keys(ban).forEach(function (s) { if (!curB[s]) o2['ban/' + s] = true; });
   Object.keys(curB).forEach(function (s) { if (!ban[s]) o2['ban/' + s] = null; });
   if (Object.keys(o2).length) socFb('patch', '', o2);
@@ -3427,15 +3427,15 @@ function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重�
 /** 每天自動備份後執行：即時層只留最近 100 則／聊天室；舊訊號留 7 天。正式紀錄都在試算表，這裡只是推送用 */
 function socDmPrune() {
   if (!socReady()) return 0;
-  var n = 0, tops = socFb('get', 'dm', null, '?shallow=true') || {};
+  var n = 0, tops = socFb('get', 'dm', null, '&shallow=true') || {};
   Object.keys(tops).slice(0, 80).forEach(function (a) {
-    var bs; try { bs = socFb('get', 'dm/' + a, null, '?shallow=true') || {}; } catch (e) { return; }
+    var bs; try { bs = socFb('get', 'dm/' + a, null, '&shallow=true') || {}; } catch (e) { return; }
     Object.keys(bs).forEach(function (b) {
-      var ks; try { ks = Object.keys(socFb('get', 'dm/' + a + '/' + b, null, '?shallow=true') || {}).sort(); } catch (e) { return; }
+      var ks; try { ks = Object.keys(socFb('get', 'dm/' + a + '/' + b, null, '&shallow=true') || {}).sort(); } catch (e) { return; }
       if (ks.length > 100) { var o = {}; ks.slice(0, ks.length - 100).forEach(function (k) { o['dm/' + a + '/' + b + '/' + k] = null; }); try { socFb('patch', '', o); n += ks.length - 100; } catch (e) { } }
     });
   });
-  var cut = Date.now() - 7 * 864e5, ins = socFb('get', 'in', null, '?shallow=true') || {};
+  var cut = Date.now() - 7 * 864e5, ins = socFb('get', 'in', null, '&shallow=true') || {};
   Object.keys(ins).slice(0, 80).forEach(function (uid2) {
     var o; try { o = socFb('get', 'in/' + uid2) || {}; } catch (e) { return; }
     var del = {}; Object.keys(o).forEach(function (k) { if ((o[k] && +o[k].at || 0) < cut) del['in/' + uid2 + '/' + k] = null; });
