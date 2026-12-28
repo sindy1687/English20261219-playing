@@ -198,6 +198,61 @@
           }
         }
       }
+    },
+
+    "soc": {
+      "cfg": {
+        ".read": "auth != null && auth.token.soc === true"
+      },
+      "m": {
+        "$a": {
+          "$b": {
+            ".read": "auth != null && auth.token.soc === true && (auth.uid === $a || auth.uid === $b)"
+          }
+        }
+      },
+      "ban": {
+        "$u": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $u"
+        }
+      },
+      "dm": {
+        "$a": {
+          "$b": {
+            ".read": "auth != null && auth.token.soc === true && (auth.uid === $a || auth.uid === $b) && root.child('soc/m/' + $a + '/' + $b).val() === true",
+            ".indexOn": ["at"],
+            "$mid": {
+              ".write": "auth != null && auth.token.soc === true && (auth.uid === $a || auth.uid === $b) && root.child('soc/m/' + $a + '/' + $b).val() === true && !root.child('soc/ban/' + auth.uid).exists() && !data.exists()",
+              ".validate": "newData.hasChildren(['f', 'k', 'x', 'at']) && newData.child('f').val() === auth.uid && newData.child('k').val().matches(/^(text|phrase|emoji)$/) && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 100 && newData.child('at').val() === now && (newData.child('k').val() !== 'text' || root.child('soc/cfg/free').val() === true)",
+              "f": {}, "k": {}, "x": {}, "at": {},
+              "$x": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
+      "un": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
+          "$peer": {
+            ".write": "auth != null && auth.token.soc === true && ((auth.uid === $peer && newData.exists() && newData.child('at').val() === now && ((!data.exists() && newData.child('n').val() === 1) || (data.exists() && newData.child('n').val() === data.child('n').val() + 1 && now > data.child('at').val() + 800))) || (auth.uid === $uid && !newData.exists()))",
+            ".validate": "newData.hasChildren(['n', 'at']) && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 9999 && newData.child('n').val() % 1 === 0 && newData.child('at').val() === now",
+            "n": {}, "at": {},
+            "$x": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "in": {
+        "$uid": {
+          ".read": "auth != null && auth.token.soc === true && auth.uid === $uid",
+          "$k": {
+            ".write": "auth != null && auth.token.soc === true && auth.uid === $uid && data.exists() && !newData.exists()"
+          }
+        }
+      }
     }
   }
 }

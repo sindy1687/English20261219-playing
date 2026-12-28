@@ -1020,6 +1020,13 @@ var ACTIONS = {
   },
   /* ----- 星語通訊錄 ----- */
   socBadge: function (b) { var u = auth(b); if (PERMS[u.role]) return { success: true, soc: null }; socSeen(u.name); return { success: true, soc: socBadge(u.name) }; },
+  socAuth: function (b) { // Firebase 登入憑證：通訊錄即時層用（uid 是星語 ID，不是暱稱）
+    var u = socMe(b), ctx = socUsers(), p = ctx.U[u.name];
+    if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成：需要指令碼屬性 FB_SECRET 和 GUILD_SA');
+    var c = txCache();
+    if (c && !c.get('soc_m_ok')) { try { socMbSync(ctx); c.put('soc_m_ok', '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
+    return { success: true, token: socToken(p.sid), uid: p.sid, now: Date.now() };
+  },
   socInfo: function (b) { // 打開通訊錄：好友、邀請、封鎖、設定
     var u = socMe(b), ctx = socUsers(), F = socFriendRows(), B = socBlocks(), cfg = socCfg(), me = ctx.U[u.name];
     var fr = [], inq = [], outq = [], bl = [];
@@ -1061,9 +1068,10 @@ var ACTIONS = {
       if (f && f.a === u.name) throw new Error('已經送出邀請，等對方回覆');
       var mine = F.filter(function (x) { return x.st === '好友' && (x.a === u.name || x.b === u.name); }).length;
       if (mine >= SOC_MAX_FRIENDS) throw new Error('好友最多 ' + SOC_MAX_FRIENDS + ' 位');
-      if (f) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socDrop([u.name, t]); return { success: true, friend: true }; } // 對方也邀請過我：直接成為好友
+      var myName = socProfiles([u.name], ctx)[0].name;
+      if (f) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socDrop([u.name, t]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); return { success: true, friend: true }; } // 對方也邀請過我：直接成為好友
       if (F.filter(function (x) { return x.st === '邀請中' && x.a === u.name; }).length >= SOC_MAX_OUT) throw new Error('等待回覆的邀請太多了，請等對方回覆後再邀請');
-      sheet('friend').appendRow([u.name, t, '邀請中', new Date()]); socDrop(t);
+      sheet('friend').appendRow([u.name, t, '邀請中', new Date()]); socDrop(t); socSig(ctx, t, { t: 'req', s: ctx.U[u.name].sid, n: myName });
       return { success: true, sent: true };
     });
   },
@@ -1072,50 +1080,57 @@ var ACTIONS = {
     return withLock(function () {
       var ctx = socUsers(), t = socTarget(ctx, b.sid), f = socRel(socFriendRows(), u.name, t);
       if (!f || f.st !== '邀請中' || f.b !== u.name) throw new Error('這個邀請已經不存在了');
-      if (b.ok) sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); else sheet('friend').deleteRow(f.row);
+      var myName = socProfiles([u.name], ctx)[0].name;
+      if (b.ok) { sheet('friend').getRange(f.row, 3, 1, 2).setValues([['好友', new Date()]]); socMb(ctx, u.name, t, true); socSig(ctx, t, { t: 'acc', s: ctx.U[u.name].sid, n: myName }); }
+      else { sheet('friend').deleteRow(f.row); socSig(ctx, t, { t: 'rej', s: ctx.U[u.name].sid }); }
       socDrop([u.name, t]); return { success: true };
     });
   },
   friendRemove: function (b) { // 刪除好友，或取消自己送出的邀請
     var u = socMe(b);
-    return withLock(function () { var ctx = socUsers(), t = socTarget(ctx, b.sid), f = socRel(socFriendRows(), u.name, t); if (f) sheet('friend').deleteRow(f.row); socDrop([u.name, t]); return { success: true }; });
+    return withLock(function () { var ctx = socUsers(), t = socTarget(ctx, b.sid), f = socRel(socFriendRows(), u.name, t); if (f) sheet('friend').deleteRow(f.row); socDrop([u.name, t]); socMb(ctx, u.name, t, false); socSig(ctx, t, { t: 'cut', s: ctx.U[u.name].sid }); return { success: true }; });
   },
   socBlock: function (b) { // 封鎖：對方不能再傳訊息、不能再邀請；也會刪除好友
     var u = socMe(b);
     return withLock(function () {
       var ctx = socUsers(), t = socTarget(ctx, b.sid), sh = sheet('block'), v = sh.getDataRange().getValues();
       for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === u.name && String(v[i][1]) === t) sh.deleteRow(i + 1);
-      if (b.on) { sh.appendRow([u.name, t, new Date()]); var f = socRel(socFriendRows(), u.name, t); if (f) sheet('friend').deleteRow(f.row); }
+      if (b.on) { sh.appendRow([u.name, t, new Date()]); var f = socRel(socFriendRows(), u.name, t); if (f) { sheet('friend').deleteRow(f.row); socMb(ctx, u.name, t, false); socSig(ctx, t, { t: 'cut', s: ctx.U[u.name].sid }); } }
       socDrop([u.name, t]); return { success: true };
     });
   },
-  dmSend: function (b) {
-    var u = socMe(b), cfg = socCfg(), kind = ['text', 'phrase', 'emoji'].indexOf(b.kind) >= 0 ? b.kind : 'text', text = String(b.text || '').replace(/[<>]/g, '').trim();
-    if (socMutes()[u.name]) throw new Error('老師暫停了你的密語功能');
-    if (socQuietNow(cfg)) throw new Error('現在是上課時間，下課後再聊天吧！');
-    if (!text) throw new Error('請輸入訊息');
-    if (kind === 'phrase' && !SOC_PHRASES.some(function (p) { return p[0] === text; })) throw new Error('沒有這個短句');
-    if (kind === 'emoji' && SOC_EMOJI.indexOf(text) < 0) throw new Error('沒有這個表情');
-    if (kind === 'text') {
-      if (!cfg.free) throw new Error('老師目前只開放英文短句和表情');
-      if (text.length > DM_MAX_LEN) throw new Error('訊息太長了（最多 ' + DM_MAX_LEN + ' 個字）');
-      var bad = socFilter(text, cfg); if (bad) throw new Error(bad);
-    }
-    var c = txCache(), ck = 'cnt_' + u.name + '_' + ymd(new Date()), last = c ? +c.get('last_' + u.name) || 0 : 0;
-    if (Date.now() - last < 1000) throw new Error('傳太快了，休息一下再傳');
+  dmSend: function (b) { // 即時層模式：前端已把訊息送到 Firebase（b.id＝RTDB 推送鍵），這裡驗證＋存檔；不通過就把即時層那則改成「未通過審核」
+    var u = socMe(b), cfg = socCfg(), kind = ['text', 'phrase', 'emoji'].indexOf(b.kind) >= 0 ? b.kind : 'text', text = String(b.text || '').replace(/[<>]/g, '').trim(), id = /^[\w-]{6,40}$/.test(String(b.id || '')) ? String(b.id) : uid();
     return withLock(function () {
-      var ctx = socUsers(), t = socTarget(ctx, b.to), f = socRel(socFriendRows(), u.name, t);
-      if (!f || f.st !== '好友') throw new Error('要先成為好友才能傳密語');
-      if (socBlocked(socBlocks(), u.name, t)) throw new Error('沒辦法傳訊息給這位玩家');
-      var used = c ? c.get(ck) : null;
-      if (used === null) { var td = ymd(new Date()); used = dmRows().filter(function (m) { return m.from === u.name && m.at && typeof m.at.getTime === 'function' && ymd(m.at) === td; }).length; }
-      used = +used || 0;
-      if (+cfg.cap > 0 && used >= +cfg.cap) throw new Error('今天的訊息已經傳到上限（' + cfg.cap + ' 則），明天再聊吧！');
-      var id = uid(), at = new Date();
-      sheet('dm').appendRow([id, at, u.name, t, kind, safe(text), false]);
-      if (c) try { c.put(ck, String(used + 1), 90000); c.put('last_' + u.name, String(Date.now()), 60); } catch (e) { }
-      socDrop(t);
-      return { success: true, msg: { id: id, me: true, kind: kind, text: text, at: at.getTime() }, used: used + 1 };
+      var ctx = socUsers(), t = socTarget(ctx, b.to), res;
+      try {
+        if (socMutes()[u.name]) throw new Error('老師暫停了你的密語功能');
+        if (socQuietNow(cfg)) throw new Error('現在是上課時間，下課後再聊天吧！');
+        if (!text) throw new Error('請輸入訊息');
+        if (kind === 'phrase' && !SOC_PHRASES.some(function (p) { return p[0] === text; })) throw new Error('沒有這個短句');
+        if (kind === 'emoji' && SOC_EMOJI.indexOf(text) < 0) throw new Error('沒有這個表情');
+        if (kind === 'text') {
+          if (!cfg.free) throw new Error('老師目前只開放英文短句和表情');
+          if (text.length > DM_MAX_LEN) throw new Error('訊息太長了（最多 ' + DM_MAX_LEN + ' 個字）');
+          var bad = socFilter(text, cfg); if (bad) throw new Error(bad);
+        }
+        var c = txCache(), ck = 'cnt_' + u.name + '_' + ymd(new Date()), last = c ? +c.get('last_' + u.name) || 0 : 0;
+        if (Date.now() - last < 1000) throw new Error('傳太快了，休息一下再傳');
+        var f = socRel(socFriendRows(), u.name, t);
+        if (!f || f.st !== '好友') throw new Error('要先成為好友才能傳密語');
+        if (socBlocked(socBlocks(), u.name, t)) throw new Error('沒辦法傳訊息給這位玩家');
+        var used = c ? c.get(ck) : null;
+        if (used === null) { var td = ymd(new Date()); used = dmRows().filter(function (m) { return m.from === u.name && m.at && typeof m.at.getTime === 'function' && ymd(m.at) === td; }).length; }
+        used = +used || 0;
+        if (+cfg.cap > 0 && used >= +cfg.cap) throw new Error('今天的訊息已經傳到上限（' + cfg.cap + ' 則），明天再聊吧！');
+        var at = new Date();
+        sheet('dm').appendRow([id, at, u.name, t, kind, safe(text), false]);
+        if (c) try { c.put(ck, String(used + 1), 90000); c.put('last_' + u.name, String(Date.now()), 60); } catch (e) { }
+        socDrop(t);
+        res = { success: true, msg: { id: id, me: true, kind: kind, text: text, at: at.getTime() }, used: used + 1 };
+      } catch (e) { socVeto(ctx, u.name, t, id); throw e; }
+      socEnsure(ctx, u.name, t, { id: id, k: kind, x: text, at: Date.now() }); // 對方分頁沒連上即時層時補一份
+      return res;
     });
   },
   dmPoll: function (b) { // 讀和一位好友的對話（since：只要這個時間以後的）；順便把對方傳來的標成已讀
@@ -1130,12 +1145,20 @@ var ACTIONS = {
   dmReport: function (b) { // 檢舉：老師只會看到這則訊息和前後 5 句
     var u = socMe(b), reason = cleanTxt(b.reason, 100).trim() || '不適當的訊息';
     return withLock(function () {
-      var L = dmRows(), m = L.filter(function (x) { return x.id === String(b.id); })[0];
-      if (!m || m.to !== u.name) throw new Error('只能檢舉別人傳給你的訊息');
+      var L = dmRows(), m = L.filter(function (x) { return x.id === String(b.id); })[0], near, from = '';
+      if (m) {
+        if (m.to !== u.name) throw new Error('只能檢舉別人傳給你的訊息');
+        var conv = L.filter(function (x) { return (x.from === m.from && x.to === m.to) || (x.from === m.to && x.to === m.from); }), i = conv.indexOf(m);
+        near = conv.slice(Math.max(0, i - 5), i + 6).map(function (x) { return { id: x.id, from: x.from, text: x.text, at: iso(x.at), hit: x.id === m.id }; });
+        from = m.from;
+      } else { // 即時層模式：訊息可能還在 Firebase、還沒寫進試算表
+        var ctx = socUsers(), t = socTarget(ctx, b.peer), pair = socPairKey(ctx, u.name, t), all = pair ? socFb('get', 'dm/' + pair) || {} : {}, ks = Object.keys(all).sort(function (x, y) { return (+all[x].at || 0) - (+all[y].at || 0); }), hit = String(b.id);
+        if (!all[hit] || all[hit].f !== ctx.U[t].sid) throw new Error('只能檢舉別人傳給你的訊息');
+        near = ks.slice(Math.max(0, ks.indexOf(hit) - 5), ks.indexOf(hit) + 6).map(function (k) { return { id: k, from: ctx.S[all[k].f] || all[k].f, text: all[k].x, at: new Date(+all[k].at || 0).toISOString(), hit: k === hit }; });
+        from = t; m = { id: hit };
+      }
       if (rows('report').some(function (r) { return String(r[4]) === m.id; })) return { success: true, dup: true };
-      var conv = L.filter(function (x) { return (x.from === m.from && x.to === m.to) || (x.from === m.to && x.to === m.from); }), i = conv.indexOf(m);
-      var near = conv.slice(Math.max(0, i - 5), i + 6).map(function (x) { return { id: x.id, from: x.from, text: x.text, at: iso(x.at), hit: x.id === m.id }; });
-      sheet('report').appendRow([uid(), new Date(), u.name, m.from, m.id, safe(reason), '待處理', '', '', JSON.stringify(near)]);
+      sheet('report').appendRow([uid(), new Date(), u.name, from, m.id, safe(reason), '待處理', '', '', JSON.stringify(near)]);
       return { success: true };
     });
   },
@@ -1157,6 +1180,7 @@ var ACTIONS = {
       quiet: cleanTxt(c.quiet, 200).trim(), words: cleanTxt(c.words, 1000).trim(), act: c.act !== false };
     if (nw.quiet && nw.quiet.split(/[,，、\s]+/).some(function (r) { return !/^\d{1,2}:\d\d[-~－～]\d{1,2}:\d\d$/.test(r); })) throw new Error('禁止聊天時段的格式要像 08:00-12:00, 13:00-16:00');
     PropertiesService.getScriptProperties().setProperty('SOC_CFG', JSON.stringify(nw));
+    socCfgFb(nw);
     gmLog(g, '修改社交設定', '星語通訊錄', b.reason, old, nw);
     return { success: true, cfg: nw };
   },
@@ -1165,6 +1189,7 @@ var ACTIONS = {
     return withLock(function () {
       var m = socMutes(); if (b.on) m[u.name] = { by: g.name, at: new Date().toISOString(), reason: cleanTxt(b.reason, 100) }; else delete m[u.name];
       PropertiesService.getScriptProperties().setProperty('SOC_MUTE', JSON.stringify(m));
+      try { var ctx = socUsers(); if (ctx.U[u.name]) { socFb('put', 'ban/' + ctx.U[u.name].sid, b.on ? true : null); socSig(ctx, u.name, { t: 'mute' }); } } catch (e) { }
       gmLog(g, b.on ? '暫停玩家密語' : '恢復玩家密語', u.name, b.reason, '', '');
       return { success: true };
     });
@@ -1178,7 +1203,10 @@ var ACTIONS = {
       var r = v[row - 1], S = scopeCtx(g); if (S && !S.has(r[2]) && !S.has(r[3])) throw new Error('這筆檢舉和你負責的班級無關');
       if (b.act === 'hide') {
         var L = dmRows(), m = L.filter(function (x) { return x.id === String(r[4]); })[0];
-        if (m) sheet('dm').getRange(m.row, 5, 1, 2).setValues([['hidden', '（這則訊息已被老師移除）']]);
+        if (m) {
+          sheet('dm').getRange(m.row, 5, 1, 2).setValues([['hidden', '（這則訊息已被老師移除）']]);
+          try { var ctx = socUsers(), pair = socPairKey(ctx, m.from, m.to); if (pair) socFb('patch', 'dm/' + pair + '/' + m.id, { k: 'hidden', x: '（這則訊息已被老師移除）' }); } catch (e) { }
+        }
         var near = parse(String(r[9] || '')) || []; near.forEach(function (x) { if (x.hit) x.hidden = true; }); sh.getRange(row, 10).setValue(JSON.stringify(near));
       }
       sh.getRange(row, 7, 1, 3).setValues([[b.act === 'reopen' ? '待處理' : '已處理', b.act === 'reopen' ? '' : g.name, b.act === 'reopen' ? '' : new Date()]]);
@@ -1192,9 +1220,17 @@ var ACTIONS = {
       var f = socRel(socFriendRows(), String(b.a), String(b.b)); if (!f) throw new Error('找不到這段好友關係');
       var S = scopeCtx(g); if (S && !S.has(f.a) && !S.has(f.b)) throw new Error('這段好友關係和你負責的班級無關');
       sheet('friend').deleteRow(f.row); socDrop([f.a, f.b]);
+      try { var ctx = socUsers(); socMb(ctx, f.a, f.b, false); socSig(ctx, f.a, { t: 'cut', s: ctx.U[f.b] ? ctx.U[f.b].sid : '' }); socSig(ctx, f.b, { t: 'cut', s: ctx.U[f.a] ? ctx.U[f.a].sid : '' }); } catch (e) { }
       gmLog(g, f.st === '好友' ? '解除好友關係' : '取消好友邀請', f.a + ' ↔ ' + f.b, b.reason, '', '');
       return { success: true };
     });
+  },
+  adminSocSync: function (b) { // 通訊錄即時層：把好友關係、禁言名單、社交設定整個重建到 Firebase（部署後跑一次或要修復時用）
+    var g = gm(b, 'players'); superOnly(g, '通訊錄即時層');
+    if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成：需要指令碼屬性 FB_SECRET 和 GUILD_SA');
+    var n = socMbSync(socUsers());
+    gmLog(g, '通訊錄即時層同步', '', '好友 ' + n + ' 對', '', '');
+    return { success: true, pairs: n };
   },
   /* ----- 星辰交易所（玩家之間用金幣買賣道具） ----- */
   mktInfo: function (b) { // 打開交易所：市場上的商品、求購、好友交易、我的攤位、交易信箱、紀錄、規則
@@ -3337,6 +3373,76 @@ function socBadge(name) { // 首頁紅點：未讀密語（依好友分開）、
 function socMe(b) { var u = auth(b); if (PERMS[u.role]) throw new Error('管理員帳號不能使用星語通訊錄'); socSeen(u.name); return u; }
 function socTarget(ctx, sid) { var n = ctx.S[String(sid || '')]; if (!n) throw new Error('找不到這位玩家'); return n; }
 function socClass(name) { var o = rankFind(name); return o ? o.cls : ''; }
+
+/* ---------- 通訊錄即時層（Firebase RTDB 的 /soc；密語和訊號即時送達，試算表仍是正式紀錄） ---------- */
+function socReady() { return typeof fbProps === 'function' && typeof gdSa === 'function' && !!fbProps().secret && !!gdSa(); }
+function socFb(verb, path, body, q) {
+  var c = fbProps(), r = UrlFetchApp.fetch(c.url + '/soc' + (path ? '/' + path : '') + '.json?auth=' + encodeURIComponent(c.secret) + (q || ''), { method: verb, contentType: 'application/json', payload: body === undefined ? undefined : JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('通訊錄即時層連線失敗（' + r.getResponseCode() + '）'); return parse(r.getContentText());
+}
+/** 替這位玩家簽發 Firebase 登入憑證（soc 身分）；和多人遊戲的 mpToken 同一種做法 */
+function socToken(sid) {
+  var sa = gdSa(), now = Math.floor(Date.now() / 1000), enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
+  var head = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: sid, claims: { soc: true } });
+  return head + '.' + Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head, sa.private_key)).replace(/=+$/, '');
+}
+function socPairKey(ctx, a, b) { var x = ctx.U[a], y = ctx.U[b]; if (!x || !y || !x.sid || !y.sid) return ''; var p = [String(x.sid), String(y.sid)].sort(); return p[0] + '/' + p[1]; }
+function socMb(ctx, a, b, on) { // 好友關係鏡像到 soc/m（安全規則依它決定能不能讀寫對話）
+  try { var p = socPairKey(ctx, a, b); if (!p) return; var o = {}; o['m/' + p] = on ? true : null; socFb('patch', '', o); } catch (e) { }
+}
+function socSig(ctx, name, x) { // 即時訊號：邀請、接受、解除好友、被禁言——對方馬上知道，不用等 30 秒輪詢
+  try { var p = ctx.U[name]; if (p && p.sid) socFb('post', 'in/' + p.sid, Object.assign({ at: Date.now() }, x)); } catch (e) { }
+}
+function socCfgFb(cfg) { try { if (socReady()) socFb('put', 'cfg', { free: !!cfg.free, act: cfg.act !== false, quiet: String(cfg.quiet || ''), words: String(cfg.words || '') }); } catch (e) { } }
+function socVeto(ctx, from, to, id) { // 即時層的訊息先到了但驗證沒過：把那則改成「未通過審核」，未讀計數扣回
+  try {
+    var p = socPairKey(ctx, from, to); if (!p || !id) return;
+    var cur = socFb('get', 'dm/' + p + '/' + id); if (!cur || cur.f !== ctx.U[from].sid) return;
+    socFb('patch', 'dm/' + p + '/' + id, { k: 'hidden', x: '（這則訊息未通過審核）' });
+    var un = socFb('get', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid);
+    if (un && +un.n > 1) socFb('patch', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid, { n: +un.n - 1 }); else socFb('delete', 'un/' + ctx.U[to].sid + '/' + ctx.U[from].sid);
+  } catch (e) { }
+}
+function socEnsure(ctx, from, to, m) { // 傳訊息的人分頁沒連上即時層（或舊版網頁）：由雲端補寫這則
+  try {
+    var p = socPairKey(ctx, from, to); if (!p || !m.id) return;
+    if (!socFb('get', 'dm/' + p + '/' + m.id)) socFb('put', 'dm/' + p + '/' + m.id, { f: ctx.U[from].sid, k: m.k, x: m.x, at: m.at });
+  } catch (e) { }
+}
+function socMbSync(ctx) { // 把 friend 試算表的「好友」關係整個重建到 soc/m；回傳好友對數（socAuth 第一次連線和管理員手動同步都用）
+  if (!socReady()) throw new Error('通訊錄即時層還沒有設定完成');
+  var want = {}; socFriendRows().forEach(function (f) { if (f.st !== '好友' || !ctx.U[f.a] || !ctx.U[f.b]) return; var p = [String(ctx.U[f.a].sid), String(ctx.U[f.b].sid)].sort(); want[p[0] + '/' + p[1]] = true; });
+  var cur = socFb('get', 'm', null, '?shallow=true') || {}, o = {};
+  Object.keys(want).forEach(function (p) { var xy = p.split('/'); if (!(cur[xy[0]] && cur[xy[0]][xy[1]])) o['m/' + p] = true; });
+  Object.keys(cur).forEach(function (a) { var bs = cur[a]; if (bs && typeof bs === 'object') Object.keys(bs).forEach(function (b) { if (!want[a + '/' + b]) o['m/' + a + '/' + b] = null; }); });
+  if (Object.keys(o).length) socFb('patch', '', o);
+  socCfgFb(socCfg());
+  var ban = {}, mts = socMutes(); Object.keys(mts).forEach(function (n) { if (ctx.U[n]) ban[ctx.U[n].sid] = true; });
+  var curB = socFb('get', 'ban', null, '?shallow=true') || {}, o2 = {};
+  Object.keys(ban).forEach(function (s) { if (!curB[s]) o2['ban/' + s] = true; });
+  Object.keys(curB).forEach(function (s) { if (!ban[s]) o2['ban/' + s] = null; });
+  if (Object.keys(o2).length) socFb('patch', '', o2);
+  return Object.keys(want).length;
+}
+/** 每天自動備份後執行：即時層只留最近 100 則／聊天室；舊訊號留 7 天。正式紀錄都在試算表，這裡只是推送用 */
+function socDmPrune() {
+  if (!socReady()) return 0;
+  var n = 0, tops = socFb('get', 'dm', null, '?shallow=true') || {};
+  Object.keys(tops).slice(0, 80).forEach(function (a) {
+    var bs; try { bs = socFb('get', 'dm/' + a, null, '?shallow=true') || {}; } catch (e) { return; }
+    Object.keys(bs).forEach(function (b) {
+      var ks; try { ks = Object.keys(socFb('get', 'dm/' + a + '/' + b, null, '?shallow=true') || {}).sort(); } catch (e) { return; }
+      if (ks.length > 100) { var o = {}; ks.slice(0, ks.length - 100).forEach(function (k) { o['dm/' + a + '/' + b + '/' + k] = null; }); try { socFb('patch', '', o); n += ks.length - 100; } catch (e) { } }
+    });
+  });
+  var cut = Date.now() - 7 * 864e5, ins = socFb('get', 'in', null, '?shallow=true') || {};
+  Object.keys(ins).slice(0, 80).forEach(function (uid2) {
+    var o; try { o = socFb('get', 'in/' + uid2) || {}; } catch (e) { return; }
+    var del = {}; Object.keys(o).forEach(function (k) { if ((o[k] && +o[k].at || 0) < cut) del['in/' + uid2 + '/' + k] = null; });
+    if (Object.keys(del).length) try { socFb('patch', '', del); } catch (e) { }
+  });
+  return n;
+}
 function dmRows() { var v = sheet('dm').getDataRange().getValues(), out = []; for (var i = 1; i < v.length; i++) if (v[i][0] !== '') out.push({ row: i + 1, id: String(v[i][0]), at: v[i][1], from: String(v[i][2]), to: String(v[i][3]), kind: String(v[i][4]), text: String(v[i][5]), read: v[i][6] === true || String(v[i][6]).toUpperCase() === 'TRUE' }); return out; }
 function dmTime(x) { return x && typeof x.getTime === 'function' ? x.getTime() : +new Date(x) || 0; }
 /** 把 DM_KEEP_DAYS 天以前的密語搬到「密語封存」。每天自動備份後執行 */
@@ -3854,6 +3960,7 @@ function dailyBackup() {
   var f = makeBackup('系統', 'auto'); gmLog({ name: '系統', role: '' }, '自動備份', f.getName(), '每日自動備份', '', '');
   archiveTx();
   try { archiveDm(); } catch (e) { gmLog({ name: '系統', role: '' }, '密語封存失敗', '', String(e && e.message || e), '', ''); }
+  try { socDmPrune(); } catch (e) { }
   try { archiveLedg(); } catch (e) { gmLog({ name: '系統', role: '' }, '資源紀錄封存失敗', '', String(e && e.message || e), '', ''); }
   try { archiveQa(); } catch (e) { }
   try { rankRewards(); } catch (e) { gmLog({ name: '系統', role: '' }, '排行榜獎勵發放失敗', '', String(e && e.message || e), '', ''); }

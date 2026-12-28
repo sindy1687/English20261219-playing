@@ -26,7 +26,7 @@
     adminBackup: 'backup', adminBackups: 'backup', adminDs: 'backup', adminBackupInfo: 'backup', adminRestore: 'backup', adminSettings: 'settings', adminSaveSettings: 'settings',
     adminCfgGet: CFGP, adminCfgSave: CFGP, adminCfgPublish: CFGP, adminCfgHist: CFGP, adminLearn: 'learn', adminImgList: 'images', adminImgUpload: 'images', adminImgDelete: 'images',
     adminRank: 'players', adminRankReview: 'players', adminRankSet: 'players',
-    adminSocial: 'players', adminSocialSet: 'players', adminSocialMute: 'players', adminReportDo: 'players', adminFriendCut: 'players',
+    adminSocial: 'players', adminSocialSet: 'players', adminSocialMute: 'players', adminReportDo: 'players', adminFriendCut: 'players', adminSocSync: 'players',
     adminMarket: 'players', adminMarketSet: 'players', adminMarketDown: 'players', adminMarketBan: 'players', adminMarketStall: 'players', adminMarketBag: 'players',
     adminBroadcasts: 'news', adminBroadcast: 'news', adminBroadcastCancel: 'news', gmStatus: 'dash', adminOnline: 'players',
     adminEconomy: 'players', adminLedger: 'players', adminWalletAdj: 'players', adminWalletUndo: 'players', adminGrant: 'mail', adminGrants: ['mail', 'players'],
@@ -255,7 +255,7 @@
         var os = d.settings; d.settings = { maint: !!b.settings.maint, msg: String(b.settings.msg || os.msg).slice(0, 200) };
         pvLog(d, b, '修改系統設定', '系統設定', b.reason, { 維護模式: os.maint, 維護訊息: os.msg }, { 維護模式: d.settings.maint, 維護訊息: d.settings.msg }); pvSave(d);
         return { success: true, settings: d.settings, auto: false };
-      case 'adminSocial': case 'adminSocialSet': case 'adminSocialMute': case 'adminReportDo': case 'adminFriendCut': return fail('星語通訊錄要連上雲端後台才能使用');
+      case 'adminSocial': case 'adminSocialSet': case 'adminSocialMute': case 'adminReportDo': case 'adminFriendCut': case 'adminSocSync': return fail('星語通訊錄要連上雲端後台才能使用');
       case 'adminMarket': case 'adminMarketSet': case 'adminMarketDown': case 'adminMarketBan': case 'adminMarketStall': case 'adminMarketBag': return fail('星辰交易所要連上雲端後台才能使用');
       case 'adminRank': case 'adminRankReview': case 'adminRankSet': return fail('排行榜要連上雲端後台才能使用（每位玩家的成績要集中在雲端比較）');
       case 'adminRwd': case 'adminRwdSave': case 'adminRwdRun': case 'adminRwdRetry': return fail('排行榜獎勵要連上雲端後台才能使用');
@@ -3808,7 +3808,7 @@
       '<label class="gm-lb">每人每天最多傳幾則（0＝不限制）</label><input type="number" class="gm-mq so-cap" min="0" max="1000" value="' + (+c.cap || 0) + '">' +
       '<label class="gm-lb">禁止聊天時段（週一到週五，例如 08:00-12:00, 13:00-16:00；空白＝不限制）</label><input class="gm-mq so-quiet" value="' + esc(c.quiet || '') + '" placeholder="08:00-12:00, 13:00-16:00">' +
       '<label class="gm-lb">額外過濾字詞（用逗號分開；網址、電話、Email、LINE 等聯絡方式和常見不雅字詞本來就會擋）</label><textarea class="gm-mq so-words" rows="3">' + esc(c.words || '') + '</textarea>' +
-      '<div class="tc-bar"><button class="tc-btn so-save">💾 儲存設定</button></div></section>' +
+      '<div class="tc-bar"><button class="tc-btn so-save">💾 儲存設定</button>' + (isT() ? '' : '<button type="button" class="tc-btn ghost so-sync">🔥 同步好友到 Firebase</button>') + '</div></section>' +
       '<section class="tc-sec"><h5>🔇 暫停密語的玩家<small>被暫停的玩家不能傳訊息，可以讀</small></h5>' +
       '<div class="tc-bar"><select class="gm-mq so-mname"><option value="">選擇玩家…</option>' + j.players.map(function (p) { return '<option value="' + esc(p.name) + '">' + esc(p.name) + (p.charName ? '（' + esc(p.charName) + '）' : '') + '</option>'; }).join('') + '</select><button class="tc-btn gm-sm so-mute">暫停密語</button></div>' +
       (j.mutes.length ? '<table class="tc-table"><thead><tr><th>玩家</th><th>原因</th><th>設定人</th><th></th></tr></thead><tbody>' + j.mutes.map(function (m) { return '<tr data-n="' + esc(m.name) + '"><td><b>' + esc(m.name) + '</b><br><small>' + esc(m.charName || '') + '</small></td><td>' + esc(m.reason || '') + '</td><td>' + esc(m.by) + '<br><small>' + tstr(m.at) + '</small></td><td><button class="tc-btn ghost gm-sm" data-unmute>恢復</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="tc-tip">目前沒有被暫停的玩家</p>') + '</section></div>' +
@@ -3826,6 +3826,10 @@
       var why = ask('儲存社交設定'); if (why === null) return;
       call('adminSocialSet', { reason: why, cfg: { free: body.querySelector('.so-free').checked, act: body.querySelector('.so-act').checked, scope: body.querySelector('.so-scope').value, cap: body.querySelector('.so-cap').value, quiet: body.querySelector('.so-quiet').value, words: body.querySelector('.so-words').value } })
         .then(function () { toast('已儲存社交設定'); reload(); }).catch(function (e) { alert(e.message); });
+    };
+    body.querySelector('.so-sync').onclick = function () {
+      if (!confirm('把目前的好友關係、暫停密語名單和社交設定整個同步到 Firebase 即時層？\n（部署即時層後跑一次，或修復不同步時用）')) return;
+      call('adminSocSync', {}).then(function (r) { toast('已同步：好友 ' + (r.pairs || 0) + ' 對'); }).catch(function (e) { alert(e.message); });
     };
     body.querySelector('.so-mute').onclick = function () {
       var n = body.querySelector('.so-mname').value; if (!n) return alert('請先選擇玩家');
