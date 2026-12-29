@@ -5577,8 +5577,8 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 /* 新怪物登場：轉場字幕期間先藏起來，再淡入＋縮放 */
 #cgStage.wave-hold .wave-unit { opacity:0; }
 #cgStage.wave-enter .wave-unit { animation:foeEnter .55s cubic-bezier(.25,1.3,.5,1) both; }
-#cgStage.wave-enter .wave-unit:nth-child(2) { animation-delay:.1s; }
-#cgStage.wave-enter .wave-unit:nth-child(3) { animation-delay:.2s; }
+#cgStage.wave-enter .wave-unit:nth-child(2) { animation-delay:.16s; }
+#cgStage.wave-enter .wave-unit:nth-child(3) { animation-delay:.32s; }
 #cgStage.wave-enter.boss-wave .bs-hpbar.foe { animation:bossBar .6s both; }
 @keyframes foeEnter { from { opacity:0; transform:translateY(30px) scale(.4); } }
 /* 星光消散／登場星光 */
@@ -5587,3 +5587,29 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 @keyframes starOut { 0% { opacity:0; transform:scale(.2); } 25% { opacity:1; } 100% { opacity:0; transform:translate(var(--x),var(--y)) scale(1.3) rotate(140deg); } }
 #cgStage.paused :is(.wave-trans,.wave-unit,.star-burst), #cgStage.paused :is(.wave-trans,.wave-unit,.star-burst) *, #cgStage.paused .wave-trans::before { animation-play-state:paused !important; }
 @media (prefers-reduced-motion:reduce) { #cgStage .foe-cd.c1::after { animation:none; opacity:.5; } #cgStage.wave-enter .wave-unit, #cgStage.wave-enter.boss-wave .bs-hpbar.foe { animation:none; } }
+
+/* ---------- 轉珠戰鬥：每隻怪物的血條、鎖定目標、命中光圈 ---------- */
+#cgStage .wave-unit { cursor:pointer; outline:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#cgStage .wave-unit.vanish { pointer-events:none; }
+#cgStage .wave-unit > img, #cgStage .wave-unit > .em { flex-shrink:0; }
+#cgStage:not(.moss-stage) .wave-unit > img { height:124px; }
+#cgStage:not(.moss-stage) .wave-unit > .em { font-size:92px; line-height:124px; }
+#cgStage .wave-unit > small, #cgStage .wave-unit > .moss-hp { position:relative; z-index:2; flex-shrink:0; }
+#cgStage .moss-hp i { transition:width .25s ease-out; }
+#cgStage:not(.moss-stage) .moss-hp { width:204px; margin-top:2px; }
+#cgStage .moss-hp b { display:block; font-size:15px; letter-spacing:-.3px; white-space:nowrap; }
+#cgStage .aim-mark { display:none; position:absolute; left:50%; top:18px; width:150px; height:112px; margin-left:-75px; z-index:4; pointer-events:none; filter:drop-shadow(0 0 6px #ffb300) drop-shadow(0 1px 2px #3a1500);
+  background:linear-gradient(#ffd54a,#ffd54a) 0 0/34px 6px, linear-gradient(#ffd54a,#ffd54a) 0 0/6px 34px, linear-gradient(#ffd54a,#ffd54a) 100% 0/34px 6px, linear-gradient(#ffd54a,#ffd54a) 100% 0/6px 34px, linear-gradient(#ffd54a,#ffd54a) 0 100%/34px 6px, linear-gradient(#ffd54a,#ffd54a) 0 100%/6px 34px, linear-gradient(#ffd54a,#ffd54a) 100% 100%/34px 6px, linear-gradient(#ffd54a,#ffd54a) 100% 100%/6px 34px; background-repeat:no-repeat; }
+#cgStage .aim-mark b { position:absolute; left:50%; top:-8px; transform:translateX(-50%); padding:0 12px; border-radius:12px; border:2px solid #fff3b8; background:linear-gradient(#ffe27a,#f0a51f); color:#4a1d00; font:900 17px/22px sans-serif; white-space:nowrap; }
+#cgStage .wave-unit.aimed .aim-mark { display:block; animation:aimIn .28s cubic-bezier(.2,1.5,.4,1) both; }
+#cgStage .wave-unit.aimed > .moss-hp { border-color:#ffe27a; box-shadow:0 0 10px #ffc93c; }
+#cgStage .wave-unit:focus-visible > .moss-hp { outline:3px solid #fff3b8; outline-offset:2px; }
+.cg-float.atk-num, .cg-float.total-num { paint-order:stroke fill; -webkit-text-stroke:4px #2a0f3d; line-height:1.05; text-align:center; white-space:nowrap; }
+.cg-float.atk-num small { display:block; font-size:.62em; }
+#cgStage.moss-stage .wave-unit > small { width:auto; padding:0 8px; font-size:15px; }
+@keyframes aimIn { from { opacity:0; transform:scale(1.5); } }
+#cgStage .foe-hit { --hc:#fff; position:absolute; left:50%; top:36%; width:90px; height:90px; margin:-45px 0 0 -45px; border-radius:50%; z-index:3; pointer-events:none; background:radial-gradient(circle,#fff 8%,var(--hc) 34%,transparent 68%); animation:foeHit .42s ease-out both; }
+#cgStage .foe-hit.aoe { width:190px; height:190px; margin:-95px 0 0 -95px; background:radial-gradient(circle,transparent 40%,var(--hc) 56%,transparent 70%); }
+#cgStage .foe-hit.el-fire { --hc:#ff7a3d; } #cgStage .foe-hit.el-water { --hc:#4fb3ff; } #cgStage .foe-hit.el-wood { --hc:#5ee36a; } #cgStage .foe-hit.el-light { --hc:#ffe066; } #cgStage .foe-hit.el-dark { --hc:#c084fc; }
+@keyframes foeHit { from { opacity:1; transform:scale(.3); } to { opacity:0; transform:scale(1.25); } }
+@media (prefers-reduced-motion:reduce) { #cgStage .wave-unit.aimed .aim-mark, #cgStage .foe-hit { animation:none; } }

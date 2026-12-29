@@ -64,7 +64,7 @@ for (const file of ['js/cardgame.js', '星語魔法學院/js/cardgame.js']) {
   assert.equal(run('ordinary.hp'), 1, 'REC does not grant passive healing');
   // Actual strike uses damage after shields, and respects the REC cap.
   run(`var strikeDamage=50;
-    function pickTarget(){return 0;} function orbAnimIn(){} function enemyNode(){return null;}
+    function pickTarget(){return 0;} function orbAnimIn(){} function foeNode(){return null;} var Sfx={foe(){},play(){},rage(){}};
     function hitParty(){return strikeDamage;} function logStrike(){} function attackFX(){}
     function $(){return {children:[{}]};} BT.party=[{name:'玩家',hp:9999}];
     ${func('foeStrike')}
@@ -74,7 +74,7 @@ for (const file of ['js/cardgame.js', '星語魔法學院/js/cardgame.js']) {
   assert.equal(run('bat.hp'), 160, 'L1 swift REC 25 caps lifesteal at 50');
   run(`var hits=0; function hitParty(){hits++; return 50;} function fmt(n){return String(n);}
     function showWave(){BT.foe.hp=BT.foe.units.reduce(function(n,u){return n+u.hp;},0);}
-    var Sfx={play:function(){}};
+    var Sfx={play:function(){},foe:function(){},rage:function(){}};
     ${func('unitAttack')}
     ${func('enemyTurn')}
     BT.hp=9999; BT.opt.waves=[[]];
@@ -88,7 +88,7 @@ for (const file of ['js/cardgame.js', '星語魔法學院/js/cardgame.js']) {
   // 同一波的初始 CD 錯開；頭目的 CD 保留；整波不會都是 CD 1。
   const wave = specs => value(`(function(){var u=${JSON.stringify(specs)}.map(enemyUnit); staggerCd(u); return u.map(function(x){return [x.cdInit,x.cd,x.cd0];});})()`);
   assert.deepEqual(wave([['a',0,[],1],['b',0,[],1],['c',0,[],1]]), [[3,3,3],[1,1,3],[2,2,3]]);
-  assert.deepEqual(wave([['a',2,[],15],['b',2,[],15],['c',2,[],15]]), [[3,3,2],[1,1,2],[2,2,2]]);
+  assert.deepEqual(wave([['a',2,[],15],['b',2,[],15],['c',2,[],15]]), [[4,4,2],[2,2,2],[3,3,2]], '菁英的初始 CD 在 2～4');
   assert.deepEqual(wave([['a',0,[],1,null,{cd:1,cdAuto:1,fix:1}],['b',0,[],1,null,{cd:1,cdAuto:1,fix:1}]]).map(x=>x[2]), [1,2]);
   const mixed = wave([['王',4,[],1,'boss',{cd:2,cd1:3,fix:1}],['b',0,[],1]]);
   assert.deepEqual(mixed[0], [3,3,2]); assert.notEqual(mixed[1][0], 3);
