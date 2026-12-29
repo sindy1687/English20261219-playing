@@ -17,7 +17,20 @@
     /* 生鮮：keep＝進貨那天算起可以賣幾個營業日，過期會丟掉並算進浪費；img＝用食材的圖（in-<代號>.webp） */
     f_berry: { name: '晨摘莓果', type: 'fresh', lv: 20, price: 190, cost: 112, keep: 2, img: 'berry', nw: 5 }, f_orange: { name: '陽光柳橙', type: 'fresh', lv: 20, price: 150, cost: 92, keep: 3, img: 'orange', nw: 5 }, f_lemon: { name: '香檸檬', type: 'fresh', lv: 21, price: 160, cost: 98, keep: 4, img: 'lemon', nw: 5 },
     f_veg: { name: '田園鮮蔬', type: 'fresh', lv: 22, price: 210, cost: 124, keep: 2, img: 'veg', nw: 5 }, f_mush: { name: '森林菇籃', type: 'fresh', lv: 24, price: 250, cost: 148, keep: 3, img: 'mush', nw: 5 }, f_egg: { name: '牧場雞蛋', type: 'cold', lv: 20, price: 170, cost: 104, keep: 4, img: 'egg', nw: 5 },
-    f_meat: { name: '鮮切肉品', type: 'cold', lv: 23, price: 320, cost: 188, keep: 2, img: 'meat', nw: 5 }, f_fish: { name: '溪流鮮魚', type: 'cold', lv: 25, price: 360, cost: 210, keep: 2, img: 'fish', nw: 5 }
+    f_meat: { name: '鮮切肉品', type: 'cold', lv: 23, price: 320, cost: 188, keep: 2, img: 'meat', nw: 5 }, f_fish: { name: '溪流鮮魚', type: 'cold', lv: 25, price: 360, cost: 210, keep: 2, img: 'fish', nw: 5 },
+    /* 杯麵 */
+    n_miso: { name: '星空味噌杯麵', type: 'snack', lv: 8, price: 150, cost: 90, nw: 6 }, n_mush: { name: '森林菇菇杯麵', type: 'snack', lv: 12, price: 175, cost: 105, nw: 6 }, n_sea: { name: '月光海鮮杯麵', type: 'snack', lv: 16, price: 200, cost: 120, nw: 6 },
+    n_chili: { name: '紅椒龍辣杯麵', type: 'snack', lv: 21, price: 225, cost: 135, nw: 6 }, n_curry: { name: '貓貓咖哩杯麵', type: 'snack', lv: 25, price: 245, cost: 147, nw: 6 }, n_cheese: { name: '貓頭鷹起司杯麵', type: 'snack', lv: 29, price: 265, cost: 159, nw: 6 },
+    /* 瓶裝飲料 */
+    d_star: { name: '藍星汽水', type: 'drink', lv: 8, price: 105, cost: 63, nw: 6 }, d_petal: { name: '花瓣汽水', type: 'drink', lv: 11, price: 125, cost: 75, nw: 6 }, d_herb: { name: '青草茶', type: 'drink', lv: 14, price: 145, cost: 87, nw: 6 },
+    d_orange: { name: '陽光柳橙汁', type: 'drink', lv: 18, price: 170, cost: 102, nw: 6 }, d_grape: { name: '夜空葡萄汁', type: 'drink', lv: 24, price: 210, cost: 126, nw: 6 }, d_milk: { name: '月光奶茶', type: 'drink', lv: 30, price: 250, cost: 150, nw: 6 },
+    /* 食材雜貨 */
+    g_rice: { name: '月光白米', type: 'snack', lv: 20, price: 190, cost: 114, nw: 6 }, g_tea: { name: '高山茶葉', type: 'snack', lv: 22, price: 210, cost: 126, nw: 6 }, g_honey: { name: '琥珀花蜜', type: 'snack', lv: 24, price: 230, cost: 138, nw: 6 },
+    g_nut: { name: '森林栗子', type: 'snack', lv: 26, price: 250, cost: 150, nw: 6 }, g_cocoa: { name: '可可粉', type: 'snack', lv: 32, price: 290, cost: 174, nw: 6 }, g_coffee: { name: '莊園咖啡豆', type: 'snack', lv: 40, price: 360, cost: 216, nw: 6 },
+    /* 生活用品 */
+    h_soap: { name: '彩虹香皂', type: 'snack', lv: 13, price: 180, cost: 108, nw: 6 }, h_towel: { name: '緞帶毛巾', type: 'gift', lv: 19, price: 300, cost: 180, nw: 6 }, h_candle: { name: '星光蠟燭', type: 'gift', lv: 23, price: 330, cost: 198, nw: 6 },
+    h_book: { name: '星語筆記本', type: 'gift', lv: 28, price: 390, cost: 234, nw: 6 }, h_pen: { name: '羽毛筆組', type: 'gift', lv: 36, price: 480, cost: 288, nw: 6 }, h_mug: { name: '貓咪馬克杯', type: 'gift', lv: 45, price: 580, cost: 348, nw: 6 },
+    g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 }
   };
   /* 自己做的商品：代號、名稱、售價、圖片都和料理相同 */
   var MAKE = { cake: ['pudding', 'tart', 'shortcake', 'chestcake', 'macaron', 'parfait', 'cloudpudding', 'flowercake', 'nightcake'], bread: ['cookie', 'toast', 'croissant'], drink: ['lemonade', 'bubbletea', 'orangejuice', 'berryfizz', 'yogurt', 'starfizz', 'smoothie', 'moonpotion', 'nectar'] };
@@ -137,8 +150,9 @@
   /* ---------- 逛貨架的客人 ---------- */
   function reach(S, it) { var e = R.entry(S); return !!R.near(S, e[0], e[1], R.spots(S, it)); } // 客人走得到正面才賣得出去
   function sells(S) { var o = {}; list(S).forEach(function (it) { if (!reach(S, it)) return; var s = S.shop.shelf[it.id], m = cap(S, it.id), i; for (i = 0; i < m; i++) if (s.set[i]) o[s.set[i]] = 1; else if (s.on[i]) o[s.on[i][0]] = 1; }); return Object.keys(o); }
+  function crowd(S) { var o = Q.crowd[0]; Q.crowd.forEach(function (c) { if (S.lv >= c[0]) o = c; }); return o; } // 店鋪越高級，能同時招待的購物客人越多
   function flow(S) { // 每分鐘幾位：貨架越多、越滿，店鋪評價越高，來的人越多
-    var n = 0, f = 0; list(S).forEach(function (it) { if (!reach(S, it)) return; var i = info(S, it.id); if (i.want) f++; n += i.n; }); return Math.min(Q.maxPerMin, (f * Q.perShelf + n * Q.perItem) * (F.traffic.rateMin + (F.traffic.rateMax - F.traffic.rateMin) * (S.rate - 1) / 4) * (S.day.ev ? S.day.ev.guest : 1));
+    var n = 0, f = 0; list(S).forEach(function (it) { if (!reach(S, it)) return; var i = info(S, it.id); if (i.want) f++; n += i.n; }); return Math.min(crowd(S)[1], (f * Q.perShelf + n * Q.perItem) * (F.traffic.rateMin + (F.traffic.rateMax - F.traffic.rateMin) * (S.rate - 1) / 4) * (S.day.ev ? S.day.ev.guest : 1));
   }
   var LIKE = { sweet: 'cake', bake: 'bread', drink: 'drink', meal: 'snack' };
   function spawn(S) {
@@ -215,12 +229,12 @@
   /* ---------- 每一步 ---------- */
   function step(S, dt) {
     var P = S.shop, n; if (!P) return; ride(S, dt); P.bake.forEach(function (b) { if (!b.ok && (b.t += dt) >= b.sec) { b.t = b.sec; b.ok = 1; X.ev('baked', { eq: b.eq, k: b.dish }); } });
-    if (S.day.st !== 'open' || S.hold || P.view || !R.role(S, 'shelf').length || (P.next -= dt) > 0) return; P.next = 5; if (!M.passable(S)) return; n = flow(S); if (!(n > 0)) return; P.next = 60 / n * (0.55 + X.rnd(S) * 0.9); if (S.guests.filter(function (g) { return g.buy; }).length < Math.min(Q.max, 3 + list(S).length * 2)) spawn(S);
+    if (S.day.st !== 'open' || S.hold || P.view || !R.role(S, 'shelf').length || (P.next -= dt) > 0) return; P.next = 5; if (!M.passable(S)) return; n = flow(S); if (!(n > 0)) return; P.next = 60 / n * (0.55 + X.rnd(S) * 0.9); if (S.guests.filter(function (g) { return g.buy; }).length < Math.min(crowd(S)[2], 3 + list(S).length * 2)) spawn(S);
   }
   function view(S) { var P = get(S); return { wh: P.wh, goods: {}, shelf: JSON.parse(JSON.stringify(P.shelf)), price: Object.assign({}, P.price), bake: [], kept: {}, next: 1e9, view: 1 }; } // 參觀用：看得到貨架上的商品，但不會有人來買
   function valid(S) { // 讀檔時檢查；沒有貨架的舊存檔直接通過
     var P = S.shop, g = function (k) { return has(C.goods, k); }; if (!P) return true; if (P.ship && !(Array.isArray(P.ship) && P.ship.every(function (x) { return supplier(x.sup) && x.sec > 0 && x.n > 0 && Object.keys(x.cart).every(g); }))) return false; if (!Q.wh[P.wh] || !P.goods || !P.shelf || !P.price || !Array.isArray(P.bake) || !P.kept) return false;
     return Object.keys(P.goods).every(function (k) { return g(k) && P.goods[k][0] > 0 && P.goods[k][1] >= 0; }) && Object.keys(P.price).every(g) && P.bake.every(function (b) { return g(b.dish) && b.n > 0; }) && Object.keys(P.shelf).every(function (i) { var s = P.shelf[i]; return s && s.lv >= 1 && Array.isArray(s.set) && Array.isArray(s.on) && s.set.every(function (k) { return !k || g(k); }) && s.on.every(function (o) { return !o || g(o[0]); }); });
   }
-  C.shop = { ships: ships, supplier: supplier, quote: quote, order: order, ride: ride, pass: pass, restock: restock, spoil: spoil, last: last, today: today, short: short, canBatch: canBatch, batches: batches, start: start, ready: ready, trays: trays, tray: tray, from: from, fit: fit, get: get, sh: sh, conf: conf, list: list, size: size, cap: cap, room: room, total: total, left: left, have: have, value: value, count: count, stock: stock, bill: bill, whUp: whUp, add: add, busy: busy, drop: drop, set: set, gaps: gaps, lack: lack, fill: fill, off: off, price: price, limit: limit, setPrice: setPrice, upCost: upCost, up: up, info: info, bakeSec: bakeSec, bakeAt: bakeAt, bake: bake, bakeGet: bakeGet, reach: reach, sells: sells, flow: flow, spawn: spawn, guest: guest, back: back, checkout: checkout, depot: depot, rank: rank, work: work, unbox: unbox, step: step, view: view, valid: valid };
+  C.shop = { crowd: crowd, ships: ships, supplier: supplier, quote: quote, order: order, ride: ride, pass: pass, restock: restock, spoil: spoil, last: last, today: today, short: short, canBatch: canBatch, batches: batches, start: start, ready: ready, trays: trays, tray: tray, from: from, fit: fit, get: get, sh: sh, conf: conf, list: list, size: size, cap: cap, room: room, total: total, left: left, have: have, value: value, count: count, stock: stock, bill: bill, whUp: whUp, add: add, busy: busy, drop: drop, set: set, gaps: gaps, lack: lack, fill: fill, off: off, price: price, limit: limit, setPrice: setPrice, upCost: upCost, up: up, info: info, bakeSec: bakeSec, bakeAt: bakeAt, bake: bake, bakeGet: bakeGet, reach: reach, sells: sells, flow: flow, spawn: spawn, guest: guest, back: back, checkout: checkout, depot: depot, rank: rank, work: work, unbox: unbox, step: step, view: view, valid: valid };
 })(typeof window !== 'undefined' ? window : globalThis);

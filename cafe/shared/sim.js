@@ -18,7 +18,7 @@
     a.p = a.p && a.p.length ? [c].concat(p) : p; a.tx = x; a.ty = y; return true;
   }
   function walk(a, v, dt) { // 走到了＝true
-    var left = v * dt; while (a.p && a.p.length) { var t = a.p[0], dx = t[0] - a.x, dy = t[1] - a.y, d = Math.abs(dx) + Math.abs(dy); if (d > 1e-6) a.d = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 0 : 2 : dy > 0 ? 1 : 3; if (d > left) { a.x += dx / d * left; a.y += dy / d * left; return false; } a.x = t[0]; a.y = t[1]; left -= d; a.p.shift(); } return true;
+    var left = v * dt; while (a.p && a.p.length) { var t = a.p[0], dx = t[0] - a.x, need; if (R.floor(t[0]) !== R.floor(a.x)) { need = F.floors.climb - (a.up || 0); if (left < need) { a.up = (a.up || 0) + left; return false; } left -= need; delete a.up; a.x = t[0]; a.y = t[1]; a.p.shift(); continue; } if (a.up) delete a.up; /* 走樓梯：花的時間和走 climb 格一樣 */ var dy = t[1] - a.y, d = Math.abs(dx) + Math.abs(dy); if (d > 1e-6) a.d = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 0 : 2 : dy > 0 ? 1 : 3; if (d > left) { a.x += dx / d * left; a.y += dy / d * left; return false; } a.x = t[0]; a.y = t[1]; left -= d; a.p.shift(); } return true;
   }
   function face(a, x, y) { var dx = x - a.x, dy = y - a.y; a.d = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 0 : 2 : dy > 0 ? 1 : 3; }
 
@@ -61,7 +61,7 @@
     var L = R.memo(S, 'q' + cx + ',' + cy, function () { var m = R.dist(S, cx, cy), L = []; for (var k = 0; k < m.length; k++) if (m[k] > 0 && !avoid[k]) L.push([m[k], k]); return L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); }); if (!L.length) return; var c = L[Math.min(i, L.length - 1)][1]; go(S, g, c % S.W, Math.floor(c / S.W));
   }
   function avoid(S) { return R.memo(S, 'avoid', function () { return avoid_(S); }); }
-  function avoid_(S) { var a = {}, e = R.entry(S); a[e[1] * S.W + e[0]] = 1; ['oven', 'bar', 'stove', 'register'].forEach(function (r) { R.role(S, r).forEach(function (it) { R.spots(S, it).concat(r === 'register' ? R.staffSpots(S, it).slice(0, 1) : []).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); }); return a; }
+  function avoid_(S) { var a = {}, e = R.entry(S); a[e[1] * S.W + e[0]] = 1; ['oven', 'bar', 'stove', 'register'].forEach(function (r) { R.role(S, r).forEach(function (it) { R.spots(S, it).concat(r === 'register' ? R.staffSpots(S, it).slice(0, 1) : []).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); }); R.role(S, 'stair').forEach(function (it) { R.spots(S, it).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); return a; }
   function leave(S, g, st, say) {
     var o = S.orders[g.o]; if (o) finish(S, o, 'cancel'); C.shop.back(S, g); g.st = st; g.t = 0; g.say = say || ''; S.payq = S.payq.filter(function (i) { return i !== g.id; });
     if (g.seat) { var c = item(S, g.seat); if (c) { if (g.ate) { var t = R.tableOf(S, c); if (t) S.dirty[t.id] = 1; } stand(S, g, c); } g.seat = ''; }

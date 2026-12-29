@@ -1,4 +1,4 @@
-/* 把老師畫的「貨架-開放式」「貨架-玻璃櫃」「貨架-商品」切成遊戲用的圖，存到 cafe/img/，並把每一格的位置寫進 cafe/shared/assets.js 的 rack。
+/* 把老師畫的「貨架-開放式」「貨架-玻璃櫃」「貨架-商品」「貨架-超市商品」切成遊戲用的圖，存到 cafe/img/，並把每一格的位置寫進 cafe/shared/assets.js 的 rack。
  * 執行：NODE_PATH 指到有 sharp 的 node_modules，再 node tools/套用咖啡館貨架圖.cjs
  * 每座貨架兩張原圖：正面（開口朝右下）和背面，左右翻面就有四個方向。輸出兩層：fu-＝本體，fs-＝蓋在商品前面的框、頂蓋、玻璃。
  * 數字都是原圖（1344×756）上的座標。rows：每一層層板前緣 [左 x, 左 y, 右 x, 右 y]，由上到下；see：看得到商品的範圍（多邊形）；glass：範圍內蓋一層淡淡的玻璃。 */
@@ -18,7 +18,7 @@ const L = {
   'sh-gift': { f: '貨架-玻璃櫃', box: [1000, 0, 1310, 378], cell: 2, per: 3, k: .67, bx: -4, glass: 1,
     front: { rows: [[1088, 241, 1260, 159], [1097, 287, 1270, 204]], see: [[[1079, 201], [1255, 116], [1270, 205], [1097, 290]], [[1024, 177], [1067, 202], [1081, 287], [1024, 257]], [[1033, 171], [1207, 86], [1250, 106], [1074, 191]]] },
     back: { rows: [[1098, 599, 1268, 516], [1098, 646, 1270, 561]], see: [[[1098, 557], [1272, 475], [1270, 562], [1098, 648]], [[1040, 539], [1083, 560], [1083, 645], [1023, 614]]] } }
-}, GOODS = ['teabag', 'lavender', 'honeypot', 'jam', 'notebook', 'charm', 'milkbox', 'starwater', 'applefizz', 'giftcloth', 'giftsweet', 'giftchest'], FLIP = { se: 'sw', nw: 'ne' };
+}, GOODS = ['teabag', 'lavender', 'honeypot', 'jam', 'notebook', 'charm', 'milkbox', 'starwater', 'applefizz', 'giftcloth', 'giftsweet', 'giftchest'], MARKET = ['n_miso', 'n_mush', 'n_sea', 'n_chili', 'n_curry', 'n_cheese', 'd_star', 'd_petal', 'd_herb', 'd_orange', 'd_grape', 'd_milk', 'g_rice', 'g_tea', 'g_honey', 'g_nut', 'g_cocoa', 'g_coffee', 'h_soap', 'h_towel', 'h_candle', 'h_book', 'h_pen', 'h_mug'], FLIP = { se: 'sw', nw: 'ne' };
 const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
 async function part(f, x0, y0, x1, y1) { // 切一塊、清掉去背的碎點，回傳像素和主體的範圍
   const { data: d, info: { width: w } } = await sharp(path.join(RAW, f + '.webp')).ensureAlpha().extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).raw().toBuffer({ resolveWithObject: true }), h = y1 - y0; clean(d, w, h, 0); const b = [w, h, 0, 0]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1); } return { d, w, h, b };
@@ -39,6 +39,6 @@ async function side(id, q, back) {
 }
 (async () => {
   const o = {}; await Promise.all(Object.keys(L).map(async id => { const [f, b] = await Promise.all([side(id, L[id], 0), side(id, L[id], 1)]); o[id] = { h: f.h, f: f.P, b: b.P }; }));
-  await Promise.all(GOODS.map(async (g, i) => { const c = i % 4, r = i / 4 | 0, A = await part('貨架-商品', c * 288, r * 288, c * 288 + 288, r * 288 + 288), [x, y, X, Y] = A.b; await save(sharp(await sharp(A.d, { raw: { width: A.w, height: A.h, channels: 4 } }).extract({ left: x, top: y, width: X - x, height: Y - y }).png().toBuffer()).resize(124, 124, { fit: 'contain', position: 'south', background: '#0000' }).extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#0000' }), 'gd-' + g); }));
-  const F = path.join(ROOT, 'cafe', 'shared', 'assets.js'), t = fs.readFileSync(F, 'utf8'), m = /\/\* rack \*\/[\s\S]*?\/\* rack end \*\//; if (!m.test(t)) throw Error('assets.js 找不到 rack'); fs.writeFileSync(F, t.replace(m, '/* rack */' + JSON.stringify(Object.fromEntries(Object.keys(L).map(k => [k, o[k]]))).replace(/"/g, "'") + '/* rack end */')); console.log('完成：貨架 8 種 × 4 方向 × 2 層、商品 12 種');
+  const cut = (f, L, n, s) => Promise.all(L.map(async (g, i) => { const c = i % n, r = i / n | 0, A = await part(f, c * s, r * s, c * s + s, r * s + s), [x, y, X, Y] = A.b; await save(sharp(await sharp(A.d, { raw: { width: A.w, height: A.h, channels: 4 } }).extract({ left: x, top: y, width: X - x, height: Y - y }).png().toBuffer()).resize(124, 124, { fit: 'contain', position: 'south', background: '#0000' }).extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#0000' }), 'gd-' + g); })); await cut('貨架-商品', GOODS, 4, 288); await cut('貨架-超市商品', MARKET, 6, 208);
+  const F = path.join(ROOT, 'cafe', 'shared', 'assets.js'), t = fs.readFileSync(F, 'utf8'), m = /\/\* rack \*\/[\s\S]*?\/\* rack end \*\//; if (!m.test(t)) throw Error('assets.js 找不到 rack'); fs.writeFileSync(F, t.replace(m, '/* rack */' + JSON.stringify(Object.fromEntries(Object.keys(L).map(k => [k, o[k]]))).replace(/"/g, "'") + '/* rack end */')); console.log('完成：貨架 8 種 × 4 方向 × 2 層、商品 36 種');
 })().catch(e => { console.error(e); process.exit(1); });

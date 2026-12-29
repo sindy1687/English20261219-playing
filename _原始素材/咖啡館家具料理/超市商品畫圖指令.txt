@@ -1,0 +1,10 @@
+【怎麼用】把下面整段貼到生圖工具，附上「貨架商品」那張已經畫好的圖當畫風參考。畫好後放進這個資料夾，檔名用標題。
+
+====== 超市商品（6 欄 × 4 列，共 24 個）======
+A sprite sheet of 24 separate cozy fantasy supermarket goods for an isometric magic café game, 6 columns x 4 rows, evenly spaced, nothing touching, each item fully visible.
+Hand-painted semi-realistic anime game icon style, warm soft light from the upper left, clean dark-brown outline, same style as the attached reference. Three-quarter view from slightly above, items standing upright.
+Row 1, original cup noodles, no brand: starry miso cup noodle, forest mushroom cup noodle, moon seafood cup noodle, red pepper dragon cup noodle, curry cat cup noodle, cheese owl cup noodle.
+Row 2, original bottled drinks, no brand: glowing blue star soda, pink petal soda, green herb tea bottle, orange sun juice, purple grape night juice, white moon milk tea.
+Row 3, groceries: rice bag with a moon mark, tea tin with a leaf mark, jar of honey, bag of roasted chestnuts, cocoa tin, coffee bean bag with a star mark.
+Row 4, daily goods: magic soap bar, folded towel with a ribbon, starry candle in glass, small notebook with a clasp, feather pen set, cat-shaped mug.
+Transparent background, WEBP, 1536x1024. No text, no letters, no real brands or logos, no shadows on the ground, no frame lines, no people.
