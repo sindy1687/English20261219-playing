@@ -88,15 +88,15 @@
     'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
     'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 },
-    /* 貨架。shelf：take 可以放哪些商品、tiers 每一層的高度、per 一層幾格、gap 格子間隔（1＝一格地板）、cap 各等級開放幾格、px 商品圖的大小 */
-    'sh-small': { name: '小型商品貨架', cat: 'shelf', price: 680, lv: 1, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.7, 1.26], per: 2, gap: 0.48, cap: [4, 5, 6], px: 15.5 } },
-    'sh-tier': { name: '三層商品貨架', cat: 'shelf', price: 1200, lv: 3, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.7, 1.26], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-big': { name: '大型商品貨架', cat: 'shelf', price: 2200, lv: 6, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 12, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.68, 1.22, 1.76], per: 4, gap: 0.48, cap: [12, 14, 16], px: 15.5 } },
-    'sh-cake': { name: '蛋糕展示櫃', cat: 'shelf', price: 1100, lv: 2, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['cake'], tiers: [0.42, 0.98, 1.54], per: 2, gap: 0.48, cap: [4, 5, 6], px: 15.5 } },
-    'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], tiers: [0.42, 0.98, 1.54], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], tiers: [0.3, 0.86, 1.42], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink'], tiers: [0.2, 0.76, 1.32, 1.88], per: 2, gap: 0.48, cap: [4, 6, 8], px: 15.5 } },
-    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], tiers: [0.34, 1.1], per: 3, gap: 0.62, cap: [4, 5, 6], px: 20 } }
+    /* 貨架。shelf：take 可以放哪些商品、rows 幾層、per 一層幾格、cap 各等級開放幾格、px 商品圖的大小；每一格的位置在 assets.js 的 rack */
+    'sh-small': { name: '小型商品貨架', cat: 'shelf', price: 680, lv: 1, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
+    'sh-tier': { name: '三層商品貨架', cat: 'shelf', price: 1200, lv: 3, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-big': { name: '大型商品貨架', cat: 'shelf', price: 2200, lv: 6, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 12, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 4, per: 4, cap: [12, 14, 16], px: 14 } },
+    'sh-cake': { name: '蛋糕展示櫃', cat: 'shelf', price: 1100, lv: 2, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['cake'], rows: 3, per: 2, cap: [4, 5, 6], px: 14 } },
+    'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
+    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } }
   };
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */

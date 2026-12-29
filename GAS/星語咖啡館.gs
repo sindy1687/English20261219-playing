@@ -642,15 +642,15 @@ function cfRules() {
     'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
     'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 },
-    /* 貨架。shelf：take 可以放哪些商品、tiers 每一層的高度、per 一層幾格、gap 格子間隔（1＝一格地板）、cap 各等級開放幾格、px 商品圖的大小 */
-    'sh-small': { name: '小型商品貨架', cat: 'shelf', price: 680, lv: 1, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.7, 1.26], per: 2, gap: 0.48, cap: [4, 5, 6], px: 15.5 } },
-    'sh-tier': { name: '三層商品貨架', cat: 'shelf', price: 1200, lv: 3, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.7, 1.26], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-big': { name: '大型商品貨架', cat: 'shelf', price: 2200, lv: 6, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 12, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], tiers: [0.14, 0.68, 1.22, 1.76], per: 4, gap: 0.48, cap: [12, 14, 16], px: 15.5 } },
-    'sh-cake': { name: '蛋糕展示櫃', cat: 'shelf', price: 1100, lv: 2, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['cake'], tiers: [0.42, 0.98, 1.54], per: 2, gap: 0.48, cap: [4, 5, 6], px: 15.5 } },
-    'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], tiers: [0.42, 0.98, 1.54], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], tiers: [0.3, 0.86, 1.42], per: 4, gap: 0.48, cap: [8, 10, 12], px: 15.5 } },
-    'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink'], tiers: [0.2, 0.76, 1.32, 1.88], per: 2, gap: 0.48, cap: [4, 6, 8], px: 15.5 } },
-    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], tiers: [0.34, 1.1], per: 3, gap: 0.62, cap: [4, 5, 6], px: 20 } }
+    /* 貨架。shelf：take 可以放哪些商品、rows 幾層、per 一層幾格、cap 各等級開放幾格、px 商品圖的大小；每一格的位置在 assets.js 的 rack */
+    'sh-small': { name: '小型商品貨架', cat: 'shelf', price: 680, lv: 1, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
+    'sh-tier': { name: '三層商品貨架', cat: 'shelf', price: 1200, lv: 3, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-big': { name: '大型商品貨架', cat: 'shelf', price: 2200, lv: 6, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 12, nw: 4, shelf: { take: ['snack', 'bread', 'gift'], rows: 4, per: 4, cap: [12, 14, 16], px: 14 } },
+    'sh-cake': { name: '蛋糕展示櫃', cat: 'shelf', price: 1100, lv: 2, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['cake'], rows: 3, per: 2, cap: [4, 5, 6], px: 14 } },
+    'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
+    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } }
   };
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
@@ -1099,10 +1099,9 @@ function cfRules() {
   function sh(S, id) { var it = item(S, id); return it && C.fu[it.k].shelf && has(get(S).shelf, id) ? get(S).shelf[id] : null; }
   function conf(S, id) { return C.fu[item(S, id).k].shelf; }
   function list(S) { return R.role(S, 'shelf').filter(function (it) { return has(get(S).shelf, it.id); }); }
-  function size(f) { return f.tiers.length * f.per; }                      // 這種貨架總共有幾格
+  function size(f) { return f.rows * f.per; }                      // 這種貨架總共有幾格
   function cap(S, id) { return conf(S, id).cap[sh(S, id).lv - 1]; }        // 目前等級開放幾格
   /* 格位在貨架上的位置：y 左右、z 高度（單位是一格）。從最上層開始編號，商品都站在貨架的中線上 */
-  function slot(f, i) { var t = f.tiers.length - 1 - Math.floor(i / f.per), n = i % f.per; return { y: (n - (f.per - 1) / 2) * f.gap, z: f.tiers[t] }; }
 
   /* ---------- 成品倉庫 ---------- */
   function room(S) { return Q.wh[get(S).wh][0]; }
@@ -1130,6 +1129,7 @@ function cfRules() {
   function whUp(S, n) { var i = get(S).wh + 1, w = Q.wh[i]; if (!w) return '倉庫已經是最大的'; if (n !== w[0]) return '倉庫已經更新，請再確認一次'; if (S.lv < w[2]) return w[2] + ' 級才能擴充'; if (!E.post(S, 'wh-' + w[0], 'fu', -w[1], '')) return '咖啡幣不夠'; S.day.s.other += w[1]; make(S).wh = i; return ''; }
 
   /* ---------- 貨架 ---------- */
+  function fit(S) { if (S.shop) list(S).forEach(function (it) { var s = S.shop.shelf[it.id], n = size(C.fu[it.k].shelf); if (s) while (s.set.length < n) { s.set.push(''); s.on.push(0); } }); } // 貨架改成更多層時，舊存檔補上空格，原本的商品不動
   function add(S, it) { // 擺出貨架：收起來過的，等級會留著
     var P = make(S), f = C.fu[it.k].shelf, n = size(f), kept = P.kept[it.k], lv = 1; if (kept && kept.length) { kept.sort(function (a, b) { return b - a; }); lv = kept.shift(); if (!kept.length) delete P.kept[it.k]; }
     P.shelf[it.id] = { lv: lv, set: fillA(n, ''), on: fillA(n, 0) };
@@ -1245,7 +1245,7 @@ function cfRules() {
     var P = S.shop, g = function (k) { return has(C.goods, k); }; if (!P) return true; if (!Q.wh[P.wh] || !P.goods || !P.shelf || !P.price || !Array.isArray(P.bake) || !P.kept) return false;
     return Object.keys(P.goods).every(function (k) { return g(k) && P.goods[k][0] > 0 && P.goods[k][1] >= 0; }) && Object.keys(P.price).every(g) && P.bake.every(function (b) { return g(b.dish) && b.n > 0; }) && Object.keys(P.shelf).every(function (i) { var s = P.shelf[i]; return s && s.lv >= 1 && Array.isArray(s.set) && Array.isArray(s.on) && s.set.every(function (k) { return !k || g(k); }) && s.on.every(function (o) { return !o || g(o[0]); }); });
   }
-  C.shop = { get: get, sh: sh, conf: conf, list: list, size: size, cap: cap, slot: slot, room: room, total: total, left: left, have: have, value: value, count: count, stock: stock, bill: bill, whUp: whUp, add: add, busy: busy, drop: drop, set: set, gaps: gaps, lack: lack, fill: fill, off: off, price: price, limit: limit, setPrice: setPrice, upCost: upCost, up: up, info: info, bakeSec: bakeSec, bakeAt: bakeAt, bake: bake, bakeGet: bakeGet, reach: reach, sells: sells, flow: flow, spawn: spawn, guest: guest, back: back, checkout: checkout, depot: depot, rank: rank, work: work, unbox: unbox, step: step, view: view, valid: valid };
+  C.shop = { fit: fit, get: get, sh: sh, conf: conf, list: list, size: size, cap: cap, room: room, total: total, left: left, have: have, value: value, count: count, stock: stock, bill: bill, whUp: whUp, add: add, busy: busy, drop: drop, set: set, gaps: gaps, lack: lack, fill: fill, off: off, price: price, limit: limit, setPrice: setPrice, upCost: upCost, up: up, info: info, bakeSec: bakeSec, bakeAt: bakeAt, bake: bake, bakeGet: bakeGet, reach: reach, sells: sells, flow: flow, spawn: spawn, guest: guest, back: back, checkout: checkout, depot: depot, rank: rank, work: work, unbox: unbox, step: step, view: view, valid: valid };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 離線收益：受座位客流、員工、設備、食材四種產能限制，淨收益再乘 off.rate。
  * 現在用裝置時間，只是本機測試；第三階段一律改用伺服器時間，網頁送來的秒數不算數。 */
@@ -1289,7 +1289,7 @@ function cfRules() {
     var S = JSON.parse(text); if (!S || !num(S.ver, 1, 1e6)) throw new Error('存檔格式不正確'); if (S.ver > F.ver) throw new Error('存檔來自較新的版本，請重新整理網頁');
     while (S.ver < F.ver) { if (!MIGRATE[S.ver]) throw new Error('沒有版本 ' + S.ver + ' 的升級方式'); MIGRATE[S.ver](S); S.ver++; }
     if (!num(S.lv, 1, F.maxLv) || !num(S.coin, 0, 1e12) || S.coin !== Math.floor(S.coin) || !num(S.W, 1, F.maxLand) || !num(S.H, 1, F.maxLand) || !Array.isArray(S.items) || !S.bag || !S.day || !Array.isArray(S.workers) || !S.workers.length || !Array.isArray(S.hire) || !S.cal || !S.auto) throw new Error('存檔內容不完整');
-    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k]; })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); return S;
+    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k]; })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); C.shop.fit(S); return S;
   }
   C.save = { fresh: fresh, load: load, dump: function (S) { return JSON.stringify(S); }, MIGRATE: MIGRATE };
 })(typeof window !== 'undefined' ? window : globalThis);
