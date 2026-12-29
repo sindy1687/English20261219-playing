@@ -14,8 +14,8 @@
  *            players/{星語ID}/parts/{0…}  存檔超過 900 KB 時分段；players/{星語ID}/hist/{d0～d6, r0～r4}  每天一份（留一週）和復原前的保留份
  * 玩家網頁只能讀自己的 players 文件，不能寫；所有寫入都經過這裡。錢包（金幣、星鑽…）不在存檔裡決定，仍由主程式的錢包合併處理。
  */
-var SV_VER = 4, SV_NEED = 3; // SV_VER：這個檔案的版本；SV_NEED：主程式的 SAVE_MAIN_VER 至少要是這一版
-var SV_FV = 2, SV_PART = 900000, SV_HARD = 9000000, SV_SEEN = {}, SV_REQ = null, SV_MODE_M = null, SV_SID_M = null, SV_SID_1 = {};
+var SV_VER = 5, SV_NEED = 3; // SV_VER：這個檔案的版本；SV_NEED：主程式的 SAVE_MAIN_VER 至少要是這一版
+var SV_FV = 2, SV_PART = 900000, SV_HARD = 9000000, SV_SEEN = {}, SV_REQ = null, SV_MODE_M = null, SV_SID_M = null, SV_SID_1 = {}, SV_BACK = false; // SV_BACK：這次執行正在退回 Drive
 /** 存檔中心會用到、寫在其他檔案裡的函式。少一個（多半是主程式還是舊版）就停下來說清楚，不要做到一半才出現 is not defined */
 function svDeps() {
   var T = {
@@ -163,12 +163,11 @@ function svHold() { return Date.now() - (+svProps().getProperty('SV_HOLD') || 0)
 function svFast(b, patch) { // 回傳 null＝不適用，走原本的流程
   if (svMode() !== 'fire' || svHold()) return null; var t0 = Date.now(), u = prAuth(b), sid = u.sid, name = u.name; if (!sid || PERMS[u.role]) return null; SV_SID_1[name] = sid;
   var ta = Date.now(), T = { l: 0, r: 0, w: 0 }, r, i, t1; for (i = 0; ; i++) { t1 = Date.now(); try { r = svFastTry(b, patch, u, T); break; } catch (e) { if (!e.svStale) throw e; if (i >= 2) return null; T.l += Date.now() - t1; T.r = T.w = 0; } } // 被別人搶先：重來；連續 3 次就改走要排隊的流程
-  if (!r) return null; try { svReport(b, name); svCount(b.pc); } catch (e) { }
+  if (!r) return null; try { if (!r.iv || r.diverged) { if (b.lf) svReport(b, name, b.pend); } else if (b.lf || r.same) svReport(b, name); svCount(b.pc); } catch (e) { }
   var t = Date.now(); r.pf = { a: ta - t0, l: T.l, r: T.r, w: T.w, t: t - t0 }; if (r.iv && !r.same && !r.diverged) { fbuHit('sv_n'); fbuHit('sv_ms', r.pf.t); fbuSet('sv_last', r.pf.t); fbuSet('sv_at', t); fbuHit('sv_rd', r.pf.r); fbuHit('sv_wr', r.pf.w); if (r.pf.l) fbuHit('sv_lk', r.pf.l); } return r;
 }
 function svFastTry(b, patch, u, T) {
   var sid = u.sid, name = u.name, tl = Date.now(); delete SV_SEEN[name]; var cur = svLoad(name), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev; T.r = Date.now() - tl;
-  if (cur.fm !== svEpoch()) return null; // 還沒轉到 Firestore 的玩家：第一次走原本的流程
   if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
   var data = {}, stop; if (patch) {
     stop = svGuard(u, b, cur, null); if (stop) return stop; var set = b.set && typeof b.set === 'object' ? b.set : {};
@@ -177,7 +176,7 @@ function svFastTry(b, patch, u, T) {
   } else Object.keys(b.data || {}).forEach(function (k) { if (ownKey(k, name)) data[k] = String(b.data[k]); });
   stop = svGuard(u, b, cur, data); if (stop) return stop;
   var m = b.wallet && b.wallet.m, wid = m && m.b && /^[a-z0-9]{8,24}$/.test(String(m.id)) ? m.id : '', more = wid ? [svW('players/' + sid + '/late/' + wid, { w: JSON.stringify(b.wallet), at: +b.at || Date.now(), log: JSON.stringify([].concat(b.log || []).slice(-500)), un: name })] : [];
-  var same = b.force !== 1 && saveHash(data) === cur.h && svCanon(data) === svCanon(cur.data), bye = b.bye || b.src === 'logout', now = Date.now(), L = same ? [] : ledgDiff(name, cur.data, data, cleanTxt(b.src, 30).trim() || '遊戲進度同步').map(function (y) { return [y.k, y.d, y.bal, y.src, now]; });
+  var same = b.force !== 1 && cur.fm === svEpoch() && saveHash(data) === cur.h && svCanon(data) === svCanon(cur.data), bye = b.bye || b.src === 'logout', now = Date.now(), L = same ? [] : ledgDiff(name, cur.data, data, cleanTxt(b.src, 30).trim() || '遊戲進度同步').map(function (y) { return [y.k, y.d, y.bal, y.src, now]; });
   var p = svProps(), big = JSON.stringify(L).length > 6000 ? L : null, key = !same || wid || bye ? 'SVL_' + sid + '_' + now + '_' + Math.random().toString(36).slice(2, 8) : '', j = { n: name, L: big ? [] : L, W: wid ? [wid] : [], s: same ? 0 : 1, c: bye ? 1 : 0, t: now };
   if (key) p.setProperty(key, JSON.stringify(Object.assign({ p: 1 }, j))); tl = Date.now(); // p＝還在寫入。每次存檔用自己的一格，不會和別人搶；先記再寫，程式中斷也有人接手
   try {
@@ -225,7 +224,7 @@ function svLateRun(all) { var t0 = Date.now(), n = 0, seen = {}; svLateKeys().so
 function svLateTrig() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'svLateRun'; })) ScriptApp.newTrigger('svLateRun').timeBased().everyMinutes(5).create(); }
 /** 玩家端回報的數字（只做統計，不影響存檔）：lo 登出毫秒、to 逾時次數、dp 重複存檔攔截、rt 存檔來回毫秒 */
 function svCount(c) { if (!c || typeof c !== 'object') return; var n = function (k, mx) { return Math.max(0, Math.min(mx, Math.round(+c[k]) || 0)); }, a; if (a = n('lo', 600000)) { fbuHit('lo_n'); fbuHit('lo_ms', a); fbuSet('lo_last', a); fbuSet('lo_at', Date.now()); } if (a = n('to', 50)) fbuHit('sv_to', a); if (a = n('dp', 200)) fbuHit('sv_dup', a); if (a = n('rt', 120000)) { fbuHit('rt_n'); fbuHit('rt_ms', a); fbuSet('rt_last', a); } }
-function svPerf(b) { var u = prAuth(b); svCount(b.pc); if (+b.pend > 0) svReport({ lf: '保留本機進度後登出，等待補傳', pend: b.pend }, u.name); return { success: true }; }
+function svPerf(b) { var u = prAuth(b); svCount(b.pc); if (+b.pend > 0) svReport({ lf: '保留本機進度後登出，等待補傳', pend: b.pend }, u.name, b.pend); return { success: true }; }
 function svFailDone(name) { var p = svProps(), o = parse(p.getProperty('SV_FAIL')); if (o && o[name] && o[name].n) { o[name].n = 0; p.setProperty('SV_FAIL', JSON.stringify(o)); } }
 function svPerfGet() { // GM 頁：今天和最近 7 天的平均
   var p = svProps(), S = {}, day = parse(p.getProperty('FBU_' + ymd(new Date()))) || {}, i, F = parse(p.getProperty('SV_FAIL')) || {}, wait = Object.keys(F).filter(function (n) { return F[n].n > 0; }).length, late = Object.keys(svLateKeys().reduce(function (o, k) { o[k.split('_')[1]] = 1; return o; }, {})).length;
@@ -234,25 +233,28 @@ function svPerfGet() { // GM 頁：今天和最近 7 天的平均
 }
 
 /* ---------- 每小時把 Firestore 的新存檔補到 Drive（fire 模式） ---------- */
-function svTick(ms) {
+function svTick(ms) { // 用另一把鎖避免兩個備份同時跑；忙碌就留給下一次，不會漏（SV_DRV 沒有往前）
+  if (ms === true) return svTickDo(ms); var l = LockService.getUserLock(); if (!l.tryLock(SV_BACK ? 60000 : 1000)) { if (SV_BACK) throw new Error('備份正在進行，請稍後再按一次'); return { n: 0, bad: 0, done: false }; }
+  try { return svTickDo(ms); } finally { l.releaseLock(); }
+}
+function svTickDo(ms) {
   if (svMode() !== 'fire') return { n: 0, done: true }; var p = svProps(), t0 = Date.now(), n = 0, bad = 0; if (p.getProperty('SV_DRV_OFF') === '1' && ms !== true) return { n: 0, done: true, off: true };
   var lim = typeof ms === 'number' ? ms : 240000, ep = svEpoch();
   while (Date.now() - t0 < lim) {
     var from = p.getProperty('SV_DRV') || '2000-01-01T00:00:00.000Z', L = gdQuery('', { from: [{ collectionId: 'players' }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { stringValue: from } } }, orderBy: [{ field: { fieldPath: 'at' }, direction: 'ASCENDING' }], limit: 5 });
     if (!L.length) return { n: n, bad: bad, done: true };
     for (var i = 0; i < L.length; i++) {
+      if (!SV_BACK && svHold()) return { n: n, bad: bad, done: false }; // 正在退回 Drive：交給那一次做完，不要兩邊一起寫
       var d = L[i]; if (d.fm === ep && d.un) try { var sv = svOpen(d._id, d), t1 = Date.now(); svDriveCopy(d.un, sv); n++; t1 = Date.now() - t1; fbuHit('dr_n'); fbuHit('dr_ms', t1); fbuSet('dr_last', t1); } catch (e) { bad++; svErr(d.un, 'Drive 備份：' + e.message); if (ms === true) throw e; }
       p.setProperty('SV_DRV', String(d.at));
     }
   }
   return { n: n, bad: bad, done: false };
 }
-function svDriveCopy(name, sv) {
-  withLock(function () {
-    if (!findUser(name)) return; var old; try { old = loadSaveDrive(name); } catch (e) { subFolder(backupFolder(), '復原前保留').createFile('損壞_' + name + '_' + stamp() + '.json', JSON.stringify({ error: e.message, drive: svRaw(name) }), MimeType.PLAIN_TEXT); old = { rev: -1, sq: -1 }; } // Drive 那份壞了：原始內容先留著，再用檢查過的 Firestore 存檔補好
-    if ((old.rev > sv.rev) || (old.rev === sv.rev && (old.sq || 0) >= sv.sq)) return; // Drive 已經是這一份
-    writeSaveDrive(name, { rev: sv.rev, sq: sv.sq, dv: sv.dv, at: sv.at, data: sv.data }); if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev, at: sv.at, data: sv.data });
-  });
+function svDriveCopy(name, sv) { // 一份要十幾秒，不拿全站鎖（會擋住全部玩家的錢包、商店、抽卡）。fire 模式只有備份會寫 Drive 存檔，由 svTick 避免兩個備份同時跑
+  if (!findUser(name)) return; var old; try { old = loadSaveDrive(name); } catch (e) { subFolder(backupFolder(), '復原前保留').createFile('損壞_' + name + '_' + stamp() + '.json', JSON.stringify({ error: e.message, drive: svRaw(name) }), MimeType.PLAIN_TEXT); old = { rev: -1, sq: -1 }; } // Drive 那份壞了：原始內容先留著，再用檢查過的 Firestore 存檔補好
+  if ((old.rev > sv.rev) || (old.rev === sv.rev && (old.sq || 0) >= sv.sq)) return; // Drive 已經是這一份
+  writeSaveDrive(name, { rev: sv.rev, sq: sv.sq, dv: sv.dv, at: sv.at, data: sv.data }); if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev, at: sv.at, data: sv.data });
 }
 function svTickRun() { try { svTick(); } catch (e) { svErr('', 'Drive 備份排程：' + e.message); } try { fbuFlush(); } catch (e) { } }
 function svTrig(on) { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'svTickRun') ScriptApp.deleteTrigger(t); }); if (on) ScriptApp.newTrigger('svTickRun').timeBased().everyHours(1).create(); }
@@ -306,7 +308,7 @@ function svSwitch(to, g) {
     if (!st.ok || old(st)) throw new Error('請先完成「① 自我測試」並全部通過'); if (old(bk) || bk.bad || bk.ok !== bk.n) throw new Error('請先完成「② 完整備份」，而且沒有失敗的玩家'); if (old(cm) || cm.bad || cm.ok + (cm.skip || 0) !== cm.n) throw new Error('請先完成「③ 複製並比對」，而且全部一致');
     if (cm.at < bk.at) throw new Error('完整備份之後，請再做一次「③ 複製並比對」'); if (bk.n < n || cm.n < n) throw new Error('備份之後有新玩家加入，請重新做 ② 和 ③');
     withLock(function () { p.setProperty('SV_EPOCH', String(svEpoch() + 1)); p.setProperty('SV_DRV', new Date(Date.now() - 60000).toISOString()); p.setProperty('SV_MODE', 'fire'); SV_MODE_M = null; }); svTrig(true); try { svLateTrig(); } catch (e) { svErr('', '排程建立失敗：' + e.message); }
-  } else { p.setProperty('SV_HOLD', String(Date.now())); svLateRun(true); // SV_HOLD：先讓新的存檔改走要排隊的流程。退回 Drive：先把 Firestore 的最新存檔全部補回 Drive，任何一份失敗就不切換
+  } else { SV_BACK = true; p.setProperty('SV_HOLD', String(Date.now())); svLateRun(true); // SV_HOLD：先讓新的存檔改走要排隊的流程。退回 Drive：先把 Firestore 的最新存檔全部補回 Drive，任何一份失敗就不切換
     var r = svTick(200000); if (r.bad) p.deleteProperty('SV_HOLD'); if (r.bad) throw new Error(r.bad + ' 位玩家還沒補回 Google Drive，為了安全先不切換。請看錯誤紀錄後再試'); if (!r.done) return { success: true, more: true };
     Utilities.sleep(30000); // 等已經在路上的快速存檔寫完，最後一次補份才不會漏
     try { withLock(function () { p.setProperty('SV_DRV', new Date(Date.parse(p.getProperty('SV_DRV') || 0) - 1000).toISOString()); if (!svTick(true).done) throw new Error('請再按一次'); p.setProperty('SV_MODE', 'drive'); SV_MODE_M = null; }); } finally { p.deleteProperty('SV_HOLD'); } svTrig(false);
@@ -367,8 +369,8 @@ function svAdmin(b) {
     trig: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'svTickRun'; }),
     list: U.map(function (r) { var n = String(r[0]), s = String(r[11]), m = M[s] || null, c = CF[s] || null, f = fl[n] || null; return { name: n, cn: String(r[7] || ''), sid: s, on: !!on[n], saved: iso(r[9]), fs: m ? { rev: m.rev, sq: m.sq || 0, at: m.at, sz: m.sz || 0, h: m.h, ok: m.fm === svEpoch() } : null, cf: c ? { sq: c.sq, at: c.bat, h: c.h, sz: c.sz } : null, fail: f }; }) };
 }
-/** 玩家端回報：上一次為什麼沒存成功、還有幾項沒同步（只給 GM 看，不影響存檔） */
-function svReport(b, name) { var m = cleanTxt(b.lf, 80).trim(), n = Math.max(0, Math.min(999, Math.floor(+b.pend) || 0)); if (!m) return; fbuHit('sv_fail'); var p = svProps(), o = parse(p.getProperty('SV_FAIL')) || {}; o[name] = { m: m, n: n, at: Date.now() }; var k = Object.keys(o); if (k.length > 60) k.sort(function (a, c) { return o[a].at - o[c].at; }).slice(0, k.length - 60).forEach(function (x) { delete o[x]; }); p.setProperty('SV_FAIL', JSON.stringify(o)); }
+/** 玩家端回報：上一次為什麼沒存成功、還有幾項（pend）沒同步（只給 GM 看，不影響存檔） */
+function svReport(b, name, pend) { var m = cleanTxt(b.lf, 80).trim(), n = Math.max(0, Math.min(999, Math.floor(+pend) || 0)); if (!m) { if (!n) svFailDone(name); return; } /* pend 沒給＝這一次已經存好，沒有東西沒同步 */ fbuHit('sv_fail'); var p = svProps(), o = parse(p.getProperty('SV_FAIL')) || {}; o[name] = { m: m, n: n, at: Date.now() }; var k = Object.keys(o); if (k.length > 60) k.sort(function (a, c) { return o[a].at - o[c].at; }).slice(0, k.length - 60).forEach(function (x) { delete o[x]; }); p.setProperty('SV_FAIL', JSON.stringify(o)); }
 /** 在 Apps Script 選這個函式按「執行」：檢查 Firestore、Drive、Cloudflare。只用測試文件，不會碰玩家存檔 */
 function 存檔中心檢查() { var L = svSelfTest(); L.forEach(function (x) { Logger.log((x[0] ? '✅ ' : '❌ ') + x[1]); }); Logger.log('目前主要存檔：' + (svMode() === 'fire' ? 'Firestore' : 'Google Drive（尚未切換）')); return L.every(function (x) { return x[0]; }); }
 

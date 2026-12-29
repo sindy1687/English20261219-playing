@@ -2084,7 +2084,7 @@
   document.querySelector('.gogear').addEventListener('click', () => { $('setPanel').hidden = !$('setPanel').hidden; saveStatus(); if (!$('setPanel').hidden) preSave(); });
   function preSave() { // 打開設定（登出鈕在這裡）就先把新進度送出去，按登出時多半已經存好
     const s = cloudSession(); if (!s || saveBusy || dataPushP) return;
-    setTimeout(() => { try { if (window.CG && window.CG.flushSave) window.CG.flushSave(); } catch (_) { return; } if (!saveBusy) { uploadData(false); if (walletPending(s.username)) pushWallet(); } }, 60);
+    setTimeout(() => { try { if (window.CG && window.CG.flushSave) window.CG.flushSave(); } catch (_) { return; } if (!saveBusy) uploadData(false, '', false, false, true); }, 60); // 錢包跟著存檔一起送，不用另外排隊
   }
   $('closeSettingsBtn').addEventListener('click', () => { $('setPanel').hidden = true; document.querySelector('.gogear').focus(); });
   applySettings();
@@ -2165,9 +2165,8 @@
      沒有新進度 → 直接登出。有新進度 → 只等正式存檔（Firestore）確認；排行榜、Google Drive、Cloudflare 都由伺服器之後處理。
      5 秒還沒確認就讓玩家選，不會一直卡在等待畫面。 */
   const LOGOUT_SLOW = 5000;
-  async function logoutSave(u, say, again) { // true＝雲端已經有最新進度；false＝沒成功；'reload'＝正在套用別台裝置的進度
+  async function logoutSave(u, say) { // true＝雲端已經有最新進度；false＝沒成功；'reload'＝正在套用別台裝置的進度
     const Z = window.ZSave; if (window.CG && window.CG.flushSave) window.CG.flushSave(); // 抽卡結果還沒確認時會丟錯：不能登出
-    if (wPushP && !again) { say('save'); await wPushP; }
     for (let i = 0; i < 4; i++) {
       const s = cloudSession(); if (!s || s.username !== u) return false; if (Z && Z.frozen) return 'reload';
       if (!dataPushP && !walletPending(u) && !wPushP && !saveDirty(u)) { if (Z && !i) Z.count('dp', 1); return true; }
@@ -2190,9 +2189,9 @@
     const say = (k) => { $('logoutBtn').textContent = TX[k]; if (ui) ui.say(TX[k]); };
     try {
       if (!PREVIEW && session) {
-        if (Z && Z.leave) ui = Z.leave(); say('check'); let sent = false; const go = (again) => logoutSave(u, (k) => { sent = true; say(k); }, again).catch((e) => ({ err: String(e && e.message || e) }));
+        if (Z && Z.leave) ui = Z.leave(); say('check'); let sent = false; const go = () => logoutSave(u, (k) => { sent = true; say(k); }).catch((e) => ({ err: String(e && e.message || e) }));
         try { localStorage.setItem('zodiac_unsynced_' + u, String(Date.now())); sessionStorage.setItem('zsv_logout', String(Date.now())); } catch (_) {} // 中途關掉網頁：下次登入會先補傳
-        let p = go(false), r = null;
+        let p = go(), r = null;
         for (;;) {
           if (r !== true) r = await Promise.race([p, rest(LOGOUT_SLOW)]);
           if (r === 'slow' && Z && Z.state() === 'clash') continue; // 正在選要用哪一份存檔：不催
@@ -2206,7 +2205,7 @@
             if (c === 'backup') { try { downloadBackup(); note = '已下載備份檔，請查看瀏覽器的下載項目。'; } catch (e) { note = e.message; } continue; }
             if (c === 'keep') { if (!await keepLocal(u)) { note = '這台裝置沒有成功保留進度（儲存空間可能不足），所以還不能登出。請先下載備份或重新嘗試。'; continue; } if (await ui.warn()) { kept = true; break; } note = ''; continue; }
             if (c === 'back') return;
-            say('save'); if (c === 'retry') { stopSave(); p = go(true); } else if (over) p = go(true); r = null; break; // 繼續等待：還在送就接著等，已經失敗就再送一次
+            say('save'); if (c === 'retry') { stopSave(); p = go(); } else if (over) p = go(); r = null; break; // 繼續等待：還在送就接著等，已經失敗就再送一次
           }
           if (kept) break; if (r === 'reload') p = Promise.resolve('reload');
         }
