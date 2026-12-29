@@ -14,7 +14,7 @@
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function keep() { if (!on && !held) return; try { localStorage.setItem(KEY, JSON.stringify({ sid: sid, out: out, cur: cur && (cur.n || cur.a.length) ? cur : null })); } catch (e) { cb.tip('這台裝置的儲存空間滿了，斷線時的進度可能無法保留', 1); } }
   /* 網頁已經有新家具、新料理，但雲端的規則還沒更新：先藏起來，免得買了之後被雲端退回 */
-  function trim(rv) { [C.fu, C.dish, C.skin].forEach(function (L) { Object.keys(L).forEach(function (q) { if (L[q].nw > rv) delete L[q]; }); }); }
+  function trim(rv) { [C.fu, C.dish, C.skin, C.job].forEach(function (L) { Object.keys(L).forEach(function (q) { if (L[q].nw > rv) delete L[q]; }); }); C.job.manager.can = C.job.manager.can.filter(function (t) { return t !== 'fill' || rv > 3; }); }
   function begin(S) { cur = { sid: sid, k: k + 1 + (out ? 1 : 0), n: 0, a: [], w: Math.floor(now()) }; S.wall = cur.w; }
   /* 進入或離開太久回來：補送 → 雲端算離線收益 → 拿到新的存檔 */
   function open(S) {

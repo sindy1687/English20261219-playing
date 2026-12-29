@@ -37,7 +37,7 @@
                 ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()",
                 "$job": {
                   ".write": "auth != null && auth.token.cf === $mode && root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/kind').val() === 'coop' && ((root.child('cafe/' + $mode + '/rooms/' + $room).child('meta/host').val() === auth.uid && !newData.exists()) || (!data.exists() && newData.child('u').val() === auth.uid && (root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/role').val() === 'mate' || root.child('cafe/' + $mode + '/rooms/' + $room).child('players/' + auth.uid + '/role').val() === 'staff')))",
-                  ".validate": "newData.hasChildren(['u', 'at']) && newData.child('at').val() === now && $job.matches(/^(cook|serve|clean|pay|sweep)_[a-z0-9-]{1,16}$/)",
+                  ".validate": "newData.hasChildren(['u', 'at']) && newData.child('at').val() === now && $job.matches(/^(cook|serve|clean|pay|sweep|fill)_[a-z0-9-]{1,16}$/)",
                   "$x": { ".validate": "$x === 'u' || $x === 'at'" }
                 }
               },

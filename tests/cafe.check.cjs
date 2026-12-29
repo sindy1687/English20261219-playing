@@ -1,6 +1,6 @@
 /* 星語魔法咖啡館：規則測試。node tests/cafe.check.cjs [模擬天數，預設 200]。不連網、不碰任何存檔。 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared'), days = +process.argv[2] || 200, t0 = Date.now();
-for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'offline', 'save', 'race']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
+for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'shop', 'offline', 'save', 'race']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
 const C = globalThis.CAFE, E = C.econ, M = C.sim, G = C.grid, F = C.cfg; let ok = 0, no = 0; const is = (v, t, x) => { v ? ok++ : (no++, console.log('❌ ' + t + (x === undefined ? '' : '　' + JSON.stringify(x)))); };
 const run = (S, sec, bot) => { for (let i = 0; i < sec * 10; i++) { if (bot && i % 5 === 0) bot(S); M.step(S); } };
 const bot = S => { for (const o of Object.values(S.orders)) M.addJob(S, o.st === 'ready' ? 'serve' : 'cook', o.id, 'me'); for (const g of S.guests) if (g.st === 'pay') M.addJob(S, 'pay', g.id, 'me'); for (const k in S.dirty) M.addJob(S, 'clean', k, 'me'); for (const s of S.spots) M.addJob(S, 'sweep', s.id, 'me'); };

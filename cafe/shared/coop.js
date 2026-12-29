@@ -5,7 +5,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, Q = F.coop, R = C.grid, M = C.sim;
   /* 誰可以做什麼（店主什麼都可以）。k＝請求的種類 */
-  var CAN = { mate: { go: 1, job: 1, buy: 1, menu: 1, place: 1, move: 1, store: 1 }, staff: { go: 1, job: 1 }, guest: { go: 1 } };
+  var CAN = { mate: { go: 1, job: 1, buy: 1, menu: 1, place: 1, move: 1, store: 1, stock: 1, shset: 1, shfill: 1, shoff: 1, shprice: 1, bake: 1, bakeget: 1 }, staff: { go: 1, job: 1 }, guest: { go: 1 } };
   function can(role, k) { return !!(CAN[role] && CAN[role][k] === 1); }
   function get(S, n) { return S.workers.filter(function (w) { return w.id === 'p' + n; })[0]; }
   function of(S, u) { return S.workers.filter(function (w) { return w.u === u; })[0]; }
@@ -22,5 +22,6 @@
   function go(S, n, x, y) { var w = get(S, n); if (!w || w.job || !R.free(S, x, y)) return ''; w.st = 'idle'; M.go(S, w, x, y); return ''; }
   function left(S) { return Math.max(0, Q.buy - (S.day.co || 0)); }
   function buy(S, n, cart) { var w = get(S, n), c = 0, e; if (!w || w.bye) return '不在店裡'; Object.keys(cart).forEach(function (k) { c += C.ing[k].price * cart[k]; }); if (c > left(S)) return '超過合夥人每個營業日 ' + Q.buy + ' 咖啡幣的進貨額度'; e = C.econ.buyIng(S, cart); if (!e) S.day.co = (S.day.co || 0) + c; return e; }
-  C.coop = { can: can, of: of, join: join, leave: leave, job: job, go: go, left: left, buy: buy };
+  function goods(S, n, cart) { var w = get(S, n), c = C.shop.bill(cart), e; if (!w || w.bye) return '不在店裡'; if (c > left(S)) return '超過合夥人每個營業日 ' + Q.buy + ' 咖啡幣的進貨額度'; e = C.shop.stock(S, cart); if (!e) S.day.co = (S.day.co || 0) + c; return e; }
+  C.coop = { goods: goods, can: can, of: of, join: join, leave: leave, job: job, go: go, left: left, buy: buy };
 })(typeof window !== 'undefined' ? window : globalThis);
