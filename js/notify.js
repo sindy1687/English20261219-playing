@@ -167,7 +167,7 @@ window.ZNotify = (function () {
     if (!yes) { read(x.id); if (S && S.db) S.db.ref('multiplayer/invites/' + S.uid + '/' + x.inv).remove().catch(function () { }); return; }
     if (!handlers.join) return leave('game:' + x.id); /* 回學院後再加入 */ return handlers.join[0](x);
   }
-  function openItem(x) { if (x.t !== 'dm') read(x.id); if (handlers.open && handlers.open[0](x) !== false) return; leave(x.t + ':' + (x.t === 'dm' ? x.s : x.ref || x.k || '')); }
+  function openItem(x) { cards.slice().forEach(function (c) { if (c.x.t !== 'game') drop(c); }); /* 其他卡片收起來（仍是未讀），不要壓在剛打開的畫面上 */ if (x.t !== 'dm') read(x.id); if (handlers.open && handlers.open[0](x) !== false) return; leave(x.t + ':' + (x.t === 'dm' ? x.s : x.ref || x.k || '')); }
   function leave(go) { alive(); ls('zntf_go', { go: go, at: Date.now() }, sessionStorage); location.href = BASE + 'index.html'; } // 在咖啡館、星語大陸：回學院後自動打開
   function pending() { var g = lj('zntf_go', null, sessionStorage); try { sessionStorage.removeItem('zntf_go'); } catch (e) { } return g && Date.now() - g.at < 180000 ? g.go : ''; }
 

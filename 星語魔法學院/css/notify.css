@@ -21,6 +21,18 @@
 .zn-row .zf-face { width: 42px; height: 42px; } .zn-row .zf-face i { font-size: 20px; } .zn-row .zf-face img + i { font-size: 16px; } .zn-main { flex: 1; min-width: 0; border: 0; background: none; padding: 2px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; } .zn-main b { display: block; font-size: 15px; } .zn-main b small { font-weight: 400; color: #7a6596; margin-left: 6px; } .zn-main span { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .zn-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .zn-side .zn-n { flex: none; } .zn-mk { min-height: 32px; border: 1px solid #b79af0; border-radius: 99px; background: #fff; color: #5b3aa8; font: inherit; font-size: 13px; padding: 2px 10px; cursor: pointer; } .zn-mk.zf-go { background: #5b3aa8; color: #fff; } .zn-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; } .zn-panel.zn2 > .zn-set { flex: 0 1 auto; min-height: 60px; overflow-y: auto; } .zn-set { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(106, 69, 194, .08); font-size: 14px; } .zn-set label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin-right: 14px; } .zn-set input { width: 18px; height: 18px; } .zn-set p { margin: 4px 0; color: #6b5a86; }
 
+/* 通知中心打開時，新通知直接出現在清單裡，不再疊一張卡片上去 */
+.zn-open .zf-box { visibility: hidden; }
+/* 電腦的可用畫面比較矮（Windows 縮放 125%、150%，或瀏覽器視窗縮小）：首頁會整張縮小，面板和卡片也要跟著縮，不然會蓋掉半個首頁 */
+@media (min-width: 900px) and (max-height: 720px) and (hover: hover) and (pointer: fine) {
+  .zn-panel.zn2 { width: 336px; padding: 9px; border-width: 2px; border-radius: 13px; } .zn2 .zn-head { padding: 0 2px 6px; font-size: 15px; } .zn2 .zn-x { width: 26px; height: 26px; font-size: 16px; line-height: 20px; }
+  .zn2 .zn-tabs { gap: 4px; margin-bottom: 6px; } .zn2 .zn-tabs button { min-height: 26px; padding: 2px 8px; font-size: 12px; } .zn2 .zn-tabs i { min-width: 16px; margin-left: 3px; padding: 0 4px; font-size: 11px; line-height: 16px; }
+  .zn2 .zn-list { gap: 4px; } .zn2 .zn-row { gap: 8px; padding: 5px 8px; border-radius: 9px; } .zn2 .zf-face { width: 32px; height: 32px; } .zn2 .zf-face i { font-size: 15px; } .zn2 .zf-face img + i { font-size: 12px; }
+  .zn2 .zn-main b { font-size: 13px; } .zn2 .zn-main span { font-size: 12px; } .zn2 .zn-side { flex-direction: row; align-items: center; gap: 5px; } .zn2 .zn-n { min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; } .zn2 .zn-mk { min-height: 26px; padding: 1px 9px; font-size: 12px; } .zn2 .zn-bar { gap: 6px; margin-top: 7px; } .zn2 .zn-set { font-size: 12px; }
+  .zf-box { width: 280px; gap: 7px; font-size: 13px; } .zf-card { gap: 9px; padding: 9px 34px 9px 9px; border-radius: 13px; } .zf-box .zf-face { width: 40px; height: 40px; } .zf-box .zf-face i { font-size: 19px; } .zf-box .zf-face img + i { font-size: 15px; } .zf-tx small { font-size: 12px; } .zf-tx b { font-size: 14px; } .zf-tx .zf-room { font-size: 13px; }
+  .zf-act { margin-top: 5px; } .zf-b { min-width: 64px; min-height: 28px; padding: 2px 13px; } .zf-x { width: 27px; height: 27px; font-size: 13px; }
+}
+
 /* 通訊錄：聊天室列表的最新訊息與時間 */
 .sf-fr .sf-last { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; } .sf-fr .sf-tm { margin-left: auto; align-self: flex-start; flex: none; font-size: 15px; opacity: .75; } .sf-fr .sf-tm + .sf-n, .sf-fr .sf-tm + .sf-mute { margin-left: 8px; } .sf-fr .sf-who { min-width: 0; flex: 1; } .sf-fr.un .sf-last { font-weight: 800; color: #ffe08a; } .sf-new { align-self: center; }
 .go .sf-homedot#gameDot { top: -6px; right: 2px; z-index: 2; }

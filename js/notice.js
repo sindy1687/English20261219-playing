@@ -95,14 +95,14 @@
         if (t.dataset.act === 'clear') { hSave([]); return paintPanel(); }
         var k = t.dataset.k; if (k && KINDS[k]) { closePanel(); KINDS[k][3](); }
       });
-      document.addEventListener('click', function (e) { if (panel && !panel.hidden && !panel.contains(e.target)) closePanel(); });
+      document.addEventListener('click', function (e) { if (panel && !panel.hidden && e.composedPath().indexOf(panel) < 0) closePanel(); }); // 不能用 panel.contains：按鈕按下後清單會重畫，舊按鈕已經不在面板裡，會被當成點到外面而關掉
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel && !panel.hidden) closePanel(); });
       window.addEventListener('resize', place);
     }
-    tab = 'all'; old = null; panel.hidden = false; paintPanel(); place();
+    tab = 'all'; old = null; panel.hidden = false; document.documentElement.classList.add('zn-open'); paintPanel(); place(); // zn-open：清單就在眼前，右上角卡片先藏起來，不要擋住關閉鈕
     try { localStorage.setItem(hKey() + '_seen', String(Date.now())); } catch (e) { }
   }
-  function closePanel() { if (panel) panel.hidden = true; }
+  function closePanel() { if (panel) panel.hidden = true; document.documentElement.classList.remove('zn-open'); }
   function place() {
     var b = document.getElementById('znBell'); if (!panel || panel.hidden || !b) return;
     var r = b.getBoundingClientRect();

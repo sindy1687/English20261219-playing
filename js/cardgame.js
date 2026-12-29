@@ -25,10 +25,10 @@ var BA_DIR = 'assets/battle/';
 var BA_FILES = ['battle-bg.jpg', 'boss-dragon-abyss.png', 'board-tile.png', 'slot-frame.png', 'bar-boss-name.png', 'bar-hp-boss.png', 'bar-hp-team.png', 'badge-countdown.png', 'plate-turn.png', 'combo-burst.png',
   'gem-fire.png', 'gem-water.png', 'gem-wood.png', 'gem-light.png', 'gem-heart.png', 'gem-dark.png',
   'badge-fire.png', 'badge-water.png', 'badge-wood.png', 'badge-light.png', 'badge-dark.png'];
-var BA = { ok: {}, probed: false };
+var BA = { ok: {}, bad: {}, probed: false };
 function probeBattleAssets() {
   if (BA.probed) return; BA.probed = true;
-  BA_FILES.forEach(function (f) { var im = new Image(); im.onload = function () { BA.ok[f] = true; }; im.src = BA_DIR + f; });
+  BA_FILES.forEach(function (f) { var im = new Image(); im.onload = function () { BA.ok[f] = true; }; im.onerror = function () { BA.bad[f] = true; }; im.src = BA_DIR + f; });
 }
 function ba(name, fallback) { return BA.ok[name] ? BA_DIR + name : fallback; }
 var ORB_ICON = { fire: '🔥', water: '💧', wood: '🌿', light: '⭐', dark: '🌙', heal: '💗' };
@@ -1055,7 +1055,7 @@ function resHtml() {
 
 /* ---------- 介面骨架 ---------- */
 function dailySignIn() {
-  var user = A.user(); if (!user) return;
+  var user = A.user(); if (!user || A.signReady && !A.signReady()) return; // 雲端錢包還沒讀回來：index.html 的 signGate 讀完會再呼叫一次
   function claim() {
     if (A.user() !== user) return;
     if (!S.inv || S.user !== user) load();
@@ -6218,7 +6218,7 @@ function stageShake(power) { // 大傷害：整個戰鬥畫面震動（用 trans
   var p = power || 8;
   st.animate([{ translate: '0 0' }, { translate: -p + 'px ' + p / 2 + 'px' }, { translate: p * .8 + 'px ' + -p * .6 + 'px' }, { translate: -p / 2 + 'px ' + p / 3 + 'px' }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' });
 }
-function orbSrc(o) { return ba('gem-' + (o === 'heal' ? 'heart' : o) + '.png', 'assets/cg/orb-' + o + '.png'); }
+function orbSrc(o) { var g = 'gem-' + (o === 'heal' ? 'heart' : o) + '.png'; return BA.bad[g] ? 'assets/cg/orb-' + o + '.png' : BA_DIR + g; } // 還沒預載完也直接用正式寶石圖，讀取失敗才用舊圖
 function festCast(i, d, list, before) {
   var card = $('cgTeam') && $('cgTeam').children[i];
   if (fxCalm()) return orbConvFx(list);
@@ -8679,7 +8679,7 @@ function drawTeam() {
 function drawBoard() {
   $('cgBoard').innerHTML = BT.board.map(function (o, i) {
     if (o==='earth') return '<div class="cg-orb earth" data-i="' + i + '"><b>土</b></div>';
-    return '<div class="cg-orb el-' + o + ' ' + (BT.hazards[i] || '') + '" data-i="' + i + '"><img src="' + ba('gem-' + (o === 'heal' ? 'heart' : o) + '.png', 'assets/cg/orb-' + o + '.png') + '" draggable="false" alt=""></div>';
+    return '<div class="cg-orb el-' + o + ' ' + (BT.hazards[i] || '') + '" data-i="' + i + '"><img src="' + orbSrc(o) + '" draggable="false" alt=""></div>';
   }).join('');
 }
 function updBars() {
