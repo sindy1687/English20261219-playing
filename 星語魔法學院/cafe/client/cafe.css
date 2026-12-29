@@ -106,3 +106,6 @@ nav .soon{filter:grayscale(.75) brightness(.8)}.dot:after{content:"!";position:a
 #copill { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); font-size: 15px; } #copill b { font-size: 15px; margin: 0 2px 0 0; } .visiting #copill, .building #copill { display: none; }
 @media (min-width: 1001px) { .visiting.coop:not(.building) #right { display: flex !important; } } .building.coop #visit { display: none; } #build .em { align-self: center; padding: 0 12px; color: #eadcf8; }
 .pl.co li { flex-wrap: wrap; } .rl { display: flex; gap: 6px; flex-wrap: wrap; } .rq .tabs { margin: 0; }
+
+img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多：清單裡放大 */
+#build .ls{overflow-y:hidden}

@@ -124,6 +124,7 @@
   }
   C.co = {
     on: function () { return !!R; }, hosting: function () { return !!H; }, role: function () { return G ? role(me()) : 'host'; }, view: view, click: click, log: log, step: step, tick: tick, run: run, ask: ask, bar: bar, face: face, label: label, self: self, taken: taken, init: function (c) { ch = c; }, fresh: function () { if (H) H.fresh = 1; }, _g: function () { return G; }, _raw: req, // 底線開頭的只給自動測試看狀態
+    inside: function () { return !!R; },
     halt: function () { if (!R) return; try { N.db().goOffline(); } catch (e) { } }, // 這一頁停下來了：讓其他人看到店主斷線
     opened: function (r) { off_ = r.coop === false; if (!R && !tried) { tried = true; if (noted() && !off_) load_(true); else clean(); } }
   };

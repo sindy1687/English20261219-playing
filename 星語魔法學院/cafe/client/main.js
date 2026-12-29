@@ -82,7 +82,7 @@
   L.init(ses || {}, { tip: function (t, e) { C.ui.tip(t, e); }, freeze: freeze, swap: swap });
   var first = null; function enter() { // 能用雲端就用雲端；還沒安裝或沒登入就用本機測試。被擋下或連不上時不會偷偷換成本機
     if (!L.can(ses)) { S = load(); return boot(); } $('#gateMsg').textContent = '正在讀取雲端的咖啡館…';
-    L.open(null).then(function (r) { S = r.S; first = r; boot(); }).catch(function (e) { if (/^(none|setup)$/.test(e.code)) { L.init({ username: '' }, {}); L.quit(); S = load(); return boot(); } $('#gate').innerHTML = '<div><h1>現在不能進入咖啡館</h1><p></p><button class="b go" onclick="location.reload()">再試一次</button> <a class="b" href="../index.html">回首頁</a></div>'; $('#gate p').textContent = e.message; });
+    var tries = 0; (function go() { L.open(null).then(function (r) { S = r.S; first = r; boot(); }).catch(function (e) { if (e.net && ++tries < 5) { $('#gateMsg').textContent = '現在比較多人進來，正在排隊（第 ' + tries + ' 次重試）…'; return setTimeout(go, 1500 * tries + Math.random() * 3000); } if (/^(none|setup)$/.test(e.code)) { L.init({ username: '' }, {}); L.quit(); S = load(); return boot(); } $('#gate').innerHTML = '<div><h1>現在不能進入咖啡館</h1><p></p><button class="b go" onclick="location.reload()">再試一次</button> <a class="b" href="../index.html">回首頁</a></div>'; $('#gate p').textContent = e.message; }); })();
   }
   function boot() { write(K + '_tab', tab);
   C.app = { S: S, act: act, save: save, look: look, visit: visit, doIt: doIt, next: next, start: start, vis: function () { return vis; } };

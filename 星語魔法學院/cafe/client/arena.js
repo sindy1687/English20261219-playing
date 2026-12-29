@@ -21,7 +21,10 @@
     }).then(function (d) { db = d; linking = null; db.ref('.info/serverTimeOffset').on('value', function (s) { off = +s.val() || 0; }); db.ref('.info/connected').on('value', function (s) { if (s.val() === true && R) seat(); }); return got; }, function (e) { linking = null; if (app) try { app.delete(); } catch (x) { } app = null; throw new Error(say(e)); });
     return linking;
   }
-  function ref(p) { return db.ref(root + '/rooms/' + R.id + (p ? '/' + p : '')); }
+  /* Firebase 全站只有 100 條連線：離開房間 20 秒後就斷開這一條，要用時再接上 */
+  var asleep = false, quietT = 0; function wake() { quietT = Date.now(); if (db && asleep) { asleep = false; db.goOnline(); } return db; }
+  setInterval(function () { if (R || linking || C.co && C.co.inside()) quietT = Date.now(); else if (db && !asleep && Date.now() - quietT > 20000) { asleep = true; db.goOffline(); } }, 5000);
+  function ref(p) { return wake().ref(root + '/rooms/' + R.id + (p ? '/' + p : '')); }
   function mine(p) { return ref('players/' + me + '/' + p); }
   function TS() { return W.firebase.database.ServerValue.TIMESTAMP; }
   function seat() { var r = R, c = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), old = r.cid; r.cid = c; if (old) mine('conn/' + old).remove().catch(function () { }); var o = mine('conn/' + c).onDisconnect(); o.remove().then(function () { if (R === r && r.cid === c) return mine('conn/' + c).set(TS()); }).catch(function () { }); }
@@ -99,5 +102,5 @@
     else if (a === 'ar-prize') run({ op: 'rankGet' }, function (j) { C.snd.play('lv'); C.ui.tip('領到 ' + j.coin + ' 咖啡幣，放在「好友 → 信箱」'); C.town.dot(true); Object.keys(rank).forEach(function (k) { if (rank[k].last) rank[k].last.got = true; }); });
   }
   C.panels.race = panel; C.panels.rank = ranks; C.panels.event = events;
-  C.arena = { net: { link: link, db: function () { return db; }, me: function () { return me; }, root: function () { return root; }, now: now }, click: click, bar: bar, at: at, ready: ready, bye: keep, racing: function () { return !!V; }, opened: function (r) { off_ = r.race === false; var s = noted(); if (s && !R && !off_) { if (Date.now() < s.end + Q.late * 1000) load(true); else note(null); } } };
+  C.arena = { net: { link: link, db: wake, me: function () { return me; }, root: function () { return root; }, now: now }, click: click, bar: bar, at: at, ready: ready, bye: keep, racing: function () { return !!V; }, opened: function (r) { off_ = r.race === false; var s = noted(); if (s && !R && !off_) { if (Date.now() < s.end + Q.late * 1000) load(true); else note(null); } } };
 })();

@@ -13,11 +13,13 @@
   }
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function keep() { if (!on && !held) return; try { localStorage.setItem(KEY, JSON.stringify({ sid: sid, out: out, cur: cur && (cur.n || cur.a.length) ? cur : null })); } catch (e) { cb.tip('這台裝置的儲存空間滿了，斷線時的進度可能無法保留', 1); } }
+  /* 網頁已經有新家具、新料理，但雲端的規則還沒更新：先藏起來，免得買了之後被雲端退回 */
+  function trim(rv) { [C.fu, C.dish, C.skin].forEach(function (L) { Object.keys(L).forEach(function (q) { if (L[q].nw > rv) delete L[q]; }); }); }
   function begin(S) { cur = { sid: sid, k: k + 1 + (out ? 1 : 0), n: 0, a: [], w: Math.floor(now()) }; S.wall = cur.w; }
   /* 進入或離開太久回來：補送 → 雲端算離線收益 → 拿到新的存檔 */
   function open(S) {
     if (S && cur) keep(); held = true; clearTimeout(timer); oid = oid || id(); var p = read() || {}, L = [p.out, p.cur].filter(Boolean);
-    return post({ op: 'open', oid: oid, pend: L }).then(function (j) { var s = C.save.load(j.state); sid = j.sid; k = 0; dt = j.now - Date.now(); live = !!j.live; out = null; busy = false; fails = 0; sync = 0; oid = ''; on = true; held = false; begin(s); keep(); return { S: s, off: j.off, lost: j.lost, made: j.made, mail: j.mail, street: j.street !== false, race: j.race !== false, coop: j.coop !== false }; });
+    return post({ op: 'open', oid: oid, pend: L }).then(function (j) { trim(j.rv || 1); var s = C.save.load(j.state); sid = j.sid; k = 0; dt = j.now - Date.now(); live = !!j.live; out = null; busy = false; fails = 0; sync = Math.random() * N.every * .6; /* 全班同時進來時，之後的存檔時間會錯開 */ oid = ''; on = true; held = false; begin(s); keep(); return { S: s, off: j.off, lost: j.lost, made: j.made, mail: j.mail, street: j.street !== false, race: j.race !== false, coop: j.coop !== false }; });
   }
   function step() { cur.n++; }
   function log(L) { cur.a.push([cur.n].concat(L)); }

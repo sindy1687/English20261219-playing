@@ -35,11 +35,12 @@ function cfCfg() { return { live: cfProp('CAFE_MODE') === 'live', open: cfProp('
 function cfP(c, uid) { return (c.live ? 'cafes/' : 'test_cafes/') + uid; }
 function cfFail(code, msg, more) { var o = { success: false, code: code, message: msg }; Object.keys(more || {}).forEach(function (k) { o[k] = more[k]; }); return o; }
 function cfStaffId(name) { return 't' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'cafe:' + name, Utilities.Charset.UTF_8).slice(0, 8).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
-function cfMe(b, enter) { // 核對身分；enter＝要進入，另外檢查開放設定和老師的班級時間
+function cfMe(b, enter, lite) { // 核對身分；enter＝要進入，另外檢查開放設定和老師的班級時間；lite＝定時存檔：星語 ID 用 10 分鐘快取，不用每次讀整張玩家和排行試算表
   var u = auth(b), c = cfCfg(), staff = !!PERMS[u.role], p; if (staff) return { c: c, name: u.name, uid: cfStaffId(u.name), n: '老師', staff: true };
   if (!c.open) throw new Error('咖啡館目前暫停開放，進度都有保留，請晚一點再來。'); if (!c.live && c.testers.indexOf(u.name) < 0) throw new Error('咖啡館測試中，還沒有開放。');
   if (enter && typeof pkRule === 'function') { pkInit(); var no = pkLock(u, pkRule(u), pkRow(u.name), ''); if (no) throw new Error(no); }
-  var ctx = socUsers(); p = socProfiles([u.name], ctx)[0]; if (!p || !p.sid) throw new Error('還沒有星語 ID，請先回首頁登入一次。'); return { c: c, name: u.name, uid: String(p.sid), n: cleanTxt(p.name, 16), staff: false, ctx: ctx };
+  var h = txCache(), hk = 'cf_me_' + u.name, hit = lite && h ? parse(h.get(hk) || '') : null; if (hit && hit.u) return { c: c, name: u.name, uid: hit.u, n: hit.n, staff: false };
+  var ctx = socUsers(); p = socProfiles([u.name], ctx)[0]; if (!p || !p.sid) throw new Error('還沒有星語 ID，請先回首頁登入一次。'); var me = { c: c, name: u.name, uid: String(p.sid), n: cleanTxt(p.name, 16), staff: false, ctx: ctx }; if (h) try { h.put(hk, JSON.stringify({ u: me.uid, n: me.n }), 600); } catch (e) { } return me;
 }
 function cfName(t) { t = String(t || ''); return !(gmNameBad(t) || socFilter(t, socCfg())); }
 /** 重算一批進度。d＝資料庫裡的店，S＝它的存檔。回傳空字串，或沒有採用的原因（d、S 可能已經改到一半，呼叫的人要丟掉） */
@@ -85,11 +86,11 @@ function cfOpen(b) {
     d.psid = d.sid; d.pk = d.k || 0; d.k = 0; d.op = ''; d.opR = ''; d.rev++; d.sid = sid; d.at = now; d.bank = 0; d.n = me.n; d.oid = oid; d.off = off ? JSON.stringify(off) : ''; C.event.put(S, cfEvNow(me.c, now)); cfShow(T, C, me.c, me.uid, S, d, now, G[1]); var w = cfPack(d, S); T.set(P, w); return { d: d, state: w.state, off: off, lost: lost, made: made };
   });
   if (out.fail) return out.fail; var mail = false; try { mail = me.c.street && gdQuery(P, { from: [{ collectionId: 'inbox' }], limit: 1 }).length > 0; } catch (e) { }
-  return { success: true, mail: mail, street: me.c.street, race: me.c.race, coop: me.c.coop, state: out.state, sid: out.d.sid, now: Date.now(), off: out.off, lost: out.lost, made: !!out.made, live: me.c.live };
+  return { success: true, rv: C.cfg.rules, mail: mail, street: me.c.street, race: me.c.race, coop: me.c.coop, state: out.state, sid: out.d.sid, now: Date.now(), off: out.off, lost: out.lost, made: !!out.made, live: me.c.live };
 }
 /** 營業中每隔幾分鐘送一批。每批有編號 k，做過的編號不會再做，所以重送不會算兩次。中間就算有商業街的收入入帳（別的動作改了存檔），也是接在後面重算 */
 function cfSync(b) {
-  var me = cfMe(b), C = cfRules(), P = cfP(me.c, me.uid), x = b.x || {};
+  var me = cfMe(b, 0, 1), C = cfRules(), P = cfP(me.c, me.uid), x = b.x || {};
   return gdRun(function (T) {
     var now = Date.now(), d = T.get([P])[0], S, y, why, h, t; if (!d) return cfFail('sid', '找不到咖啡館，請重新進入。'); if (d.stop) return cfFail('stop', '這間咖啡館目前被暫停：' + d.stop + '。請找老師。');
     if (!x.sid || x.sid !== d.sid) return cfFail('sid', '咖啡館已經在別的地方打開，或老師剛調整過。'); if (x.k <= (d.k || 0)) return { success: true, dup: true, k: x.k, now: now }; if (x.k !== (d.k || 0) + 1) return cfFail('sid', '進度順序不對，請重新進入。');
@@ -395,6 +396,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
+    rules: 3,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -506,15 +508,19 @@ function cfRules() {
     lemonade: { name: '月光檸檬水', cat: 'drink', lv: 3, price: 52, sec: 5, eq: 'bar', exp: 10, use: { lemon: 3, sugar: 2 } },
     omelet: { name: '黃金歐姆蛋', cat: 'meal', lv: 3, price: 78, sec: 9, eq: 'stove', exp: 16, use: { egg: 3, butter: 1, veg: 1 } },
     riceball: { name: '月夜飯糰', cat: 'meal', lv: 4, price: 70, sec: 7, eq: 'stove', exp: 14, use: { rice: 4, herb: 1 } },
+    croissant: { name: '金黃可頌', cat: 'bake', lv: 4, price: 76, sec: 6, eq: 'oven', exp: 15, use: { flour: 3, butter: 3 }, nw: 2 },
     bubbletea: { name: '珍珠奶茶', cat: 'drink', lv: 5, price: 76, sec: 8, eq: 'bar', exp: 15, use: { tea: 2, milk: 2, pearl: 2, sugar: 1 } },
     tart: { name: '莓果塔', cat: 'sweet', lv: 6, price: 96, sec: 12, eq: 'oven', exp: 19, use: { flour: 3, butter: 2, berry: 2 } },
     orangejuice: { name: '陽光柳橙汁', cat: 'drink', lv: 7, price: 72, sec: 5, eq: 'bar', exp: 14, use: { orange: 4 } },
     creamsoup: { name: '松露濃湯', cat: 'meal', lv: 8, price: 110, sec: 11, eq: 'stove', exp: 22, use: { mush: 3, milk: 2, butter: 1 } },
+    shortcake: { name: '草莓鮮奶油蛋糕', cat: 'sweet', lv: 9, price: 126, sec: 10, eq: 'oven', exp: 24, use: { flour: 2, egg: 2, milk: 1, berry: 2, sugar: 2 }, nw: 2 },
     chestcake: { name: '栗子蜂蜜蛋糕', cat: 'sweet', lv: 10, price: 128, sec: 14, eq: 'oven', exp: 26, use: { flour: 2, egg: 2, honey: 1, nut: 2 } },
     curry: { name: '森林咖哩', cat: 'meal', lv: 12, price: 140, sec: 14, eq: 'stove', exp: 28, use: { rice: 2, meat: 1, veg: 3, herb: 1 } },
+    macaron: { name: '星彩馬卡龍', cat: 'sweet', lv: 13, price: 138, sec: 10, eq: 'oven', exp: 27, use: { egg: 3, sugar: 4, nut: 1, berry: 1 }, nw: 2 },
     berryfizz: { name: '莓果氣泡飲', cat: 'drink', lv: 14, price: 108, sec: 6, eq: 'bar', exp: 22, use: { berry: 3, sugar: 2, lemon: 1 } },
     yogurt: { name: '草莓優格', cat: 'sweet', lv: 16, price: 122, sec: 6, eq: 'bar', exp: 24, use: { milk: 3, berry: 2, honey: 1 } },
     risotto: { name: '金黃燉飯', cat: 'meal', lv: 18, price: 168, sec: 14, eq: 'stove', exp: 34, use: { rice: 3, mush: 2, butter: 2, egg: 1 } },
+    parfait: { name: '彩虹聖代', cat: 'sweet', lv: 20, price: 156, sec: 9, eq: 'bar', exp: 32, use: { milk: 3, berry: 2, orange: 1, honey: 1, star: 1 }, nw: 2 },
     cloudpudding: { name: '雲朵奶酪', cat: 'sweet', lv: 21, price: 158, sec: 12, eq: 'oven', exp: 32, use: { milk: 4, egg: 2, star: 1, honey: 1 } },
     stew: { name: '暖陽燉湯', cat: 'meal', lv: 24, price: 196, sec: 15, eq: 'stove', exp: 39, use: { meat: 2, veg: 3, herb: 1 } },
     starfizz: { name: '星空氣泡水', cat: 'drink', lv: 27, price: 150, sec: 6, eq: 'bar', exp: 30, use: { lemon: 2, star: 3, sugar: 2 } },
@@ -522,6 +528,7 @@ function cfRules() {
     herbsoup: { name: '星草清湯', cat: 'meal', lv: 34, price: 225, sec: 13, eq: 'stove', exp: 45, use: { herb: 4, mush: 2, veg: 2 } },
     smoothie: { name: '楊桃冰沙', cat: 'drink', lv: 38, price: 205, sec: 7, eq: 'bar', exp: 41, use: { orange: 3, milk: 2, honey: 2, star: 1 } },
     grillfish: { name: '香烤溪魚', cat: 'meal', lv: 43, price: 280, sec: 16, eq: 'stove', exp: 56, use: { fish: 3, herb: 2, lemon: 1 } },
+    nightcake: { name: '星夜蛋糕', cat: 'sweet', lv: 47, price: 300, sec: 16, eq: 'oven', exp: 60, use: { flour: 3, egg: 3, berry: 2, star: 3, moon: 1 }, nw: 2 },
     skewer: { name: '醬燒肉串', cat: 'meal', lv: 50, price: 320, sec: 16, eq: 'stove', exp: 64, use: { meat: 3, honey: 2, herb: 1 } },
     moonpotion: { name: '月露魔藥', cat: 'drink', lv: 57, price: 310, sec: 9, eq: 'bar', exp: 62, use: { moon: 2, star: 3, berry: 1 } },
     nectar: { name: '皇家蜜露', cat: 'drink', lv: 65, price: 360, sec: 9, eq: 'bar', exp: 72, use: { moon: 2, honey: 4, herb: 1 } },
@@ -534,26 +541,68 @@ function cfRules() {
 /* 家具。size [長, 寬]＝朝向 0 時占的格數，轉 90 度會對調；dirs 可以轉幾個方向；role 功能；deco 裝飾值；seat 座位數；
  * use：使用時站的位置　front＝正面那一格、around＝四周任一格；flat 地毯（可以走過去）；wall 掛在牆上；one 至少要留一件；
  * live 動態擺飾每秒播幾格（圖片是 fa-<id>.webp，橫排 4 格）；glow 光暈的高度。
+ * nw 第幾版內容才有的（見 config.js 的 rules）；top 桌面高度，沒寫就是一般桌子。
  * 長邊最多 2 格：再長會讓人物的前後順序出錯（測試會擋下來）。 */
 (function (G) {
   var C = G.CAFE = G.CAFE || {};
   C.fu = {
-    'table-round': { name: '圓木桌', cat: 'seat', price: 180, lv: 1, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 2 },
-    'table-star': { name: '星辰圓桌', cat: 'seat', price: 520, lv: 3, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 6 },
+    'table-round': { name: '圓木桌', cat: 'seat', price: 180, lv: 1, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 2, top: 0.98 },
+    'table-star': { name: '星辰圓桌', cat: 'seat', price: 520, lv: 3, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 6, top: 0.98 },
     'table-long': { name: '雙人長桌', cat: 'seat', price: 420, lv: 2, size: [1, 2], dirs: 2, role: 'table', use: 'around', deco: 4 },
     'chair-wood': { name: '木椅', cat: 'seat', price: 80, lv: 1, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 1 },
     'chair-velvet': { name: '紫絨椅', cat: 'seat', price: 260, lv: 2, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 4 },
+    'table-square': { name: '星巾方桌', cat: 'seat', price: 300, lv: 2, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 4, nw: 2, top: 0.8 },
+    'table-marble': { name: '白玉圓桌', cat: 'seat', price: 460, lv: 3, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 6, nw: 2, top: 0.92 },
+    'table-stump': { name: '蘑菇樹樁桌', cat: 'seat', price: 540, lv: 4, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 7, nw: 2, top: 0.96 },
+    'table-violet': { name: '紫絨方桌', cat: 'seat', price: 620, lv: 5, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 8, nw: 2, top: 0.8 },
+    'table-petal': { name: '花瓣圓桌', cat: 'seat', price: 720, lv: 6, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 9, nw: 2, top: 0.98 },
+    'table-moon': { name: '月牙圓桌', cat: 'seat', price: 860, lv: 8, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 11, nw: 2, top: 0.98 },
+    'table-astro': { name: '星盤八角桌', cat: 'seat', price: 980, lv: 10, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 12, nw: 2, top: 0.98 },
+    'table-crystal': { name: '紫水晶桌', cat: 'seat', price: 1500, lv: 14, size: [1, 1], dirs: 1, role: 'table', use: 'around', deco: 17, nw: 2, top: 0.96 },
+    'table-grand': { name: '星紋大方桌', cat: 'seat', price: 1100, lv: 4, size: [2, 2], dirs: 1, role: 'table', use: 'around', deco: 12, nw: 2, top: 1.02 },
+    'chair-rattan': { name: '藤編椅', cat: 'seat', price: 200, lv: 2, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 3, nw: 2 },
+    'sofa': { name: '紫絨小沙發', cat: 'seat', price: 480, lv: 4, size: [1, 1], dirs: 2, role: 'chair', seat: 1, use: 'around', deco: 7, nw: 2 },
+    'chair-rose': { name: '玫瑰貴族椅', cat: 'seat', price: 420, lv: 5, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 6, nw: 2 },
+    'chair-moon': { name: '月牙椅', cat: 'seat', price: 560, lv: 8, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 8, nw: 2 },
+    'table-linen': { name: '星巾長桌', cat: 'seat', price: 660, lv: 3, size: [1, 2], dirs: 2, role: 'table', use: 'around', deco: 7, nw: 3 },
     'oven': { name: '魔法烤爐', cat: 'kitchen', price: 900, lv: 1, size: [1, 1], dirs: 4, role: 'oven', use: 'front', deco: 1 },
     'bar': { name: '飲品吧台', cat: 'kitchen', price: 900, lv: 1, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 1 },
     'stove': { name: '魔法爐台', cat: 'kitchen', price: 1400, lv: 3, size: [1, 1], dirs: 4, role: 'stove', use: 'front', deco: 2 },
     'register': { name: '收銀台', cat: 'kitchen', price: 600, lv: 1, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 1 },
     'cabinet': { name: '餐具櫃', cat: 'kitchen', price: 480, lv: 2, size: [1, 2], dirs: 4, deco: 6 },
+    'bar-juice': { name: '鮮榨果汁台', cat: 'kitchen', price: 1200, lv: 3, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 5, nw: 2 },
+    'bar-boba': { name: '珍珠奶茶台', cat: 'kitchen', price: 1500, lv: 5, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 7, nw: 2 },
+    'bar-tea': { name: '銅壺茶台', cat: 'kitchen', price: 1800, lv: 7, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 9, nw: 2 },
+    'bar-soda': { name: '星空汽水台', cat: 'kitchen', price: 2400, lv: 11, size: [1, 1], dirs: 4, role: 'bar', use: 'front', deco: 12, nw: 2 },
+    'oven-cream': { name: '奶油白烤箱', cat: 'kitchen', price: 1300, lv: 3, size: [1, 1], dirs: 4, role: 'oven', use: 'front', deco: 6, nw: 2 },
+    'oven-waffle': { name: '鬆餅工作台', cat: 'kitchen', price: 1700, lv: 6, size: [1, 1], dirs: 4, role: 'oven', use: 'front', deco: 8, nw: 2 },
+    'stove-cauldron': { name: '魔法大釜', cat: 'kitchen', price: 2200, lv: 9, size: [1, 1], dirs: 4, role: 'stove', use: 'front', deco: 11, nw: 2 },
+    'register-star': { name: '星紋收銀台', cat: 'kitchen', price: 1400, lv: 3, size: [1, 1], dirs: 2, role: 'register', use: 'front', deco: 7, nw: 2 },
+    'sink': { name: '木製流理台', cat: 'kitchen', price: 620, lv: 4, size: [1, 1], dirs: 4, deco: 12, nw: 2 },
+    'fridge': { name: '復古冰箱', cat: 'kitchen', price: 1400, lv: 7, size: [1, 1], dirs: 4, deco: 24, nw: 2 },
+    'pantry': { name: '食材層架', cat: 'kitchen', price: 980, lv: 5, size: [1, 1], dirs: 4, deco: 18, nw: 2 },
+    'case-cake': { name: '星光甜點櫃', cat: 'deco', price: 980, lv: 4, size: [1, 1], dirs: 4, deco: 19, nw: 2 },
+    'desk-board': { name: '砧板小桌', cat: 'deco', price: 240, lv: 2, size: [1, 1], dirs: 1, deco: 6, nw: 2 },
+    'desk-bowl': { name: '料理盆小桌', cat: 'deco', price: 260, lv: 2, size: [1, 1], dirs: 1, deco: 7, nw: 2 },
+    'board-menu': { name: '菜單立牌', cat: 'deco', price: 260, lv: 2, size: [1, 1], dirs: 2, deco: 7, nw: 2 },
+    'pot-lily': { name: '星百合盆栽', cat: 'deco', price: 300, lv: 2, size: [1, 1], dirs: 1, deco: 8, nw: 2 },
+    'desk-grinder': { name: '磨豆機小桌', cat: 'deco', price: 320, lv: 3, size: [1, 1], dirs: 1, deco: 8, nw: 2 },
+    'desk-scale': { name: '磅秤小桌', cat: 'deco', price: 380, lv: 4, size: [1, 1], dirs: 1, deco: 9, nw: 2 },
+    'desk-teapot': { name: '星星茶壺小桌', cat: 'deco', price: 420, lv: 5, size: [1, 1], dirs: 1, deco: 10, nw: 2 },
+    'desk-shaker': { name: '雪克杯小桌', cat: 'deco', price: 460, lv: 6, size: [1, 1], dirs: 1, deco: 11, nw: 2 },
+    'bookcase': { name: '雕花書架', cat: 'deco', price: 640, lv: 4, size: [1, 1], dirs: 2, deco: 14, nw: 2 },
+    'cat-statue': { name: '貓咪石像', cat: 'deco', price: 720, lv: 5, size: [1, 1], dirs: 2, deco: 15, nw: 2 },
+    'gramophone': { name: '復古留聲機', cat: 'deco', price: 1300, lv: 6, size: [1, 1], dirs: 2, deco: 23, nw: 2 },
+    'telescope': { name: '天文望遠鏡', cat: 'deco', price: 1500, lv: 8, size: [1, 1], dirs: 2, deco: 26, nw: 2 },
+    'rack-tools': { name: '廚具掛架', cat: 'wall', price: 340, lv: 3, size: [1, 1], dirs: 2, deco: 8, wall: 1, nw: 2 },
+    'pot-star': { name: '星星花盆栽', cat: 'deco', price: 380, lv: 2, size: [1, 1], dirs: 1, deco: 9, light: 1, glow: 40, nw: 2 },
     'plant': { name: '月光盆栽', cat: 'deco', price: 150, lv: 1, size: [1, 1], dirs: 1, deco: 4 },
-    'flower': { name: '紫晶花台', cat: 'deco', price: 320, lv: 2, size: [1, 1], dirs: 1, deco: 8 },
-    'lamp': { name: '水晶立燈', cat: 'deco', price: 280, lv: 1, size: [1, 1], dirs: 1, deco: 7, light: 1 },
+    'flower': { name: '繁花花台', cat: 'deco', price: 320, lv: 2, size: [1, 1], dirs: 1, deco: 8 },
+    'lamp': { name: '水晶立燈', cat: 'deco', price: 280, lv: 1, size: [1, 1], dirs: 1, deco: 7, light: 1, glow: 62 },
     'books': { name: '魔法書櫃', cat: 'deco', price: 560, lv: 2, size: [1, 2], dirs: 4, deco: 12 },
     'globe': { name: '星象儀', cat: 'deco', price: 1200, lv: 5, size: [1, 1], dirs: 1, deco: 22, light: 1 },
     'fountain': { name: '許願噴泉', cat: 'deco', price: 2600, lv: 8, size: [2, 2], dirs: 1, deco: 45 },
+    'hourglass': { name: '星沙漏', cat: 'deco', price: 900, lv: 5, size: [1, 1], dirs: 1, deco: 17, nw: 3 },
     'cloudpot': { name: '小雲盆栽', cat: 'live', price: 360, lv: 2, size: [1, 1], dirs: 1, deco: 9, live: 3 },
     'moonfirefly': { name: '螢火蟲燈', cat: 'live', price: 420, lv: 1, size: [1, 1], dirs: 1, deco: 10, live: 2.5, light: 1, glow: 34 },
     'fishbowl': { name: '金魚缸', cat: 'live', price: 480, lv: 1, size: [1, 1], dirs: 1, deco: 11, live: 2.5 },
@@ -568,16 +617,24 @@ function cfRules() {
     'crystalfall': { name: '水晶瀑布', cat: 'live', price: 3200, lv: 9, size: [2, 2], dirs: 1, deco: 55, live: 6 },
     'rug-star': { name: '星星地毯', cat: 'deco', price: 240, lv: 1, size: [2, 2], dirs: 1, flat: 1, deco: 6 },
     'rug-long': { name: '紫金長毯', cat: 'deco', price: 160, lv: 1, size: [1, 2], dirs: 2, flat: 1, deco: 4 },
+    'rug-night': { name: '星空圓毯', cat: 'deco', price: 520, lv: 4, size: [2, 2], dirs: 1, flat: 1, deco: 11, nw: 3 },
+    'rug-flower': { name: '花草長毯', cat: 'deco', price: 300, lv: 2, size: [1, 2], dirs: 2, flat: 1, deco: 7, nw: 3 },
     'window': { name: '拱形窗', cat: 'wall', price: 220, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 5 },
     'painting': { name: '月夜畫框', cat: 'wall', price: 180, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 5 },
     'banner': { name: '學院旗幟', cat: 'wall', price: 260, lv: 2, size: [1, 1], dirs: 2, wall: 1, deco: 7 },
+    'wreath': { name: '薰衣草花環', cat: 'wall', price: 240, lv: 2, size: [1, 1], dirs: 2, wall: 1, deco: 7, nw: 3 },
+    'clock': { name: '木框掛鐘', cat: 'wall', price: 280, lv: 2, size: [1, 1], dirs: 2, wall: 1, deco: 7, nw: 3 },
+    'shelf-cup': { name: '茶杯層板', cat: 'wall', price: 360, lv: 3, size: [1, 1], dirs: 2, wall: 1, deco: 9, nw: 3 },
+    'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
+    'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 }
   };
   C.fuCat = { seat: '桌椅', kitchen: '廚房', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
   C.skin = {
     'fl-oak': { part: 'floor', name: '橡木地板', price: 0, lv: 1, deco: 0 }, 'fl-violet': { part: 'floor', name: '紫晶磚', price: 800, lv: 2, deco: 10 }, 'fl-marble': { part: 'floor', name: '星紋大理石', price: 1800, lv: 4, deco: 20 },
-    'wl-plum': { part: 'wall', name: '梅紫壁紙', price: 0, lv: 1, deco: 0 }, 'wl-night': { part: 'wall', name: '星夜壁紙', price: 800, lv: 2, deco: 10 }, 'wl-cream': { part: 'wall', name: '奶油金壁紙', price: 1200, lv: 3, deco: 15 }
+    'fl-herring': { part: 'floor', name: '人字拼木地板', price: 1200, lv: 3, deco: 14, nw: 2 }, 'fl-checker': { part: 'floor', name: '奶油粉紫棋盤磚', price: 1500, lv: 4, deco: 17, nw: 2 }, 'fl-night': { part: 'floor', name: '星座磚', price: 2600, lv: 8, deco: 26, nw: 2 },
+    'wl-plum': { part: 'wall', name: '梅紫壁紙', price: 0, lv: 1, deco: 0 }, 'wl-night': { part: 'wall', name: '星夜壁紙', price: 800, lv: 2, deco: 10 }, 'wl-cream': { part: 'wall', name: '奶油金壁紙', price: 1200, lv: 3, deco: 15 }, 'wl-mint': { part: 'wall', name: '薄荷花葉壁紙', price: 900, lv: 2, deco: 12, nw: 2 }, 'wl-rose': { part: 'wall', name: '玫瑰條紋壁紙', price: 1000, lv: 3, deco: 13, nw: 2 }
   };
   /* 新店的配置（8×8，2 組桌椅） */
   C.firstLayout = [
