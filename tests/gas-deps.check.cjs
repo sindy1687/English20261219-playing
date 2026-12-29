@@ -15,7 +15,7 @@ for (const x in def) if (def[x].size > 1) fail('重複定義 ' + x + '：' + [..
   for (const x of used) if (def[x] && !def[x].has(H) && !new RegExp('typeof ' + x + '\\b').test(f.text)) fail('svDeps 漏列 ' + x + '（在 ' + [...def[x]][0] + '）'); if (used.size < 30 || !list) fail('存檔中心解析失敗');
 }
 { // 兩個檔案的版本要一樣；鏡像資料夾的 GAS 不能是舊的（曾經有人從那裡貼到舊主程式）
-  const v = (f, k) => +(new RegExp('var ' + k + ' = (\\d+)').exec(fs.readFileSync(path.join(D, f), 'utf8')) || [])[1]; if (!(v('星語魔法學院雲端.gs', 'SAVE_MAIN_VER') === v('星語存檔中心.gs', 'SV_VER'))) fail('主程式和存檔中心版本不同');
+  const v = (f, k) => +(new RegExp('var ' + k + ' = (\\d+)').exec(fs.readFileSync(path.join(D, f), 'utf8')) || [])[1]; if (!(v('星語魔法學院雲端.gs', 'SAVE_MAIN_VER') >= +/SV_NEED = (\d+)/.exec(fs.readFileSync(path.join(D, '星語存檔中心.gs'), 'utf8'))[1])) fail('主程式和存檔中心版本不同');
   const M = path.join(root, '星語魔法學院/GAS'); if (fs.existsSync(M)) names.forEach(f => { const p = path.join(M, f), t = x => fs.readFileSync(x, 'utf8').replace(/\r/g, ''); if (!fs.existsSync(p) || t(p) !== t(path.join(D, f))) fail('星語魔法學院/GAS/' + f + ' 不是最新的'); });
 }
 console.log(bad ? '❌ GAS 相依性：' + bad + ' 個問題' : '✅ GAS 相依性：' + names.length + ' 個檔案、' + Object.keys(def).length + ' 個名稱，沒有未定義或重複'); process.exit(bad ? 1 : 0);

@@ -14,7 +14,7 @@ function fsCall(url, body) {
   let id = body.transaction, first = {}; if (body.newTransaction) { id = 'T' + (++FS.n); FS.tx.set(id, { r: new Map() }); first = { transaction: id }; }
   const T = id ? FS.tx.get(id) : null; if (id && !T) return [400, { error: { status: 'INVALID_ARGUMENT' } }];
   const seen = (k) => { if (T && !T.r.has(k)) T.r.set(k, FS.docs.has(k) ? FS.docs.get(k).v : 0); };
-  if (op === 'batchGet') return [200, [Object.assign({}, first)].concat(body.documents.map(d => { const k = d.slice(BASE.length); seen(k); return FS.docs.has(k) ? { found: { name: d, fields: structuredClone(FS.docs.get(k).f) } } : { missing: d }; }))];
+  if (op === 'batchGet') return [200, [Object.assign({}, first)].concat(body.documents.map(d => { const k = d.slice(BASE.length); seen(k); return FS.docs.has(k) ? { found: { name: d, updateTime: 'v' + FS.docs.get(k).v, fields: structuredClone(FS.docs.get(k).f) } } : { missing: d }; }))];
   if (op === 'runQuery') {
     const q = body.structuredQuery, c = parent + q.from[0].collectionId + '/', fl = !q.where ? [] : q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where], ord = (q.orderBy || [])[0];
     let L = [...FS.docs.keys()].filter(k => k.startsWith(c) && !k.slice(c.length).includes('/'));
@@ -30,6 +30,7 @@ function fsCall(url, body) {
   if (FS.hook) { const h = FS.hook; FS.hook = null; h(); }
   if (T) { FS.tx.delete(id); for (const [k, v] of T.r) if ((FS.docs.has(k) ? FS.docs.get(k).v : 0) !== v) { FS.conflicts++; return [409, { error: { status: 'ABORTED' } }]; }
     for (const [c, s] of T.q || []) if ([...FS.docs.keys()].filter(k => k.startsWith(c) && !k.slice(c.length).includes('/')).sort().join() !== s) { FS.conflicts++; return [409, { error: { status: 'ABORTED' } }]; } }
+  for (const w of body.writes) if (w.currentDocument && w.update && ((w.currentDocument.updateTime && w.currentDocument.updateTime !== 'v' + (FS.docs.get(w.update.name.slice(BASE.length)) || {}).v) || (w.currentDocument.exists === false && FS.docs.has(w.update.name.slice(BASE.length))))) { FS.stale = (FS.stale || 0) + 1; return [400, { error: { status: 'FAILED_PRECONDITION' } }]; }
   for (const w of body.writes) if (w.currentDocument && w.currentDocument.exists && !FS.docs.has(w.update.name.slice(BASE.length))) return [404, { error: { status: 'NOT_FOUND' } }];
   const names = body.writes.map(w => w.delete || w.update.name); if (new Set(names).size !== names.length || names.length > 500) throw Error('同一筆交易重複寫入同一份文件');
   for (const w of body.writes) {
@@ -38,7 +39,7 @@ function fsCall(url, body) {
     const f = structuredClone(FS.docs.get(k).f); w.updateMask.fieldPaths.forEach(p => { if (w.update.fields[p] === undefined) delete f[p]; else f[p] = structuredClone(w.update.fields[p]); }); put(k, f);
   }
   if (FS.lostAck > 0) { FS.lostAck--; return [503, { error: { status: 'UNAVAILABLE' } }]; } // 已經寫入，但回應沒有送到
-  return [200, {}];
+  return [200, { writeResults: body.writes.map(w => w.delete ? {} : { updateTime: 'v' + FS.docs.get(w.update.name.slice(BASE.length)).v }) }];
 }
 
 /* ---- Apps Script 模擬 ---- */
