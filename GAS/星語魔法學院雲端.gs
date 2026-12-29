@@ -93,7 +93,7 @@ var SUMMON_SHARD = { p: 0.3, n: { N: 5, R: 5, SR: 10, SSR: 20 }, need: { N: 20, 
 var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag', 'start', 'end', 'on'];
 
 /* ================= 入口 ================= */
-var SAVE_MAIN_VER = 2; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
+var SAVE_MAIN_VER = 3; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
   if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
@@ -137,8 +137,10 @@ var ACTIONS = {
   register: register,
   login: login,
   upload: function (b) { // 存檔版本比玩家手上的新（老師改過）：不覆蓋，回傳雲端版本給玩家
+    var q = typeof svFast === 'function' ? svFast(b, false) : null; if (q) return q; // Firestore 為主：快速存檔（排行榜、稱號、備份之後再做）
     var u = auth(b);
     return withLock(function () {
+      if (b.wallet) walletPush(u, b.wallet, b.at, b.log); // 登出時錢包和存檔一起送，不用跑兩趟
       var cur = loadSave(b.username), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev;
       if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
       var data = {}; Object.keys(b.data || {}).forEach(function (k) { if (ownKey(k, b.username)) data[k] = String(b.data[k]); });
@@ -147,8 +149,10 @@ var ACTIONS = {
     });
   },
   uploadPatch: function (b) { // 第三階段：只上傳有變動的欄位。合併後要和玩家手上的整份資料一模一樣（雜湊碼相同）才存，不一樣就請玩家改傳整份
+    var q = typeof svFast === 'function' ? svFast(b, true) : null; if (q) return q;
     var u = auth(b);
     return withLock(function () {
+      if (b.wallet) walletPush(u, b.wallet, b.at, b.log);
       var cur = loadSave(b.username), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev;
       if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
       var stop = typeof svGuard === 'function' ? svGuard(u, b, cur, null) : null; if (stop) return stop; // 別台裝置存過：先合併，不覆蓋
@@ -167,7 +171,8 @@ var ACTIONS = {
     return { success: true, data: sv.data, rev: sv.rev, sq: sv.sq || 0 };
   },
   syncCheck: function (b) { // 玩家定時檢查：老師有沒有改過存檔或錢包
-    var u = auth(b), w = getWallet(u.name), v = sheet('user').getRange(u.row, 11).getValue(), st = readSettings();
+    var u = auth(b); try { if (typeof svLateDo === 'function' && u.sid) svLateDo(u.sid); } catch (e) { } // 快速存檔留下的排行榜、稱號、錢包：趁這個不擋玩家的時候補做
+    var w = getWallet(u.name), v = sheet('user').getRange(u.row, 11).getValue(), st = readSettings();
     var tt = ttFlag(u.name); var soc = null, mkt = null, bc = null, me = null; if (!PERMS[u.role]) { try { socSeen(u.name); soc = socBadge(u.name); } catch (e) { } try { mkt = mktBadge(u.name); } catch (e) { } }
     try { if (PERMS[u.role] && b.game) me = gmBeat(u); bc = bcSync(u, b); } catch (e) { } // GM 降臨、世界廣播
     var mailN = null; try { var mc = txCache(), mk = 'mailn_' + u.name, mv = mc && mc.get(mk); if (mv === null || mv === undefined) { mailN = liveMails(u.name).length; if (mc) mc.put(mk, String(mailN), 180); } else mailN = +mv; } catch (e) { } // 信箱紅點：3 分鐘快取，不用每次掃三張表
@@ -943,9 +948,9 @@ var ACTIONS = {
       return { success: true, deleted: gone };
     });
   },
-  getWallet: function (b) { auth(b); var w = getWallet(b.username); return { success: true, wallet: w ? w.wallet : null, at: w ? w.at : 0 }; },
+  getWallet: function (b) { var u0 = auth(b); if (typeof svLateWallet === 'function') svLateWallet(u0); var w = getWallet(b.username); return { success: true, wallet: w ? w.wallet : null, at: w ? w.at : 0 }; },
   saveWallet: function (b) {
-    var u = auth(b);
+    var u = auth(b); if (typeof svLateWallet === 'function') svLateWallet(u);
     return withLock(function () { return walletPush(u, b.wallet, b.at, b.log); });
   },
   claim: function (b) { // 領取信件獎勵：雲端確認沒領過，貨幣直接加進雲端錢包
@@ -2066,7 +2071,7 @@ var ACTIONS = {
       if (w) sheet('wallet').deleteRow(w.row);
       var sh = sheet('claim'), v = sh.getDataRange().getValues();
       for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === u.name) sh.deleteRow(i + 1);
-      sheet('user').deleteRow(findUser(u.name).row); removeById('rank', u.name);
+      sheet('user').deleteRow(findUser(u.name).row); removeById('rank', u.name); try { txCache().remove('au_' + u.name); } catch (e) { }
       mktGone(u.name);
       ['friend', 'block'].forEach(function (k) { var s2 = sheet(k), v2 = s2.getDataRange().getValues(); for (var j = v2.length - 1; j >= 1; j--) if (String(v2[j][0]) === u.name || String(v2[j][1]) === u.name) s2.deleteRow(j + 1); });
       var pf = playerFolder(u.name, false); if (pf) pf.setTrashed(true);
@@ -2270,7 +2275,7 @@ function validName(u) { return /^[A-Za-z0-9_一-鿿]{2,16}$/.test(String(u || ''
 function hash(salt, pw) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pw, Utilities.Charset.UTF_8).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
 function findUser(name) {
   var v = sheet('user').getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, name: String(v[i][0]), salt: v[i][1], hash: v[i][2], token: v[i][3], role: v[i][4] };
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, name: String(v[i][0]), salt: v[i][1], hash: v[i][2], token: v[i][3], role: v[i][4], sid: String(v[i][11] || '') };
   return null;
 }
 function register(b) {
@@ -2346,14 +2351,15 @@ function writeSave(name, sv) {
     if (sv.keep && prev.data && Object.keys(prev.data).length) subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify(prev), MimeType.PLAIN_TEXT); // 強制覆蓋、復原前先留一份
     writeSaveDrive(name, sv); if (hub) SV_SEEN[name] = sv;
   }
-  var u = findUser(name);
-  if (u) {
-    var c = parse(sv.data['zodiac_character_' + name]) || {}, st = parse(sv.data['zodiac_stats_' + name]) || {};
-    sheet('user').getRange(u.row, 8, 1, 4).setValues([[gmNameBad(c.name) && !PERMS[u.role] ? '冒險者' : c.name || c.id || '', st.lv || 1, at, sv.rev || 0]]);
-  }
+  saveUserRow(name, sv, at);
   if (fire) return; // Firestore 為主：雲端硬碟由存檔中心每小時補一份，這裡不用等它
   if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // 星語雲端資料庫：同步寫入（第二階段）
   if (typeof fsSavePush === 'function') fsSavePush(name, { rev: sv.rev || 0, sq: sv.sq, dv: sv.dv, at: at.toISOString(), data: sv.data }); // Firestore 存檔鏡像：離開鎖才打，失敗不影響存檔
+}
+function saveUserRow(name, sv, at) { // 「帳號」分頁：角色名稱、等級、存檔時間、版本
+  var u = findUser(name); if (!u) return;
+  var c = parse(sv.data['zodiac_character_' + name]) || {}, st = parse(sv.data['zodiac_stats_' + name]) || {};
+  sheet('user').getRange(u.row, 8, 1, 4).setValues([[gmNameBad(c.name) && !PERMS[u.role] ? '冒險者' : c.name || c.id || '', st.lv || 1, at, sv.rev || 0]]);
 }
 function writeSaveDrive(name, sv) {
   var pf = playerFolder(name, true), it = pf.getFilesByName(SAVE_FILE), str = JSON.stringify({ at: sv.at || new Date().toISOString(), rev: sv.rev || 0, sq: sv.sq || 0, dv: sv.dv || '', data: sv.data });
@@ -3497,10 +3503,11 @@ function socFlush() { var q = SOC_Q; SOC_Q = []; for (var i = 0; i < q.length; i
 /* ---------- Firebase 用量估算＋高耗用開關（管理中心「Firebase 用量」頁；正式數據以 Firebase 主控台為準） ---------- */
 var FBU_M = null; // 同一次執行先記在記憶體，結尾一次寫進屬性（多打一次屬性讀寫而已，不拖慢每個請求）
 function fbuHit(k, n) { try { (FBU_M = FBU_M || {})[k] = (+FBU_M[k] || 0) + (n || 1); } catch (e) { } }
+function fbuSet(k, v) { try { (FBU_M = FBU_M || {})['=' + k] = v; } catch (e) { } }
 function fbuFlush() {
   if (!FBU_M) return; var m = FBU_M; FBU_M = null;
   var p = PropertiesService.getScriptProperties(), k = 'FBU_' + ymd(new Date()), o = parse(p.getProperty(k)) || {};
-  Object.keys(m).forEach(function (x) { o[x] = (+o[x] || 0) + m[x]; });
+  Object.keys(m).forEach(function (x) { if (x[0] === '=') o[x.slice(1)] = m[x]; else o[x] = (+o[x] || 0) + m[x]; }); // = 開頭：記最近一次的數字，不累加
   p.setProperty(k, JSON.stringify(o));
   if (Math.random() < 0.05) { var ks = p.getKeys().filter(function (x) { return x.slice(0, 4) === 'FBU_' && x < k; }).sort(); ks.slice(0, Math.max(0, ks.length - 45)).forEach(function (x) { p.deleteProperty(x); }); } // 留最近 45 天
 }
@@ -3940,8 +3947,8 @@ var PR_RANK = { battle: 5, study: 4, shop: 3, guild: 2, on: 1, away: 0 };
 var PR_OFF_MS = 60000, PR_MAX_DT = 30000, PR_SUM_SEC = 10;
 function prAuth(b) { // 心跳很頻繁：登入檢查先看快取（5 分鐘）
   var c = txCache(), k = 'au_' + b.username, h = c && c.get(k), o = h ? parse(h) : null;
-  if (o && b.token && String(o.t).split(' ').indexOf(String(b.token)) >= 0) return { name: o.n, role: o.r };
-  var u = auth(b); if (c) try { c.put(k, JSON.stringify({ n: u.name, r: u.role, t: String(u.token || '') }), 300); } catch (e) { }
+  if (o && b.token && String(o.t).split(' ').indexOf(String(b.token)) >= 0) return { name: o.n, role: o.r, sid: o.s || '' };
+  var u = auth(b); if (c) try { c.put(k, JSON.stringify({ n: u.name, r: u.role, t: String(u.token || ''), s: u.sid }), 300); } catch (e) { }
   return u;
 }
 function prDir() { // 全部玩家（不含管理員）給在線名單用的資料，快取 5 分鐘
@@ -4045,12 +4052,13 @@ function resCounts(data, name) { // 存檔裡的道具、素材、卡牌數量
   var cards = parse(data['zodiac_cg_cards_' + name] || ''); if (Array.isArray(cards)) o.cards = cards.length;
   return o;
 }
-function ledgItems(name, oldData, newData, src, tx) { // 存檔前後比較：道具、素材、卡牌的增減
-  if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return newData.hasOwnProperty(p + name); })) return;
-  if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return (oldData || {}).hasOwnProperty(p + name); })) return; // 第一次上傳：沒有可以比較的
+function ledgItems(name, oldData, newData, src, tx) { ledgAdd(ledgDiff(name, oldData, newData, src, tx)); } // 存檔前後比較：道具、素材、卡牌的增減
+function ledgDiff(name, oldData, newData, src, tx) {
+  if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return newData.hasOwnProperty(p + name); })) return [];
+  if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return (oldData || {}).hasOwnProperty(p + name); })) return []; // 第一次上傳：沒有可以比較的
   var a = resCounts(oldData, name), b = resCounts(newData, name), L = [], seen = {};
   Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (seen[k]) return; seen[k] = 1; var d = (b[k] || 0) - (a[k] || 0); if (d) L.push({ name: name, k: k === 'cards' ? 'cards' : 'item:' + k, d: d, src: src, bal: b[k] || 0, tx: tx }); });
-  ledgAdd(L.slice(0, 200));
+  return L.slice(0, 200);
 }
 function ledgSafe(fn) { try { fn(); } catch (e) { } }
 function ledgRows(days) { // 最近幾天的資源紀錄
