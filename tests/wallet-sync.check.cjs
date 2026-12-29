@@ -4,7 +4,7 @@ for(const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script
 const section=html.slice(html.indexOf('  function pushWallet()'),html.indexOf('  async function inspectWallet('));
 let calls=[],at=10,logs=[{d:10}],restored=[],timers=new Map(),id=0;
 const ctx={Promise,Error,cloudSession:()=>({username:'test',token:'test'}),takeWlog:()=>{const x=logs;logs=[];return x;},readWallet:()=>({starCoin:at}),walletAt:()=>at,expired:()=>false,setWalletFromCloud:(...v)=>restored.push(v),giveBackWlog:(_,l)=>logs.push(...l),callApi:p=>new Promise((resolve,reject)=>calls.push({p,resolve,reject})),setTimeout:f=>{timers.set(++id,f);return id;},clearTimeout:i=>timers.delete(i)};
-ctx.readWlog=()=>logs;ctx.toast=()=>{throw Error('Unexpected sync failure');};
+ctx.readWlog=()=>logs;ctx.walletPack=()=>({starCoin:at});ctx.toast=()=>{throw Error('Unexpected sync failure');};
 vm.createContext(ctx);vm.runInContext('let wPushT=0,wPushP=null;'+section,ctx);
 (async()=>{
  const first=ctx.pushWallet();at=20;ctx.schedulePush('test');const second=ctx.pushWallet();assert.equal(calls.length,1,'serialize uploads');

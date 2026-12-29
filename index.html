@@ -1005,7 +1005,7 @@
         body: JSON.stringify(payload),
         signal: ctl ? ctl.signal : undefined
       });
-      return await res.json();
+      const j = await res.json(); walletReply(payload && payload.username, j); return j;
     } finally { clearTimeout(tm); }
   }
 
@@ -1070,7 +1070,47 @@
   function revKey(u) { return 'zodiac_saverev_' + u; }
   function localRev(u) { return +localStorage.getItem(revKey(u)) || 0; }
   function setRev(u, r) { try { localStorage.setItem(revKey(u), String(+r || 0)); } catch (e) { /* ignore */ } }
+  /* 錢包合併：記住「上次和雲端對過的餘額」（w）和還沒收到回應的上傳（t）。上傳時雲端只加上這台裝置增減的部分，
+     所以斷線時賺的、別台裝置賺的都會留下。雲端後台還是舊版時（回應沒有 wv）維持原本的做法 */
+  let srvMerge = false;
+  function wBaseKey(u) { return 'wallet_base_' + u; } // 不用 zodiac_ 開頭：不跟著存檔和備份走
+  function wPick(w) { const o = {}; RES_KEYS.forEach((k) => { o[k] = Math.round(+(w || {})[k] || 0); }); return o; }
+  function wAdd(a, b, c) { const o = {}; RES_KEYS.forEach((k) => { o[k] = (+a[k] || 0) + (+b[k] || 0) - (+c[k] || 0); }); return o; } // a ＋（b − c）
+  function wSame(a, b) { return RES_KEYS.every((k) => (+a[k] || 0) === (+b[k] || 0)); }
+  function readWBase(u) {
+    try { const b = JSON.parse(localStorage.getItem(wBaseKey(u)) || 'null'); if (b && b.w && Array.isArray(b.t)) return b; } catch (e) { /* ignore */ }
+    const w = wPick(readWallet(u)); readWlog(u).forEach((x) => { if (x && w[x.k] != null) w[x.k] -= Math.round(+x.d || 0); }); // 還沒有紀錄：用還沒上傳的變動倒推
+    return { w: w, t: [] };
+  }
+  function setWBase(u, w, t) { try { localStorage.setItem(wBaseKey(u), JSON.stringify({ w: wPick(w), t: t || [] })); } catch (e) { /* ignore */ } }
+  function walletPack(u) { // 要上傳的錢包＋合併用的資料（要在 takeWlog 之前呼叫）
+    const w = readWallet(u), b = readWBase(u), c = wPick(w); let last = b.t[b.t.length - 1];
+    if (!last || !wSame(last.w, c)) { last = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), w: c }; b.t = b.t.concat(last).slice(-20); } // 內容沒變就是重送：用同一個編號，雲端只算一次
+    setWBase(u, b.w, b.t);
+    return Object.assign({}, w, { m: { id: last.id, b: b.w, t: b.t.slice(0, -1) } });
+  }
+  function putLocalWallet(u, w, pity, at, more) { // more：還有沒上傳的變動
+    const o = Object.assign({}, WALLET_DEF); RES_KEYS.forEach((k) => { o[k] = Math.max(0, w[k]); }); o.pityCount = +pity || 0;
+    try { localStorage.setItem(walletKey(u), JSON.stringify(o)); localStorage.setItem(walletAtKey(u), String(more ? Math.max(Date.now(), (+at || 0) + 1) : +at || 0)); } catch (e) { /* ignore */ }
+    if (more) schedulePush(u);
+    if (u === currentUser) { if (!$('homeView').hidden) renderStats(); window.dispatchEvent(new CustomEvent('zwallet', { detail: readWallet(u) })); }
+  }
+  function walletReply(u, j) { // 每個雲端回應都會經過：確認哪一次上傳已經算進去
+    if (!u || !j || typeof j.success !== 'boolean') return;
+    if (!j.wv) { srvMerge = false; try { localStorage.removeItem(wBaseKey(u)); } catch (e) { /* ignore */ } return; }
+    srvMerge = true; const p = j.wpush; if (!p || !p.wallet) return;
+    const b = readWBase(u), i = b.t.findIndex((x) => x.id === p.id); if (i < 0) return;
+    if (p.skip) { if (i === b.t.length - 1) { setWBase(u, p.wallet); putLocalWallet(u, wPick(p.wallet), p.wallet.pityCount, p.at); } return; } // 已經併入後來的上傳：等那一次的回應
+    const sent = b.t[i].w, now = wAdd(p.wallet, readWallet(u), sent); // 等回應的時候又賺（花）的，留著下次再送
+    setWBase(u, p.wallet, b.t.slice(i + 1).map((x) => ({ id: x.id, w: wAdd(p.wallet, x.w, sent) })));
+    putLocalWallet(u, now, p.wallet.pityCount, p.at, !wSame(now, p.wallet));
+  }
   function setWalletFromCloud(u, w, at) {
+    if (srvMerge) {
+      const b = readWBase(u); if (b.t.length) { schedulePush(u); return; } // 有一次上傳不知道成功了沒：先送出確認，回應會帶回正確餘額
+      const now = wAdd(w, readWallet(u), b.w);
+      setWBase(u, w); putLocalWallet(u, now, w.pityCount, at, !wSame(now, w)); return;
+    }
     try {
       const previous = localStorage.getItem(walletKey(u));
       if (previous) localStorage.setItem('wallet_recovery_' + u, JSON.stringify({wallet:previous,at:walletAt(u)}));
@@ -1090,9 +1130,9 @@
     clearTimeout(wPushT); wPushT = 0;
     const s = cloudSession(); if (!s) return Promise.resolve();
     const u = s.username;
-    const log = takeWlog(u);
+    const pack = walletPack(u), log = takeWlog(u);
     const sentAt = walletAt(u);
-    wPushP = callApi({ action: 'saveWallet', username: u, token: s.token, wallet: readWallet(u), at: walletAt(u), log: log }, 25000)
+    wPushP = callApi({ action: 'saveWallet', username: u, token: s.token, wallet: pack, at: walletAt(u), log: log }, 25000)
       .then((j) => {
         if (expired(j)) { giveBackWlog(u, log); return; }
         if (!j || !j.success) throw new Error('Wallet upload failed');
@@ -2204,12 +2244,14 @@
       pending: function () { // 還沒上傳的錢包變動：交給雲端交易一起送（取消排定的上傳）
         if (wPushP || (!wPushT && !readWlog(currentUser).length)) return null; // 正在上傳就等它；沒有變動就不用帶
         clearTimeout(wPushT); wPushT = 0; // 有還沒上傳的錢包變動：直接跟召喚一起送，不用先多跑一趟雲端
-        return { wallet: readWallet(currentUser), at: walletAt(currentUser), log: takeWlog(currentUser) };
+        const pack = walletPack(currentUser);
+        return { wallet: pack, at: walletAt(currentUser), log: takeWlog(currentUser) };
       },
       later: function () { schedulePush(currentUser); },
       api: function (action, data) { // 雲端交易（購買、召喚）：自動帶上帳號與登入憑證
         const s = cloudSession(); if (!s) return Promise.reject(new Error('需要連線到雲端'));
-        return callApi(Object.assign({}, data || {}, { action: action, username: s.username, token: s.token }), 40000).then((j) => { if (expired(j)) throw new Error('登入已過期，請重新登入'); return j; });
+        return callApi(Object.assign({}, data || {}, { action: action, username: s.username, token: s.token }), 40000).then((j) => { if (expired(j)) throw new Error('登入已過期，請重新登入'); return j; })
+          .finally(() => { if (data && data.push && readWBase(s.username).t.length) schedulePush(s.username); }); // 帶著錢包送出卻沒有得到確認（斷線）：稍後補送，不會重複計算
       }, setWallet: function (w, at) { setWalletFromCloud(currentUser, w, at); }, upload: function (src) { uploadData(false, src); },
       sync: function () { syncCheck(); }, walletAt: function () { return walletAt(currentUser); },
       walletPending: function () { return !!(wPushT || wPushP || readWlog(currentUser).length); },

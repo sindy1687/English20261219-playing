@@ -98,7 +98,7 @@ function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（�
   return json({ success: true, items: readItems() });
 }
 function doPost(e) {
-  var b = {};
+  var b = {}; WP_OUT = null;
   try { b = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json({ success: false, message: '資料格式錯誤' }); }
   try {
     var fn = ACTIONS[b.action];
@@ -108,10 +108,10 @@ function doPost(e) {
     var out = fn(b);
     try { if (typeof fbFlush === 'function') fbFlush(); } catch (x) { } // 即時層：離開鎖之後才推送到 Firebase
     try { if (typeof socFlush === 'function') socFlush(); } catch (x) { } // 通訊錄即時層：同樣離開鎖才送，不讓 REST 佔著鎖
-    return json(out);
+    return json(wpReply(out));
   } catch (err) {
     try { if (typeof socFlush === 'function') socFlush(); } catch (x) { } // 失敗路徑排的不通過標記（socVeto）也要送出去
-    return json({ success: false, message: String(err.message || err) });
+    return json(wpReply({ success: false, message: String(err.message || err) })); // 動作失敗但錢包可能已經收下：一樣要告訴玩家端
   }
 }
 function xwNeed() { if (typeof xwLink !== 'function') throw new Error('跨站世界還沒有安裝：請在 Apps Script 新增一個指令碼檔案，貼上「星語跨站世界.gs」'); return true; }
@@ -2934,10 +2934,38 @@ function putWallet(name, w, at, old, src, tx, note) { // old：剛讀過的錢�
   if (src) ledgSafe(function () { ledgWallet(name, old, w, src, tx, note); });
   if (typeof dsMirror === 'function') dsMirror('wallet', name, { w: w, at: at }); // 星語雲端資料庫：同步寫入（第二階段）
 }
-function walletPush(u, wallet, at, log) { // 玩家上傳錢包：雲端比較新就不收；保底計數只認雲端；一次增加太多會留下提醒
+/* ----- 錢包合併：斷線或兩台裝置同時玩，只把「這台裝置增減多少」加到雲端，不用舊餘額整個蓋掉 -----
+   wallet.m = { id: 這次上傳的編號, b: 上次和雲端對過的餘額, t: [{ id, w }] 之前送出但沒收到回應的上傳 }
+   「錢包」分頁第 10 欄記住最近處理過的編號：回應遺失後重送，不會重複加 */
+var WP_OUT = null, WP_COL = 10, WP_KEEP = 40;
+function wpReply(o) { if (o && typeof o === 'object' && !Array.isArray(o)) { o.wv = 1; if (WP_OUT) o.wpush = WP_OUT; } return o; }
+function wpNum(w, k) { var n = Math.round(+((w || {})[k])); return isFinite(n) ? n : 0; }
+function walletMerge(u, wallet, at, log, m) {
+  var hit = getWalletSheet(u.name), old = hit || getWallet(u.name), ap = [], find = function (id) { return ap.filter(function (x) { return x[0] === id; })[0]; };
+  if (hit) try { ap = JSON.parse(sheet('wallet').getRange(hit.row, WP_COL).getValue() || '[]'); if (!Array.isArray(ap)) ap = []; } catch (e) { ap = []; }
+  var me = find(m.id); // [編號, 最後一筆紀錄的時間, 1＝已經併入後來的上傳]
+  if (old && me) { WP_OUT = { id: m.id, wallet: old.wallet, at: old.at }; if (me[2]) WP_OUT.skip = 1; return { success: true, at: old.at, wallet: old.wallet }; }
+  var ref = m.b, seen = 0, tries = [].concat(m.t || []).slice(-30).filter(function (t) { return t && /^[a-z0-9]{8,24}$/.test(t.id) && t.w; });
+  tries.forEach(function (t) { var x = find(t.id); if (x && !x[2]) { ref = t.w; seen = +x[1] || 0; } });
+  var nw = {}; WALLET_KEYS.forEach(function (k) { nw[k] = Math.max(0, old ? wpNum(old.wallet, k) + wpNum(wallet, k) - wpNum(ref, k) : wpNum(wallet, k)); });
+  at = Math.min(+at || Date.now(), Date.now() + 60000); if (old) at = Math.max(at, old.at + 1);
+  log = [].concat(log || []).filter(function (x) { return x && !(+x.at <= seen); });
+  walletSave(u, old, nw, at, log);
+  tries.forEach(function (t) { if (!find(t.id)) ap.push([t.id, 0, 1]); });
+  ap.push([m.id, log.reduce(function (a, x) { return Math.max(a, +x.at || 0); }, seen), 0]);
+  if (!hit) hit = getWalletSheet(u.name); if (hit) sheet('wallet').getRange(hit.row, WP_COL).setValue(JSON.stringify(ap.slice(-WP_KEEP)));
+  WP_OUT = { id: m.id, wallet: nw, at: at };
+  return { success: true, at: at, wallet: nw };
+}
+function walletPush(u, wallet, at, log) { // 玩家上傳錢包：保底計數只認雲端；一次增加太多會留下提醒；舊版網頁（沒有 m）維持雲端比較新就不收
+  var m = wallet && wallet.m; if (m && m.b && /^[a-z0-9]{8,24}$/.test(m.id)) return walletMerge(u, wallet, at, log, m);
   var old = getWallet(u.name); at = Math.min(+at || Date.now(), Date.now() + 60000); // 時間不能比現在晚太多（避免永遠蓋過雲端）
   if (old && old.at > at) return { success: true, stale: true, wallet: old.wallet, at: old.at };
   var nw = {}; WALLET_KEYS.forEach(function (k) { nw[k] = Math.max(0, Math.round(+(wallet || {})[k] || 0)); });
+  walletSave(u, old, nw, at, log);
+  return { success: true, at: at, wallet: nw };
+}
+function walletSave(u, old, nw, at, log) {
   if (old) {
     nw.pityCount = old.wallet.pityCount;
     var up = {}; Object.keys(WALLET_WARN).forEach(function (k) { var d = nw[k] - (+old.wallet[k] || 0); if (d > WALLET_WARN[k]) up[k] = d; });
@@ -2945,7 +2973,6 @@ function walletPush(u, wallet, at, log) { // 玩家上傳錢包：雲端比較�
   }
   putWallet(u.name, nw, at, old);
   ledgSafe(function () { ledgPush(u.name, old ? old.wallet : null, nw, log); });
-  return { success: true, at: at, wallet: nw };
 }
 function walletOf(w) { var o = {}; WALLET_KEYS.forEach(function (k) { o[k] = Math.max(0, Math.round(+((w || {}).wallet || {})[k] || 0)); }); return o; }
 function shopCur(c) { return /gem|鑽/i.test(String(c || '')) ? 'gem' : 'coin'; }
