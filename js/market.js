@@ -394,7 +394,7 @@
       .catch(function (e) { st.err = e.message; if (!st.info) paint(); else toast('⚠️ ' + e.message); });
   }
   function synced(j) { // 雲端存檔比較新（老師改過）：改用雲端版本（會重新整理畫面）
-    if (j && j.conflict) { toast('老師更新了你的資料，先同步後再試一次'); A().cloud.applySave(j.data, j.rev); return false; }
+    if (j && j.conflict) { toast('老師更新了你的資料，先同步後再試一次'); A().cloud.applySave(j.data, j.rev, j); return false; }
     return true;
   }
   function withBundle(extra) { if (CG().mktSave) CG().mktSave(); var b = A().cloud.bundle(); extra.data = b.data; extra.rev = b.rev; return extra; }

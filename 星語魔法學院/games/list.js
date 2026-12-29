@@ -34,10 +34,19 @@ window.PARK_GAMES = [
     how: [['電腦', '滑鼠或 ← → 移動，點擊或空白鍵發球'], ['手機', '手指左右拖曳移動，點一下發球'], ['目標', '接住掉下來的魔法道具；3 顆心用完就結束']] },
   { id: 'jump', v: 1, name: '星光小貓跳高高', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [600, 1800, 4000], min: 3, rate: 160, cap: 90000, quit: 1, tag: '往上跳',
     desc: '踩著雲朵一直往高塔上跳！彈簧雲會飛很高，黑雲踩一次就會散掉。',
-    how: [['電腦', '← → 或 A D 左右移動（會自動跳）'], ['手機', '按住畫面左半邊或右半邊移動'], ['目標', '跳越高越好；可以從上面踩怪物，碰到側面會受傷']] }
+    how: [['電腦', '← → 或 A D 左右移動（會自動跳）'], ['手機', '按住畫面左半邊或右半邊移動'], ['目標', '跳越高越好；可以從上面踩怪物，碰到側面會受傷']] },
+  { id: 'fruit', v: 1, name: '魔法水果合成', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [800, 2500, 5000], min: 5, rate: 90, cap: 40000, quit: 1, tag: '丟水果合成',
+    desc: '把水果泡泡丟進箱子，兩顆一樣的碰在一起就會變成更大的水果，一路合成到西瓜！',
+    how: [['電腦', '滑鼠左右瞄準、點一下丟下；也可以用 ← → 和空白鍵，Z 搖一搖'], ['手機', '手指左右拖曳瞄準，放開就丟下'], ['目標', '連續合成有連鎖加分；水果堆過虛線太久就結束，「搖一搖」可以用 2 次']] },
+  { id: 'link', v: 1, name: '魔法連連看', cat: 'puzzle', check: 'replay', stars: [1, 1, 1], min: 3, tag: '圖案配對', modes: [['a', '入門・18 對'], ['b', '普通・32 對'], ['c', '困難・40 對'], ['d', '大師・消除後會往下掉']],
+    desc: '找出兩個一樣的圖案，用轉彎不超過兩次的線把它們連起來，全部消光就過關！',
+    how: [['電腦', '點兩個一樣的圖案；也可以用方向鍵移動、空白鍵選取、Z 提示'], ['手機', '依序點兩個一樣的圖案'], ['目標', '線可以繞過棋盤外圍；越快消完星星越多，用提示會扣分，而且拿不到三顆星']] },
+  { id: 'stack', v: 1, name: '星辰疊疊塔', cat: 'casual', check: 'limit', diff: 1, modes: DIF, stars: [200, 600, 1300], min: 3, rate: 160, cap: 30000, tag: '抓準時機',
+    desc: '方塊左右滑過來，抓準時機放下！沒對齊的部分會被切掉，看你能把塔蓋到幾層。',
+    how: [['電腦', '按空白鍵或點滑鼠放下方塊'], ['手機', '點一下畫面放下方塊'], ['目標', '完全對齊有「完美」加分，連續 5 次完美塔會變寬；整塊沒放到就結束']] }
 ];
 /* 大廳：art＝使用 games/shared/img/lobby/g-<art>.webp 當封面；PARK_SHOW＝排在最前面的順序，沒寫到的接在後面；PARK_SOON＝製作中的遊戲，做好後移到上面的 PARK_GAMES */
-window.PARK_SHOW = ['merge', 'memory', 'mines', 'sokoban', 'breakout', 's-race', 's-board', 's-farm'];
+window.PARK_SHOW = ['merge', 'memory', 'mines', 'sokoban', 'breakout', 's-race', 's-board', 's-farm', 'fruit', 'link', 'stack'];
 window.PARK_SOON = [
   { id: 's-race', soon: 1, art: 'race', name: '星辰賽車聯盟', cat: 'race' },
   { id: 's-board', soon: 1, art: 'board', name: '魔法棋盤大冒險', cat: 'board' },

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var W = window, D = document; if (W.AM) return;
-  var src = (D.currentScript && D.currentScript.getAttribute && D.currentScript.getAttribute('src')) || 'js/audio.js', BASE = src.replace(/js\/audio\.js.*$/, ''), VER = '1';
+  var src = (D.currentScript && D.currentScript.getAttribute && D.currentScript.getAttribute('src')) || 'js/audio.js', BASE = src.replace(/js\/audio\.js.*$/, ''), VER = '2';
   var FILE = location.protocol === 'file:', IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1;
   var DEF = { v: 1, master: .8, bgm: .35, sfx: .6, amb: .2, voice: 1, note: .7, on: { bgm: true, sfx: true, amb: true, voice: true, note: true }, mute: false, auto: true, quiet: false, quiz: false, duck: 'low', hide: 'pause' };
   var CH = ['bgm', 'sfx', 'amb', 'voice', 'note'], DBG = false;

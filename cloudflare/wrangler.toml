@@ -1,0 +1,14 @@
+# 只有用指令部署時才需要；用網頁操作請看「文件/雲端存檔設定教學.md」。這個檔案不可以放任何密碼。
+name = "astra-save-backup"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+PROJECT_ID = "astra-learning-academy-d267e"
+ORIGINS = "https://sindy1687.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "astra-save-backup"
+database_id = "請換成你的 D1 資料庫 ID"
+# ADMIN_KEY 用「wrangler secret put ADMIN_KEY」設定，不要寫在這裡

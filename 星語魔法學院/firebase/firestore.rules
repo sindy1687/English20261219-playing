@@ -7,6 +7,10 @@ service cloud.firestore {
     match /{document=**} { allow read, write: if false; }
     match /players/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
+      // Saves over 900 KB are split; same owner-only read. History (hist/*) stays private to the backend.
+      match /parts/{n} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+      }
     }
     // Notification history: written by the trusted backend; each player may only READ their own (and the shared 'all' list).
     match /notices/{uid}/items/{id} {

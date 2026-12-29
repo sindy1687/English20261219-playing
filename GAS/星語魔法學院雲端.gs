@@ -100,6 +100,7 @@ function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（�
 function doPost(e) {
   var b = {}; WP_OUT = null;
   try { b = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json({ success: false, message: '資料格式錯誤' }); }
+  try { if (typeof svReq === 'function') svReq(b); } catch (x) { } // 存檔中心：記下這次是哪台裝置
   try {
     var fn = ACTIONS[b.action];
     if (!fn) return json({ success: false, message: '未知的動作：' + b.action });
@@ -137,8 +138,9 @@ var ACTIONS = {
     var u = auth(b);
     return withLock(function () {
       var cur = loadSave(b.username), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev;
-      if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, data: cur.data };
+      if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
       var data = {}; Object.keys(b.data || {}).forEach(function (k) { if (ownKey(k, b.username)) data[k] = String(b.data[k]); });
+      var stop = typeof svGuard === 'function' ? svGuard(u, b, cur, data) : null; if (stop) return stop;
       return saveCommit(u, b, cur, data);
     });
   },
@@ -146,19 +148,21 @@ var ACTIONS = {
     var u = auth(b);
     return withLock(function () {
       var cur = loadSave(b.username), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev;
-      if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, data: cur.data };
+      if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
+      var stop = typeof svGuard === 'function' ? svGuard(u, b, cur, null) : null; if (stop) return stop; // 別台裝置存過：先合併，不覆蓋
       var data = {}, set = b.set && typeof b.set === 'object' ? b.set : {};
       Object.keys(cur.data).forEach(function (k) { data[k] = String(cur.data[k]); });
       Object.keys(set).forEach(function (k) { if (ownKey(k, b.username)) data[k] = String(set[k]); });
       [].concat(b.del || []).forEach(function (k) { if (ownKey(k, b.username)) delete data[String(k)]; });
       if (saveHash(data) !== String(b.h || '')) return { success: true, full: true };
+      stop = typeof svGuard === 'function' ? svGuard(u, b, cur, data) : null; if (stop) return stop;
       return saveCommit(u, b, cur, data);
     });
   },
   download: function (b) { // h：玩家瀏覽器記住的雲端存檔雜湊碼；一樣就不用再傳整份
     auth(b); var sv = loadSave(b.username);
-    if (b.h && saveHash(sv.data) === String(b.h)) return { success: true, same: true, rev: sv.rev };
-    return { success: true, data: sv.data, rev: sv.rev };
+    if (b.h && saveHash(sv.data) === String(b.h)) return { success: true, same: true, rev: sv.rev, sq: sv.sq || 0 };
+    return { success: true, data: sv.data, rev: sv.rev, sq: sv.sq || 0 };
   },
   syncCheck: function (b) { // 玩家定時檢查：老師有沒有改過存檔或錢包
     var u = auth(b), w = getWallet(u.name), v = sheet('user').getRange(u.row, 11).getValue(), st = readSettings();
@@ -2318,34 +2322,47 @@ function playerFolder(name, create) {
   if (it.hasNext()) return it.next();
   return create ? root.createFolder(String(name)) : null;
 }
-function loadSave(name) { return typeof dsReadPick === 'function' ? dsReadPick('save', name, loadSaveSheet) : loadSaveSheet(name); } // 讀取切換：沒有拿鎖的讀取可以改讀雲端資料庫（星語雲端資料庫.gs）
-function loadSaveSheet(name) { // 永遠讀原本的玩家存檔（要修改前、搬移、比對用）
+function loadSave(name) { if (typeof svFire === 'function' && svFire(name)) return svLoad(name); return typeof dsReadPick === 'function' ? dsReadPick('save', name, loadSaveSheet) : loadSaveSheet(name); } // 讀取切換：沒有拿鎖的讀取可以改讀雲端資料庫（星語雲端資料庫.gs）
+function loadSaveSheet(name) { // 永遠讀正式的玩家存檔（要修改前、搬移、比對用）：存檔中心切到 Firestore 後就是 Firestore，否則是雲端硬碟
+  if (typeof svFire === 'function' && svFire(name)) return svLoad(name);
+  var sv = loadSaveDrive(name); if (typeof SV_SEEN !== 'undefined') SV_SEEN[name] = Object.assign({}, sv, { data: Object.assign({}, sv.data) }); return sv;
+}
+function loadSaveDrive(name) { // 雲端硬碟的那一份。檔案壞掉要丟錯：回傳空白會讓空的存檔蓋掉正常存檔
   var pf = playerFolder(name, false), it, o;
-  if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (o) return { rev: +o.rev || 0, at: o.at || '', data: o.data || {} }; } }
+  if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (!o || !o.data) throw new Error('雲端硬碟的存檔檔案損壞，請老師從備份還原'); return { rev: +o.rev || 0, sq: +o.sq || 0, dv: o.dv || '', at: o.at || '', data: o.data }; } }
   it = folder().getFilesByName(name + '.json'); // 舊版：存檔直接放在「玩家存檔」裡
   if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (o) return { rev: 0, at: o.at || '', data: o.data || {} }; }
   return { rev: 0, at: '', data: {} };
 }
 function writeSave(name, sv) {
-  var pf = playerFolder(name, true), it = pf.getFilesByName(SAVE_FILE), at = new Date();
-  var str = JSON.stringify({ at: at.toISOString(), rev: sv.rev || 0, data: sv.data });
-  if (it.hasNext()) it.next().setContent(str); else pf.createFile(SAVE_FILE, str, MimeType.PLAIN_TEXT);
+  var at = new Date(), hub = typeof svFire === 'function', prev = hub ? SV_SEEN[name] || loadSaveSheet(name) : {}, fire = hub && svFire(name);
+  sv = { rev: sv.rev || 0, sq: (prev.sq || 0) + 1, dv: hub && SV_REQ && SV_REQ.u === String(name) ? SV_REQ.dv : '', at: at.toISOString(), data: sv.data, keep: sv.keep }; // sq：每存一次 +1，用來發現別台裝置存過
+  if (fire) svWrite(name, sv, sv.keep ? { keep: sv.keep } : null); else {
+    if (sv.keep && prev.data && Object.keys(prev.data).length) subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify(prev), MimeType.PLAIN_TEXT); // 強制覆蓋、復原前先留一份
+    writeSaveDrive(name, sv); if (hub) SV_SEEN[name] = sv;
+  }
   var u = findUser(name);
   if (u) {
     var c = parse(sv.data['zodiac_character_' + name]) || {}, st = parse(sv.data['zodiac_stats_' + name]) || {};
     sheet('user').getRange(u.row, 8, 1, 4).setValues([[gmNameBad(c.name) && !PERMS[u.role] ? '冒險者' : c.name || c.id || '', st.lv || 1, at, sv.rev || 0]]);
   }
+  if (fire) return; // Firestore 為主：雲端硬碟由存檔中心每小時補一份，這裡不用等它
   if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // 星語雲端資料庫：同步寫入（第二階段）
-  if (typeof fsSavePush === 'function') fsSavePush(name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // Firestore 存檔鏡像：離開鎖才打，失敗不影響存檔
+  if (typeof fsSavePush === 'function') fsSavePush(name, { rev: sv.rev || 0, sq: sv.sq, dv: sv.dv, at: at.toISOString(), data: sv.data }); // Firestore 存檔鏡像：離開鎖才打，失敗不影響存檔
+}
+function writeSaveDrive(name, sv) {
+  var pf = playerFolder(name, true), it = pf.getFilesByName(SAVE_FILE), str = JSON.stringify({ at: sv.at || new Date().toISOString(), rev: sv.rev || 0, sq: sv.sq || 0, dv: sv.dv || '', data: sv.data });
+  if (it.hasNext()) it.next().setContent(str); else pf.createFile(SAVE_FILE, str, MimeType.PLAIN_TEXT);
 }
 /** 存檔上傳後要做的事（整份上傳、只傳變動都一樣） */
 function saveCommit(u, b, cur, data) {
-  writeSave(b.username, { rev: cur.rev, data: data });
+  writeSave(b.username, { rev: cur.rev, data: data, keep: b.force === 1 ? '玩家選擇保留這台裝置的進度' : '' });
+  try { if (typeof svReport === 'function') svReport(b, u.name); } catch (e) { }
   ledgSafe(function () { ledgItems(u.name, cur.data, data, cleanTxt(b.src, 30).trim() || '遊戲進度同步'); });
   rankSafe(u, data, false); // 順便更新排行榜摘要
   ttSafe(u, data); // 稱號：達成條件自動解鎖
   mktBagSafe(u, data, false); // 交易所：記下可交易物品的數量（一次暴增會列入待審核）
-  return { success: true, rev: cur.rev };
+  var out = { success: true, rev: cur.rev }; if (typeof svReply === 'function') { out.sq = (SV_SEEN[u.name] || {}).sq || 0; Object.assign(out, svReply()); } return out;
 }
 /** 存檔的雜湊碼（和 index.html 的 saveHash 一模一樣）：欄位照名稱排序，用 cyrb53 算 */
 function saveHash(data) {
@@ -3577,14 +3594,15 @@ function fsSaveFields(sv) { return { rev: sv.rev || 0, at: sv.at || '', h: saveH
 function fsSavePush(name, sv) { // 存檔驗證寫入後鏡像到 Firestore；失敗不影響存檔本身（離開鎖才打 REST）
   socDefer(function () {
     if (!fsReady()) return;
+    if (typeof svMirror === 'function') { try { svMirror(name, sv); } catch (e) { svErr(name, 'Firestore 鏡像：' + e.message); } return; }
     var p = socUsers().U[name]; if (!p || !p.sid) return;
     gdCall(':commit', { writes: [{ update: { name: gdDocName('players/' + p.sid), fields: gdFields(fsSaveFields(sv)) } }] });
   });
 }
 function fsSaveOne(name, ctx) { // 立刻重鏡一位玩家（補建、自癒、整建用；會打一次 REST）
-  if (!fsReady()) return false;
+  if (!fsReady()) return false; if (typeof svFire === 'function' && svFire(name)) return true; // Firestore 本身就是正式存檔
   var p = (ctx || socUsers()).U[name]; if (!p || !p.sid) return false;
-  var sv = loadSaveSheet(name);
+  var sv = loadSaveSheet(name); if (typeof svMirror === 'function') { try { txCache().remove('svm_' + p.sid); } catch (e) { } return svMirror(name, sv); }
   gdCall(':commit', { writes: [{ update: { name: gdDocName('players/' + p.sid), fields: gdFields(fsSaveFields(sv)) } }] });
   return true;
 }
@@ -3699,7 +3717,8 @@ function mktMe(b) { var u = auth(b); if (PERMS[u.role]) throw new Error('管理�
 function mktOpen(cfg, u) { if (!cfg.on) throw new Error('星辰交易所目前暫停開放'); if (mktBans()[u.name]) throw new Error('老師暫停了你的交易功能'); }
 function mktSync(u, b) { // 交易前先把玩家手上的存檔存到雲端（和上傳存檔一樣）；雲端比較新（老師改過）就回傳雲端版本
   var cur = loadSave(u.name), base = b.rev == null || b.rev === '' ? cur.rev : +b.rev;
-  if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, data: cur.data };
+  if (cur.rev > base) return { success: true, conflict: true, rev: cur.rev, sq: cur.sq || 0, data: cur.data };
+  if (typeof svGuard === 'function') { var gd = svGuard(u, b, cur, null); if (gd) { gd.conflict = true; return gd; } } // 別台裝置存過：先合併再交易
   var data = {}; Object.keys(b.data || {}).forEach(function (k) { if (ownKey(k, u.name)) data[k] = String(b.data[k]); });
   if (!Object.keys(data).length) data = cur.data;
   else ledgSafe(function () { ledgItems(u.name, cur.data, data, '遊戲進度同步'); });

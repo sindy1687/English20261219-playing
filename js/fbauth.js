@@ -67,6 +67,7 @@ window.ZFB = (function () {
       return r.json();
     }).then(function (j) { return j && j.fields ? fsObj(j.fields) : null; });
   }
+  function token() { var u = st.app && st.app.auth().currentUser; return u ? u.getIdToken() : Promise.reject(new Error('還沒登入 Firebase')); } // 給 Cloudflare 備份驗證身分用
   function fsQuery(parent, coll, by, before, n) { // 讀自己的一段清單（新到舊）；能不能讀由 Firestore 規則決定
     var u = st.app && st.app.auth().currentUser; if (!u) return Promise.reject(new Error('還沒登入 Firebase'));
     return u.getIdToken().then(function (t) {
@@ -89,5 +90,5 @@ window.ZFB = (function () {
   function rcGet(key, dft) { // 拿非敏感設定值；沒這個鍵或連不上回 dft
     return rc().then(function (rc) { var v = rc.getValue(key); return v.getSource() === 'static' ? dft : v.asString(); }).catch(function () { return dft; });
   }
-  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet, fsQuery: fsQuery, rcGet: rcGet };
+  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet, token: token, fsQuery: fsQuery, rcGet: rcGet };
 })();

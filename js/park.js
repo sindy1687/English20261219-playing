@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 10, LB = IMG + 'lobby/';
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 11, LB = IMG + 'lobby/';
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }
@@ -316,9 +316,9 @@
           update: function (dt) { for (var i = P.length; i--;) { var p = P[i]; p[0] += p[2] * dt; p[1] += p[3] * dt; p[3] += 260 * dt; if ((p[4] -= dt) <= 0) P.splice(i, 1); } for (i = T.length; i--;) { T[i][1] -= 46 * dt; if ((T[i][4] -= dt) <= 0) T.splice(i, 1); } },
           draw: function (g) { P.forEach(function (p) { g.globalAlpha = Math.min(1, p[4] * 2.5); g.fillStyle = p[5]; g.beginPath(); g.arc(p[0], p[1], p[6], 0, 7); g.fill(); }); g.globalAlpha = 1; T.forEach(function (t) { g.globalAlpha = Math.min(1, t[4] * 2); z.text(g, t[2], t[0], t[1], 18, t[3]); }); g.globalAlpha = 1; } };
       },
-      /* 觸控按鈕：[{k:'a', t:'跳'}…]；stick:true 會在左下放搖桿 */
+      /* 觸控按鈕：[{k:'a', t:'跳'}…]；bar:true 放在畫面下方一排，不會蓋住遊戲 */
       pad: function (o) {
-        var p = run.querySelector('.zp-pads'); p.className = 'zp-pads' + (me.touch || o.always ? ' on' : '') + (o.cross ? ' cross' : '');
+        var p = run.querySelector('.zp-pads'); p.className = 'zp-pads' + (me.touch || o.always ? ' on' : '') + (o.cross ? ' cross' : '') + (o.bar ? ' bar' : '');
         (o.btn || []).forEach(function (b) { var e = el('button', 'zp-pbtn b-' + b.k, b.t); e.type = 'button'; e.setAttribute('aria-label', b.n || b.t); var dn = function (ev) { ev.preventDefault(); hitKey(b.k); e.classList.add('dn'); clearInterval(e._i); if (o.rep) e._i = setInterval(function () { if (R === me && me.on) hitKey(b.k); }, 190); }, upf = function () { me.keys[b.k] = 0; e.classList.remove('dn'); clearInterval(e._i); }; e.addEventListener('pointerdown', dn); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { e.addEventListener(n, upf); }); e.addEventListener('contextmenu', function (ev) { ev.preventDefault(); }); off.push(function () { clearInterval(e._i); }); p.appendChild(e); }); z.padEl = p;
       },
       stick: function () { // 浮動搖桿：按在畫面哪裡，哪裡就是中心

@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星語魔法學院 · 登入</title>
-<script src="js/cloud-config.js?v=2-rt-d"></script><script src="js/layout-base.js?v=2-guild-d"></script><link rel="stylesheet" href="css/cardgame.css?v=255-battle"><link rel="stylesheet" href="css/teacher.css?v=16-ui-d"><link rel="stylesheet" href="css/leaderboard.css?v=6-d"><link rel="stylesheet" href="css/social.css?v=6-guild-d"><link rel="stylesheet" href="css/market.css?v=5-sellpick-d"><link rel="stylesheet" href="css/broadcast.css?v=1-d"><link rel="stylesheet" href="css/gm-contact.css?v=2-d"><link rel="stylesheet" href="css/online.css?v=21-d"><link rel="stylesheet" href="css/profile.css?v=10-d"><link rel="stylesheet" href="css/adventure-layout.css?v=9-d"><link rel="stylesheet" href="css/card-art.css?v=3-d"><link rel="stylesheet" href="css/titles.css?v=5-ui-d"><link rel="stylesheet" href="css/learning.css?v=11-mock-book"><link rel="stylesheet" href="css/reading.css?v=10-book"><link rel="stylesheet" href="css/audiobook.css?v=1"><link rel="stylesheet" href="css/park.css?v=5"><link rel="stylesheet" href="css/events.css?v=2-top-d"><link rel="stylesheet" href="css/worldboss.css?v=7-ui-d"><link rel="stylesheet" href="css/ui-unify.css?v=1-d"><link rel="stylesheet" href="css/guild.css?v=6-p5"><link rel="stylesheet" href="css/mailbox.css?v=1"><link rel="stylesheet" href="css/notify.css?v=2-fit">
+<script src="js/cloud-config.js?v=2-rt-d"></script><script src="js/layout-base.js?v=2-guild-d"></script><link rel="stylesheet" href="css/cardgame.css?v=255-battle"><link rel="stylesheet" href="css/teacher.css?v=16-ui-d"><link rel="stylesheet" href="css/leaderboard.css?v=6-d"><link rel="stylesheet" href="css/social.css?v=6-guild-d"><link rel="stylesheet" href="css/market.css?v=5-sellpick-d"><link rel="stylesheet" href="css/broadcast.css?v=1-d"><link rel="stylesheet" href="css/gm-contact.css?v=2-d"><link rel="stylesheet" href="css/online.css?v=21-d"><link rel="stylesheet" href="css/profile.css?v=10-d"><link rel="stylesheet" href="css/adventure-layout.css?v=9-d"><link rel="stylesheet" href="css/card-art.css?v=3-d"><link rel="stylesheet" href="css/titles.css?v=5-ui-d"><link rel="stylesheet" href="css/learning.css?v=11-mock-book"><link rel="stylesheet" href="css/reading.css?v=10-book"><link rel="stylesheet" href="css/audiobook.css?v=1"><link rel="stylesheet" href="css/park.css?v=6"><link rel="stylesheet" href="css/events.css?v=2-top-d"><link rel="stylesheet" href="css/worldboss.css?v=7-ui-d"><link rel="stylesheet" href="css/ui-unify.css?v=1-d"><link rel="stylesheet" href="css/guild.css?v=6-p5"><link rel="stylesheet" href="css/mailbox.css?v=1"><link rel="stylesheet" href="css/notify.css?v=2-fit">
 <meta name="claude:search" content="Astra English Academy (星語魔法學院), a star-themed English learning game website. Players register or log in, pick a star-themed character, and land on a hub with learning areas for vocabulary, grammar, reading, pronunciation and games, plus a level bar, daily tasks, a learning map and an event banner.">
 <style>
   :root {
@@ -774,6 +774,7 @@
           <h4>雲端存檔</h4>
           <button id="cloudSaveBtn" type="button">☁ 立即存檔</button>
           <p id="cloudSaveStatus" role="status" aria-live="polite">尚未確認雲端存檔</p>
+          <button id="cloudInfoBtn" class="settings-action" type="button" style="margin-top:10px">📋 查看存檔狀態</button>
         </div>
         <div class="ssec">
           <h4>本機備份</h4>
@@ -853,6 +854,7 @@
 <div class="toast" id="toast" role="status"></div>
 <button class="edit-entry" id="editEntry" type="button" hidden>🛠 版面編輯</button>
 
+<script src="js/cloud-save.js?v=1"></script>
 <script>
 (function () {
   /* ===== 設定 =====
@@ -997,6 +999,7 @@
   function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
 
   async function callApi(payload, ms) { // ms：逾時（毫秒），沒給就一直等
+    if (window.ZSave && payload && !payload.dv) payload.dv = ZSave.dev(); // 哪一台裝置（隨機編號，不含個資）
     const ctl = ms ? new AbortController() : null, tm = ms ? setTimeout(() => ctl.abort(), ms) : 0;
     try {
       const res = await fetch(API_URL, {
@@ -1011,7 +1014,7 @@
 
   // 只收這個帳號自己的鍵（zodiac_…_<帳號>）；錢包另外同步，身分（role）不跟著存檔
   // 上傳：這個帳號自己的全部資料（含錢包快照）；下載時錢包另外處理，同步用的記錄（版本、時間）和身分不上傳
-  function ownKey(k, u) { return k && k.indexOf('zodiac_') === 0 && k.slice(-(u.length + 1)) === '_' + u && k !== SESSION_KEY && k.indexOf('zodiac_syncok_') !== 0 && k.indexOf('zodiac_walletat_') !== 0 && k.indexOf('zodiac_saverev_') !== 0 && k.indexOf('zodiac_role_') !== 0; }
+  function ownKey(k, u) { return k && k.indexOf('zodiac_') === 0 && k.slice(-(u.length + 1)) === '_' + u && k !== SESSION_KEY && k.indexOf('zodiac_syncok_') !== 0 && k.indexOf('zodiac_walletat_') !== 0 && k.indexOf('zodiac_saverev_') !== 0 && k.indexOf('zodiac_savesq_') !== 0 && k.indexOf('zodiac_wlog_') !== 0 && k.indexOf('zodiac_role_') !== 0; }
   function restoreKey(k, u) { return ownKey(k, u) && k.indexOf('zodiac_wallet_') !== 0; }
   function collectLocalGameData(u) {
     u = u || currentUser || (readSession() || {}).username || '';
@@ -1049,7 +1052,7 @@
   let saveBase = null, patchOK = null; // patchOK：null＝還不知道雲端支不支援、true＝支援、false＝舊版後台
   function setBase(u, data) {
     const d = {}; Object.keys(data || {}).forEach((k) => { d[k] = String(data[k]); });
-    saveBase = { u: u, data: d, h: saveHash(d) }; SaveBase.put(u, saveBase);
+    saveBase = { u: u, data: d, h: saveHash(d) }; return SaveBase.put(u, saveBase);
   }
   function savePatch(u, data) { // 和雲端那一份比，只留下有變動的欄位
     if (patchOK === false || !saveBase || saveBase.u !== u) return null;
@@ -1193,6 +1196,7 @@
     const el = $('cloudSaveStatus'); if (!el) return;
     const session = cloudSession();
     if (!session) { el.textContent = PREVIEW ? '本機預覽模式，尚未連線到雲端' : '請登入後同步雲端'; return; }
+    if (!message && window.ZSave) { el.textContent = ZSave.text(); return; }
     let at = ''; try { at = localStorage.getItem('zodiac_syncok_' + session.username); } catch (_) {}
     el.textContent = (message || '雲端自動存檔：每 10 分鐘檢查') + (at ? '｜上次同步成功：' + new Date(Number(at)).toLocaleString('zh-TW') : '｜尚未確認同步成功');
   }
@@ -1216,31 +1220,51 @@
   }
   function uploadData(beacon, src, force, full) {
     if (dataPushP) return dataPushP.then(() => uploadData(beacon, src, force, full));
+    const Z = window.ZSave; if (Z && Z.frozen) return Promise.resolve(false); // 正要套用雲端存檔並重新整理：不能再把舊資料送上去
     const s = cloudSession(); if (!s) return Promise.resolve(false);
     const data = collectLocalGameData(s.username), str = JSON.stringify(data);
     if (!force && str === lastUp) return Promise.resolve(true);
     const u = s.username, P = full || (beacon && patchOK !== true) ? null : savePatch(u, data); // 關網頁時：確定雲端支援才只傳變動
-    const body = JSON.stringify(P ? { action: 'uploadPatch', username: u, token: s.token, set: P.set, del: P.del, h: P.h, rev: localRev(u), src: src || '' }
-      : { action: 'upload', username: u, token: s.token, data: data, rev: localRev(u), src: src || '' });
+    const body = JSON.stringify(Object.assign(Z ? Z.tag(u) : {}, forceUp ? { force: 1 } : {}, P ? { action: 'uploadPatch', username: u, token: s.token, set: P.set, del: P.del, h: P.h, rev: localRev(u), src: src || '' }
+      : { action: 'upload', username: u, token: s.token, data: data, rev: localRev(u), src: src || '' }));
     // A queued beacon is not a server confirmation; retry on the next normal upload.
     if (beacon && navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return Promise.resolve(false);
-    saveStatus('正在上傳…');
+    if (Z) Z.set('sync'); else saveStatus('正在上傳…');
     dataPushP = sendSave(body, s).then(j => {
         if (P && j && !j.success && /未知的動作/.test(j.message || '')) { patchOK = false; return 'full'; } // 雲端後台還是舊版：改傳整份
         if (P && j && j.success && j.full) return 'full'; // 雲端那一份和記住的不一樣（別台裝置存過）：改傳整份
         if (expired(j) || !j || !j.success) throw new Error(j && j.message || '雲端未確認存檔');
         if (P) patchOK = true;
         const now = cloudSession(); if (!now || now.username !== u || now.token !== s.token) return false;
+        if (Z && (j.conflict || j.diverged || j.shrink)) return 'merge:' + JSON.stringify(j);
         afterUpload(u, j);
         if (j.conflict) { saveStatus('雲端資料已更新，請等候重新載入'); return false; }
         setBase(u, data);
-        lastUp = str;
-        if (str !== JSON.stringify(collectLocalGameData(u)) || wPushT || wPushP || readWlog(u).length) { saveStatus('仍有新資料等待同步，請再存檔'); return false; }
+        lastUp = str; if (Z) { forceUp = false; Z.replied(u, j); }
+        if (str !== JSON.stringify(collectLocalGameData(u)) || wPushT || wPushP || readWlog(u).length) { if (Z) Z.set('wait'); else saveStatus('仍有新資料等待同步，請再存檔'); return false; }
         try { localStorage.setItem('zodiac_syncok_' + u, String(Date.now())); } catch (_) {}
-        saveStatus('已同步至雲端'); return true;
-      }).catch((err) => { lastUp = ''; saveStatus('進度上傳失敗：' + (err && err.name === 'AbortError' ? '連線逾時，請重試' : err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; })
+        if (Z) Z.set('ok'); else saveStatus('已同步至雲端'); return true;
+      }).catch((err) => { lastUp = ''; if (Z) { Z.failed(err && err.name === 'AbortError' ? '連線逾時' : err && err.message || '無法連線到雲端'); return false; } saveStatus('進度上傳失敗：' + (err && err.name === 'AbortError' ? '連線逾時，請重試' : err && err.message || '無法連線到雲端') + '。本機資料已保留'); return false; })
       .finally(() => { dataPushP = null; });
-    return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : r);
+    return dataPushP.then((r) => r === 'full' ? uploadData(false, src, true, true) : typeof r === 'string' && r.indexOf('merge:') === 0 ? receive(u, JSON.parse(r.slice(6))) : r);
+  }
+  /* 雲端有這台裝置沒看過的存檔：和「上次相同的那份」比，只有一邊改過的直接合起來；卡片道具兩邊都改過就問玩家（老師改過的以雲端為準） */
+  let forceUp = false, recvP = null;
+  function receive(u, j) { if (!recvP) recvP = receive2(u, j).finally(() => { recvP = null; }); return recvP; }
+  async function receive2(u, j) {
+    const Z = window.ZSave, teacher = (+j.rev || 0) > localRev(u), base = saveBase && saveBase.u === u ? saveBase.data : null, mine = collectLocalGameData(u), had = !!mine['zodiac_character_' + u];
+    let r = j.shrink || !had ? Z.merge(null, {}, j.data, 'cloud') : Z.merge(base, mine, j.data, teacher || !base ? 'cloud' : '');
+    if (j.shrink || r.clash) {
+      const p = await Z.ask(u, mine, j); if (currentUser !== u && (cloudSession() || {}).username !== u) return false;
+      if (p === 'mine') { await Z.snap(u, j.data, '沒有選的雲端存檔'); r = j.shrink ? { set: {}, del: [], n: 0 } : Z.merge(base, collectLocalGameData(u), j.data, 'mine'); forceUp = true; }
+      else if (!j.shrink) r = Z.merge(base, collectLocalGameData(u), j.data, 'cloud');
+    }
+    if (r.n && had) await Z.snap(u, mine, '換成雲端存檔之前');
+    const live = u === currentUser && !$('homeView').hidden; if (live && r.n) Z.frozen = true; // 從這裡開始不能再上傳舊資料
+    if (r.n) { if (live) { if (!Z.stash(u, r)) Z.put(r); } else Z.put(r); }
+    await setBase(u, j.data); setRev(u, j.rev); Z.setSq(u, j.sq == null ? 0 : j.sq); lastUp = '';
+    if (live && r.n) { toast(teacher ? '老師更新了你的資料，重新載入中…' : '已合併別台裝置的進度，重新載入中…'); setTimeout(() => location.reload(), 900); return false; }
+    Z.set('wait'); Z.kick(500); return false;
   }
   async function saveNow(force = true) { // force：手動「立即存檔」一定上傳；登出時資料沒變就不用再等雲端一趟
     const session = cloudSession();
@@ -1264,10 +1288,11 @@
     finally { clearTimeout(timeout); }
   }
   function afterUpload(u, j) { // 雲端存檔比較新（老師改過）：改用雲端的
-    if (!j || !j.success) return;
+    if (!j || !j.success) return; if (window.ZSave && j.conflict) { receive(u, j); return; }
     if (j.conflict) applyServerSave(u, j.data, j.rev); else if (j.rev != null) setRev(u, j.rev);
   }
-  function applyServerSave(u, data, rev) {
+  function applyServerSave(u, data, rev, j) {
+    if (window.ZSave) { receive(u, Object.assign({}, j || {}, { data: data, rev: rev, shrink: false })); return; }
     Object.keys(data || {}).forEach((k) => { if (restoreKey(k, u)) try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ } });
     setRev(u, rev); lastUp = JSON.stringify(collectLocalGameData(u)); setBase(u, data);
     if (u === currentUser && !$('homeView').hidden) { toast('老師更新了你的資料，重新載入中…'); setTimeout(() => location.reload(), 1500); }
@@ -1293,7 +1318,7 @@
       if (window.CG && window.CG.cfgCheck && j.cfgVer != null) window.CG.cfgCheck(j.cfgVer); // GM 發布了新的卡牌／道具／召喚設定
       if (window.ZT && j.tt) window.ZT.sync(true); // 有新稱號（雲端自動解鎖、GM 發放）
       if (j.wallet && (+j.walletAt || 0) > walletAt(u) && !wPushT && !wPushP) setWalletFromCloud(u, j.wallet, j.walletAt);
-      if ((+j.rev || 0) > localRev(u)) return fsDownload(u, '', j.rev).then((d) => d || callApi({ action: 'download', username: u, token: s.token })).then((d) => { if (d && d.success) { applyServerSave(u, d.data, d.rev); return 'reload'; } });
+      if ((+j.rev || 0) > localRev(u)) return fsDownload(u, '', j.rev).then((d) => d || callApi({ action: 'download', username: u, token: s.token })).then((d) => { if (d && d.success && !(window.ZSave && ZSave.frozen)) { applyServerSave(u, d.data, d.rev, d); return 'reload'; } });
     }).catch(() => { /* 離線 */ });
   }
   function uploadPayload(u, token) { return { action: 'upload', username: u, token: token, data: collectLocalGameData(u), rev: localRev(u) }; }
@@ -1305,13 +1330,15 @@
       if (!window.ZFB) return null;
       const z = await ZFB.go(zApi);
       if (!z || !z.db) return null;
-      const pk = await ZFB.fsGet('players/' + z.uid, ['rev', 'h']); // 小讀：只拿版本＋雜湊碼
-      if (!pk || (+pk.rev || 0) < (+minRev || 0)) { if (!fsSyncAsked) { fsSyncAsked = true; zApi('saveSync').catch(() => {}); } return null; } // 鏡像不存在或落後：回 GAS，順便請雲端補建
-      if (h && pk.h === h) return { success: true, same: true, rev: +pk.rev || 0 };
+      const pk = await ZFB.fsGet('players/' + z.uid, ['rev', 'h', 'sq', 'pn']); // 小讀：只拿版本＋雜湊碼
+      if (!pk || (+pk.rev || 0) < (+minRev || 0) || (window.ZSave && (+pk.sq || 0) < (ZSave.sq(username) || 0))) { if (!fsSyncAsked) { fsSyncAsked = true; zApi('saveSync').catch(() => {}); } return null; } // 鏡像不存在或落後：回 GAS，順便請雲端補建
+      if (h && pk.h === h) return { success: true, same: true, rev: +pk.rev || 0, sq: +pk.sq || 0 };
       const d = await ZFB.fsGet('players/' + z.uid);
-      if (!d || !d.data) return null;
-      const data = JSON.parse(d.data);
-      return data ? { success: true, data: data, rev: +d.rev || 0 } : null;
+      if (!d) return null;
+      let data = null;
+      if (d.pn > 0) { data = {}; for (let i = 0; i < d.pn; i++) { const x = await ZFB.fsGet('players/' + z.uid + '/parts/' + i); if (!x || x.h !== d.h) return null; Object.assign(data, JSON.parse(x.data)); } } // 大存檔分段
+      else if (d.data) data = JSON.parse(d.data);
+      return data && (!d.h || saveHash(data) === d.h) ? { success: true, data: data, rev: +d.rev || 0, sq: +d.sq || 0, at: d.at } : null; // 內容不完整就不用
     } catch (e) { return null; } // 任何失敗都回原本的雲端下載
   }
   async function restoreFromCloud(username, token) {
@@ -1321,14 +1348,32 @@
     }
     let b0 = await SaveBase.get(username); // 瀏覽器記住的雲端存檔：雲端沒有變就不用再下載整份
     if (b0 && (!b0.data || saveHash(b0.data) !== b0.h)) b0 = null;
-    const j = (await fsDownload(username, b0 ? b0.h : '')) || (await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' }));
+    const Z = window.ZSave, had = !!localStorage.getItem('zodiac_character_' + username);
+    const j = (await fsDownload(username, b0 ? b0.h : '')) || (await callApi({ action: 'download', username: username, token: token, h: b0 ? b0.h : '' }, 40000).catch((e) => { if (Z) return null; throw e; })) || (Z ? await Z.cfGet() : null);
     const data = j && j.success ? (j.same && b0 ? b0.data : j.data) : null;
-    if (data) {
+    if (Z && !data) { // 讀不到雲端：本機有進度就先離線玩；沒有就不能進去，不然會變成空白角色
+      if (!had) { const e = new Error('暫時讀不到你的雲端存檔，請稍後再登入。存檔沒有遺失，請不要重新註冊'); e.nosave = true; throw e; }
+      if (b0) saveBase = b0; Z.failed('讀不到雲端存檔'); toast('暫時讀不到雲端存檔，先使用這台裝置的進度'); return pullWallet();
+    }
+    if (Z) {
+      const mine = collectLocalGameData(username), full = { data: data, rev: j.rev, sq: j.sq || 0, at: j.at };
+      let r = had ? Z.merge(b0 ? b0.data : null, mine, data, b0 && (+j.rev || 0) <= localRev(username) ? '' : 'cloud') : Z.merge(null, {}, data, 'cloud');
+      if (r.clash) { const p = await Z.ask(username, mine, full); if (p === 'mine') { await Z.snap(username, data, '沒有選的雲端存檔'); forceUp = true; } r = Z.merge(b0 ? b0.data : null, mine, data, p); }
+      if (r.n && had) await Z.snap(username, mine, '換成雲端存檔之前');
+      Z.put(r); setRev(username, j.rev); Z.setSq(username, j.sq || 0); lastUp = '';
+      if (j.same && b0) saveBase = b0; else await setBase(username, data);
+      Z.set(saveDirty(username) ? 'wait' : 'ok');
+    } else if (data) {
       Object.keys(data).forEach((k) => { if (restoreKey(k, username)) try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ } });
       setRev(username, j.rev); lastUp = JSON.stringify(collectLocalGameData(username));
       if (j.same && b0) saveBase = b0; else setBase(username, data);
     }
     return pullWallet();
+  }
+  function saveDirty(u) { // 這台裝置有沒有雲端還不知道的進度
+    const data = collectLocalGameData(u); if (JSON.stringify(data) === lastUp) return false;
+    if (saveBase && saveBase.u === u && saveBase.h === saveHash(data)) { lastUp = JSON.stringify(data); return false; }
+    return true;
   }
   window.addEventListener('storage', (e) => {
     if (!currentUser || !e.key || e.key !== walletKey(currentUser)) return;
@@ -1337,7 +1382,13 @@
   });
   if (!PREVIEW) {
     { const s0 = cloudSession(); if (s0) SaveBase.get(s0.username).then((b) => { const now = cloudSession(); if (b && b.data && !saveBase && now && now.username === b.u && saveHash(b.data) === b.h) saveBase = b; }); } // 重新整理後：讀回記住的雲端存檔，繼續只傳變動
-    setInterval(() => uploadData(false), 10 * 60 * 1000);
+    if (window.ZSave) ZSave.init({
+      user: () => { const s = cloudSession(); return s && currentUser === s.username ? s.username : ''; }, collect: () => collectLocalGameData(currentUser), hash: saveHash,
+      changed: () => saveDirty(currentUser), upload: () => { if (window.CG && window.CG.flushSave) window.CG.flushSave(); return uploadData(false); },
+      now: (full) => flushWallet().then(() => full ? uploadData(false, 'full-save', true, true) : saveNow(true)),
+      pending: () => { const d = collectLocalGameData(currentUser), b = saveBase && saveBase.u === currentUser ? saveBase.data : {}; return Object.keys(d).filter((k) => b[k] !== d[k]).length + readWlog(currentUser).length; },
+      token: () => ZFB.go(zApi).then(() => ZFB.token())
+    }); else setInterval(() => uploadData(false), 10 * 60 * 1000);
     setInterval(syncCheck, 60000);
     window.addEventListener('online', () => { if (!saveBusy) saveNow(false); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { uploadData(true); if (wPushT) pushWallet(); } else syncCheck(); });
@@ -2105,6 +2156,7 @@
   }
   $('cloudSaveBtn').addEventListener('click', () => saveOrLogout(false));
   $('logoutBtn').addEventListener('click', () => saveOrLogout(true));
+  { const ib = $('cloudInfoBtn'); if (ib) ib.addEventListener('click', () => { if (window.ZSave && cloudSession()) ZSave.open(); else saveStatus(); }); }
 
   // 導覽功能入口：背包使用既有道具背包
   document.addEventListener('click', (ev) => { const bag = ev.target.closest && ev.target.closest('[data-todo="背包"]'); if (bag && window.CG && window.CG.itemBag) { ev.preventDefault(); ev.stopPropagation(); window.CG.itemBag(); } }, true);
@@ -2129,7 +2181,7 @@
         ? await register(username, password)
         : await login(username, password);
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) { /* ignore */ }
-      if (!PREVIEW && mode === 'login') { showMsg('正在從雲端讀取存檔…', true); signOk = ''; let got = false; try { got = await restoreFromCloud(session.username, session.token); } catch (err) { /* 讀不到就用本機資料 */ } if (got) signOpen(session.username); else signGate(session.username, true); }
+      if (!PREVIEW && mode === 'login') { showMsg('正在從雲端讀取存檔…', true); signOk = ''; let got = false; try { got = await restoreFromCloud(session.username, session.token); } catch (err) { if (err && err.nosave) { try { localStorage.removeItem(SESSION_KEY); } catch (e2) { /* ignore */ } throw err; } /* 讀不到就用本機資料 */ } if (got) signOpen(session.username); else signGate(session.username, true); }
       else if (!PREVIEW) signGate(session.username); // 新註冊：把錢包建到雲端
       showMsg(mode === 'register' ? '註冊成功！' : '登入成功！', true);
       setTimeout(() => (mode === 'register' ? showCharSetup(session.username) : enterGame(session.username)), 400);
@@ -2255,9 +2307,9 @@
       }, setWallet: function (w, at) { setWalletFromCloud(currentUser, w, at); }, upload: function (src) { uploadData(false, src); },
       sync: function () { syncCheck(); }, walletAt: function () { return walletAt(currentUser); },
       walletPending: function () { return !!(wPushT || wPushP || readWlog(currentUser).length); },
-      bundle: function () { return { data: collectLocalGameData(currentUser), rev: localRev(currentUser) }; }, // 交易所：連同存檔一起送，雲端改完存檔再回傳新版本
+      bundle: function () { return Object.assign({ data: collectLocalGameData(currentUser), rev: localRev(currentUser) }, window.ZSave ? { sq: ZSave.tag(currentUser).sq } : {}); }, // 交易所：連同存檔一起送，雲端改完存檔再回傳新版本
       setRev: function (r) { setRev(currentUser, r); lastUp = ''; },
-      applySave: function (data, rev) { applyServerSave(currentUser, data, rev); } },
+      applySave: function (data, rev, j) { applyServerSave(currentUser, data, rev, j); } },
     coin: {
       get: function () { return readWallet(currentUser).starCoin; },
       add: function (n, src) { window.ASTRA.wallet.add('starCoin', n, src); }
@@ -2271,10 +2323,10 @@
   };
 })();
 </script>
-<script src="js/audio.js?v=1" defer></script>
+<script src="js/audio.js?v=2" defer></script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="js/sentences.js?v=2-d" defer></script>
-<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=344-sign" defer></script><script src="js/rt.js?v=3-share" defer></script><script src="js/fbauth.js?v=4-notify" defer></script><script src="js/notify.js?v=3-fit" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=4-p4" defer></script><script src="js/guild-cloud.js?v=2-p5" defer></script><script src="js/guild.js?v=9-audio" defer></script><script src="js/guild-quest.js?v=4-p5" defer></script><script src="js/guild-shop.js?v=3-p5" defer></script><script src="js/guild-boss.js?v=2-p5" defer></script><script src="js/guild-grow.js?v=1" defer></script><script src="js/guild-ranking.js?v=1" defer></script><script src="js/teacher.js?v=112-audio" defer></script><script src="js/titles.js?v=15-king" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=19-audio" defer></script><script src="js/reading.js?v=11-audio" defer></script><script src="js/audiobook.js?v=4" defer></script><script src="js/park.js?v=16-audio" defer></script><script src="js/broadcast.js?v=3-audio" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=5-btn" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=11-notify" defer></script><script src="js/market.js?v=12-audio" defer></script>
+<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=344-sign" defer></script><script src="js/rt.js?v=3-share" defer></script><script src="js/fbauth.js?v=5-save" defer></script><script src="js/notify.js?v=3-fit" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=4-p4" defer></script><script src="js/guild-cloud.js?v=2-p5" defer></script><script src="js/guild.js?v=9-audio" defer></script><script src="js/guild-quest.js?v=4-p5" defer></script><script src="js/guild-shop.js?v=3-p5" defer></script><script src="js/guild-boss.js?v=2-p5" defer></script><script src="js/guild-grow.js?v=1" defer></script><script src="js/guild-ranking.js?v=1" defer></script><script src="js/teacher.js?v=113-save" defer></script><script src="js/titles.js?v=15-king" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=19-audio" defer></script><script src="js/reading.js?v=11-audio" defer></script><script src="js/audiobook.js?v=4" defer></script><script src="js/park.js?v=17-new3" defer></script><script src="js/broadcast.js?v=3-audio" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=15-d" defer></script><script src="js/notice.js?v=5-btn" defer></script><script src="js/leaderboard.js?v=6-ui-d" defer></script><script src="js/social.js?v=11-notify" defer></script><script src="js/market.js?v=13-save" defer></script>
 <script src="js/currency-exchange.js?v=13-audio" defer></script>
 </body>
 </html>
