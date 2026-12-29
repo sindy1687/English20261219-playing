@@ -13,7 +13,19 @@
  *            players/{星語ID}/parts/{0…}  存檔超過 900 KB 時分段；players/{星語ID}/hist/{d0～d6, r0～r4}  每天一份（留一週）和復原前的保留份
  * 玩家網頁只能讀自己的 players 文件，不能寫；所有寫入都經過這裡。錢包（金幣、星鑽…）不在存檔裡決定，仍由主程式的錢包合併處理。
  */
+var SV_VER = 2; // 要和主程式的 SAVE_MAIN_VER 一樣
 var SV_FV = 2, SV_PART = 900000, SV_HARD = 9000000, SV_SEEN = {}, SV_REQ = null, SV_MODE_M = null, SV_SID_M = null;
+/** 存檔中心會用到、寫在其他檔案裡的函式。少一個（多半是主程式還是舊版）就停下來說清楚，不要做到一半才出現 is not defined */
+function svDeps() {
+  var T = {
+    '星語魔法學院雲端': { loadSaveDrive: typeof loadSaveDrive, writeSaveDrive: typeof writeSaveDrive, loadSaveSheet: typeof loadSaveSheet, loadSave: typeof loadSave, writeSave: typeof writeSave, saveHash: typeof saveHash, parse: typeof parse, ownKey: typeof ownKey, rows: typeof rows, findUser: typeof findUser, playerFolder: typeof playerFolder, folder: typeof folder, subFolder: typeof subFolder, backupFolder: typeof backupFolder, stamp: typeof stamp, withLock: typeof withLock, getWalletSheet: typeof getWalletSheet, gm: typeof gm, superOnly: typeof superOnly, gmLog: typeof gmLog, socUsers: typeof socUsers, socOnline: typeof socOnline, txCache: typeof txCache, rankSafe: typeof rankSafe, mktBagSafe: typeof mktBagSafe, cleanTxt: typeof cleanTxt, iso: typeof iso, ymd: typeof ymd, fbuFlush: typeof fbuFlush },
+    '星語公會': { gdCall: typeof gdCall, gdRead: typeof gdRead, gdQuery: typeof gdQuery, gdFields: typeof gdFields, gdObj: typeof gdObj, gdDocName: typeof gdDocName, gdSa: typeof gdSa }
+  }, out = [];
+  Object.keys(T).forEach(function (f) { var L = Object.keys(T[f]).filter(function (k) { return T[f][k] !== 'function'; }); if (L.length) out.push(f + '：缺少 ' + L.join('、')); });
+  var v = typeof SAVE_MAIN_VER === 'number' ? SAVE_MAIN_VER : 0; if (v !== SV_VER) out.push('主程式「星語魔法學院雲端」是' + (v ? '第 ' + v + ' 版' : '舊版') + '，存檔中心需要第 ' + SV_VER + ' 版');
+  return out;
+}
+function svNeed() { var L = svDeps(); if (L.length) throw new Error('Apps Script 的檔案版本不一致，已停止，沒有更動任何存檔（' + L.join('；') + '）。請貼上最新的主程式和存檔中心，再部署「新版本」'); }
 function svProps() { return PropertiesService.getScriptProperties(); }
 function svMode() { if (!SV_MODE_M) SV_MODE_M = svProps().getProperty('SV_MODE') === 'fire' ? 'fire' : 'drive'; return SV_MODE_M; }
 function svEpoch() { return +svProps().getProperty('SV_EPOCH') || 0; }
@@ -77,6 +89,32 @@ function svMirror(name, sv) {
   gdCall(':commit', { writes: svWrites(sid, k, old) }); if (c) c.put(key, String(+sv.sq || 0), 21600); return true;
 }
 
+/* ---------- 比對、損壞時的處理 ---------- */
+function svCanon(d) { return JSON.stringify(Object.keys(d || {}).sort().map(function (k) { return [k, String(d[k])]; })); }
+/** 比對兩份存檔：回傳不一樣的項目。d 是 Firestore 文件（有的話連玩家帳號、大小、雜湊碼一起核對） */
+function svDiff(name, a, b, d) {
+  var L = [], ha = saveHash(a.data); if ((+a.rev || 0) !== (+b.rev || 0)) L.push('版本'); if ((+a.sq || 0) !== (+b.sq || 0)) L.push('序號'); if (String(a.at || '') !== String(b.at || '')) L.push('存檔時間');
+  if (ha !== saveHash(b.data)) L.push('雜湊碼'); if (svCanon(a.data) !== svCanon(b.data)) L.push('內容');
+  if (d) { if (d.un !== name) L.push('玩家帳號'); if (d.h !== ha) L.push('記錄的雜湊碼'); if ((+d.sz || 0) !== svBytes(JSON.stringify(b.data))) L.push('大小'); }
+  return L;
+}
+function svMine(name, data) { var K = Object.keys(data || {}); if (K.length && !K.some(function (k) { return ownKey(k, name); })) throw new Error('存檔內容不屬於這位玩家'); }
+function svRaw(name) { // Drive 檔案的原始文字，不管有沒有壞
+  var o = {}, pf = playerFolder(name, false), it; if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) o.file = it.next().getBlob().getDataAsString(); }
+  it = folder().getFilesByName(name + '.json'); if (it.hasNext()) o.old = it.next().getBlob().getDataAsString(); return o;
+}
+/** 復原前讀目前的存檔。壞掉或不見時：先把原始內容留一份，再回傳可以往上加的版本，讓老師救得回來（連不上時照樣丟錯） */
+function svCurFix(name) {
+  name = String(name); SV_SEEN = {}; SV_REQ = null; try { return loadSaveSheet(name); } catch (e) {
+    var fire = svFire(name), sid = svSid(name), r = rows('user').filter(function (x) { return String(x[0]) === name; })[0] || [], raw = {}, d = null, parts = [], i;
+    try { raw = svRaw(name); } catch (x) { if (!fire) throw x; raw = { err: x.message }; }
+    try { d = sid ? gdRead(['players/' + sid])[0] : null; if (d && +d.pn > 0) { for (i = 0; i < d.pn; i++) parts.push('players/' + sid + '/parts/' + i); parts = gdRead(parts); } } catch (x) { if (fire) throw e; }
+    subFolder(backupFolder(), '復原前保留').createFile('損壞_' + name + '_' + stamp() + '.json', JSON.stringify({ name: name, sid: sid, error: e.message, drive: raw, firestore: d, parts: parts }), MimeType.PLAIN_TEXT);
+    var o = parse(raw.file) || {}, cur = { rev: Math.max(+r[10] || 0, d && +d.rev || 0, +o.rev || 0), sq: Math.max(d && +d.sq || 0, +o.sq || 0), dv: '', at: '', data: {}, pn: d && +d.pn || 0, broken: e.message };
+    SV_SEEN[name] = cur; return Object.assign({}, cur, { data: {} });
+  }
+}
+
 /* ---------- 上傳的檢查（兩種模式都用） ---------- */
 /** 回傳 null＝可以存；否則直接把回傳值給玩家端，存檔不會被改動 */
 function svGuard(u, b, cur, data) {
@@ -117,7 +155,8 @@ function svTick(ms) {
 }
 function svDriveCopy(name, sv) {
   withLock(function () {
-    if (!findUser(name)) return; var old = loadSaveDrive(name); if ((old.rev > sv.rev) || (old.rev === sv.rev && (old.sq || 0) >= sv.sq)) return; // Drive 已經是這一份
+    if (!findUser(name)) return; var old; try { old = loadSaveDrive(name); } catch (e) { subFolder(backupFolder(), '復原前保留').createFile('損壞_' + name + '_' + stamp() + '.json', JSON.stringify({ error: e.message, drive: svRaw(name) }), MimeType.PLAIN_TEXT); old = { rev: -1, sq: -1 }; } // Drive 那份壞了：原始內容先留著，再用檢查過的 Firestore 存檔補好
+    if ((old.rev > sv.rev) || (old.rev === sv.rev && (old.sq || 0) >= sv.sq)) return; // Drive 已經是這一份
     writeSaveDrive(name, { rev: sv.rev, sq: sv.sq, dv: sv.dv, at: sv.at, data: sv.data }); if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev, at: sv.at, data: sv.data });
   });
 }
@@ -130,14 +169,17 @@ function svCf(path, body) {
   var r = UrlFetchApp.fetch(u + path, { method: body ? 'post' : 'get', contentType: 'application/json', headers: { Authorization: 'Bearer ' + key }, payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true }), o = parse(r.getContentText()) || {};
   if (r.getResponseCode() !== 200 || !o.success) throw new Error('Cloudflare：' + String(o.message || r.getResponseCode()).slice(0, 80)); return o;
 }
-function svCfPut(name, sv, why) { var k = JSON.stringify(sv.data); return svCf('/admin/put', { uid: svSid(name), rev: sv.rev, sq: sv.sq || 0, at: sv.at, h: saveHash(sv.data), fv: SV_FV, data: k, why: why || 'GM 備份' }); }
+function svCfPut(name, sv, why) { // 推送後馬上讀回來比對，兩邊一樣才算成功
+  svMine(name, sv.data); var k = JSON.stringify(sv.data), r = svCf('/admin/put', { uid: svSid(name), rev: sv.rev, sq: sv.sq || 0, at: sv.at, h: saveHash(sv.data), fv: SV_FV, data: k, why: why || 'GM 備份' }), L = svDiff(name, sv, svFrom(name, 'cf', '')); if (L.length) throw new Error('Cloudflare 讀回比對不一致：' + L.join('、')); return r;
+}
 
 /* ---------- GM 管理中心 ---------- */
-function svNames() { return rows('user').filter(function (r) { return String(r[0]) && r[11]; }).map(function (r) { return String(r[0]); }).sort(); }
+function svNames() { if (rows('user').some(function (r) { return !r[11] && !PERMS[r[4]]; })) socUsers(); // 還沒有星語 ID 的玩家先發一個，才不會漏掉
+  return rows('user').filter(function (r) { return String(r[0]) && r[11]; }).map(function (r) { return String(r[0]); }).sort(); }
 /** 一批一批做，快到時間就停，回傳下一個位置，由網頁接著叫 */
-function svBatch(from, fn) { var L = svNames(), i = Math.max(0, Math.floor(+from) || 0), t = Date.now(), ok = 0, bad = []; for (; i < L.length && Date.now() - t < 200000; i++) try { if (fn(L[i]) !== false) ok++; } catch (e) { bad.push({ name: L[i], m: String(e.message || e).slice(0, 100) }); } return { success: true, next: i < L.length ? i : null, total: L.length, ok: ok, bad: bad }; }
-function svNote(key, from, r) { // 批次的累計結果；全部做完才算數
-  var p = svProps(), o = +from ? parse(p.getProperty(key)) || {} : {}; o.ok = (+from ? o.ok || 0 : 0) + r.ok; o.bad = (+from ? o.bad || 0 : 0) + r.bad.length; o.n = r.total; o.at = r.next === null ? Date.now() : 0; p.setProperty(key, JSON.stringify(o)); r.sum = o; return r;
+function svBatch(from, fn) { var L = svNames(), i = Math.max(0, Math.floor(+from) || 0), t = Date.now(), ok = 0, skip = 0, bad = []; for (; i < L.length && Date.now() - t < 200000; i++) try { if (fn(L[i]) !== false) ok++; else skip++; } catch (e) { bad.push({ name: L[i], m: String(e.message || e).slice(0, 100) }); } return { success: true, next: i < L.length ? i : null, total: L.length, ok: ok, skip: skip, bad: bad }; }
+function svNote(key, from, fn) { // 批次的累計結果；全部做完才算數。一開始就先作廢上一次的結果，中途出錯也不會被當成成功
+  var p = svProps(); if (!+from) p.setProperty(key, JSON.stringify({ ok: 0, bad: 0, skip: 0, at: 0, ver: SV_VER })); var r = svBatch(from, fn), o = parse(p.getProperty(key)) || {}; o.skip = (o.skip || 0) + r.skip; o.ok = (o.ok || 0) + r.ok; o.bad = (o.bad || 0) + r.bad.length; o.n = r.total; o.at = r.next === null ? Date.now() : 0; p.setProperty(key, JSON.stringify(o)); r.sum = o; return r;
 }
 function svMeta(sids) { // 只讀中繼資料，不下載整份存檔
   var base = gdDocName('') + '/players/', out = {}, i; for (i = 0; i < sids.length; i += 200) (gdCall(':batchGet', { documents: sids.slice(i, i + 200).map(function (s) { return base + s; }), mask: { fieldPaths: ['rev', 'sq', 'at', 'h', 'sz', 'pn', 'fm', 'fv'] } }) || []).forEach(function (x) { if (x.found) out[x.found.name.slice(base.length)] = gdObj(x.found.fields); }); return out;
@@ -150,13 +192,14 @@ function svFrom(name, src, id) { // 取出某一個平台、某一個版本的�
 function svSelfTest() {
   var L = [], add = function (ok, t) { L.push([!!ok, t]); }, id = 'svtest0', N = '_svtest', big = {}, i; SV_SID_M = {}; SV_SID_M[N] = id;
   try {
-    if (typeof gdCall !== 'function' || !gdSa()) { add(false, '還沒有設定 GUILD_SA（Firebase 服務帳戶）'); return L; }
+    var D = svDeps(); if (D.length) { D.forEach(function (x) { add(false, x); }); return L; } add(true, '主程式和存檔中心是同一版（第 ' + SV_VER + ' 版），需要的函式都在');
+    if (!gdSa()) { add(false, '還沒有設定 GUILD_SA（Firebase 服務帳戶）'); return L; }
     var a = { rev: 1, sq: 3, at: new Date().toISOString(), data: { 'zodiac_x__svtest': '測試 🌟 "引號"\n' } }, k = svPack(N, a), t = Date.now(); gdCall(':commit', { writes: svWrites(id, k, 0) });
     var r = svOpen(id, gdRead(['players/' + id])[0]); add(r.sq === 3 && saveHash(r.data) === k.doc.h, 'Firestore 寫入再讀回，內容一致（' + (Date.now() - t) + ' 毫秒）');
     for (i = 0; i < 4; i++) big['zodiac_b' + i + '__svtest'] = new Array(130001).join('星'); k = svPack(N, { rev: 1, sq: 4, at: a.at, data: big }); gdCall(':commit', { writes: svWrites(id, k, 0) });
     r = svOpen(id, gdRead(['players/' + id])[0]); add(k.parts.length > 1 && saveHash(r.data) === k.doc.h, '超過 1 MB 的存檔會分成 ' + k.parts.length + ' 段，讀回一致');
     var w = [{ delete: gdDocName('players/' + id) }]; for (i = 0; i < k.parts.length; i++) w.push({ delete: gdDocName('players/' + id + '/parts/' + i) }); gdCall(':commit', { writes: w }); add(!gdRead(['players/' + id])[0], '測試資料已清除');
-    try { folder(); add(true, 'Google Drive 備份資料夾可以使用'); } catch (e) { add(false, 'Google Drive：' + e.message); }
+    try { folder(); var tf = subFolder(backupFolder(), '存檔中心測試').createFile('test.json', k.doc.h, MimeType.PLAIN_TEXT), same = tf.getBlob().getDataAsString() === k.doc.h; tf.setTrashed(true); add(same, 'Google Drive 寫入再讀回，內容一致'); } catch (e) { add(false, 'Google Drive：' + e.message); }
     if (svCfOn()) try { var c = svCf('/admin/usage'); add(true, 'Cloudflare 備份連線正常（已存 ' + c.players + ' 人）'); } catch (e) { add(false, e.message); }
   } catch (e) { add(false, e.message); } finally { SV_SID_M = null; }
   return L;
@@ -165,7 +208,9 @@ function svSwitch(to, g) {
   var p = svProps();
   if (to === 'fire') {
     var bk = parse(p.getProperty('SV_BK')) || {}, cm = parse(p.getProperty('SV_CMP')) || {}, st = parse(p.getProperty('SV_TEST')) || {};
-    if (!st.ok || Date.now() - st.at > 2 * 864e5) throw new Error('請先完成「① 自我測試」並全部通過'); if (!bk.at || bk.bad || Date.now() - bk.at > 2 * 864e5) throw new Error('請先完成「② 完整備份」，而且沒有失敗的玩家'); if (!cm.at || cm.bad || Date.now() - cm.at > 2 * 864e5) throw new Error('請先完成「③ 複製並比對」，而且全部一致');
+    var n = svNames().length, old = function (o) { return !o.at || o.ver !== SV_VER || Date.now() - o.at > 2 * 864e5; }; if (svMode() === 'fire') throw new Error('目前已經以 Firestore 為主');
+    if (!st.ok || old(st)) throw new Error('請先完成「① 自我測試」並全部通過'); if (old(bk) || bk.bad || bk.ok !== bk.n) throw new Error('請先完成「② 完整備份」，而且沒有失敗的玩家'); if (old(cm) || cm.bad || cm.ok + (cm.skip || 0) !== cm.n) throw new Error('請先完成「③ 複製並比對」，而且全部一致');
+    if (cm.at < bk.at) throw new Error('完整備份之後，請再做一次「③ 複製並比對」'); if (bk.n < n || cm.n < n) throw new Error('備份之後有新玩家加入，請重新做 ② 和 ③');
     withLock(function () { p.setProperty('SV_EPOCH', String(svEpoch() + 1)); p.setProperty('SV_DRV', new Date(Date.now() - 60000).toISOString()); p.setProperty('SV_MODE', 'fire'); SV_MODE_M = null; }); svTrig(true);
   } else { // 退回 Drive：先把 Firestore 的最新存檔全部補回 Drive，任何一份失敗就不切換
     var r = svTick(200000); if (r.bad) throw new Error(r.bad + ' 位玩家還沒補回 Google Drive，為了安全先不切換。請看錯誤紀錄後再試'); if (!r.done) return { success: true, more: true };
@@ -174,17 +219,24 @@ function svSwitch(to, g) {
   gmLog(g, '存檔主要來源切換', '', to === 'fire' ? 'Google Drive → Firestore' : 'Firestore → Google Drive', '', ''); return { success: true };
 }
 function svAdmin(b) {
-  var g = gm(b, 'backup'); superOnly(g, '雲端存檔管理'); var op = String(b.op || 'get'), p = svProps(), name = String(b.name || ''), u, from = b.from;
+  var g = gm(b, 'backup'); superOnly(g, '雲端存檔管理'); var op = String(b.op || 'get'); if (!/^(get|test|clearErr)$/.test(op)) svNeed(); var p = svProps(), name = String(b.name || ''), u, from = b.from;
   if (/^(one|resync|restore|export|cfone)$/.test(op)) { u = findUser(name); if (!u) throw new Error('找不到這個玩家'); }
-  if (op === 'test') { var T = svSelfTest(), good = T.every(function (x) { return x[0]; }); p.setProperty('SV_TEST', JSON.stringify({ ok: good, at: Date.now() })); return { success: true, list: T, ok: good }; }
+  if (op === 'test') { var T = svSelfTest(), good = T.every(function (x) { return x[0]; }); p.setProperty('SV_TEST', JSON.stringify({ ok: good, at: Date.now(), ver: SV_VER })); return { success: true, list: T, ok: good }; }
   if (op === 'backup') { // Drive 和 Firestore 兩邊都原樣存一份到「備份/存檔升級前備份」
-    var root = subFolder(backupFolder(), '存檔升級前備份_' + ymd(new Date())); return svNote('SV_BK', from, svBatch(from, function (n) {
-      var d = gdRead(['players/' + svSid(n)])[0], fs = null, fe = ''; if (d) try { fs = svOpen(svSid(n), d); } catch (e) { fs = d; fe = e.message; } var w = getWalletSheet(n), s = JSON.stringify({ name: n, sid: svSid(n), at: new Date().toISOString(), mode: svMode(), drive: loadSaveDrive(n), firestore: fs, firestoreError: fe, wallet: w ? w.wallet : null });
-      var f = root.createFile(n + '_' + stamp() + '.json', s, MimeType.PLAIN_TEXT), back = parse(f.getBlob().getDataAsString()); if (!back || saveHash(back.drive.data) !== saveHash(parse(s).drive.data)) throw new Error('備份檔讀回不一致');
-    })); }
-  if (op === 'copy') { if (svMode() === 'fire') throw new Error('目前已經以 Firestore 為主，不需要複製'); return svNote('SV_CMP', from, svBatch(from, function (n) { return withLock(function () { // 複製到 Firestore 後馬上讀回比對
-    var sv = loadSaveDrive(n); if (!Object.keys(sv.data).length) return false; var c = txCache(); if (c) c.remove('svm_' + svSid(n)); svMirror(n, sv); var r = svOpen(svSid(n), gdRead(['players/' + svSid(n)])[0]); if (saveHash(r.data) !== saveHash(sv.data) || r.rev !== sv.rev || r.sq !== (sv.sq || 0)) throw new Error('兩邊不一致');
-  }); })); }
+    var root = subFolder(backupFolder(), '存檔升級前備份_' + ymd(new Date())); return svNote('SV_BK', from, function (n) {
+      var sid = svSid(n), fire = svFire(n), d = gdRead(['players/' + sid])[0], dr = null, de = '', raw = null, fs = null, fe = '', w = getWalletSheet(n), sum = function (s) { return s && { rev: s.rev || 0, sq: s.sq || 0, at: s.at, h: saveHash(s.data), sz: svBytes(JSON.stringify(s.data)), n: Object.keys(s.data).length }; };
+      try { dr = loadSaveDrive(n); svMine(n, dr.data); } catch (e) { de = e.message; raw = svRaw(n); } if (d) try { fs = svOpen(sid, d); } catch (e) { fs = d; fe = e.message; }
+      var s = JSON.stringify({ name: n, sid: sid, at: new Date().toISOString(), mode: svMode(), check: { drive: de ? null : sum(dr), firestore: fe ? null : sum(fs) }, drive: dr, driveError: de, driveRaw: raw, firestore: fs, firestoreError: fe, wallet: w ? w.wallet : null });
+      var f = root.createFile(n + '_' + stamp() + '.json', s, MimeType.PLAIN_TEXT); if (f.getBlob().getDataAsString() !== s) throw new Error('備份檔讀回不一致');
+      if (fire && d && d.fm === svEpoch() ? fe : de) throw new Error((fire ? fe || de : de) + '（原始內容已保留在備份檔）'); // 正式存檔讀不到：不能算成功，也就不能切換
+    }); }
+  if (op === 'copy') { if (svMode() === 'fire') throw new Error('目前已經以 Firestore 為主，不需要複製'); return svNote('SV_CMP', from, function (n) { return withLock(function () { // 複製到 Firestore 後馬上讀回比對
+    var sid = svSid(n), P = 'players/' + sid, sv = loadSaveDrive(n), d = gdRead([P])[0]; svMine(n, sv.data);
+    if (d && d.un && d.un !== n) throw new Error('Firestore 的星語 ID ' + sid + ' 記錄的是別的帳號（' + d.un + '），請先查明');
+    if (!Object.keys(sv.data).length) { if (d && (d.pn > 0 || String(d.data || '').length > 2)) throw new Error('Google Drive 沒有存檔，但 Firestore 有。請按「查看」決定要復原哪一份'); return false; } // 還沒玩過的新帳號
+    if (d && String(d.at || '') > String(sv.at || '') && d.h !== saveHash(sv.data)) throw new Error('Firestore 的存檔比 Google Drive 新，沒有覆蓋。請按「查看」決定要復原哪一份');
+    var c = txCache(); if (c) c.remove('svm_' + sid); svMirror(n, sv); d = gdRead([P])[0]; if (!d) throw new Error('寫入後讀不到'); var L = svDiff(n, sv, svOpen(sid, d), d); if (L.length) throw new Error('比對不一致：' + L.join('、'));
+  }); }); }
   if (op === 'warm') { if (svMode() !== 'fire') throw new Error('目前以 Google Drive 為主'); return svBatch(from, function (n) { return withLock(function () { SV_SEEN = {}; var s = svLoad(n); if (s.fm === svEpoch() || !Object.keys(s.data).length) return false; svWrite(n, { rev: s.rev, sq: (s.sq || 0) + 1, at: new Date().toISOString(), dv: s.dv, data: s.data }); }); }); }
   if (op === 'switch') return svSwitch(b.to === 'fire' ? 'fire' : 'drive', g);
   if (op === 'drive') return Object.assign({ success: true }, svTick(200000));
@@ -203,10 +255,10 @@ function svAdmin(b) {
   }
   if (op === 'restore') { // 復原：先留一份目前的，再寫入；rev +1 讓玩家的裝置改用這份
     var why = String(b.reason || '').trim(); if (!why) throw new Error('請填寫復原原因'); if (String(b.confirm) !== name) throw new Error('請輸入玩家帳號確認');
-    var s = svFrom(name, String(b.src), String(b.id || '')); if (!Object.keys(s.data).length) throw new Error('這一份是空白的，不能用來復原');
+    var s = svFrom(name, String(b.src), String(b.id || '')); if (!Object.keys(s.data).length) throw new Error('這一份是空白的，不能用來復原'); svMine(name, s.data);
     return withLock(function () {
-      SV_SEEN = {}; var cur = loadSaveSheet(name), f = subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify(cur), MimeType.PLAIN_TEXT); SV_REQ = null;
-      writeSave(name, { rev: Math.max(cur.rev || 0, s.rev || 0) + 1, data: s.data, keep: '復原前：' + why.slice(0, 40) }); try { rankSafe(u, s.data, true); mktBagSafe(u, s.data, true); } catch (e) { }
+      var cur = svCurFix(name), f = subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify(cur), MimeType.PLAIN_TEXT);
+      writeSave(name, { rev: Math.max(cur.rev || 0, s.rev || 0) + 1, data: s.data, keep: '復原前：' + why.slice(0, 40) }); var chk = loadSaveSheet(name); if (svCanon(chk.data) !== svCanon(s.data)) throw new Error('復原後讀回比對不一致，請再試一次（復原前的存檔已保留）'); try { rankSafe(u, s.data, true); mktBagSafe(u, s.data, true); } catch (e) { }
       gmLog(g, '復原玩家存檔', name, why, { 序號: cur.sq || 0, 時間: cur.at, 保留檔: f.getName() }, { 來源: b.src + ' ' + (b.id || ''), 時間: s.at }); try { if (svCfOn()) svCf('/admin/log', { uid: svSid(name), src: String(b.src), id: String(b.id || ''), by: g.name, why: why }); } catch (e) { }
       return { success: true };
     });
@@ -215,7 +267,7 @@ function svAdmin(b) {
   if (svCfOn()) try { svCf('/admin/list').list.forEach(function (x) { CF[x.uid] = x; }); cu = svCf('/admin/usage'); } catch (e) { ce = e.message; }
   try { on = socOnline(U.map(function (r) { return String(r[0]); })); } catch (e) { }
   var E = parse(p.getProperty('SV_ERR')) || [], fl = parse(p.getProperty('SV_FAIL')) || {}, get = function (k) { return parse(p.getProperty(k)); };
-  return { success: true, mode: svMode(), epoch: svEpoch(), err: me, errs: E.reverse(), test: get('SV_TEST'), bk: get('SV_BK'), cmp: get('SV_CMP'), drvAt: p.getProperty('SV_DRV') || '', cf: { url: svCfOn(), key: !!p.getProperty('CF_KEY'), off: p.getProperty('SV_CF_OFF') === '1', use: cu, err: ce }, drvOff: p.getProperty('SV_DRV_OFF') === '1', use: svUse(), iv: svIv(),
+  return { success: true, ver: SV_VER, deps: svDeps(), mode: svMode(), epoch: svEpoch(), err: me, errs: E.reverse(), test: get('SV_TEST'), bk: get('SV_BK'), cmp: get('SV_CMP'), drvAt: p.getProperty('SV_DRV') || '', cf: { url: svCfOn(), key: !!p.getProperty('CF_KEY'), off: p.getProperty('SV_CF_OFF') === '1', use: cu, err: ce }, drvOff: p.getProperty('SV_DRV_OFF') === '1', use: svUse(), iv: svIv(),
     trig: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'svTickRun'; }),
     list: U.map(function (r) { var n = String(r[0]), s = String(r[11]), m = M[s] || null, c = CF[s] || null, f = fl[n] || null; return { name: n, cn: String(r[7] || ''), sid: s, on: !!on[n], saved: iso(r[9]), fs: m ? { rev: m.rev, sq: m.sq || 0, at: m.at, sz: m.sz || 0, h: m.h, ok: m.fm === svEpoch() } : null, cf: c ? { sq: c.sq, at: c.bat, h: c.h, sz: c.sz } : null, fail: f }; }) };
 }

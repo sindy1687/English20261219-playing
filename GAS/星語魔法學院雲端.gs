@@ -93,7 +93,9 @@ var SUMMON_SHARD = { p: 0.3, n: { N: 5, R: 5, SR: 10, SSR: 20 }, need: { N: 20, 
 var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag', 'start', 'end', 'on'];
 
 /* ================= 入口 ================= */
-function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）
+var SAVE_MAIN_VER = 2; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
+function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -2139,7 +2141,8 @@ var ACTIONS = {
         var name = String(b.name || ''), u = findUser(name), from = (snap.saves || {})[name];
         if (!u) throw new Error('目前沒有「' + name + '」這個帳號（已刪除的玩家請看「已刪除玩家」封存檔）');
         if (!from) throw new Error('這份備份裡沒有「' + name + '」的存檔');
-        var cur = loadSave(name), w0 = getWallet(name), wrow = (snap.sheets.wallet || []).filter(function (r) { return String(r[0]) === name; })[0];
+        if (!from.data || !Object.keys(from.data).length) throw new Error('這份備份裡「' + name + '」的存檔是空白的，不能用來還原');
+        var cur = typeof svCurFix === 'function' ? svCurFix(name) : loadSave(name), w0 = getWallet(name), wrow = (snap.sheets.wallet || []).filter(function (r) { return String(r[0]) === name; })[0];
         writeSave(name, { rev: (cur.rev || 0) + 1, data: from.data || {} });
         var nw = null;
         if (wrow) { nw = {}; WALLET_KEYS.forEach(function (k, j) { nw[k] = +wrow[walletColumn(k)] || 0; }); putWallet(name, nw, Math.max(Date.now(), (w0 || { at: 0 }).at + 1), w0, '從備份還原・' + g.name, '', reason); }
@@ -2329,10 +2332,12 @@ function loadSaveSheet(name) { // 永遠讀正式的玩家存檔（要修改前�
 }
 function loadSaveDrive(name) { // 雲端硬碟的那一份。檔案壞掉要丟錯：回傳空白會讓空的存檔蓋掉正常存檔
   var pf = playerFolder(name, false), it, o;
-  if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (!o || !o.data) throw new Error('雲端硬碟的存檔檔案損壞，請老師從備份還原'); return { rev: +o.rev || 0, sq: +o.sq || 0, dv: o.dv || '', at: o.at || '', data: o.data }; } }
+  if (pf) { it = pf.getFilesByName(SAVE_FILE); if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (!o || !o.data || typeof o.data !== 'object') throw new Error('雲端硬碟的存檔檔案損壞，請老師從備份還原'); return { rev: +o.rev || 0, sq: +o.sq || 0, dv: o.dv || '', at: o.at || '', data: o.data }; } }
   it = folder().getFilesByName(name + '.json'); // 舊版：存檔直接放在「玩家存檔」裡
-  if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (o) return { rev: 0, at: o.at || '', data: o.data || {} }; }
-  return { rev: 0, at: '', data: {} };
+  if (it.hasNext()) { o = parse(it.next().getBlob().getDataAsString()); if (!o || !o.data || typeof o.data !== 'object') throw new Error('雲端硬碟的舊版存檔檔案損壞，請老師從備份還原'); return { rev: 0, sq: 0, dv: '', at: o.at || '', data: o.data }; }
+  var r = rows('user').filter(function (x) { return String(x[0]) === String(name); })[0]; // 完全沒有檔案：只有從來沒存過檔的帳號才是真的空白
+  if (r && r[9]) throw new Error('雲端硬碟找不到這位玩家的存檔檔案（以前存過），請老師復原');
+  return { rev: 0, sq: 0, dv: '', at: '', data: {} };
 }
 function writeSave(name, sv) {
   var at = new Date(), hub = typeof svFire === 'function', prev = hub ? SV_SEEN[name] || loadSaveSheet(name) : {}, fire = hub && svFire(name);
@@ -4145,13 +4150,14 @@ function backupFolder() {
 function stamp() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HHmmss'); }
 /** 備份：商品、訊息、公告、錢包、領取紀錄、系統設定，加上每位玩家的存檔（不含密碼） */
 function makeBackup(by, kind) {
-  var snap = { app: '星語魔法學院', ver: 1, at: new Date().toISOString(), by: by, kind: kind, sheets: {}, accounts: [], saves: {}, gameCfg: cfgPub() };
+  var bad = [], snap = { app: '星語魔法學院', ver: 1, at: new Date().toISOString(), by: by, kind: kind, sheets: {}, accounts: [], saves: {}, gameCfg: cfgPub() };
   ['item', 'mail', 'news', 'wallet', 'claim', 'setting', 'tx', 'rank', 'friend', 'block', 'report', 'mkt', 'mbox', 'mtx', 'bagw', 'want', 'bc', 'onl', 'ledg'].forEach(function (k) { snap.sheets[k] = sheet(k).getDataRange().getValues(); });
   rows('user').forEach(function (r) {
     var n = String(r[0]);
     snap.accounts.push({ name: n, role: r[4] || 'player', created: iso(r[5]), last: iso(r[6]), charName: r[7], lv: r[8] });
-    var sv = loadSave(n); if (Object.keys(sv.data).length) snap.saves[n] = sv;
+    try { var sv = loadSave(n); if (Object.keys(sv.data).length) snap.saves[n] = sv; } catch (e) { bad.push(n + '：' + String(e && e.message || e).slice(0, 80)); } // 一位玩家的存檔壞掉，不能讓其他人都沒有備份
   });
+  if (bad.length) { snap.failed = bad; gmLog({ name: '系統', role: '' }, '備份時有存檔讀不到', bad.length + ' 位', bad.slice(0, 20).join('\n'), '', ''); }
   var bf = backupFolder(), f = bf.createFile((kind === 'auto' ? '自動備份_' : '手動備份_') + stamp() + '.json', JSON.stringify(snap), MimeType.PLAIN_TEXT);
   if (kind === 'auto') { // 自動備份只留最近幾份；手動備份不會自動刪除
     var list = [], it = bf.getFiles();
