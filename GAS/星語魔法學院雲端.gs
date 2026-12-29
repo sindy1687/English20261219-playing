@@ -9,7 +9,7 @@
  * ★ 第一次使用前，先把下面的老師密碼改掉，再執行 setup
  */
 var TEACHER_ACCOUNTS = ['teacher'];          // 超級GM 帳號（玩家不能註冊這些名稱；setup 會把它設成超級GM）
-var TEACHER_PASSWORD = 'gaga2244555';     // setup 時用這個密碼建立老師帳號（至少 6 個字）
+var TEACHER_PASSWORD = '請改成老師密碼';     // setup 時用這個密碼建立老師帳號（至少 6 個字）
 var DATA_FOLDER = '玩家存檔';  // 玩家存檔放在「試算表所在資料夾」裡的這個子資料夾
 var BACKUP_FOLDER = '備份';     // 備份檔、已刪除玩家的封存檔放在這裡
 var AUTO_BACKUP_KEEP = 30;      // 自動備份保留幾份
