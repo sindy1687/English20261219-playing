@@ -9,6 +9,7 @@
   function goods(c) { return c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).every(function (k) { return own(C.ing, k) && int(c[k]) && c[k] > 0 && c[k] <= 1e4; }); }
   function wares(c) { return c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).every(function (k) { return own(C.goods, k) && int(c[k]) && c[k] > 0 && c[k] <= 1e3; }); }
   function calm(S, f) { return S.guests.length ? '客人離開後才能改配置' : f(); }
+  function room(S, it) { return it.d < (C.fu[it.k].dirs || 1) && !R.canPlace(S, it, it.id) ? R.blocks(S, it) : ''; } // 放得下，但是會把別的設備、桌椅或貨架堵死
   var JOB = { cook: 1, serve: 1, clean: 1, pay: 1, sweep: 1, fill: 1 }, BAD = '不正確的動作';
   var ACT = {
     job: function (S, k, ref) { return own(JOB, k) && typeof ref === 'string' ? M.addJob(S, k, ref, 'me') : BAD; },
@@ -18,14 +19,15 @@
     buy: function (S, cart) { return goods(cart) ? E.buyIng(S, cart) : BAD; },
     sellbag: function (S, k) { return own(C.fu, k) ? E.sell(S, k) : BAD; },
     menu: function (S, k) { var i = S.menu.indexOf(k); if (!own(C.dish, k)) return BAD; if (i < 0) { if (S.lv < C.dish[k].lv) return C.dish[k].lv + ' 級解鎖'; S.menu.push(k); } else if (S.menu.length < 2) return '菜單至少要有一道料理'; else S.menu.splice(i, 1); return ''; },
-    claim: function (S, id) { return typeof id === 'string' ? E.claim(S, id) : BAD; }, expand: function (S, n) { return int(n) ? E.expand(S, n) : BAD; }, bagup: function (S, n) { return int(n) ? E.bagUp(S, n) : BAD; }, aid: function (S) { return E.aid(S); }, evget: function (S, id, i) { return typeof id === 'string' && int(i) ? C.event.claim(S, id, i) : BAD; },
+    claim: function (S, id) { return typeof id === 'string' ? E.claim(S, id) : BAD; }, expand: function () { return '網頁有新版本，請重新整理'; }, land: function (S, id, v) { return C.land.parse(id) && int(v) ? C.land.buy(S, id, v) : BAD; }, // expand 是舊版網頁的擴建按鈕
+    bagup: function (S, n) { return int(n) ? E.bagUp(S, n) : BAD; }, aid: function (S) { return E.aid(S); }, evget: function (S, id, i) { return typeof id === 'string' && int(i) ? C.event.claim(S, id, i) : BAD; },
     rename: function (S, t) { if (typeof t !== 'string') return BAD; t = t.replace(/[<>\s]+/g, ' ').trim().slice(0, F.nameMax); if (!t) return '請輸入店名'; S.name = t; return ''; },
     hire: function (S, k, n) { return own(C.job, k) && typeof n === 'string' ? W.hire(S, k, n) : BAD; }, ads: function (S) { return W.refresh(S); }, fire: function (S, id) { return W.get(S, id) ? W.fire(S, id) : '找不到這位員工'; },
     duty: function (S, id, on) { return W.get(S, id) ? W.duty(S, id, on === 1 ? 1 : 0) : '找不到這位員工'; }, task: function (S, id, t) { return W.get(S, id) && own(C.task, t) ? W.task(S, id, t) : BAD; },
     bonus: function (S, id) { return W.get(S, id) ? W.bonus(S, id) : '找不到這位員工'; }, owe: function (S, id) { return W.get(S, id) ? W.settle(S, id) : '找不到這位員工'; },
     auto: function (S, on) { S.auto.on = on === 1 ? 1 : 0; return ''; }, keep: function (S, n) { if (!int(n)) return BAD; S.auto.keep = Math.max(F.auto.min, Math.min(F.auto.max, n)); return ''; },
-    place: function (S, k, x, y, d) { return own(C.fu, k) && spot(S, x, y, d) ? calm(S, function () { return E.place(S, k, x, y, d, true); }) : BAD; },
-    move: function (S, id, x, y, d) { return typeof id === 'string' && spot(S, x, y, d) ? calm(S, function () { return E.move(S, id, x, y, d); }) : BAD; },
+    place: function (S, k, x, y, d) { return own(C.fu, k) && spot(S, x, y, d) ? calm(S, function () { return room(S, { id: '', k: k, x: x, y: y, d: d }) || E.place(S, k, x, y, d, true); }) : BAD; },
+    move: function (S, id, x, y, d) { return typeof id === 'string' && spot(S, x, y, d) ? calm(S, function () { var it = E.item(S, id); return it && room(S, { id: id, k: it.k, x: x, y: y, d: d }) || E.move(S, id, x, y, d); }) : BAD; },
     cojoin: function (S, n, u) { return C.coop.join(S, n, u); }, coleave: function (S, n) { return C.coop.leave(S, n); }, cojob: function (S, n, k, ref) { return own(JOB, k) && typeof ref === 'string' ? C.coop.job(S, n, k, ref) : BAD; }, cogo: function (S, n, x, y) { return spot(S, x, y, 0) ? C.coop.go(S, n, x, y) : BAD; }, cobuy: function (S, n, cart) { return goods(cart) ? C.coop.buy(S, n, cart) : BAD; }, // 合作經營：n＝第幾位（1～3）
     store: function (S, id) { return typeof id === 'string' ? calm(S, function () { return E.store(S, id); }) : BAD; },
     sell: function (S, id) { return typeof id === 'string' ? calm(S, function () { var it = E.item(S, id); return E.store(S, id) || E.sell(S, it.k); }) : BAD; },
@@ -33,6 +35,8 @@
     stock: function (S, cart) { return wares(cart) ? C.shop.stock(S, cart) : BAD; }, costock: function (S, n, cart) { return wares(cart) ? C.coop.goods(S, n, cart) : BAD; }, whup: function (S, n) { return int(n) ? C.shop.whUp(S, n) : BAD; },
     shset: function (S, id, i, k) { return typeof id === 'string' && int(i) && (k === '' || own(C.goods, k)) ? C.shop.set(S, id, i, k) : BAD; }, shfill: function (S, id, i, n) { return typeof id === 'string' && int(i) && int(n) && n >= 0 ? C.shop.fill(S, id, i, n) : BAD; }, shoff: function (S, id, i) { return typeof id === 'string' && int(i) ? C.shop.off(S, id, i) : BAD; },
     shprice: function (S, k, v) { return own(C.goods, k) && int(v) ? C.shop.setPrice(S, k, v) : BAD; }, shup: function (S, id, lv) { return typeof id === 'string' && int(lv) ? C.shop.up(S, id, lv) : BAD; },
+    order: function (S, sup, cart) { return typeof sup === 'string' && wares(cart) ? C.shop.order(S, sup, cart) : BAD; }, gearup: function (S, id, lv) { return typeof id === 'string' && int(lv) ? E.gearUp(S, id, lv) : BAD; },
+    autog: function (S, on) { S.auto.goods = on === 1 ? 1 : 0; return ''; }, gkeep: function (S, n) { if (!int(n)) return BAD; S.auto.gk = Math.max(2, Math.min(F.auto.gmax, n)); return ''; },
     bake: function (S, eq, k, n) { return typeof eq === 'string' && own(C.goods, k) && int(n) ? C.shop.bake(S, eq, k, n) : BAD; }, bakeget: function (S, id, to) { return typeof id === 'string' ? C.shop.bakeGet(S, id, to === 1) : BAD; },
     skin: function (S, k) { return own(C.skin, k) ? calm(S, function () { return E.skin(S, k); }) : BAD; }
   };

@@ -1,15 +1,15 @@
 /* 星語魔法咖啡館：貨架、倉庫、自助購物、烘焙、補貨員。node tests/cafe-shop.check.cjs。不連網、不碰任何存檔。 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared'), t0 = Date.now();
-for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
+for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'land', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
 const C = globalThis.CAFE, E = C.econ, M = C.sim, G = C.grid, F = C.cfg, P = C.shop, W = C.staff; let ok = 0, no = 0; const is = (v, t, x) => { v ? ok++ : (no++, console.log('❌ ' + t + (x === undefined ? '' : '　' + JSON.stringify(x)))); };
 const A = (S, ...a) => C.act(S, a), run = (S, sec, f) => { for (let i = 0; i < sec * 10; i++) { M.step(S); if (f && f(S, i) === false) return; } };
 const on = (S, id) => P.sh(S, id).on.filter(Boolean).length, sum = (S, k) => { const c = P.count(S, k); return c.wh + c.shelf + c.cart + c.box + c.bake; };
-const shop = (seed, lv = 12) => { const S = C.save.fresh(seed); S.lv = lv; S.coin = 1e6; E.expand(S, 10); E.expand(S, 12); return S; };
+const shop = (seed, lv = 12) => { const S = C.save.fresh(seed); S.lv = lv; S.coin = 1e6; S.W = S.H = 12; S.lay++; return S; };
 const put = (S, k, x, y, d = 0) => { const e = A(S, 'place', k, x, y, d); if (e) throw Error(k + ' ' + e); return S.items[S.items.length - 1].id; };
 const pay = S => { for (const g of S.guests) if (g.st === 'pay' && g.ready) M.addJob(S, 'pay', g.id, 'me'); }; // 只收銀，不做餐
 const only = S => { S.menu = ['cookie']; }; // 內用客人點不到東西會離開，不影響這裡的檢查
 /* 資料 */
-const SH = Object.keys(C.fu).filter(k => C.fu[k].shelf); is(SH.length === 8, '八種貨架', SH); is(SH.every(k => { const s = C.fu[k].shelf; return s.cap.length === 3 && s.cap[2] === P.size(s) && s.cap[0] < s.cap[1] && s.cap[1] < s.cap[2] && s.take.every(t => C.goodsType[t]) && C.fu[k].nw === F.rules; }), '容量逐級增加，最高級＝全部格位');
+const SH = Object.keys(C.fu).filter(k => C.fu[k].shelf); is(SH.length === 8, '八種貨架', SH); is(SH.every(k => { const s = C.fu[k].shelf; return s.cap.length === 3 && s.cap[2] === P.size(s) && s.cap[0] < s.cap[1] && s.cap[1] < s.cap[2] && s.take.every(t => C.goodsType[t]) && C.fu[k].nw === 4; }), '容量逐級增加，最高級＝全部格位');
 { const R = C.assets.rack, far = (L, s) => L.length === P.size(s) && L.every((a, i) => a[1] < 40 && L.every((b, j) => i === j || Math.hypot(a[0] - b[0], a[1] - b[1]) >= s.px * .7)); is(SH.every(k => far(R[k].f, C.fu[k].shelf) && R[k].b.length === R[k].f.length), '每一格都有自己的位置，不會重疊'); is(SH.filter(k => /cake|drink|gift/.test(k)).every(k => far(R[k].b, C.fu[k].shelf)), '玻璃櫃從背面看，每一格也不重疊'); is(SH.every(k => ['fu', 'fs'].every(p => ['se', 'sw', 'nw', 'ne'].every(d => fs.existsSync(path.join(__dirname, '../cafe/img', p + '-' + k + '-' + d + '.webp'))))), '四個方向的本體和前景圖都在'); }
 is(Object.keys(C.goods).every(k => { const g = C.goods[k]; return g.dish ? C.dish[k] && g.price === C.dish[k].price : g.cost < g.price * .65 && g.cost > g.price * .5; }), '商品的售價和成本'); is(Object.keys(C.goodsType).every(t => SH.some(k => C.fu[k].shelf.take.includes(t))), '每種商品都有地方放');
 /* 舊存檔 */
