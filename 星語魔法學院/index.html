@@ -1656,11 +1656,12 @@
       return { username: username, token: saltNew() };
     }
     loginW = null; if (window.ZFB && ZFB.warm) ZFB.warm(); // 一邊驗證帳號，一邊載入 Firebase 元件
-    const log = await callApi({ action: 'login', username: username, password: password, pack: 1 }); // pack：錢包和 Firebase 憑證一起帶回（舊版後台會忽略，照原本的方式另外讀）
+    const log = await callApi({ action: 'login', username: username, password: password, pack: 1, bg: 1 }); // pack：錢包和 Firebase 憑證一起帶回（舊版後台會忽略，照原本的方式另外讀）
     if (!log.success) throw new Error(log.message);
     try { localStorage.setItem('zodiac_role_' + log.username, log.role || 'player'); localStorage.setItem('zrank_title_' + log.username, log.title || ''); } catch (e) { /* ignore */ }
     if (log.w && log.w.wallet) loginW = { u: log.username, at: walletAt(log.username), t: Date.now(), w: log.w };
     if (log.fb && window.ZFB && ZFB.seed) ZFB.seed(log.fb);
+    if (log.fb && log.fb.sync) setTimeout(() => { const s = cloudSession(); if (s && s.username === log.username && s.token === log.token) callApi({ action: 'fbAuth', username: s.username, token: s.token }, 60000).catch(() => {}); }, 8000); // 好友關係每 6 小時整理一次：進入遊戲後在背景做，失敗的話下一位登入的人會再做
     return { username: log.username, token: log.token };
   }
 

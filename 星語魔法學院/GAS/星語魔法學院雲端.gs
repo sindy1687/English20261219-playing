@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, fast: { main: 1, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -2336,17 +2336,20 @@ function login(b) {
   try { txCache().remove('au_' + u.name); } catch (e) { }
   var title = ''; try { title = (rankFind(u.name) || {}).title || ''; } catch (e) { }
   var out = { success: true, username: u.name, token: token, role: u.role || 'player', perms: PERMS[u.role] || [], title: title };
-  if (b.pack === 1 && !PERMS[u.role]) loginPack(u, out); // 新版網頁：錢包和 Firebase 憑證一起帶回去，少跑兩趟
+  if (b.pack === 1 && !PERMS[u.role]) loginPack(u, out, b.bg === 1); // 新版網頁：錢包和 Firebase 憑證一起帶回去，少跑兩趟
   try { fbuHit('lg_n'); fbuHit('lg_ms', Date.now() - t0); } catch (e) { }
   return out;
 }
 /** 登入時順便準備好的東西。任何一項拿不到就不放，網頁會照原本的方式另外要；絕對不能因此登入失敗，也不能把「讀不到」當成沒有錢包 */
-function loginPack(u, out) {
+function loginPack(u, out, bg) { // bg：網頁會在進入遊戲後自己呼叫 fbAuth 做好友整理
   try { // 上次登出送來、還沒記進試算表的錢包變動要先算進去；全站鎖忙碌就不等，讓網頁之後再讀
     var k = 'SVL_' + u.sid, late = typeof svLateWallet === 'function' && u.sid && svLateKeys().some(function (x) { return x === k || x.indexOf(k + '_') === 0; });
     if (!late || withLockTry(1500, function () { svLateWallet(u); return true; })) { var w = getWallet(u.name); if (w && w.wallet) out.w = { wallet: w.wallet, at: w.at }; }
   } catch (e) { }
-  try { var tc = txCache(); if (tc && tc.get(typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok')) out.fb = fbAuthOut(u); } catch (e) { } // 好友關係還沒同步過（每 6 小時一次，比較久）：留給 fbAuth 做
+  try { // 好友關係每 6 小時要整份整理一次，比較久：不在登入時做。新版網頁先拿憑證（sync＝進入遊戲後再請雲端整理），舊版網頁照原本的方式呼叫 fbAuth
+    var tc = txCache(), done = !!(tc && tc.get(typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'));
+    if (done || bg) { var f = fbAuthOut(u, true); if (!done && f.claims.soc) f.sync = 1; out.fb = f; }
+  } catch (e) { }
 }
 function hasToken(u, t) { return !!t && String(u.token || '').split(' ').indexOf(String(t)) >= 0; }
 function auth(b) { var u = findUser(b.username); if (!u || !hasToken(u, b.token)) throw new Error('登入已過期，請重新登入'); return u; }
@@ -3632,7 +3635,7 @@ function fbToken(sid, claims) {
   return head + '.' + Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head, sa.private_key)).replace(/=+$/, '');
 }
 /** 簽發 Firebase 憑證（fbAuth 和登入共用）。u 是已經驗證過的帳號 */
-function fbAuthOut(u) {
+function fbAuthOut(u, quick) { // quick：不做好友整理
   var ctx = socUsers(), p = ctx.U[u.name];
   if (!p || !p.sid) throw new Error('這個帳號還沒有星語 ID');
   if (PERMS[u.role]) throw new Error('管理員帳號請用各功能原本的登入');
@@ -3643,7 +3646,7 @@ function fbAuthOut(u) {
   if (typeof ptCfg === 'function') { var pc = ptCfg(); if (pc && pc.on && (pc.mode === 'live' || (pc.testers || []).indexOf(u.name) >= 0)) { cl.pt = true; var ck = typeof ptCk === 'function' ? ptCk(socClass(u.name)) : ''; if (ck) cl.cls = ck; } }
   if (typeof cfCfg === 'function') { var cc = cfCfg(); if (cc && cc.open) cl.cf = cc.live ? 'live' : 'test'; }
   var tc = txCache();
-  var sk = typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'; if (cl.soc && tc && !tc.get(sk)) { try { socMbSync(ctx); if (sk === 'soc_m_ok2') ntFrSync(ctx); tc.put(sk, '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
+  var sk = typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'; if (!quick && cl.soc && tc && !tc.get(sk)) { try { socMbSync(ctx); if (sk === 'soc_m_ok2') ntFrSync(ctx); tc.put(sk, '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
   return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: Object.assign({ nt: typeof ntPush === 'function' }, feat), now: Date.now() };
 }
 function socToken(sid) { return fbToken(sid, { soc: true }); }
