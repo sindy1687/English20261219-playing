@@ -281,6 +281,7 @@
     if (j.own) { var o = {}; j.own.forEach(function (x) { o[x.id] = x; }); st.own = o; }
     if (j.eq !== undefined) st.eq = j.eq || '';
     if (j.show !== undefined) st.show = j.show !== false;
+    if (j.fr !== undefined && window.ZF) ZF.set(j.fr); // 使用中的頭像框
     if (j.legacy !== undefined) st.legacy = j.legacy || '';
     if (Array.isArray(j.unseen)) j.unseen.forEach(function (id) { if (st.unseen.indexOf(id) < 0) st.unseen.push(id); });
     saveCache(); homeSync();
@@ -289,6 +290,7 @@
   function homeSync() { // 首頁資料卡、個人資料頁讀 zrank_title_ 這個快取
     try { localStorage.setItem('zrank_title_' + user(), eqName()); } catch (e) { }
     if (A().showTitle) A().showTitle();
+    if (window.ZF) ZF.home();
   }
 
   /* ---------- 稱號能力：目前佩戴中的稱號（擁有、未到期、稱號與能力都啟用）才生效 ---------- */

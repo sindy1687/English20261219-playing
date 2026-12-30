@@ -139,3 +139,5 @@ body:not([data-ff="round"]):not([data-ff="kai"]) .zg-rk, body:not([data-ff="roun
 @media (max-width: 820px), (max-height: 520px) { .zp-ov .zg button.zg-coin { margin-top: 0; height: 46px; padding: 0 6px 0 8px; gap: 7px; } .zg-coin small { display: none; } }
 @media (max-width: 700px) { .zg-shl { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 520px) { .zp-mask .zg-sh { max-height: none; } .zg-shl { overflow: visible; } }
+.zg-stb { display: flex; justify-content: center; gap: 10px; } .zg-stb .zp-b { min-height: 44px; min-width: 120px; padding: 4px 18px; font-size: 17px; }
+.zg-shl .zp-face { grid-area: b; width: 62px; height: 62px; margin: 0 2px; } .zg-shl .nm > b { font-size: 18px; font-weight: 900; color: #3a1a63; }

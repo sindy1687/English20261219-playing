@@ -120,9 +120,9 @@
   /* ----- 頭像（依角色臉部位置裁切） ----- */
   function preset(id) { var ps = (A().presets && A().presets()) || []; return ps.filter(function (p) { return p.id === id; })[0] || ps[0] || { img: 'assets/char-explorer.png' }; }
   function avatar(p, cls) {
-    var pr = preset(p.ch), s = 'width:250%;left:-75%;top:-6%;';
+    var fr = p.fr; var F = window.ZF && ZF.has(fr) ? ZF : null; var pr = preset(p.ch), s = 'width:250%;left:-75%;top:-6%;';
     if (pr.face) { var f = pr.face; s = 'width:' + (f[2] * 100) + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%;'; }
-    return '<span class="sf-avw ' + (cls || '') + '"><span class="sf-av"><img alt="" src="' + esc(pr.img) + '" style="' + s + '"></span>' + (p.online != null ? '<i class="sf-dot' + (p.online ? ' on' : '') + '" title="' + (p.online ? '在線' : '離線') + '"></i>' : '') + '</span>';
+    return '<span class="sf-avw ' + (cls || '') + (F ? F.cls(fr) : '') + '"><span class="sf-av"><img alt="" src="' + esc(pr.img) + '" style="' + s + '"></span>' + (F ? F.img(fr) : '') + (p.online != null ? '<i class="sf-dot' + (p.online ? ' on' : '') + '" title="' + (p.online ? '在線' : '離線') + '"></i>' : '') + '</span>';
   }
 
   /* ----- 首頁紅點 ----- */
@@ -392,7 +392,7 @@
   }
   function profile(p) {
     if (!p) return; var pop = $('.sf-pop');
-    pop.innerHTML = '<div class="sf-pbox sf-prof"><button type="button" class="sf-px" data-act="popx" aria-label="關閉">✕</button>' + avatar({ ch: p.ch }, 'xl') + '<h3>' + esc(p.name) + '</h3>' +
+    pop.innerHTML = '<div class="sf-pbox sf-prof"><button type="button" class="sf-px" data-act="popx" aria-label="關閉">✕</button>' + avatar({ ch: p.ch, fr: p.fr }, 'xl') + '<h3>' + esc(p.name) + '</h3>' +
       (p.title ? (window.ZT ? ZT.tag(p.title, 'sf-ttl') : '<span class="sf-ttl">👑 ' + esc(p.title) + '</span>') : '') + '<p>Lv.' + p.lv + (p.cls ? '・' + esc(p.cls) : '') + '・星語 ID ' + esc(p.sid) + '</p><p class="' + (p.online ? 'sf-on' : '') + '">' + (p.online ? '● 在線' : '○ 離線') + '</p></div>';
     pop.hidden = false;
   }

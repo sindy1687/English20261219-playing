@@ -88,7 +88,7 @@
       if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'soon') return toast('「' + v + '」還在製作中，敬請期待！'); if (a === 'world') { location.href = 'world/index.html'; return; } if (a === 'cafe') { location.href = 'cafe/index.html?ch=' + encodeURIComponent(charId()); return; }
       if (a === 'practice') return localPractice(v);
       if (a === 'fav') { var o = load(), i = o.fav.indexOf(v); if (i < 0) o.fav.push(v); else o.fav.splice(i, 1); save(o); D.querySelectorAll('.zp-fav[data-v="' + v + '"]').forEach(function (x) { x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); }); if (cat === 'fav') grid(); return; }
-      if (a === 'shop') return shop(); if (a === 'sget') { SH.ask = v; return shopDraw(); } if (a === 'sno') { SH.ask = ''; return shopDraw(); } if (a === 'sbuy') return shopBuy(v); if (a === 'swear') { if (W.ZT) ZT.equip(v); return; } if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+      if (a === 'shop') return shop(); if (a === 'sget') { SH.ask = v; return shopDraw(); } if (a === 'sno') { SH.ask = ''; return shopDraw(); } if (a === 'sbuy') return shopBuy(v); if (a === 'stab') { SH.tab = v; SH.ask = ''; return shopDraw(); } if (a === 'fwear') return shopFrame(v); if (a === 'swear') { if (W.ZT) ZT.equip(v); return; } if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
       if (a === 'play') { var m = $('.zp-md .on'); return play(v, m ? m.dataset.v : ''); } if (a === 'rank') return board(v); if (a === 'rtab') return boardTab(v);
       if (R) runClick(a, v);
     });
@@ -162,7 +162,7 @@
       '<div class="zp-act"><button class="zp-b" data-a="rank" data-v="' + id + '">排行榜</button><button class="zp-b big" data-a="play" data-v="' + id + '">開始遊戲</button></div>', 'wide');
   }
   /* 兌換商店：清單、價格、扣幣和發放都由雲端決定（pkShop／pkBuy），這裡只顯示 */
-  var SH = { on: false, j: null, err: '', ask: '', busy: false, tx: {} };
+  var SH = { on: false, tab: 't', j: null, err: '', ask: '', busy: false, tx: {} };
   function shopOn(on) { SH.on = on; D.body.classList.toggle('zp-shop', on); } // 讓「獲得新稱號」視窗顯示在商店上面
   function shop() {
     if (!ov || ov.hidden) { open(); var n = 0, t = setInterval(function () { if ($('.zp-mask')) { clearInterval(t); shop(); } else if (++n > 60 || ov.hidden) clearInterval(t); }, 200); return; } // 從稱號殿堂過來：等大廳載入
@@ -172,29 +172,34 @@
   function shopLoad() { SH.err = ''; return api('pkShop').then(function (j) { SH.j = j; coins(j.coin); shopDraw(); }).catch(function (e) { SH.err = undep(e) ? '兌換商店的雲端程式還沒有更新，請稍後再來。你的遊樂幣都還在。' : '讀取失敗：' + e.message; shopDraw(); }); }
   function coins(n) { if (info) info.arcadeCoin = n; var b = ov && $('.zg-coin b'); if (b) b.textContent = n; }
   function shopDraw() {
-    var b = ov && $('.zg-shb'), j = SH.j; if (!b) return; var f = D.activeElement && b.contains(D.activeElement), top = b.querySelector('.zg-shl'), y = top ? top.scrollTop : 0, df = W.ZT ? ZT.defs() : {}, eq = W.ZT ? ZT.eq() : '', n = function (x) { return (+x || 0).toLocaleString(); };
+    var b = ov && $('.zg-shb'), j = SH.j; if (!b) return; var f = D.activeElement && b.contains(D.activeElement), top = b.querySelector('.zg-shl'), y = top ? top.scrollTop : 0, df = W.ZT ? ZT.defs() : {}, eq = W.ZT ? ZT.eq() : '', n = function (x) { return (+x || 0).toLocaleString(); }, fm = SH.tab === 'f', rowsH;
     var h = '<h3>兌換商店</h3><p class="zg-shc"><img src="' + LB + 'coin.webp" alt="">我的星光遊樂幣<b>' + (j ? n(j.coin) : '—') + '</b></p>';
     if (SH.err) h += '<p class="zp-warn" role="alert">' + esc(SH.err) + '</p>' + (cloudOn() ? '<div class="zp-act"><button class="zp-b" data-a="shop">再試一次</button></div>' : '');
     else if (!j) h += '<p class="zp-wt">讀取商店中…</p>';
-    else h += '<p class="zg-sht">稱號只改變外觀，沒有能力加成。換到後永久保留，也可以在「稱號殿堂」更換。</p><ul class="zg-shl">' + (j.list.map(function (x) {
-      var d = df[x.id]; if (!d) return ''; var lack = x.cost - j.coin, ask = SH.ask === x.id && !x.own, act;
-      if (x.own) act = eq === x.id ? '<span class="ok">佩戴中</span>' : '<button class="zp-b" data-a="swear" data-v="' + x.id + '">佩戴</button>';
+    else h += '<div class="zg-stb" role="group" aria-label="商品種類">' + [['t', '稱號'], ['f', '頭像框']].map(function (t) { return '<button class="zp-b' + (fm === (t[0] === 'f') ? ' big' : '') + '" data-a="stab" data-v="' + t[0] + '" aria-pressed="' + (fm === (t[0] === 'f')) + '">' + t[1] + '</button>'; }).join('') + '</div><p class="zg-sht">' + (fm ? '換到後永久保留。使用中的頭像框會顯示在首頁、排行榜、通訊錄、在線名單和公會，不增加能力。' : '稱號只改變外觀，沒有能力加成。換到後永久保留，也可以在「稱號殿堂」更換。') + '</p>' + (fm && !j.frames ? '<p class="zp-warn">頭像框的雲端程式還沒有更新，請稍後再來。</p>' : '') + '<ul class="zg-shl">' + (rowsH = (fm ? j.frames || [] : j.list).map(function (x) {
+      var d = fm ? W.ZF && ZF.has(x.id) : df[x.id]; if (!d) return ''; var lack = x.cost - j.coin, ask = SH.ask === x.id && !x.own, act;
+      if (x.own && fm) act = j.fr === x.id ? '<button class="zp-b" data-a="fwear" data-v=""' + (SH.busy ? ' disabled' : '') + '>取下</button>' : '<button class="zp-b big" data-a="fwear" data-v="' + x.id + '"' + (SH.busy ? ' disabled' : '') + '>使用</button>';
+      else if (x.own) act = eq === x.id ? '<span class="ok">佩戴中</span>' : '<button class="zp-b" data-a="swear" data-v="' + x.id + '">佩戴</button>';
       else if (ask) act = '<p>兌換後剩 ' + n(-lack) + ' 遊樂幣</p><div><button class="zp-b" data-a="sno"' + (SH.busy ? ' disabled' : '') + '>取消</button><button class="zp-b big" data-a="sbuy" data-v="' + x.id + '"' + (SH.busy ? ' disabled' : '') + '>' + (SH.busy ? '兌換中…' : '確定兌換') + '</button></div>';
       else act = '<button class="zp-b' + (lack > 0 ? '' : ' big') + '" data-a="sget" data-v="' + x.id + '"' + (lack > 0 || SH.busy ? ' disabled' : '') + '>' + (lack > 0 ? '還差 ' + n(lack) : '兌換') + '</button>';
-      return '<li class="' + (x.own ? 'own' : ask ? 'ask' : '') + '">' + ZT.badge(d) + '<div class="nm">' + ZT.tag(d.name) + '<small>' + (ZT.RAR[d.rar] || [''])[0] + '稱號</small></div>' + (x.own ? '<span class="ct">已擁有</span>' : '<span class="ct"><img src="' + LB + 'coin.webp" alt="遊樂幣">' + n(x.cost) + '</span>') + '<div class="ac">' + act + '</div></li>';
-    }).join('') || '<li class="no">商店正在整理，請稍後再來。</li>') + '</ul>';
+      return '<li class="' + (x.own ? 'own' : ask ? 'ask' : '') + '">' + (fm ? face(charId(), x.id) + '<div class="nm"><b>' + esc(ZF.name(x.id)) + '</b><small>' + ZF.rar(x.id) + '頭像框</small></div>' : ZT.badge(d) + '<div class="nm">' + ZT.tag(d.name) + '<small>' + (ZT.RAR[d.rar] || [''])[0] + '稱號</small></div>') + (x.own ? '<span class="ct">' + (fm && j.fr === x.id ? '使用中' : '已擁有') + '</span>' : '<span class="ct"><img src="' + LB + 'coin.webp" alt="遊樂幣">' + n(x.cost) + '</span>') + '<div class="ac">' + act + '</div></li>';
+    }).join(''), rowsH || (fm && !j.frames) ? rowsH : '<li class="no">商店正在整理，請稍後再來。</li>') + '</ul>';
     b.innerHTML = h; var l = b.querySelector('.zg-shl'); if (l) l.scrollTop = y; if (f) { var g = b.querySelector('.ask .big') || b.querySelector('button:not([disabled])'); if (g) g.focus({ preventScroll: true }); }
   }
   function shopBuy(id) {
-    var x = SH.j && SH.j.list.filter(function (y) { return y.id === id; })[0]; if (!x || SH.busy) return; SH.busy = true; shopDraw();
+    var x = SH.j && SH.j.list.concat(SH.j.frames || []).filter(function (y) { return y.id === id; })[0]; if (!x || SH.busy) return; SH.busy = true; shopDraw();
     var tx = SH.tx[id] = SH.tx[id] || 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); // 同一次兌換重試用同一個編號
-    api('pkBuy', { id: id, cost: x.cost, txid: tx }).then(function (j) { SH.busy = false; SH.ask = ''; delete SH.tx[id]; x.own = true; if (SH.j) SH.j.coin = j.coin; coins(j.coin); shopDraw(); sfx('win'); toast(j.had ? '你已經擁有這個稱號，沒有再扣遊樂幣' : '兌換成功！'); if (W.ZT) ZT.sync(true).then(shopDraw); })
+    api('pkBuy', { id: id, cost: x.cost, txid: tx }).then(function (j) { SH.busy = false; SH.ask = ''; delete SH.tx[id]; x.own = true; if (SH.j) SH.j.coin = j.coin; coins(j.coin); shopDraw(); sfx('win'); toast(j.had ? '你已經擁有這個項目，沒有再扣遊樂幣' : '兌換成功！'); if (W.ZT && !/^fr_/.test(id)) ZT.sync(true).then(shopDraw); })
       .catch(function (e) { SH.busy = false; SH.ask = ''; toast(e.no ? '沒有兌換：' + e.message : '網路不穩，還不確定有沒有兌換成功，正在重新確認'); shopLoad(); });
+  }
+  function shopFrame(id) { // 使用或取下頭像框：雲端確認後才換
+    if (SH.busy || !SH.j) return; SH.busy = true; shopDraw();
+    api('pkFrame', { id: id }).then(function (j) { SH.busy = false; if (SH.j) SH.j.fr = j.fr; if (W.ZF) ZF.set(j.fr); toast(id ? '已換上「' + ZF.name(id) + '」' : '已取下頭像框'); shopDraw(); }).catch(function (e) { SH.busy = false; toast('沒有更換：' + e.message); shopDraw(); });
   }
   W.addEventListener('zt-equip', function () { if (SH.on) shopDraw(); });
   /* 排行榜 */
   var RK = null, rtab = 'week', rgame = '';
-  function face(ch) { var p = (A().presets ? A().presets() : []).filter(function (x) { return x.id === ch; })[0], f = p && p.face || [.5, .25, 1.7, 1.4], id = p ? ch : 'explorer'; return '<span class="zp-face"><img alt="" src="' + IMG + 'char-' + id + '.webp" style="width:' + f[2] * 100 + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%"></span>'; }
+  function face(ch, fr) { var F = window.ZF && ZF.has(fr) ? ZF : null; var p = (A().presets ? A().presets() : []).filter(function (x) { return x.id === ch; })[0], f = p && p.face || [.5, .25, 1.7, 1.4], id = p ? ch : 'explorer'; var im = '<img alt="" src="' + IMG + 'char-' + id + '.webp" style="width:' + f[2] * 100 + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%">'; return '<span class="zp-face' + (F ? F.cls(fr) : '') + '">' + (F ? F.face(im, fr) + F.img(fr) : im) + '</span>'; }
   function board(id) {
     if (!game(id)) id = games()[0].id; rgame = id; RK = null;
     var old = $('.zg-rl'), top = old ? old.scrollTop : -1;
@@ -207,7 +212,7 @@
     rtab = t; var b = $('.zp-rl'); if (!b) return; ov.querySelectorAll('[data-a="rtab"]').forEach(function (x) { x.classList.toggle('on', x.dataset.v === t); });
     if (!RK) { b.innerHTML = '<p class="zp-none">讀取中…</p>'; return; } if (RK.err) { b.innerHTML = '<p class="zp-none">' + esc(RK.err) + '</p>'; return; } var v = RK[t];
     var pod = function (r) { var x = v.list[r - 1], c = x && (A().presets ? A().presets() : []).some(function (p) { return p.id === x.ch; }) ? x.ch : 'explorer'; return '<li class="p' + r + (x ? x.me ? ' me' : '' : ' no') + '">' + (x ? '<img src="' + IMG + 'char-' + c + '.webp" alt="">' : '') + '<div><i>' + r + '</i><span>' + (x ? esc(x.n) : '等你上榜') + '</span>' + (x ? '<b>' + x.s.toLocaleString() + '</b>' : '') + '</div></li>'; };
-    b.innerHTML = '<ul class="zg-pd">' + pod(2) + pod(1) + pod(3) + '</ul>' + (v.list.length > 3 ? '<ol>' + v.list.slice(3).map(function (x) { return '<li class="' + (x.me ? 'me' : '') + '"><i>' + x.r + '</i>' + face(x.ch) + '<span>' + esc(x.n) + '</span><b>' + x.s.toLocaleString() + '</b></li>'; }).join('') + '</ol>' : '<p class="zp-none">' + (v.list.length ? '還有很多空位，快來挑戰！' : t === 'week' ? '這週還沒有人上榜，來當第一名吧！' : '還沒有人上榜，來當第一名吧！') + '</p>') + '<p class="zp-mine">' + (v.me ? '我的名次：第 ' + v.me + ' 名（' + v.sc.toLocaleString() + '）' : info && info.rank === false ? '老師和管理員帳號不列入排行' : '我還沒有上榜') + '</p>';
+    b.innerHTML = '<ul class="zg-pd">' + pod(2) + pod(1) + pod(3) + '</ul>' + (v.list.length > 3 ? '<ol>' + v.list.slice(3).map(function (x) { return '<li class="' + (x.me ? 'me' : '') + '"><i>' + x.r + '</i>' + face(x.ch, x.fr) + '<span>' + esc(x.n) + '</span><b>' + x.s.toLocaleString() + '</b></li>'; }).join('') + '</ol>' : '<p class="zp-none">' + (v.list.length ? '還有很多空位，快來挑戰！' : t === 'week' ? '這週還沒有人上榜，來當第一名吧！' : '還沒有人上榜，來當第一名吧！') + '</p>') + '<p class="zp-mine">' + (v.me ? '我的名次：第 ' + v.me + ' 名（' + v.sc.toLocaleString() + '）' : info && info.rank === false ? '老師和管理員帳號不列入排行' : '我還沒有上榜') + '</p>';
   }
 
   /* ================= 遊戲執行 ================= */

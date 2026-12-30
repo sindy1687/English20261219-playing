@@ -17,10 +17,10 @@
 
   /* ----- 頭像：依角色的臉部位置裁切 ----- */
   function preset(id) { var ps = (A().presets && A().presets()) || []; return ps.filter(function (p) { return p.id === id; })[0] || ps[0] || { img: 'assets/char-explorer.png' }; }
-  function avatar(id, cls) {
-    var p = preset(id), st2 = 'width:250%;left:-75%;top:-6%;';
+  function avatar(id, cls, fr) {
+    var F = window.ZF && ZF.has(fr) ? ZF : null; var p = preset(id), st2 = 'width:250%;left:-75%;top:-6%;';
     if (p.face) { var f = p.face; st2 = 'width:' + (f[2] * 100) + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%;'; }
-    return '<span class="lb-av ' + (cls || '') + '"><img alt="" src="' + esc(p.img) + '" style="' + st2 + '"></span>';
+    var im = '<img alt="" src="' + esc(p.img) + '" style="' + st2 + '">'; return '<span class="lb-av ' + (cls || '') + (F ? F.cls(fr) : '') + '">' + (F ? F.face(im, fr) + F.img(fr) : im) + '</span>';
   }
 
   /* ----- 成績的顯示方式 ----- */
@@ -134,7 +134,7 @@
         if (!x) return '<div class="lb-card ' + pos + ' empty"><span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt=""><i class="lb-sil"></i><span class="lb-nm">暫無玩家</span></span></div>';
         var i = list.indexOf(x);
         return '<button type="button" class="lb-card ' + pos + (x.me ? ' me' : '') + '" data-i="' + i + '">' +
-          '<span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt="">' + avatar(x.ch, 'inped') +
+          '<span class="lb-pedwrap"><img class="lb-ped" src="assets/cg/rank-ped-' + rn + '.png" alt="">' + avatar(x.ch, 'inped', x.fr) +
           '<img class="lb-md" src="assets/cg/rank-medal-' + rn + '.png" alt=""><span class="lb-nm">' + esc(x.name) + '</span></span>' +
           (x.title ? (window.ZT ? ZT.tag(x.title, 'lb-ttl') : '<span class="lb-ttl">' + esc(x.title) + '</span>') : '') + (x.cls ? '<span class="lb-cls">' + esc(x.cls) + '</span>' : '') +
           '<span class="lb-val">' + valHtml(x, st.cat, st.per) + '</span></button>';
@@ -148,7 +148,7 @@
     var h = list.slice(st.shown, st.shown + PAGE).map(function (x, k) {
       var i = st.shown + k;
       return '<div class="lb-row' + (x.me ? ' me' : '') + (x.r <= 3 ? ' top' + x.r : '') + '" data-i="' + i + '" role="button" tabindex="0">' +
-        '<span class="lb-no">' + (x.r <= 3 ? '<img class="lb-rm" src="assets/cg/rank-medal-' + x.r + '.png" alt="">' : x.r) + '</span>' + avatar(x.ch) +
+        '<span class="lb-no">' + (x.r <= 3 ? '<img class="lb-rm" src="assets/cg/rank-medal-' + x.r + '.png" alt="">' : x.r) + '</span>' + avatar(x.ch, '', x.fr) +
         '<span class="lb-who"><b>' + esc(x.name) + (x.me ? ' <em>（我）</em>' : '') + '</b>' + (x.title ? (window.ZT ? ' ' + ZT.tag(x.title) : '<i class="lb-ttl">' + esc(x.title) + '</i>') : '') + '</span>' +
         '<span class="lb-cls">' + esc(x.cls || '') + '</span><span class="lb-val">' + valHtml(x, st.cat, st.per) + '</span></div>';
     }).join('');
@@ -175,7 +175,7 @@
     else if (me.review) msg = me.review === '待審核' ? '成績變化很大，老師確認後就會上榜' : '這次的成績老師確認後沒有列入排行';
     else if (!me.r) msg = st.cls === 'mine' && !me.cls ? '你還沒有分班' : '還沒有成績，快去挑戰吧！';
     else msg = gapText(me, st.cat, st.per);
-    el.innerHTML = '<span class="lb-melab">我的排名</span><span class="lb-no">' + (me.r ? '#' + me.r : '—') + '</span>' + avatar(c ? c.id : '') +
+    el.innerHTML = '<span class="lb-melab">我的排名</span><span class="lb-no">' + (me.r ? '#' + me.r : '—') + '</span>' + avatar(c ? c.id : '', '', window.ZF ? ZF.mine() : '') +
       '<span class="lb-who"><b>' + esc(nm) + (me.title ? ' ' + (window.ZT ? ZT.tag(me.title) : '<i class="lb-ttl">' + esc(me.title) + '</i>') : '') + '</b><small>' + esc(msg) + (me.cls ? '・' + esc(me.cls) : '') + '</small></span>' +
       '<span class="lb-val">' + (me.v || me.r ? valHtml(me, st.cat, st.per) : '') + '</span>' +
       (me.staff ? '' : '<span class="lb-pubrow"><span>排行榜顯示我</span><button type="button" class="lb-pub' + (me.pub ? ' on' : '') + '" aria-pressed="' + !!me.pub + '"><i></i></button></span>');
@@ -183,7 +183,7 @@
   function profile(i) {
     var x = (st.list || [])[i]; if (!x) return;
     var p = $('.lb-prof');
-    p.innerHTML = '<div class="lb-pbox"><button type="button" class="lb-pclose" aria-label="關閉">✕</button>' + avatar(x.ch, 'huge') +
+    p.innerHTML = '<div class="lb-pbox"><button type="button" class="lb-pclose" aria-label="關閉">✕</button>' + avatar(x.ch, 'huge', x.fr) +
       '<h3>' + esc(x.name) + '</h3>' + (x.title ? (window.ZT ? ZT.tag(x.title, 'lb-ttl') : '<span class="lb-ttl">' + esc(x.title) + '</span>') : '') +
       '<p class="lb-pr">' + CATS.filter(function (c) { return c[0] === st.cat; })[0][1] + '・' + PERS.filter(function (q) { return q[0] === st.per; })[0][1] + ' 第 <b>' + x.r + '</b> 名' + (x.cls ? '・' + esc(x.cls) : '') + '</p>' +
       '<div class="lb-stats"><span>⭐<b>Lv.' + fmt(x.lv) + '</b>等級</span><span>🃏<b>' + fmt(x.cards) + '</b>卡片種類</span><span>🗺️<b>' + fmt(x.clear) + '</b>通關</span><span>⚡<b>' + fmt(x.combo) + '</b>最高連擊</span></div>' + (x.sid && !x.me && window.ZSocial ? '<button type="button" class="lb-addf" data-sid="' + esc(x.sid) + '">＋ 加為好友</button>' : '') + '</div>';

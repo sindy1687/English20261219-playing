@@ -1719,7 +1719,7 @@ var ACTIONS = {
     s.on.forEach(function (x) { onm[x.n] = x; });
     var vis = function (n) { return dir[n] && (n === u.name || (!socBlocked(B, u.name, n) && (staff || scope !== 'class' || (myCls && dir[n].cls === myCls)))); };
     var relOf = function (n) { var f = staff ? null : socRel(F, u.name, n); return !f ? '' : f.st === '好友' ? 'friend' : f.a === u.name ? 'out' : 'in'; };
-    var card = function (n) { var d = dir[n], x = onm[n]; return { sid: d.sid, name: d.name, lv: d.lv, ch: d.ch, cls: d.cls, title: d.title, on: !!x, st: !x ? 'off' : x.st === 'away' ? 'away' : act && x.pub ? x.st : 'on', me: n === u.name, rel: relOf(n) }; };
+    var card = function (n) { var d = dir[n], x = onm[n]; return { sid: d.sid, name: d.name, lv: d.lv, ch: d.ch, fr: frOf(n), cls: d.cls, title: d.title, on: !!x, st: !x ? 'off' : x.st === 'away' ? 'away' : act && x.pub ? x.st : 'on', me: n === u.name, rel: relOf(n) }; };
     var ord = function (a, c) { return (c.me ? 1 : 0) - (a.me ? 1 : 0) || (c.on ? 1 : 0) - (a.on ? 1 : 0) || (a.rel === 'in' ? -1 : 0) - (c.rel === 'in' ? -1 : 0) || (a.rel === 'friend' ? -1 : 0) - (c.rel === 'friend' ? -1 : 0) || c.lv - a.lv; };
     var list = s.on.filter(function (x) { return vis(x.n); }).map(function (x) { return card(x.n); }).sort(ord), friends = [], mates = [];
     if (!staff) {
@@ -3302,7 +3302,7 @@ function rankCached(cat, per, key) {
   if (c) try { c.put(ck, JSON.stringify(list), RANK_CACHE_SEC); } catch (e) { } // 太大放不進快取就算了
   return list;
 }
-function rankPublicRow(x) { return { r: x.r, sid: x.sid, name: x.name, v: x.v, v2: x.v2, cls: x.cls, title: x.title, ch: x.ch, lv: x.lv, cards: x.cards, clear: x.clear, combo: x.combo }; }
+function rankPublicRow(x) { return { r: x.r, sid: x.sid, name: x.name, v: x.v, v2: x.v2, cls: x.cls, title: x.title, ch: x.ch, fr: frOf(x.n), lv: x.lv, cards: x.cards, clear: x.clear, combo: x.combo }; }
 /** 舊入口（每天自動備份、玩家打開排行榜時）：改由排行榜獎勵中心補跑漏掉的週榜／月榜結算 */
 function rankRewards() { try { ttSweepAll(); } catch (e) { } try { return rwdTick(); } catch (e) { return 0; } }
 
@@ -3543,11 +3543,12 @@ function socUsers() { // 全部玩家（不含管理員）：帳號 → 資料�
 }
 function socOnline(names) { var c = txCache(), out = {}; if (!c || !names.length) return out; try { var h = c.getAll(names.map(function (n) { return 'on_' + n; })); names.forEach(function (n) { if (h['on_' + n]) out[n] = 1; }); } catch (e) { } return out; }
 function socSeen(name) { var c = txCache(); if (c) try { c.put('on_' + name, '1', 150); } catch (e) { } }
+function frOf(name) { try { return typeof pkFr === 'function' ? pkFr(String(name)) : ''; } catch (e) { return ''; } } // 使用中的頭像框（遊樂園兌換商店）；沒有或讀不到就是空字串
 function socProfiles(names, ctx) { // 玩家給別人看的資料
   var rk = {}, on = socOnline(names); rankRead().forEach(function (o) { rk[o.name] = o; });
   return names.filter(function (n) { return ctx.U[n]; }).map(function (n) {
     var u = ctx.U[n], o = rk[n], d = o ? o.d || {} : {};
-    return { sid: u.sid, name: (d.ch && d.ch.name) || u.cn || '冒險者', lv: o ? o.lv : u.lv, ch: (d.ch && d.ch.id) || '', cls: o ? o.cls : '', title: o ? o.title : '', online: !!on[n] };
+    return { sid: u.sid, name: (d.ch && d.ch.name) || u.cn || '冒險者', lv: o ? o.lv : u.lv, ch: (d.ch && d.ch.id) || '', cls: o ? o.cls : '', title: o ? o.title : '', fr: frOf(n), online: !!on[n] };
   });
 }
 function socFriendRows() { var v = sheet('friend').getDataRange().getValues(), out = []; for (var i = 1; i < v.length; i++) if (v[i][0] !== '') out.push({ row: i + 1, a: String(v[i][0]), b: String(v[i][1]), st: String(v[i][2]), at: v[i][3] }); return out; }
@@ -4678,7 +4679,7 @@ function ttInfo(u) { // 玩家打開稱號殿堂／登入時的資料
   var own = mine.filter(function (r) { return r.st === '有效'; }), e = ttEq(u.name), cu = ttCustom();
   var legacy = ''; try { var ro = rankFind(u.name); if (ro && ro.title && !ttIsCatalog(ro.title, defs)) legacy = ro.title; } catch (e3) { }
   return { success: true, custom: cu, own: own.map(function (r) { return { id: r.id, at: iso(r.at instanceof Date ? r.at : new Date(r.at)), exp: r.exp ? iso(r.exp instanceof Date ? r.exp : new Date(r.exp)) : '', src: r.src }; }),
-    unseen: own.filter(function (r) { return !r.seen; }).map(function (r) { return r.id; }), eq: e && own.some(function (r) { return r.id === e.id; }) ? e.id : '', show: e ? e.show : true, legacy: legacy };
+    unseen: own.filter(function (r) { return !r.seen; }).map(function (r) { return r.id; }), eq: e && own.some(function (r) { return r.id === e.id; }) ? e.id : '', show: e ? e.show : true, legacy: legacy, fr: frOf(u.name) };
 }
 
 /* 星座試煉塔：獎勵 [金幣, 星鑽, 星願券, 星辰碎片]，與遊戲裡的預設值相同；GM 可在「星座試煉塔管理」覆寫 */

@@ -94,10 +94,10 @@
   var TABS = [['all', '全部在線'], ['friends', '我的好友'], ['class', '同班玩家']];
   var REPORT = ['說了不禮貌的話', '冒充老師或 GM', '一直打擾我', '暱稱不適當', '其他'];
   function preset(id) { var ps = (A().presets && A().presets()) || []; return ps.filter(function (p) { return p.id === id; })[0] || ps[0] || { img: 'assets/char-explorer.png' }; }
-  function av(ch) {
-    var p = preset(ch), f = p.face;
+  function av(ch, fr) {
+    var F = window.ZF && ZF.has(fr) ? ZF : null; var p = preset(ch), f = p.face;
     var st = f ? 'width:' + (f[2] * 100) + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%' : 'width:100%;left:0;top:0';
-    return '<span class="zo-av"><img src="' + esc(p.img) + '" alt="" style="' + st + '"></span>';
+    var im = '<img src="' + esc(p.img) + '" alt="" style="' + st + '">'; return '<span class="zo-av' + (F ? F.cls(fr) : '') + '">' + (F ? F.face(im, fr) + F.img(fr) : im) + '</span>';
   }
   function stTag(s) { var x = STS[s] || STS.on; return '<span class="zo-st zo-st-' + (STS[s] ? s : 'on') + '" style="--c:' + x[1] + '"><i></i>' + x[0] + '</span>'; }
   function api(action, d) { return A().cloud.api(action, d || {}).then(function (j) { if (!j || !j.success) throw new Error((j && j.message) || '雲端沒有回應'); return j; }); }
@@ -210,7 +210,7 @@
     var R = rows();
     if (!R.length) { list.innerHTML = '<p class="zo-empty">' + (V.q ? '找不到符合的冒險者' : V.tab === 'friends' ? (V.onlyOn ? '現在沒有好友在線' : '還沒有好友，可以在「全部在線」按「加好友」') : V.tab === 'class' ? '同班同學都不在線' : '現在沒有其他冒險者在線') + '</p>'; return; }
     list.innerHTML = R.map(function (p) {
-      return '<div class="zo-row' + (p.me ? ' me' : '') + (p.on ? '' : ' off') + '" data-sid="' + esc(p.sid) + '">' + av(p.ch) +
+      return '<div class="zo-row' + (p.me ? ' me' : '') + (p.on ? '' : ' off') + '" data-sid="' + esc(p.sid) + '">' + av(p.ch, p.fr) +
         '<span class="zo-nm"><b>' + esc(p.name) + '</b><small>' + (p.title ? (window.ZT ? ZT.tag(p.title) + ' ' : '「' + esc(p.title) + '」') : '') + (p.cls ? esc(p.cls) + '・' : '') + '星語 ID ' + esc(p.sid) + '</small></span>' +
         '<span class="zo-lv">Lv.' + (+p.lv || 1) + '</span>' + stTag(p.st || 'on') +
         '<span class="zo-acts">' + (p.me || staff ? '' : relTxt(p)) + btns(p, staff) + '</span></div>';

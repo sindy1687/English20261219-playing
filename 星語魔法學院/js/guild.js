@@ -34,9 +34,9 @@
   function emblem(em, fr, cls) { return '<span class="gd-em ' + (cls || '') + '">' + pic('guild-emblem-' + two(em || 1), '徽章' + (em || 1)) + pic('guild-frame-' + two(fr || 1), '', 'fr') + '</span>'; }
   function cert(g) { var style = g.cert === true ? 1 : Number(g.cert); return Number.isInteger(style) && style >= 1 && style <= 5 ? '<span class="gd-cert" role="img" aria-label="官方認證公會" title="官方認證公會">' + pic('guild-cert-' + two(style), '官方認證') + '</span>' : ''; } // GM 頒發的認證章；還沒上傳圖片時顯示文字
   function face(p) {
-    var ps = (A().presets && A().presets()) || [], pr = ps.filter(function (x) { return x.id === p.ch; })[0] || ps[0] || { img: 'assets/char-explorer.png' }, f = pr.face;
+    var fr = p.fr; var F = window.ZF && ZF.has(fr) ? ZF : null; var ps = (A().presets && A().presets()) || [], pr = ps.filter(function (x) { return x.id === p.ch; })[0] || ps[0] || { img: 'assets/char-explorer.png' }, f = pr.face;
     var s = f ? 'width:' + (f[2] * 100) + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%' : 'width:250%;left:-75%;top:-6%';
-    return '<span class="gd-av"><span><img alt="" loading="lazy" src="' + esc(pr.img) + '" style="' + s + '"></span><i class="' + (p.online ? 'on' : '') + '"></i></span>';
+    return '<span class="gd-av' + (F ? F.cls(fr) : '') + '"><span><img alt="" loading="lazy" src="' + esc(pr.img) + '" style="' + s + '"></span>' + (F ? F.img(fr) : '') + '<i class="' + (p.online ? 'on' : '') + '"></i></span>';
   }
 
   /* ----- 外框 ----- */

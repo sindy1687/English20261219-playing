@@ -3,7 +3,7 @@
  *
  * 安裝：Apps Script 左上「＋」→ 指令碼 → 命名「星辰遊樂園」→ 貼上這整份 → 儲存
  *       → 函式選「遊樂園檢查」按「執行」→ 部署 → 管理部署作業 → 編輯 → 新版本 → 部署。
- * 不需要改主程式，也沒有任何密碼或金鑰。會自動建立三個分頁：遊樂園玩家、遊樂園紀錄、遊樂園設定。
+ * 不需要改主程式，也沒有任何密碼或金鑰。會自動建立四個分頁：遊樂園玩家、遊樂園紀錄、遊樂園設定、遊樂園外觀。
  *
  * 遊樂幣是獨立的：只存在「遊樂園玩家」分頁，不會變成金幣、星鑽、星願券，也不會動到錢包和存檔。
  *
@@ -168,6 +168,7 @@ function pkInit() {
   if (SH.pkp) return;
   SH.pkp = '遊樂園玩家'; HEAD.pkp = ['帳號', '角色名稱', '頭像', '遊樂幣', '累計獲得', '日期', '今日獲得', '成績', '場次', '更新時間', '今日秒數'];
   SH.pkl = '遊樂園紀錄'; HEAD.pkl = ['時間', '帳號', '遊戲', '關卡', '分數', '星數', '遊玩秒數', '遊樂幣', '檢查方式', '備註'];
+  SH.pkf = '遊樂園外觀'; HEAD.pkf = ['帳號', '擁有', '使用中', '更新時間'];
   SH.pks = '遊樂園設定'; HEAD.pks = ['班級', '設定', '更新者', '更新時間'];
 }
 function pkWeek() { var d = new Date(Date.now() + 8 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); } // 台灣時間本週一
@@ -261,47 +262,61 @@ function pkRankAct(b) {
     var top = function (k, t) { return A.filter(function (x) { return x[k] > 0; }).sort(function (x, y) { return y[k] - x[k] || x[t] - y[t]; }).map(function (x) { return [x[0], x[1], x[2], x[k]]; }); };
     hit = { wk: wk, all: top(3, 5), week: top(4, 6) }; try { c.put('pk_' + id, JSON.stringify(hit), 60); } catch (e) { }
   }
-  var view = function (L) { var me = 0; L.forEach(function (x, i) { if (x[0] === u.name) me = i + 1; }); return { me: me, sc: me ? L[me - 1][3] : 0, n: L.length, list: L.slice(0, 50).map(function (x, i) { return { r: i + 1, n: x[1], ch: x[2], s: x[3], me: x[0] === u.name }; }) }; };
+  var view = function (L) { var me = 0; L.forEach(function (x, i) { if (x[0] === u.name) me = i + 1; }); return { me: me, sc: me ? L[me - 1][3] : 0, n: L.length, list: L.slice(0, 50).map(function (x, i) { return { r: i + 1, n: x[1], ch: x[2], fr: frOf(x[0]), s: x[3], me: x[0] === u.name }; }) }; };
   return { success: true, all: view(hit.all), week: view(hit.week) };
 }
 
-/* ---------- 兌換商店：遊樂幣換稱號（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
+/* ---------- 兌換商店：遊樂幣換稱號和頭像框（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
    稱號的名稱、稀有度在主程式的 TT_BASE；GM 在「稱號設定」停用的稱號會自動下架，已經換到的不受影響。
    扣幣和「正在兌換」寫在同一列、同一次，再發稱號；中間斷掉時，下次打開大廳或商店會補發，不會扣了幣卻沒拿到，也不會重複扣。 */
-var PK_VER = 2; // 這個檔案的版本，?ver=1 看得到
+var PK_VER = 3; // 這個檔案的版本，?ver=1 看得到
 var PK_SHOP = [['pk_new', 200], ['pk_fruit', 500], ['pk_link', 500], ['pk_push', 500], ['pk_run', 500], ['pk_mine', 1200], ['pk_cat', 1200], ['pk_tower', 1200], ['pk_star', 3000], ['pk_king', 6000]];
+var PK_FRAMES = [['fr_sea', 800, '深海星框'], ['fr_leaf', 800, '森語翠框'], ['fr_rose', 800, '玫瑰星框'], ['fr_fire', 2000, '烈焰星框'], ['fr_ice', 2000, '霜雪銀框'], ['fr_night', 5000, '永夜金框'], ['fr_rain', 8000, '虹光星框']]; // 頭像框：代號、價格、名稱（和 js/frames.js 一致）
+/* 頭像框：「遊樂園外觀」一人一列。使用中的框給排行榜、通訊錄、在線名單、公會顯示，整份名單快取 6 小時，有人更換就清掉 */
+var PK_FM = null;
+function pkFrame0(id) { return PK_FRAMES.filter(function (x) { return x[0] === id; })[0] || null; }
+function pkFRow(name) { var v = sheet('pkf').getDataRange().getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === name) return { row: i + 1, name: name, own: String(v[i][1] || '').split(',').filter(Boolean), on: String(v[i][2] || '') }; return { row: 0, name: name, own: [], on: '' }; }
+function pkFPut(f) { var a = [safe(f.name), f.own.join(','), f.on, new Date()], sh = sheet('pkf'); if (f.row) sh.getRange(f.row, 1, 1, a.length).setValues([a]); else sh.appendRow(a); PK_FM = null; try { txCache().remove('pk_fm'); } catch (e) { } }
+function pkFr(name) {
+  if (!PK_FM) { pkInit(); var c = txCache(), h = c && c.get('pk_fm'); PK_FM = h ? parse(h) : null; if (!PK_FM) { PK_FM = {}; rows('pkf').forEach(function (r) { if (r[2]) PK_FM[String(r[0])] = String(r[2]); }); if (c) try { c.put('pk_fm', JSON.stringify(PK_FM), 21600); } catch (e) { } } }
+  return Object.prototype.hasOwnProperty.call(PK_FM, name) ? PK_FM[name] : '';
+}
+function pkFrameAct(b) { // 使用／取下頭像框：只能用自己換到的
+  pkInit(); var u = auth(b), id = String(b.id || ''); return withLock(function () { var f = pkFRow(u.name); if (id && (f.own.indexOf(id) < 0 || !pkFrame0(id))) throw new Error('你還沒有這個頭像框'); if (f.on !== id) { f.on = id; pkFPut(f); } return { success: true, fr: id }; });
+}
 function pkOwn(name) { return ttRowsOf(name).filter(function (r) { return r.st === '有效' || r.st === '預約'; }).map(function (r) { return r.id; }); }
 function pkSale(defs) { return PK_SHOP.filter(function (x) { var d = defs[x[0]]; return d && d.on !== false && !d.hidden; }); }
 function pkGrant(p, defs) { // 要在鎖裡面呼叫：把已經扣款、還沒發完的稱號發出去
-  var y = p.ses.buy; if (!y) return; defs = defs || ttDefs(); var d = defs[y.id];
-  if (!d || d.on === false) { p.coin += +y.cost || 0; delete p.ses.buy; pkPut(p); return; } // 剛好被 GM 停用：退回遊樂幣
-  ttGive(p.name, y.id, '遊樂園商店', { defs: defs, why: '用 ' + y.cost + ' 遊樂幣兌換' });
-  if (!rows('tx').some(function (r) { return String(r[8]) === y.tx && String(r[1]) === p.name; })) txAdd(p.name, 'park', '稱號：' + d.name, 1, y.cost, '遊樂幣', '', y.tx, { id: y.id });
+  var y = p.ses.buy; if (!y) return; var fr = pkFrame0(y.id), d = null; if (!fr) { defs = defs || ttDefs(); d = defs[y.id]; }
+  if (!fr && (!d || d.on === false)) { p.coin += +y.cost || 0; delete p.ses.buy; pkPut(p); return; } // 剛好被 GM 停用：退回遊樂幣
+  if (fr) { var f = pkFRow(p.name); if (f.own.indexOf(y.id) < 0) { f.own.push(y.id); pkFPut(f); } } else ttGive(p.name, y.id, '遊樂園商店', { defs: defs, why: '用 ' + y.cost + ' 遊樂幣兌換' });
+  if (!rows('tx').some(function (r) { return String(r[8]) === y.tx && String(r[1]) === p.name; })) txAdd(p.name, 'park', fr ? '頭像框：' + fr[2] : '稱號：' + d.name, 1, y.cost, '遊樂幣', '', y.tx, { id: y.id });
   delete p.ses.buy; pkPut(p);
 }
 function pkFix(name) { return withLock(function () { var p = pkRow(name); pkGrant(p); return p; }); }
 function pkShopAct(b) {
-  pkInit(); var u = auth(b), p = pkRow(u.name); if (p.ses.buy) p = pkFix(u.name); var own = pkOwn(u.name), e = ttEq(u.name);
-  return { success: true, coin: p.coin, eq: e ? e.id : '', list: pkSale(ttDefs()).map(function (x) { return { id: x[0], cost: x[1], own: own.indexOf(x[0]) >= 0 }; }) };
+  pkInit(); var u = auth(b), p = pkRow(u.name); if (p.ses.buy) p = pkFix(u.name); var own = pkOwn(u.name), e = ttEq(u.name), f = pkFRow(u.name);
+  return { success: true, coin: p.coin, eq: e ? e.id : '', list: pkSale(ttDefs()).map(function (x) { return { id: x[0], cost: x[1], own: own.indexOf(x[0]) >= 0 }; }),
+    fr: f.on, frames: PK_FRAMES.map(function (x) { return { id: x[0], cost: x[1], own: f.own.indexOf(x[0]) >= 0 }; }) };
 }
 function pkBuyAct(b) {
   pkInit(); var u = auth(b), id = String(b.id || ''), tx = String(b.txid || ''); if (!/^[\w-]{8,40}$/.test(tx)) throw new Error('兌換編號不正確，請重新整理網頁');
   return withLock(function () {
-    var defs = ttDefs(), p = pkRow(u.name); pkGrant(p, defs); var it = pkSale(defs).filter(function (x) { return x[0] === id; })[0];
-    if (pkOwn(u.name).indexOf(id) >= 0) return { success: true, id: id, coin: p.coin, had: true }; // 重送，或別台裝置已經換過：不再扣
-    if (!it) throw new Error('這個稱號目前沒有開放兌換'); if (Math.floor(+b.cost) !== it[1]) throw new Error('價格已經更新，請重新打開商店');
+    var defs = ttDefs(), p = pkRow(u.name); pkGrant(p, defs); var it = pkFrame0(id) || pkSale(defs).filter(function (x) { return x[0] === id; })[0];
+    if (pkOwn(u.name).concat(pkFRow(u.name).own).indexOf(id) >= 0) return { success: true, id: id, coin: p.coin, had: true }; // 重送，或別台裝置已經換過：不再扣
+    if (!it) throw new Error('這個項目目前沒有開放兌換'); if (Math.floor(+b.cost) !== it[1]) throw new Error('價格已經更新，請重新打開商店');
     if (p.coin < it[1]) throw new Error('遊樂幣不夠，還差 ' + (it[1] - p.coin));
     p.coin -= it[1]; p.ses.buy = { id: id, cost: it[1], tx: tx }; pkPut(p); pkGrant(p, defs); return { success: true, id: id, coin: p.coin, cost: it[1] };
   });
 }
 
-/** 檢查：在 Apps Script 選這個函式按「執行」，看執行紀錄。會建立三個分頁，不會發獎或改成績 */
+/** 檢查：在 Apps Script 選這個函式按「執行」，看執行紀錄。會建立四個分頁，不會發獎或改成績 */
 function 遊樂園檢查() {
-  pkInit(); sheet('pkp'); sheet('pkl'); sheet('pks'); var bad = [], ids = Object.keys(PK_GAMES);
+  pkInit(); sheet('pkp'); sheet('pkl'); sheet('pks'); sheet('pkf'); var bad = [], ids = Object.keys(PK_GAMES);
   ids.forEach(function (id) { var g = PK_GAMES[id]; if (g.check !== 'replay') return; (g.modes || ['']).forEach(function (m) { if (!PK_R[id] || !PK_R[id].init(12345, m)) bad.push(id + ' ' + m); }); });
   var df = ttDefs(); PK_SHOP.forEach(function (x) { if (!df[x[0]]) bad.push('主程式還沒有商店稱號 ' + x[0]); });
   Logger.log(bad.length ? '❌ 規則有問題：' + bad.join('、') : '✅ 遊樂園已安裝，共 ' + ids.length + ' 款遊戲。接著請重新部署成新版本'); return bad.length === 0;
 }
 
 /* ---------- 登記動作 ---------- */
-(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkShop = function (b) { return pkShopAct(b); }; ACTIONS.pkBuy = function (b) { return pkBuyAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();
+(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkShop = function (b) { return pkShopAct(b); }; ACTIONS.pkFrame = function (b) { return pkFrameAct(b); }; ACTIONS.pkBuy = function (b) { return pkBuyAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();

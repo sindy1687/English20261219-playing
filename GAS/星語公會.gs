@@ -803,7 +803,7 @@ function gdMembersView(me, ctx) {
   rows('user').forEach(function (r) { last[String(r[11] || '')] = dmTime(r[6]); });
   var day = gdDay(), wk = gdWeek(), own = L.length ? gdRead(L.map(function (m) { return gdP(m._id); })) : [], bdg = {}; L.forEach(function (m, i) { bdg[m._id] = !!(own[i] && own[i].own && own[i].own.badge); });
   socProfiles(L.map(function (m) { return ctx.S[m._id]; }).filter(Boolean), ctx).forEach(function (p) { prof[p.sid] = p; });
-  return { success: true, role: A.role, list: L.map(function (m) { var p = prof[m._id] || {}; return { uid: m._id, cn: p.name || m.cn, ch: p.ch || '', title: p.title || '', lv: p.lv || m.lv, pw: m.pw || 0, role: gdRole(A.g, m._id), day: m.dayKey === day ? m.day || 0 : 0, week: m.weekKey === wk ? m.week || 0 : 0, total: m.total || 0, bdg: bdg[m._id], online: !!p.online, last: last[m._id] || 0, at: m.at, gone: !prof[m._id] }; }) };
+  return { success: true, role: A.role, list: L.map(function (m) { var p = prof[m._id] || {}; return { uid: m._id, cn: p.name || m.cn, ch: p.ch || '', fr: p.fr || '', title: p.title || '', lv: p.lv || m.lv, pw: m.pw || 0, role: gdRole(A.g, m._id), day: m.dayKey === day ? m.day || 0 : 0, week: m.weekKey === wk ? m.week || 0 : 0, total: m.total || 0, bdg: bdg[m._id], online: !!p.online, last: last[m._id] || 0, at: m.at, gone: !prof[m._id] }; }) };
 }
 function guildAct(b) {
   var u = auth(b), op = String(b.op || 'me');
