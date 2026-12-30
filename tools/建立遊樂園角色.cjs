@@ -8,7 +8,15 @@ const K = { // 原圖, 原圖第幾格要用, 是否左右翻轉, 預覽播放�
   sk_bunny: [C + '6a1d96085b1b.webp', [6, 5, 8, 9, 10, 2, 0, 7], 0, [1, 2, 3, 4]], sk_fox: [C + 'a407481ecd70.webp', [4, 8, 9, 10, 11, 0, 1, 13, 15], 0, [1, 2, 3, 4]],
   sk_lamb: [C + 'f316ed4f7105.webp', [3, 2, 4, 5, 6, 1, 7, 0], 0, [1, 2, 3, 4]], sk_kitty: [C + 'pet-cat-anim.gif', [0, 1, 2, 3, 4, 7], 0, [0, 1, 0, 5]],
   sk_pup: [F + 'wild-dog.webp', [1, 2, 3, 0], 1, [0, 1, 2, 1]], sk_snow: [F + 'snow-fox.webp', [3, 0, 1, 2], 1, [1, 2, 0, 2]], sk_wolf: [F + 'mist-wolf.webp', [0, 1, 2, 3], 1, [0, 1, 2, 1]],
-  sk_owl: [F + 'nightwing.webp', [0, 1, 2, 3], 0, [1, 2, 3, 2]], sk_wave: [F + 'water-sprite.webp', [0, 1, 2, 3], 0, [0, 1, 2, 3]], sk_golem: [F + 'rock-beast.webp', [0, 1, 2, 3], 0, [0, 1, 2, 3]]
+  sk_owl: [F + 'nightwing.webp', [0, 1, 2, 3], 0, [1, 2, 3, 2]], sk_wave: [F + 'water-sprite.webp', [0, 1, 2, 3], 0, [0, 1, 2, 3]], sk_golem: [F + 'rock-beast.webp', [0, 1, 2, 3], 0, [0, 1, 2, 3]],
+  /* 走路圖：4×4 格（正面、背面、向左、向右各 4 格），用正面第 1、3 格和向右 4 格 */
+  sk_wrabbit: ['assets/char-bunny-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wgray: ['assets/char-sprout-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wfox: ['assets/char-fox-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wcoon: ['assets/char-raccoon-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wowl: ['assets/char-owl-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wchef: ['assets/char-hedgehog-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4],
+  sk_wdeer: ['assets/char-deer-walk.webp', [0, 12, 13, 14, 15, 2], 0, [1, 2, 3, 4], 4]
 };
 function biggest(d, W, Hh) { // 只留最大的相連區塊
   const id = new Int32Array(W * Hh), q = []; let n = 0, best = 0, bn = 0;
@@ -20,8 +28,8 @@ function biggest(d, W, Hh) { // 只留最大的相連區塊
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const wide = {};
   for (const k in K) {
-    const [src, use, flip, pre] = K[k], f = path.join(R, src), m = await sharp(f, { animated: true }).metadata(), W = m.width, Hh = m.pageHeight, fr = [];
-    for (const n of use) { const d = await sharp(f, { page: n }).ensureAlpha().raw().toBuffer(), b = biggest(d, W, Hh); let s = sharp(d, { raw: { width: W, height: Hh, channels: 4 } }).extract(b); if (flip) s = s.flop(); fr.push({ b, png: await s.png().toBuffer() }); }
+    const [src, use, flip, pre, grid] = K[k], f = path.join(R, src), m = await sharp(f, { animated: true }).metadata(), W = m.width / (grid || 1), Hh = (m.pageHeight || m.height) / (grid || 1), fr = [];
+    for (const n of use) { const d = await (grid ? sharp(f).extract({ left: n % grid * W, top: Math.floor(n / grid) * Hh, width: W, height: Hh }) : sharp(f, { page: n })).ensureAlpha().raw().toBuffer(), b = biggest(d, W, Hh); let s = sharp(d, { raw: { width: W, height: Hh, channels: 4 } }).extract(b); if (flip) s = s.flop(); fr.push({ b, png: await s.png().toBuffer() }); }
     const z = (H - 8) / Math.max(...fr.map(x => x.b.height)), cw = Math.ceil(Math.max(...fr.map(x => x.b.width)) * z / 2) * 2 + 8, cell = [];
     for (const x of fr) { const w = Math.round(x.b.width * z), h = Math.min(H - 4, Math.round(x.b.height * z)); cell.push(await sharp({ create: { width: cw, height: H, channels: 4, background: NO } }).composite([{ input: await sharp(x.png).resize(w, h, { fit: 'fill' }).toBuffer(), left: Math.round((cw - w) / 2), top: H - 2 - h }]).raw().toBuffer()); }
     const raw = { width: cw, height: H, channels: 4 }, pic = await Promise.all(cell.map(c => sharp(c, { raw }).png().toBuffer()));

@@ -87,5 +87,13 @@ window.PARK_SKINS = {
   sk_owl: { name: '夜翼梟', rar: '史詩', n: 4, anims: { idle: [0], run: [1, 2, 3, 2], jump: [2], fall: [1], slide: [0], hurt: [1], win: [2, 1], dead: [0] } },
   sk_wolf: { name: '迷霧狼', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 1], jump: [2], fall: [1], slide: [1], hurt: [1], win: [0, 3], dead: [1] } },
   sk_wave: { name: '水波精靈', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 3], jump: [1], fall: [0], slide: [0], hurt: [0], win: [2, 1], dead: [0] } },
-  sk_golem: { name: '岩心巨石', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 3], jump: [1], fall: [2], slide: [2], hurt: [2], win: [1, 0], dead: [2] } }
+  sk_golem: { name: '岩心巨石', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 3], jump: [1], fall: [2], slide: [2], hurt: [2], win: [1, 0], dead: [2] } },
+  /* 走路角色（up: 1＝沒有趴下和睡著的圖，滑行、倒下用程式動畫） */
+  sk_wrabbit: { name: '花園小白兔', rar: '稀有', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wgray: { name: '圍裙小灰兔', rar: '稀有', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wfox: { name: '郵差狐狸', rar: '史詩', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wcoon: { name: '浣熊旅行家', rar: '史詩', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wowl: { name: '斗篷貓頭鷹', rar: '史詩', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wchef: { name: '刺蝟主廚', rar: '傳說', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } },
+  sk_wdeer: { name: '紅斗篷小鹿', rar: '傳說', up: 1, n: 6, anims: { idle: [0], run: [1, 2, 3, 4], jump: [1], fall: [3], slide: [2], hurt: [0], win: [0, 5], dead: [0] } }
 };

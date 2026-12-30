@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 12, LB = IMG + 'lobby/';
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 13, LB = IMG + 'lobby/';
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }
@@ -54,7 +54,7 @@
       else if (a === 'attack') { p = Math.min(1, t * 6); rot = Math.sin(p * Math.PI) * .22; dx = Math.sin(p * Math.PI) * h * .08; }
       else if (a === 'win') { p = t * 7; dy = -Math.abs(Math.sin(p)) * h * .16; rot = Math.sin(p) * .08; } else if (a === 'dead') { rot = Math.min(1, t * 3) * 1.5; }
       else { sy = 1 + Math.sin(t * 2.6) * .018; sx = 2 - sy; }
-      if (cfg && cfg.n) { if (a === 'dead') rot = 0; else if (a === 'slide') { sy = .72; sx = 1.08; } else if (a === 'run') rot *= .4; } // 出場角色本身就有趴下、睡著的圖
+      if (cfg && cfg.n && !cfg.up) { if (a === 'dead') rot = 0; else if (a === 'slide') { sy = .72; sx = 1.08; } else if (a === 'run') rot *= .4; } // 出場角色本身就有趴下、睡著的圖
       g.save(); g.translate(x + (o.flip ? -dx : dx), y + dy); if (o.flip) g.scale(-1, 1); g.rotate(rot); g.scale(sx, sy); if (o.alpha != null) g.globalAlpha = o.alpha; if (o.blink && Math.floor(t * 14) % 2) g.globalAlpha = .35;
       if (sheet && cfg.n) { var fl = cfg.anims[a] || cfg.anims.idle, cw2 = sheet.width / cfg.n, w2 = h * cw2 / sheet.height; g.drawImage(sheet, fl[Math.floor(t * (a === 'win' ? 4 : 9)) % fl.length] * cw2, 0, cw2, sheet.height, -w2 / 2, -h, w2, h); }
       else if (sheet) { var an = cfg.anims[a] || cfg.anims.idle || [0, 1], f = Math.floor(t * (cfg.fps || 10)) % an[1], cw = sheet.width / cfg.cols, ch = sheet.height / cfg.rows, ww = h * cw / ch; g.drawImage(sheet, f * cw, an[0] * ch, cw, ch, -ww / 2, -h, ww, h); }

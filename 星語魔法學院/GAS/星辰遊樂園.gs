@@ -269,12 +269,13 @@ function pkRankAct(b) {
 /* ---------- 兌換商店：遊樂幣換稱號、頭像框和聊天貼圖、出場角色（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
    稱號的名稱、稀有度在主程式的 TT_BASE；GM 在「稱號設定」停用的稱號會自動下架，已經換到的不受影響。
    扣幣和「正在兌換」寫在同一列、同一次，再發稱號；中間斷掉時，下次打開大廳或商店會補發，不會扣了幣卻沒拿到，也不會重複扣。 */
-var PK_VER = 5; // 這個檔案的版本，?ver=1 看得到
+var PK_VER = 6; // 這個檔案的版本，?ver=1 看得到
 var PK_SHOP = [['pk_new', 200], ['pk_fruit', 500], ['pk_link', 500], ['pk_push', 500], ['pk_run', 500], ['pk_mine', 1200], ['pk_cat', 1200], ['pk_tower', 1200], ['pk_star', 3000], ['pk_king', 6000]];
 var PK_FRAMES = [['fr_sea', 800, '深海星框'], ['fr_leaf', 800, '森語翠框'], ['fr_rose', 800, '玫瑰星框'], ['fr_fire', 2000, '烈焰星框'], ['fr_ice', 2000, '霜雪銀框'], ['fr_night', 5000, '永夜金框'], ['fr_rain', 8000, '虹光星框']]; // 頭像框：代號、價格、名稱（和 js/frames.js 一致）
 var PK_STICKS = [['st_bunny', 300, 'Thank you!'], ['st_deer', 300, 'Wait for me!'], ['st_lamp', 300, 'Good night!'], ['st_book', 300, 'Time to study!'], ['st_hero', 600, 'Let\'s go!'], ['st_witch', 600, 'I got it!'], ['st_house', 600, 'Come and visit!'], ['st_castle', 600, 'Dream big!'], ['st_cat', 1200, 'Good job!'], ['st_owl', 1200, 'You can do it!'], ['st_knight', 1200, 'I will help you!'], ['st_dragon', 1200, 'Awesome!'],
   ['st_hop', 1000, 'Good morning!'], ['st_fox', 1000, 'Let\'s play!'], ['st_lamb', 1000, 'I am so sleepy!'], ['st_kitty', 1000, 'Take a break!'], ['st_chick', 1000, 'Hello there!'], ['st_cow', 1000, 'Yummy!'], ['st_pig', 1000, 'I am hungry!'], ['st_sheep', 1000, 'See you!'], ['st_pup', 1000, 'Follow me!'], ['st_snow', 1000, 'It is so cold!'], ['st_fire', 2500, 'Never give up!'], ['st_star', 2500, 'You are a star!'], ['st_rain', 2500, 'I am so happy!'], ['st_dream', 2500, 'Sweet dreams!']]; /* 第二行是動態貼圖 */ // 聊天貼圖：代號、價格、句子（和 js/stickers.js 一致；上架後不要改句子）
-var PK_SKINS = [['sk_bunny', 1500, '跳跳兔'], ['sk_lamb', 1500, '綿綿羊'], ['sk_kitty', 1500, '小橘貓'], ['sk_pup', 1500, '綠葉小狗'], ['sk_fox', 3000, '小狐狸'], ['sk_snow', 3000, '冰晶雪狐'], ['sk_owl', 3000, '夜翼梟'], ['sk_wolf', 6000, '迷霧狼'], ['sk_wave', 6000, '水波精靈'], ['sk_golem', 6000, '岩心巨石']]; // 遊戲出場角色：代號、價格、名稱（和 games/list.js 的 PARK_SKINS 一致）
+var PK_SKINS = [['sk_bunny', 1500, '跳跳兔'], ['sk_lamb', 1500, '綿綿羊'], ['sk_kitty', 1500, '小橘貓'], ['sk_pup', 1500, '綠葉小狗'], ['sk_fox', 3000, '小狐狸'], ['sk_snow', 3000, '冰晶雪狐'], ['sk_owl', 3000, '夜翼梟'], ['sk_wolf', 6000, '迷霧狼'], ['sk_wave', 6000, '水波精靈'], ['sk_golem', 6000, '岩心巨石'],
+  ['sk_wrabbit', 2000, '花園小白兔'], ['sk_wgray', 2000, '圍裙小灰兔'], ['sk_wfox', 3000, '郵差狐狸'], ['sk_wcoon', 3000, '浣熊旅行家'], ['sk_wowl', 3000, '斗篷貓頭鷹'], ['sk_wchef', 6000, '刺蝟主廚'], ['sk_wdeer', 6000, '紅斗篷小鹿']]; // 遊戲出場角色：代號、價格、名稱（和 games/list.js 的 PARK_SKINS 一致）
 /* 頭像框：「遊樂園外觀」一人一列（貼圖也記在「擁有」）。使用中的框給排行榜、通訊錄、在線名單、公會顯示，整份名單快取 6 小時，有人更換就清掉 */
 var PK_FM = null, PK_SM = null, PK_KM = null;
 function pkStick0(id) { return PK_STICKS.filter(function (x) { return x[0] === id; })[0] || null; }
