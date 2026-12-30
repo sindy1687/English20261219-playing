@@ -4296,7 +4296,7 @@
     if (!m) { var i = seg.indexOf(AP_REPO.repo); seg = i >= 0 ? seg.slice(i + 1) : []; }
     seg.pop(); return { owner: owner, repo: repo, pre: seg.length ? seg.join('/') + '/' : '' };
   }
-  function apList() {
+  function apList() { // assets/math、assets/coffee 沒有發布到網站（_config.yml），不列出來
     var S = apSite(), key = 'gm-aplist:' + S.owner + '/' + S.repo + '/' + S.pre;
     try { var c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 6e5) return Promise.resolve(c.list); } catch (e) { }
     return fetch('https://api.github.com/repos/' + S.owner + '/' + S.repo + '/git/trees/' + AP_REPO.branch + '?recursive=1').then(function (r) {
@@ -4304,7 +4304,7 @@
       if (!r.ok) throw new Error('讀不到網站檔案清單（' + r.status + '）');
       return r.json();
     }).then(function (j) {
-      var P = S.pre + 'assets/', list = (j.tree || []).filter(function (t) { return t.type === 'blob' && t.path.indexOf(P) === 0 && /\.(png|jpe?g|webp|gif|svg)$/i.test(t.path) && !/\s/.test(t.path); })
+      var P = S.pre + 'assets/', list = (j.tree || []).filter(function (t) { return t.type === 'blob' && t.path.indexOf(P) === 0 && !/^assets\/(math|coffee)\//.test(t.path.slice(S.pre.length)) && /\.(png|jpe?g|webp|gif|svg)$/i.test(t.path) && !/\s/.test(t.path); })
         .map(function (t) { return { p: t.path.slice(S.pre.length), kb: Math.round((t.size || 0) / 1024) }; });
       try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { }
       return list;
