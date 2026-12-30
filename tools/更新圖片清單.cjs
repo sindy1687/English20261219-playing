@@ -3,7 +3,7 @@
  * 會重新產生 assets-list.js（只有清單，不會動到任何圖片） */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'js', 'assets-list.js');
-const SKIP = /(^|\/)(_bak[^/]*|old|source-chars)(\/|$)/;   // 備份和原始素材資料夾不列出
+const SKIP = /(^|\/)(_bak[^/]*|old|source-chars|line_stickers|math|coffee|rpg\/forest-(recovery-work|equipment-26)|0[1-7]-[^/]*)(\/|$)/;   // 備份、原始素材、沒有發布到網站（_config.yml）的資料夾不列出
 const list = {};
 (function walk(dir) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => {

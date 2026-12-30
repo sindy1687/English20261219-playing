@@ -4,6 +4,21 @@
 exclude:
   - assets/math/
   - assets/coffee/
+  - assets/line_stickers/
+  - assets/source-chars/
+  - assets/01-武器與護具/
+  - assets/02-森林採集/
+  - assets/03-漁獲與用具/
+  - assets/04-料理與調味/
+  - assets/rpg/01-武器與護具/
+  - assets/rpg/02-森林採集/
+  - assets/rpg/03-漁獲與用具/
+  - assets/rpg/04-料理與調味/
+  - assets/rpg/05-怪物掉落/
+  - assets/rpg/06-稀有掉落/
+  - assets/rpg/07-素材資源與藥水/
+  - assets/rpg/forest-recovery-work/
+  - assets/rpg/forest-equipment-26/
   - tools/
   - tests/
   - 文件/

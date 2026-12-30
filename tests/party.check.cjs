@@ -1,6 +1,6 @@
 // 星語同樂會後端測試：真正的後端程式，試算表、Firebase、Firestore 都用記憶體模擬。執行：node tests/party.check.cjs [專案資料夾]　不會連線到正式資料。
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = process.argv[2] || path.join(__dirname, '..');
-const pre = fs.readFileSync(path.join(__dirname, 'multi-backend.check.cjs'), 'utf8').split('/* 1. 設定與登入憑證 */')[0].replace(/^const fs = .*$/m, '').replace(/module\.exports = .*\n/, '');
+const pre = fs.readFileSync(path.join(__dirname, 'multi-backend.check.cjs'), 'utf8').split('/* 1. 設定與登入憑證 */')[0].replace(/^const fs = .*$/m, '').replace(/module\.exports = .*\r?\n/, '');
 const T = new Function('require', '__dirname', 'process', 'fs', 'path', 'crypto', 'root', pre + ';return {M,post,get,set,no,rows,cls,SID2,U,vm,ctx,ok,G,props,keys,SID,tick,user,down:n=>{down=n}}')(require, __dirname, process, fs, path, crypto, root), { M, post, get, set, no, rows, cls, vm, ctx, ok, G, props, keys, SID, tick, user } = T;
 vm.runInContext(fs.readFileSync(path.join(root, 'GAS/星語同樂會.gs'), 'utf8'), ctx); vm.runInContext(fs.readFileSync(path.join(root, 'wordbank.js'), 'utf8').replace(/^var /gm, 'var '), ctx);
 G("wbBank=function(){var by={},L=WORDBANK.map(function(w){var o={id:w.id,lv:w.lv,en:w.en,ans:w.ans,zh:w.s.map(function(x){return x[1]}).join('；'),off:false};by[w.id]=o;return o});return{list:L,by:by,stages:STAGES.map(function(s){return{stage:s.stage,lv:s.lv,words:s.words}})}}");
