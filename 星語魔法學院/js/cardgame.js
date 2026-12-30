@@ -4220,17 +4220,21 @@ CG.fgEnhance = function () {
   var ks = Object.keys(fgSel).filter(function (k) { return fgSel[k] > 0; });
   if (!ks.length) return A.toast('請先點選下方素材');
   var sim = fgSim(inst), d = cardDef(inst.cid), e0 = (inst.enh || 0) + (inst.lim || 0) * 5, e1 = sim.enh + sim.lim * 5;
-  var res = [];
-  if (sim.gain) res.push('EXP +' + fmt(sim.gain));
-  if (sim.lv > inst.lv) res.push('Lv.' + inst.lv + ' → Lv.' + sim.lv);
-  if (e1 > e0) res.push('強化加成 +' + e0 + '% → +' + e1 + '%');
-  modal('<div class="fz-cfm2" role="dialog" aria-modal="true" aria-label="確認強化・' + esc(d.zh) + '">' +
-    '<p class="hd">將消耗以下素材：</p><div class="ls">' + ks.map(function (k) {
+  if (!$('mbFont')) { var ft = document.createElement('link'); ft.id = 'mbFont'; ft.rel = 'stylesheet'; ft.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap'; document.head.appendChild(ft); } // 標題用的明體字，和信箱共用；載不到就用電腦內建的字
+  var X = "this.closest('.cg-modal').remove()", up = sim.lv > inst.lv, bon = e1 > e0, sub = [];
+  var to = function (x, y) { return '<b>' + x + '</b><i class="ar" aria-label="變成"></i><b class="nx">' + y + '</b>'; }; // 主要變化：等級 → 沒升級就顯示強化加成
+  if (sim.gain) sub.push('獲得經驗<b>EXP +' + fmt(sim.gain) + '</b>');
+  if (bon && up) sub.push('強化加成<b>+' + e0 + '% → +' + e1 + '%</b>');
+  modal('<div class="fz-cfm2" role="dialog" aria-modal="true" aria-label="確認強化・' + esc(d.zh) + '"><i class="fr" aria-hidden="true"></i><i class="gt" aria-hidden="true"></i><i class="gb" aria-hidden="true"></i>' +
+    '<h3>確認強化</h3><button class="x" onclick="' + X + '" aria-label="關閉"></button>' +
+    '<div class="bd"><div class="up"><div class="who"><img src="' + avatarOf(d, inst.stage) + '" alt=""><b>' + esc(d.zh) + '</b></div>' +
+    '<div class="lv">' + (up ? to('Lv.' + inst.lv, 'Lv.' + sim.lv) : bon ? to('+' + e0 + '%', '+' + e1 + '%') : '<b>Lv.' + inst.lv + '</b>') + '</div>' +
+    '<div class="sub">' + (up ? '' : bon ? '<span>強化加成</span>' : '<span>累積經驗，尚未升級</span>') + sub.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></div>' +
+    '<div class="mt"><h4>消耗素材</h4><div class="ls" tabindex="0">' + ks.map(function (k) {
       var cr = /^cry_(.+)$/.exec(k), nm = cr ? CRYSTALS.find(function (x) { return x[0] === cr[1]; })[1] : ITEMS[k].zh;
-      return '<div class="pill">' + (cr ? '<span class="em">💎</span>' : '<img src="' + itemFace(k) + '" alt="">') + '<b>' + nm + ' ×' + fgSel[k] + '</b></div>';
-    }).join('') + '</div>' +
-    (res.length ? '<div class="gain">' + res.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' : '') +
-    '<div class="bt"><button class="ok" onclick="CG.fgEnhanceDo()">確認強化</button><button class="no" onclick="this.closest(\'.cg-modal\').remove()">取消</button></div></div>');
+      return '<div class="it">' + (cr ? '<span class="em">💎</span>' : '<img src="' + itemFace(k) + '" alt="">') + '<b>' + nm + '</b><em>×' + fgSel[k] + '</em></div>';
+    }).join('') + '</div><small>確認後將消耗上述素材</small></div></div>' +
+    '<div class="bt"><button class="no" onclick="' + X + '">取消</button><button class="ok" onclick="CG.fgEnhanceDo()">確認強化</button></div></div>');
 };
 CG.fgEnhanceDo = function () {
   var inst = findInst(pwUid); if (!inst) return;
