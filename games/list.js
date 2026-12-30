@@ -75,3 +75,17 @@ window.PARK_LINKS = [
  * explorer: { sheet: { img: 'games/shared/sheet-explorer.webp', cols: 6, rows: 4, fps: 10, anims: { idle: [0, 4], run: [1, 6], jump: [2, 2], attack: [3, 4] } } }  // [第幾列, 幾格]
  */
 window.PARK_CHARS = {};
+/* 出場角色（兌換商店換到後使用，純外觀）：圖在 shared/img/skins/，由 tools/建立遊樂園角色.cjs 產生；n＝分格圖有幾格，anims＝每個動作播放哪幾格。
+ * 名稱要和 GAS/星辰遊樂園.gs 的 PK_SKINS 一致。 */
+window.PARK_SKINS = {
+  sk_bunny: { name: '跳跳兔', rar: '稀有', n: 8, anims: { idle: [0], run: [1, 2, 3, 4], jump: [2, 3], fall: [4], slide: [5], hurt: [5], win: [7, 3], dead: [6] } },
+  sk_lamb: { name: '綿綿羊', rar: '稀有', n: 8, anims: { idle: [0], run: [1, 2, 3, 4], jump: [4], fall: [3], slide: [5], hurt: [6], win: [4, 0], dead: [7] } },
+  sk_kitty: { name: '小橘貓', rar: '稀有', n: 6, anims: { idle: [0], run: [0, 1, 0, 5], jump: [1], fall: [2], slide: [3], hurt: [3], win: [1, 5], dead: [4] } },
+  sk_pup: { name: '綠葉小狗', rar: '稀有', n: 4, anims: { idle: [0], run: [0, 1, 2, 1], jump: [1], fall: [1], slide: [3], hurt: [3], win: [1, 0], dead: [3] } },
+  sk_fox: { name: '小狐狸', rar: '史詩', n: 9, anims: { idle: [0], run: [1, 2, 3, 4], jump: [2], fall: [4], slide: [5], hurt: [6], win: [7, 8], dead: [5] } },
+  sk_snow: { name: '冰晶雪狐', rar: '史詩', n: 4, anims: { idle: [0], run: [1, 2, 0, 2], jump: [2], fall: [0], slide: [1], hurt: [3], win: [2, 0], dead: [3] } },
+  sk_owl: { name: '夜翼梟', rar: '史詩', n: 4, anims: { idle: [0], run: [1, 2, 3, 2], jump: [2], fall: [1], slide: [0], hurt: [1], win: [2, 1], dead: [0] } },
+  sk_wolf: { name: '迷霧狼', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 1], jump: [2], fall: [1], slide: [1], hurt: [1], win: [0, 3], dead: [1] } },
+  sk_wave: { name: '水波精靈', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 3], jump: [1], fall: [0], slide: [0], hurt: [0], win: [2, 1], dead: [0] } },
+  sk_golem: { name: '岩心巨石', rar: '傳說', n: 4, anims: { idle: [0], run: [0, 1, 2, 3], jump: [1], fall: [2], slide: [2], hurt: [2], win: [1, 0], dead: [2] } }
+};

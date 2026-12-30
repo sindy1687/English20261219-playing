@@ -168,7 +168,7 @@ function pkInit() {
   if (SH.pkp) return;
   SH.pkp = '遊樂園玩家'; HEAD.pkp = ['帳號', '角色名稱', '頭像', '遊樂幣', '累計獲得', '日期', '今日獲得', '成績', '場次', '更新時間', '今日秒數'];
   SH.pkl = '遊樂園紀錄'; HEAD.pkl = ['時間', '帳號', '遊戲', '關卡', '分數', '星數', '遊玩秒數', '遊樂幣', '檢查方式', '備註'];
-  SH.pkf = '遊樂園外觀'; HEAD.pkf = ['帳號', '擁有', '使用中', '更新時間'];
+  SH.pkf = '遊樂園外觀'; HEAD.pkf = ['帳號', '擁有', '使用中', '更新時間', '出場角色'];
   SH.pks = '遊樂園設定'; HEAD.pks = ['班級', '設定', '更新者', '更新時間'];
 }
 function pkWeek() { var d = new Date(Date.now() + 8 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); } // 台灣時間本週一
@@ -212,7 +212,7 @@ function pkAdminAct(b) {
 }
 
 /** 大廳：我的遊樂幣和各遊戲成績 */
-function pkInfoAct(b) { pkInit(); var u = auth(b), p = pkRow(u.name), o, r = pkRule(u); if (p.ses.buy) try { p = pkFix(u.name); } catch (e) { } o = pkMine(p, !PERMS[u.role]); o.rule = r; o.staff = !!PERMS[u.role]; o.lock = pkLock(u, r, p, ''); o.success = true; return o; }
+function pkInfoAct(b) { pkInit(); var u = auth(b), p = pkRow(u.name), o, r = pkRule(u); if (p.ses.buy) try { p = pkFix(u.name); } catch (e) { } o = pkMine(p, !PERMS[u.role]); o.rule = r; o.staff = !!PERMS[u.role]; o.sk = pkSk(u.name); o.lock = pkLock(u, r, p, ''); o.success = true; return o; }
 
 /** 開始一局：發一次性的場次編號和種子 */
 function pkStartAct(b) {
@@ -266,16 +266,17 @@ function pkRankAct(b) {
   return { success: true, all: view(hit.all), week: view(hit.week) };
 }
 
-/* ---------- 兌換商店：遊樂幣換稱號、頭像框和聊天貼圖（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
+/* ---------- 兌換商店：遊樂幣換稱號、頭像框和聊天貼圖、出場角色（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
    稱號的名稱、稀有度在主程式的 TT_BASE；GM 在「稱號設定」停用的稱號會自動下架，已經換到的不受影響。
    扣幣和「正在兌換」寫在同一列、同一次，再發稱號；中間斷掉時，下次打開大廳或商店會補發，不會扣了幣卻沒拿到，也不會重複扣。 */
-var PK_VER = 4; // 這個檔案的版本，?ver=1 看得到
+var PK_VER = 5; // 這個檔案的版本，?ver=1 看得到
 var PK_SHOP = [['pk_new', 200], ['pk_fruit', 500], ['pk_link', 500], ['pk_push', 500], ['pk_run', 500], ['pk_mine', 1200], ['pk_cat', 1200], ['pk_tower', 1200], ['pk_star', 3000], ['pk_king', 6000]];
 var PK_FRAMES = [['fr_sea', 800, '深海星框'], ['fr_leaf', 800, '森語翠框'], ['fr_rose', 800, '玫瑰星框'], ['fr_fire', 2000, '烈焰星框'], ['fr_ice', 2000, '霜雪銀框'], ['fr_night', 5000, '永夜金框'], ['fr_rain', 8000, '虹光星框']]; // 頭像框：代號、價格、名稱（和 js/frames.js 一致）
 var PK_STICKS = [['st_bunny', 300, 'Thank you!'], ['st_deer', 300, 'Wait for me!'], ['st_lamp', 300, 'Good night!'], ['st_book', 300, 'Time to study!'], ['st_hero', 600, 'Let\'s go!'], ['st_witch', 600, 'I got it!'], ['st_house', 600, 'Come and visit!'], ['st_castle', 600, 'Dream big!'], ['st_cat', 1200, 'Good job!'], ['st_owl', 1200, 'You can do it!'], ['st_knight', 1200, 'I will help you!'], ['st_dragon', 1200, 'Awesome!'],
   ['st_hop', 1000, 'Good morning!'], ['st_fox', 1000, 'Let\'s play!'], ['st_lamb', 1000, 'I am so sleepy!'], ['st_kitty', 1000, 'Take a break!'], ['st_chick', 1000, 'Hello there!'], ['st_cow', 1000, 'Yummy!'], ['st_pig', 1000, 'I am hungry!'], ['st_sheep', 1000, 'See you!'], ['st_pup', 1000, 'Follow me!'], ['st_snow', 1000, 'It is so cold!'], ['st_fire', 2500, 'Never give up!'], ['st_star', 2500, 'You are a star!'], ['st_rain', 2500, 'I am so happy!'], ['st_dream', 2500, 'Sweet dreams!']]; /* 第二行是動態貼圖 */ // 聊天貼圖：代號、價格、句子（和 js/stickers.js 一致；上架後不要改句子）
+var PK_SKINS = [['sk_bunny', 1500, '跳跳兔'], ['sk_lamb', 1500, '綿綿羊'], ['sk_kitty', 1500, '小橘貓'], ['sk_pup', 1500, '綠葉小狗'], ['sk_fox', 3000, '小狐狸'], ['sk_snow', 3000, '冰晶雪狐'], ['sk_owl', 3000, '夜翼梟'], ['sk_wolf', 6000, '迷霧狼'], ['sk_wave', 6000, '水波精靈'], ['sk_golem', 6000, '岩心巨石']]; // 遊戲出場角色：代號、價格、名稱（和 games/list.js 的 PARK_SKINS 一致）
 /* 頭像框：「遊樂園外觀」一人一列（貼圖也記在「擁有」）。使用中的框給排行榜、通訊錄、在線名單、公會顯示，整份名單快取 6 小時，有人更換就清掉 */
-var PK_FM = null, PK_SM = null;
+var PK_FM = null, PK_SM = null, PK_KM = null;
 function pkStick0(id) { return PK_STICKS.filter(function (x) { return x[0] === id; })[0] || null; }
 /* 這位玩家換到的貼圖代號（通訊錄用），整份名單快取 6 小時，有人兌換就清掉 */
 function pkSt(name) {
@@ -284,11 +285,19 @@ function pkSt(name) {
 }
 function pkStOk(name, text) { return pkSt(name).some(function (id) { return '【貼圖】' + pkStick0(id)[2] === text; }); } // 密語送出前核對：真的換過這張才能傳
 function pkFrame0(id) { return PK_FRAMES.filter(function (x) { return x[0] === id; })[0] || null; }
-function pkFRow(name) { var v = sheet('pkf').getDataRange().getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === name) return { row: i + 1, name: name, own: String(v[i][1] || '').split(',').filter(Boolean), on: String(v[i][2] || '') }; return { row: 0, name: name, own: [], on: '' }; }
-function pkFPut(f) { var a = [safe(f.name), f.own.join(','), f.on, new Date()], sh = sheet('pkf'); if (f.row) sh.getRange(f.row, 1, 1, a.length).setValues([a]); else sh.appendRow(a); PK_FM = PK_SM = null; try { txCache().removeAll(['pk_fm', 'pk_sm']); } catch (e) { } }
+function pkFRow(name) { var v = sheet('pkf').getDataRange().getValues(); for (var i = 1; i < v.length; i++) if (String(v[i][0]) === name) return { row: i + 1, name: name, own: String(v[i][1] || '').split(',').filter(Boolean), on: String(v[i][2] || ''), sk: String(v[i][4] || '') }; return { row: 0, name: name, own: [], on: '', sk: '' }; }
+function pkFPut(f) { var a = [safe(f.name), f.own.join(','), f.on, new Date(), f.sk || ''], sh = sheet('pkf'); if (f.row) sh.getRange(f.row, 1, 1, a.length).setValues([a]); else sh.appendRow(a); PK_FM = PK_SM = PK_KM = null; try { txCache().removeAll(['pk_fm', 'pk_sm', 'pk_km']); } catch (e) { } }
 function pkFr(name) {
   if (!PK_FM) { pkInit(); var c = txCache(), h = c && c.get('pk_fm'); PK_FM = h ? parse(h) : null; if (!PK_FM) { PK_FM = {}; rows('pkf').forEach(function (r) { if (r[2]) PK_FM[String(r[0])] = String(r[2]); }); if (c) try { c.put('pk_fm', JSON.stringify(PK_FM), 21600); } catch (e) { } } }
   return Object.prototype.hasOwnProperty.call(PK_FM, name) ? PK_FM[name] : '';
+}
+function pkSkin0(id) { return PK_SKINS.filter(function (x) { return x[0] === id; })[0] || null; }
+function pkSk(name) { // 使用中的出場角色：每次進大廳都會問，所以一樣用快取；讀不到就用原本的角色
+  try { if (!PK_KM) { var c = txCache(), h = c && c.get('pk_km'); PK_KM = h ? parse(h) : null; if (!PK_KM) { PK_KM = {}; rows('pkf').forEach(function (r) { if (r[4]) PK_KM[String(r[0])] = String(r[4]); }); if (c) try { c.put('pk_km', JSON.stringify(PK_KM), 21600); } catch (e) { } } } } catch (e) { PK_KM = null; return ''; }
+  return Object.prototype.hasOwnProperty.call(PK_KM, name) ? PK_KM[name] : '';
+}
+function pkSkinAct(b) { // 換上／換回原本的角色：只能用自己換到的
+  pkInit(); var u = auth(b), id = String(b.id || ''); return withLock(function () { var f = pkFRow(u.name); if (id && (f.own.indexOf(id) < 0 || !pkSkin0(id))) throw new Error('你還沒有這個角色'); if (f.sk !== id) { f.sk = id; pkFPut(f); } return { success: true, sk: id }; });
 }
 function pkFrameAct(b) { // 使用／取下頭像框：只能用自己換到的
   pkInit(); var u = auth(b), id = String(b.id || ''); return withLock(function () { var f = pkFRow(u.name); if (id && (f.own.indexOf(id) < 0 || !pkFrame0(id))) throw new Error('你還沒有這個頭像框'); if (f.on !== id) { f.on = id; pkFPut(f); } return { success: true, fr: id }; });
@@ -296,10 +305,10 @@ function pkFrameAct(b) { // 使用／取下頭像框：只能用自己換到的
 function pkOwn(name) { return ttRowsOf(name).filter(function (r) { return r.st === '有效' || r.st === '預約'; }).map(function (r) { return r.id; }); }
 function pkSale(defs) { return PK_SHOP.filter(function (x) { var d = defs[x[0]]; return d && d.on !== false && !d.hidden; }); }
 function pkGrant(p, defs) { // 要在鎖裡面呼叫：把已經扣款、還沒發完的稱號發出去
-  var y = p.ses.buy; if (!y) return; var fr = pkFrame0(y.id) || pkStick0(y.id), d = null; if (!fr) { defs = defs || ttDefs(); d = defs[y.id]; }
+  var y = p.ses.buy; if (!y) return; var fr = pkFrame0(y.id) || pkStick0(y.id) || pkSkin0(y.id), d = null; if (!fr) { defs = defs || ttDefs(); d = defs[y.id]; }
   if (!fr && (!d || d.on === false)) { p.coin += +y.cost || 0; delete p.ses.buy; pkPut(p); return; } // 剛好被 GM 停用：退回遊樂幣
   if (fr) { var f = pkFRow(p.name); if (f.own.indexOf(y.id) < 0) { f.own.push(y.id); pkFPut(f); } } else ttGive(p.name, y.id, '遊樂園商店', { defs: defs, why: '用 ' + y.cost + ' 遊樂幣兌換' });
-  if (!rows('tx').some(function (r) { return String(r[8]) === y.tx && String(r[1]) === p.name; })) txAdd(p.name, 'park', fr ? (pkFrame0(y.id) ? '頭像框：' : '聊天貼圖：') + fr[2] : '稱號：' + d.name, 1, y.cost, '遊樂幣', '', y.tx, { id: y.id });
+  if (!rows('tx').some(function (r) { return String(r[8]) === y.tx && String(r[1]) === p.name; })) txAdd(p.name, 'park', fr ? (pkFrame0(y.id) ? '頭像框：' : pkSkin0(y.id) ? '出場角色：' : '聊天貼圖：') + fr[2] : '稱號：' + d.name, 1, y.cost, '遊樂幣', '', y.tx, { id: y.id });
   delete p.ses.buy; pkPut(p);
 }
 function pkFix(name) { return withLock(function () { var p = pkRow(name); pkGrant(p); return p; }); }
@@ -307,12 +316,13 @@ function pkShopAct(b) {
   pkInit(); var u = auth(b), p = pkRow(u.name); if (p.ses.buy) p = pkFix(u.name); var own = pkOwn(u.name), e = ttEq(u.name), f = pkFRow(u.name);
   return { success: true, coin: p.coin, eq: e ? e.id : '', list: pkSale(ttDefs()).map(function (x) { return { id: x[0], cost: x[1], own: own.indexOf(x[0]) >= 0 }; }),
     fr: f.on, frames: PK_FRAMES.map(function (x) { return { id: x[0], cost: x[1], own: f.own.indexOf(x[0]) >= 0 }; }),
+    sk: f.sk, skins: PK_SKINS.map(function (x) { return { id: x[0], cost: x[1], own: f.own.indexOf(x[0]) >= 0 }; }),
     sticks: PK_STICKS.map(function (x) { return { id: x[0], cost: x[1], own: f.own.indexOf(x[0]) >= 0 }; }) };
 }
 function pkBuyAct(b) {
   pkInit(); var u = auth(b), id = String(b.id || ''), tx = String(b.txid || ''); if (!/^[\w-]{8,40}$/.test(tx)) throw new Error('兌換編號不正確，請重新整理網頁');
   return withLock(function () {
-    var defs = ttDefs(), p = pkRow(u.name); pkGrant(p, defs); var it = pkFrame0(id) || pkStick0(id) || pkSale(defs).filter(function (x) { return x[0] === id; })[0];
+    var defs = ttDefs(), p = pkRow(u.name); pkGrant(p, defs); var it = pkFrame0(id) || pkStick0(id) || pkSkin0(id) || pkSale(defs).filter(function (x) { return x[0] === id; })[0];
     if (pkOwn(u.name).concat(pkFRow(u.name).own).indexOf(id) >= 0) return { success: true, id: id, coin: p.coin, had: true }; // 重送，或別台裝置已經換過：不再扣
     if (!it) throw new Error('這個項目目前沒有開放兌換'); if (Math.floor(+b.cost) !== it[1]) throw new Error('價格已經更新，請重新打開商店');
     if (p.coin < it[1]) throw new Error('遊樂幣不夠，還差 ' + (it[1] - p.coin));
@@ -322,11 +332,11 @@ function pkBuyAct(b) {
 
 /** 檢查：在 Apps Script 選這個函式按「執行」，看執行紀錄。會建立四個分頁，不會發獎或改成績 */
 function 遊樂園檢查() {
-  pkInit(); sheet('pkp'); sheet('pkl'); sheet('pks'); sheet('pkf'); var bad = [], ids = Object.keys(PK_GAMES);
+  pkInit(); sheet('pkp'); sheet('pkl'); sheet('pks'); sheet('pkf').getRange(1, 1, 1, HEAD.pkf.length).setValues([HEAD.pkf]); var bad = [], ids = Object.keys(PK_GAMES);
   ids.forEach(function (id) { var g = PK_GAMES[id]; if (g.check !== 'replay') return; (g.modes || ['']).forEach(function (m) { if (!PK_R[id] || !PK_R[id].init(12345, m)) bad.push(id + ' ' + m); }); });
   var df = ttDefs(); PK_SHOP.forEach(function (x) { if (!df[x[0]]) bad.push('主程式還沒有商店稱號 ' + x[0]); });
   Logger.log(bad.length ? '❌ 規則有問題：' + bad.join('、') : '✅ 遊樂園已安裝，共 ' + ids.length + ' 款遊戲。接著請重新部署成新版本'); return bad.length === 0;
 }
 
 /* ---------- 登記動作 ---------- */
-(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkShop = function (b) { return pkShopAct(b); }; ACTIONS.pkFrame = function (b) { return pkFrameAct(b); }; ACTIONS.pkBuy = function (b) { return pkBuyAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();
+(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkShop = function (b) { return pkShopAct(b); }; ACTIONS.pkSkin = function (b) { return pkSkinAct(b); }; ACTIONS.pkFrame = function (b) { return pkFrameAct(b); }; ACTIONS.pkBuy = function (b) { return pkBuyAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();
