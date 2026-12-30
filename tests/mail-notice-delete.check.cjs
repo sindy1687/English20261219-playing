@@ -9,7 +9,7 @@ s=state('amy');s.deletedMail=JSON.parse(stored.zntf_mdel_amy);N._t.setState(s);a
 N._t.setState(state('bob'));assert.equal(N.list('mail').length,2,'recipient-specific deletion preserves another user');
 // 真正刪信流程：只有成功回傳的 IDs 能移除通知；換帳號後不得套用。
 let resolve,removed=[],painted=0,owner='amy';const ui={Promise,Array,Object,window:{ZNotify:{removeMails:(ids,u)=>removed.push({ids,u})}},box:{busy:false,mails:[{id:'a'},{id:'b'}],chk:{a:1,b:1},sel:'a'},user:()=>owner,paint:()=>painted++,toast(){},call:()=>new Promise(r=>resolve=r),refresh:()=>Promise.resolve()};ui.ZNotify=ui.window.ZNotify;vm.createContext(ui);
-const teacher=fs.readFileSync('js/teacher.js','utf8');vm.runInContext(teacher.slice(teacher.indexOf('  function delMails('),teacher.indexOf('  function readAll()',teacher.indexOf('  function delMails('))),ui);
+const teacher=fs.readFileSync('js/mailbox.js','utf8');vm.runInContext(teacher.slice(teacher.indexOf('  function delMails('),teacher.indexOf('  function readAll()',teacher.indexOf('  function delMails('))),ui);
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
 ui.delMails(['a','b']);resolve({deleted:['a']});await tick();assert.deepEqual(Array.from(removed[0].ids),['a']);assert.equal(ui.box.mails.length,1);assert.equal(ui.box.mails[0].id,'b');assert.equal(ui.box.busy,false);

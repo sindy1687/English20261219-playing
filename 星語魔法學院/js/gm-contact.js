@@ -1,7 +1,7 @@
 /* =====================================================================
    GM 聯絡中心（玩家端）
    - 首頁左側「聯絡 GM」：送出問題回報、查看自己的回報和 GM 的回覆
-   - 雲端模式走 GAS（tkNew / tkMine / tkReply / tkRead / tkImg），本機預覽存在這個瀏覽器（teacher.js 的 local()）
+   - 雲端模式走 GAS（tkNew / tkMine / tkReply / tkRead / tkImg），本機預覽存在這個瀏覽器（teacher.js 的 local()，由 mailbox.js 在需要時載入）
    - 未讀回覆：index.html 的 syncCheck 每 1 分鐘帶回 j.tk，交給 ZGmContact.feed()
    - 管理員帳號按這個按鈕：直接開 GM 管理中心的「客服回報」
    ===================================================================== */
