@@ -1,0 +1,14 @@
+# GitHub Pages 發布設定：下面的資料夾留在儲存庫，但不放到網站上。
+# 要復原：刪除這個檔案再上傳。說明見 文件/第一階段結果.md
+exclude:
+  - assets/math/
+  - assets/coffee/
+  - tools/
+  - tests/
+  - 文件/
+  - GAS/
+  - firebase/
+  - cloudflare/
+  - world-server/
+  - 星語魔法學院/GAS/
+  - 星語魔法學院/firebase/

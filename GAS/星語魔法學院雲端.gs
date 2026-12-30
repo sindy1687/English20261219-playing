@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -3800,6 +3800,7 @@ function mktCardRar(cid) { // 卡牌稀有度須和 cardgame.js 的內建卡一�
     side.forEach(function (rar, j) { m[73 + j] = rar; }); // 星座眷屬
     for (var ny = 89; ny <= 93; ny++) m[ny] = 'SSR'; // 新年星使
     for (var pet = 94; pet <= 99; pet++) m[pet] = 'N'; // 新年眷屬（小熊貓至小海豹）
+    for (var wb = 901; wb <= 907; wb++) m[wb] = 'SSR'; // 世界王限定角色
     Object.keys(cards).forEach(function (id) { if (!m[id]) return; if (cards[id].off) m[id] = ''; else if (RARS.indexOf(cards[id].rar) >= 0) m[id] = cards[id].rar; });
     (c.added || []).forEach(function (a) { m[a.id] = a.off ? '' : RARS.indexOf(a.rar) >= 0 ? a.rar : m[a.from] || ''; });
     MKT_RAR_MEMO = m;
