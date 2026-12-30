@@ -211,15 +211,15 @@ function pkAdminAct(b) {
 }
 
 /** 大廳：我的遊樂幣和各遊戲成績 */
-function pkInfoAct(b) { pkInit(); var u = auth(b), p = pkRow(u.name), o = pkMine(p, !PERMS[u.role]), r = pkRule(u); o.rule = r; o.staff = !!PERMS[u.role]; o.lock = pkLock(u, r, p, ''); o.success = true; return o; }
+function pkInfoAct(b) { pkInit(); var u = auth(b), p = pkRow(u.name), o, r = pkRule(u); if (p.ses.buy) try { p = pkFix(u.name); } catch (e) { } o = pkMine(p, !PERMS[u.role]); o.rule = r; o.staff = !!PERMS[u.role]; o.lock = pkLock(u, r, p, ''); o.success = true; return o; }
 
 /** 開始一局：發一次性的場次編號和種子 */
 function pkStartAct(b) {
   pkInit(); var u = auth(b); pkGame(b.g);
   return withLock(function () {
     var p = pkRow(u.name), used = Math.floor(+b.used); if (used > 0) p.sec += Math.min(used, 3600); var no = pkLock(u, pkRule(u), p, String(b.g)); if (no) { if (used > 0) pkPut(p); return { success: true, lock: no }; }
-    var last = p.ses.last, s = { sid: uid(), g: String(b.g), seed: pkSeed(), at: Date.now() };
-    p.ses = { sid: s.sid, g: s.g, seed: s.seed, at: s.at, last: last }; pkPut(p); return { success: true, sid: s.sid, seed: s.seed };
+    var last = p.ses.last, buy = p.ses.buy, s = { sid: uid(), g: String(b.g), seed: pkSeed(), at: Date.now() };
+    p.ses = { sid: s.sid, g: s.g, seed: s.seed, at: s.at, last: last, buy: buy }; pkPut(p); return { success: true, sid: s.sid, seed: s.seed };
   });
 }
 
@@ -236,7 +236,7 @@ function pkEndAct(b) {
     else if (G.modes && G.modes.indexOf(mode) < 0) bad = '關卡不正確';
     else if (G.check === 'replay') { r = pkReplay(id, s.seed, mode, b.log, dur); if (!r) bad = '操作紀錄對不起來'; }
     else { var sc = Math.floor(+b.score); if (!(sc >= 0) || sc > G.cap * pkMul(G, mode) || sc > dur * G.rate * pkMul(G, mode) + 60) bad = '分數不合理'; else r = { score: sc, win: !!b.win }; }
-    if (bad) { p.ses = { last: L }; pkPut(p); pkLog([new Date(), safe(u.name), id, mode, '', '', isFinite(dur) ? dur : '', 0, G.check, '拒絕：' + bad]); throw new Error(bad + '，成績沒有送出'); }
+    if (bad) { p.ses = { last: L, buy: s.buy }; pkPut(p); pkLog([new Date(), safe(u.name), id, mode, '', '', isFinite(dur) ? dur : '', 0, G.check, '拒絕：' + bad]); throw new Error(bad + '，成績沒有送出'); }
     var st = r.stars != null ? r.stars : G.stars.filter(function (x) { return r.score >= x; }).length, B = p.best[id] || { b: 0, w: 0, wk: '', s: 0, n: 0, d: '', m: {}, wm: {} }, wk = pkWeek(), old = B.b;
     if (B.wk !== wk) { B.wk = wk; B.w = 0; B.wm = {}; }
     var add = function (M) { if (!G.sum) return 0; M[mode] = Math.max(M[mode] || 0, r.score); return Object.keys(M).reduce(function (t, k) { return t + M[k]; }, 0); };
@@ -245,7 +245,7 @@ function pkEndAct(b) {
     p.sec += dur; var rule = pkRule(u), pay = rule.reward || !!PERMS[u.role], first = pay && st > 0 && B.d !== p.day, coin = pay ? PK_COIN[st] + (first ? PK_FIRST : 0) : 0, cut = Math.max(0, Math.min(coin, PK_DAY - p.got)); if (first) B.d = p.day;
     p.coin += cut; p.sum += cut; p.got += cut; p.best[id] = B; p.cn = String(sheet('user').getRange(u.row, 8).getValue() || p.cn || ''); if (/^[a-z]{2,12}$/.test(String(b.ch || ''))) p.ch = String(b.ch);
     var res = { score: r.score, stars: st, win: !!r.win, coin: cut, first: first && cut > 0, full: cut < coin, best: B.b, nb: B.b > old, total: p.coin, got: p.got, max: PK_DAY, sec: p.sec, off: !pay };
-    p.ses = { sid: uid(), g: id, seed: pkSeed(), at: Date.now(), last: { sid: sid, res: res } }; pkPut(p);
+    p.ses = { sid: uid(), g: id, seed: pkSeed(), at: Date.now(), last: { sid: sid, res: res }, buy: s.buy }; pkPut(p);
     pkLog([new Date(), safe(u.name), id, mode, r.score, st, dur, cut, G.check, '']); try { txCache().remove('pk_' + id); } catch (e) { }
     var out = JSON.parse(JSON.stringify(res)); out.success = true; out.rec = B; if (!pkLock(u, rule, p, id)) out.next = { sid: p.ses.sid, seed: p.ses.seed }; return out; // 時間到了就不給下一局
   });
@@ -265,12 +265,43 @@ function pkRankAct(b) {
   return { success: true, all: view(hit.all), week: view(hit.week) };
 }
 
+/* ---------- 兌換商店：遊樂幣換稱號（純外觀，沒有能力）。價格和發放都在這裡決定，網頁只負責顯示 ----------
+   稱號的名稱、稀有度在主程式的 TT_BASE；GM 在「稱號設定」停用的稱號會自動下架，已經換到的不受影響。
+   扣幣和「正在兌換」寫在同一列、同一次，再發稱號；中間斷掉時，下次打開大廳或商店會補發，不會扣了幣卻沒拿到，也不會重複扣。 */
+var PK_VER = 2; // 這個檔案的版本，?ver=1 看得到
+var PK_SHOP = [['pk_new', 200], ['pk_fruit', 500], ['pk_link', 500], ['pk_push', 500], ['pk_run', 500], ['pk_mine', 1200], ['pk_cat', 1200], ['pk_tower', 1200], ['pk_star', 3000], ['pk_king', 6000]];
+function pkOwn(name) { return ttRowsOf(name).filter(function (r) { return r.st === '有效' || r.st === '預約'; }).map(function (r) { return r.id; }); }
+function pkSale(defs) { return PK_SHOP.filter(function (x) { var d = defs[x[0]]; return d && d.on !== false && !d.hidden; }); }
+function pkGrant(p, defs) { // 要在鎖裡面呼叫：把已經扣款、還沒發完的稱號發出去
+  var y = p.ses.buy; if (!y) return; defs = defs || ttDefs(); var d = defs[y.id];
+  if (!d || d.on === false) { p.coin += +y.cost || 0; delete p.ses.buy; pkPut(p); return; } // 剛好被 GM 停用：退回遊樂幣
+  ttGive(p.name, y.id, '遊樂園商店', { defs: defs, why: '用 ' + y.cost + ' 遊樂幣兌換' });
+  if (!rows('tx').some(function (r) { return String(r[8]) === y.tx && String(r[1]) === p.name; })) txAdd(p.name, 'park', '稱號：' + d.name, 1, y.cost, '遊樂幣', '', y.tx, { id: y.id });
+  delete p.ses.buy; pkPut(p);
+}
+function pkFix(name) { return withLock(function () { var p = pkRow(name); pkGrant(p); return p; }); }
+function pkShopAct(b) {
+  pkInit(); var u = auth(b), p = pkRow(u.name); if (p.ses.buy) p = pkFix(u.name); var own = pkOwn(u.name), e = ttEq(u.name);
+  return { success: true, coin: p.coin, eq: e ? e.id : '', list: pkSale(ttDefs()).map(function (x) { return { id: x[0], cost: x[1], own: own.indexOf(x[0]) >= 0 }; }) };
+}
+function pkBuyAct(b) {
+  pkInit(); var u = auth(b), id = String(b.id || ''), tx = String(b.txid || ''); if (!/^[\w-]{8,40}$/.test(tx)) throw new Error('兌換編號不正確，請重新整理網頁');
+  return withLock(function () {
+    var defs = ttDefs(), p = pkRow(u.name); pkGrant(p, defs); var it = pkSale(defs).filter(function (x) { return x[0] === id; })[0];
+    if (pkOwn(u.name).indexOf(id) >= 0) return { success: true, id: id, coin: p.coin, had: true }; // 重送，或別台裝置已經換過：不再扣
+    if (!it) throw new Error('這個稱號目前沒有開放兌換'); if (Math.floor(+b.cost) !== it[1]) throw new Error('價格已經更新，請重新打開商店');
+    if (p.coin < it[1]) throw new Error('遊樂幣不夠，還差 ' + (it[1] - p.coin));
+    p.coin -= it[1]; p.ses.buy = { id: id, cost: it[1], tx: tx }; pkPut(p); pkGrant(p, defs); return { success: true, id: id, coin: p.coin, cost: it[1] };
+  });
+}
+
 /** 檢查：在 Apps Script 選這個函式按「執行」，看執行紀錄。會建立三個分頁，不會發獎或改成績 */
 function 遊樂園檢查() {
   pkInit(); sheet('pkp'); sheet('pkl'); sheet('pks'); var bad = [], ids = Object.keys(PK_GAMES);
   ids.forEach(function (id) { var g = PK_GAMES[id]; if (g.check !== 'replay') return; (g.modes || ['']).forEach(function (m) { if (!PK_R[id] || !PK_R[id].init(12345, m)) bad.push(id + ' ' + m); }); });
+  var df = ttDefs(); PK_SHOP.forEach(function (x) { if (!df[x[0]]) bad.push('主程式還沒有商店稱號 ' + x[0]); });
   Logger.log(bad.length ? '❌ 規則有問題：' + bad.join('、') : '✅ 遊樂園已安裝，共 ' + ids.length + ' 款遊戲。接著請重新部署成新版本'); return bad.length === 0;
 }
 
 /* ---------- 登記動作 ---------- */
-(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();
+(function () { try { if (typeof ACTIONS === 'object' && ACTIONS) { ACTIONS.pkInfo = function (b) { return pkInfoAct(b); }; ACTIONS.pkStart = function (b) { return pkStartAct(b); }; ACTIONS.pkEnd = function (b) { return pkEndAct(b); }; ACTIONS.pkAdmin = function (b) { return pkAdminAct(b); }; ACTIONS.pkShop = function (b) { return pkShopAct(b); }; ACTIONS.pkBuy = function (b) { return pkBuyAct(b); }; ACTIONS.pkRank = function (b) { return pkRankAct(b); }; } } catch (e) { } })();

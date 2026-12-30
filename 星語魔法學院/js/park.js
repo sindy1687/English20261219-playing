@@ -88,7 +88,7 @@
       if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'soon') return toast('「' + v + '」還在製作中，敬請期待！'); if (a === 'world') { location.href = 'world/index.html'; return; } if (a === 'cafe') { location.href = 'cafe/index.html?ch=' + encodeURIComponent(charId()); return; }
       if (a === 'practice') return localPractice(v);
       if (a === 'fav') { var o = load(), i = o.fav.indexOf(v); if (i < 0) o.fav.push(v); else o.fav.splice(i, 1); save(o); D.querySelectorAll('.zp-fav[data-v="' + v + '"]').forEach(function (x) { x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); }); if (cat === 'fav') grid(); return; }
-      if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+      if (a === 'shop') return shop(); if (a === 'sget') { SH.ask = v; return shopDraw(); } if (a === 'sno') { SH.ask = ''; return shopDraw(); } if (a === 'sbuy') return shopBuy(v); if (a === 'swear') { if (W.ZT) ZT.equip(v); return; } if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
       if (a === 'play') { var m = $('.zp-md .on'); return play(v, m ? m.dataset.v : ''); } if (a === 'rank') return board(v); if (a === 'rtab') return boardTab(v);
       if (R) runClick(a, v);
     });
@@ -98,7 +98,7 @@
     D.addEventListener('visibilitychange', function () { if (D.hidden && R) pause(); }); W.addEventListener('blur', function () { if (R && R.on) { clearKeys(); if (R.canvas) pause(); } });
     W.addEventListener('resize', function () { if (R && R.fit) R.fit(); });
   }
-  function close() { if (R) leave(); if (!ov) return; ov.hidden = true; ov.innerHTML = ''; D.body.classList.remove('zp-open'); if (W.StarAudio && StarAudio.leave) StarAudio.leave('park'); }
+  function close() { if (R) leave(); if (!ov) return; shopOn(false); ov.hidden = true; ov.innerHTML = ''; D.body.classList.remove('zp-open'); if (W.StarAudio && StarAudio.leave) StarAudio.leave('park'); }
   var HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M12 21C5 15.500 1 11.700 1 7.200 1 3.700 3.700 1 7 1c2 0 3.900 1 5 2.600C13.100 2 15 1 17 1c3.300 0 6 2.700 6 6.200 0 4.500-4 8.300-11 13.800z"/></svg>';
   function heart(id) { var f = load().fav.indexOf(id) >= 0; return '<button class="zp-fav zg-ht' + (f ? ' on' : '') + '" data-a="fav" data-v="' + id + '" aria-label="加入最愛" aria-pressed="' + f + '">' + HEART + '</button>'; }
   function cover(g) { return g.art ? LB + 'g-' + g.art + '.webp?v=1' : BASE + g.id + '/img/cover.webp?v=' + g.v; }
@@ -107,7 +107,7 @@
     var row = function (t, a, b, u) { return '<li><span>' + t + '<b>' + (a == null ? '—' : a + ' / ' + b + (u || '')) + '</b></span><i><u style="width:' + (a ? Math.min(100, a / b * 100) : 0) + '%"></u></i></li>'; }, bn = function (k, a, x, t, v) { return '<button data-a="' + a + '"' + (v ? ' data-v="' + v + '"' : '') + ' style="--x:' + x + '%"><img src="' + LB + 'b-' + k + '.webp" alt=""><b>' + t + '</b></button>'; };
     style('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap').catch(function () { }); // 沒有內建明體的平板和手機才看得到一樣的字；下載失敗就用裝置的字型
     ov.classList.add('zg-bg');
-    ov.innerHTML = '<div class="zg"><header class="zg-hd"><button class="zg-pill" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12H4M11 4.500 3.500 12l7.500 7.500"/></svg>返回</button><h2 class="zg-ti"><img src="' + LB + 'plaque.webp" alt=""><b>星辰遊樂園</b><small>Astra Game Arena</small></h2><span class="zg-pill zg-coin" title="星光遊樂幣（arcadeCoin）只在遊樂園使用"><img src="' + LB + 'coin.webp" alt=""><b>' + (info ? info.arcadeCoin : '—') + '</b><small>星光遊樂幣</small></span></header>' +
+    ov.innerHTML = '<div class="zg"><header class="zg-hd"><button class="zg-pill" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12H4M11 4.500 3.500 12l7.500 7.500"/></svg>返回</button><h2 class="zg-ti"><img src="' + LB + 'plaque.webp" alt=""><b>星辰遊樂園</b><small>Astra Game Arena</small></h2><button class="zg-pill zg-coin" data-a="shop" aria-label="星光遊樂幣，打開兌換商店"><img src="' + LB + 'coin.webp" alt=""><b>' + (info ? info.arcadeCoin : '—') + '</b><small>星光遊樂幣</small><em>兌換商店</em></button></header>' +
       '<aside class="zg-sd"><section class="zg-me"><img src="' + IMG + 'char-' + esc(id) + '.webp" alt=""><div><h3 style="--nf:calc(' + (nm.length > 12 ? 15 : nm.length > 6 ? 19 : 25) + ' * var(--u))">' + esc(nm) + '</h3><img class="zg-dv" src="' + LB + 'divider.webp" alt=""><ul>' + row('累積星星', tot, G.length * 3) + row('今日遊樂幣', info ? info.got : null, info ? info.max : 1) + (left >= 0 ? row('今日可玩', left, info.rule.mins, ' 分') : row('玩過的遊戲', done, G.length)) + '</ul></div></section><div class="zg-nv"><nav class="zg-nl" aria-label="遊戲分類"></nav></div></aside>' +
       '<div class="zg-mn" role="main"><div class="zg-sc"><p class="zp-note" role="status"' + (noCloud ? '' : ' hidden') + '>' + esc(noCloud) + '</p><div class="zg-bn">' + bn('multi', 'multi', 43, '對戰競技場') + bn('party', 'party', 47, '同樂會') + bn('rank', 'rank', 45, '排行榜', esc(load().rec.filter(game)[0] || G[0].id)) + '</div>' +
       '<div class="zg-se"><h3></h3><i></i><label><svg viewBox="0 0 24 24" fill="none" stroke="#5d4650" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.500 15.500 6 6"/></svg><input id="zpQ" type="search" placeholder="搜尋遊戲" aria-label="搜尋遊戲" value="' + esc(q) + '"></label></div><div class="zg-gr"></div></div></div></div><div class="zp-mask" hidden></div>';
@@ -152,7 +152,7 @@
     h += (W.PARK_LINKS || []).filter(function (g) { return at(g, g.cat); }).map(function (g) { return card('a href="' + g.url + '" target="_blank" rel="noopener"', g.img, g.name, '另開網站'); }).join('');
     $('.zg-gr').innerHTML = h || '<p class="zp-none">' + (q ? '找不到符合的遊戲。' : cat === 'fav' ? '還沒有最愛的遊戲，點卡片右上角的愛心就能加入。' : cat === 'rec' ? '還沒有玩過遊戲，選一款開始吧！' : '這一類的遊戲還在製作中。') + '</p>';
   }
-  function modal(h, cls) { var m = $('.zp-mask'); if (!m) return; m.hidden = !h; m.innerHTML = h ? '<div class="zp-pn ' + (cls || '') + '" role="dialog"><button class="zp-x" data-a="shut" aria-label="關閉">✕</button>' + h + '</div>' : ''; if (h) { var f = m.querySelector('.big') || m.querySelector('button'); if (f) f.focus({ preventScroll: true }); } }
+  function modal(h, cls) { var m = $('.zp-mask'); if (!m) return; shopOn(!!h && cls === 'zg-sh'); m.hidden = !h; m.innerHTML = h ? '<div class="zp-pn ' + (cls || '') + '" role="dialog"><button class="zp-x" data-a="shut" aria-label="關閉">✕</button>' + h + '</div>' : ''; if (h) { var f = m.querySelector('.big') || m.querySelector('button'); if (f) f.focus({ preventScroll: true }); } }
   function how(g) { return '<ul class="zp-how">' + g.how.map(function (x) { return '<li><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ul>'; }
   function detail(id) {
     var g = game(id); if (!g) return; var b = best(id), md = g.modes, def = 0; if (md) { md.forEach(function (m, i) { if (b.ms[m[0]] && g.sum) def = Math.min(md.length - 1, i + 1); }); if (g.diff) def = 1; }
@@ -161,6 +161,37 @@
       '<p class="zp-rw">' + (g.diff && g.check === 'limit' ? '簡單／困難的分數會 ×0.7／×1.4。' : '') + (g.check === 'limit' ? '達到 ' + g.stars.map(function (x) { return x.toLocaleString(); }).join('／') + ' 分得 1／2／3 星。' : '') + '1／2／3 星可得 6／12／20 遊樂幣，每款遊戲每天第一次過關再加 10。</p>' +
       '<div class="zp-act"><button class="zp-b" data-a="rank" data-v="' + id + '">排行榜</button><button class="zp-b big" data-a="play" data-v="' + id + '">開始遊戲</button></div>', 'wide');
   }
+  /* 兌換商店：清單、價格、扣幣和發放都由雲端決定（pkShop／pkBuy），這裡只顯示 */
+  var SH = { on: false, j: null, err: '', ask: '', busy: false, tx: {} };
+  function shopOn(on) { SH.on = on; D.body.classList.toggle('zp-shop', on); } // 讓「獲得新稱號」視窗顯示在商店上面
+  function shop() {
+    if (!ov || ov.hidden) { open(); var n = 0, t = setInterval(function () { if ($('.zp-mask')) { clearInterval(t); shop(); } else if (++n > 60 || ov.hidden) clearInterval(t); }, 200); return; } // 從稱號殿堂過來：等大廳載入
+    if (R || busy) return; SH.j = null; SH.err = ''; SH.ask = ''; modal('<div class="zg-shb"></div>', 'zg-sh'); shopDraw();
+    if (!cloudOn()) { SH.err = '兌換商店需要登入雲端帳號。'; return shopDraw(); } shopLoad();
+  }
+  function shopLoad() { SH.err = ''; return api('pkShop').then(function (j) { SH.j = j; coins(j.coin); shopDraw(); }).catch(function (e) { SH.err = undep(e) ? '兌換商店的雲端程式還沒有更新，請稍後再來。你的遊樂幣都還在。' : '讀取失敗：' + e.message; shopDraw(); }); }
+  function coins(n) { if (info) info.arcadeCoin = n; var b = ov && $('.zg-coin b'); if (b) b.textContent = n; }
+  function shopDraw() {
+    var b = ov && $('.zg-shb'), j = SH.j; if (!b) return; var f = D.activeElement && b.contains(D.activeElement), top = b.querySelector('.zg-shl'), y = top ? top.scrollTop : 0, df = W.ZT ? ZT.defs() : {}, eq = W.ZT ? ZT.eq() : '', n = function (x) { return (+x || 0).toLocaleString(); };
+    var h = '<h3>兌換商店</h3><p class="zg-shc"><img src="' + LB + 'coin.webp" alt="">我的星光遊樂幣<b>' + (j ? n(j.coin) : '—') + '</b></p>';
+    if (SH.err) h += '<p class="zp-warn" role="alert">' + esc(SH.err) + '</p>' + (cloudOn() ? '<div class="zp-act"><button class="zp-b" data-a="shop">再試一次</button></div>' : '');
+    else if (!j) h += '<p class="zp-wt">讀取商店中…</p>';
+    else h += '<p class="zg-sht">稱號只改變外觀，沒有能力加成。換到後永久保留，也可以在「稱號殿堂」更換。</p><ul class="zg-shl">' + (j.list.map(function (x) {
+      var d = df[x.id]; if (!d) return ''; var lack = x.cost - j.coin, ask = SH.ask === x.id && !x.own, act;
+      if (x.own) act = eq === x.id ? '<span class="ok">佩戴中</span>' : '<button class="zp-b" data-a="swear" data-v="' + x.id + '">佩戴</button>';
+      else if (ask) act = '<p>兌換後剩 ' + n(-lack) + ' 遊樂幣</p><div><button class="zp-b" data-a="sno"' + (SH.busy ? ' disabled' : '') + '>取消</button><button class="zp-b big" data-a="sbuy" data-v="' + x.id + '"' + (SH.busy ? ' disabled' : '') + '>' + (SH.busy ? '兌換中…' : '確定兌換') + '</button></div>';
+      else act = '<button class="zp-b' + (lack > 0 ? '' : ' big') + '" data-a="sget" data-v="' + x.id + '"' + (lack > 0 || SH.busy ? ' disabled' : '') + '>' + (lack > 0 ? '還差 ' + n(lack) : '兌換') + '</button>';
+      return '<li class="' + (x.own ? 'own' : ask ? 'ask' : '') + '">' + ZT.badge(d) + '<div class="nm">' + ZT.tag(d.name) + '<small>' + (ZT.RAR[d.rar] || [''])[0] + '稱號</small></div>' + (x.own ? '<span class="ct">已擁有</span>' : '<span class="ct"><img src="' + LB + 'coin.webp" alt="遊樂幣">' + n(x.cost) + '</span>') + '<div class="ac">' + act + '</div></li>';
+    }).join('') || '<li class="no">商店正在整理，請稍後再來。</li>') + '</ul>';
+    b.innerHTML = h; var l = b.querySelector('.zg-shl'); if (l) l.scrollTop = y; if (f) { var g = b.querySelector('.ask .big') || b.querySelector('button:not([disabled])'); if (g) g.focus({ preventScroll: true }); }
+  }
+  function shopBuy(id) {
+    var x = SH.j && SH.j.list.filter(function (y) { return y.id === id; })[0]; if (!x || SH.busy) return; SH.busy = true; shopDraw();
+    var tx = SH.tx[id] = SH.tx[id] || 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); // 同一次兌換重試用同一個編號
+    api('pkBuy', { id: id, cost: x.cost, txid: tx }).then(function (j) { SH.busy = false; SH.ask = ''; delete SH.tx[id]; x.own = true; if (SH.j) SH.j.coin = j.coin; coins(j.coin); shopDraw(); sfx('win'); toast(j.had ? '你已經擁有這個稱號，沒有再扣遊樂幣' : '兌換成功！'); if (W.ZT) ZT.sync(true).then(shopDraw); })
+      .catch(function (e) { SH.busy = false; SH.ask = ''; toast(e.no ? '沒有兌換：' + e.message : '網路不穩，還不確定有沒有兌換成功，正在重新確認'); shopLoad(); });
+  }
+  W.addEventListener('zt-equip', function () { if (SH.on) shopDraw(); });
   /* 排行榜 */
   var RK = null, rtab = 'week', rgame = '';
   function face(ch) { var p = (A().presets ? A().presets() : []).filter(function (x) { return x.id === ch; })[0], f = p && p.face || [.5, .25, 1.7, 1.4], id = p ? ch : 'explorer'; return '<span class="zp-face"><img alt="" src="' + IMG + 'char-' + id + '.webp" style="width:' + f[2] * 100 + '%;left:' + (50 - f[0] * f[2] * 100) + '%;top:' + (50 - f[1] * f[2] * 100 * f[3]) + '%"></span>'; }
@@ -330,6 +361,6 @@
       guard: function (f) { return function () { var a = arguments, me2 = this; if (R !== me) return; safeCall(function () { f.apply(me2, a); }); }; }
     }; return z;
   }
-  W.ZPark = { _x: { esc: esc, el: el, face: face, sfx: sfx, actx: actx, volUI: volUI, setVol: setVol, toast: toast, api: api, undep: undep, image: image, script: script, style: style, user: user, sync: sync }, accept: accept, open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, play: play,
+  W.ZPark = { _x: { esc: esc, el: el, face: face, sfx: sfx, actx: actx, volUI: volUI, setVol: setVol, toast: toast, api: api, undep: undep, image: image, script: script, style: style, user: user, sync: sync }, accept: accept, shop: shop, open: open, close: close, isOpen: function () { return !!(ov && !ov.hidden); }, define: function (id, d) { DEF[id] = d; }, play: play,
     _t: { R: function () { return R; }, step: function (s) { var me = R, n = Math.round(s * 60); for (var i = 0; i < n && R === me && me.on; i++) if (!advance(me, 1 / 60)) break; }, key: hitKey, up: function (k) { if (R) R.keys[k] = 0; }, over: over } }; // _t：自動測試用
 })();

@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -4456,7 +4456,17 @@ var TT_BASE = [["t_new","學院新生","learn","N","🎓","完成角色創建",[
   ["gd_hero","傳說公會英雄","guild","SSR","🏅","公會累積貢獻達 50,000",["gdc",50000]],
   ["gd_ever","永恆星龍使","guild","SSR","🐉","公會守護獸達到 Lv.100，而且自己累積養成 5,000 經驗",["gde",5000]],
   ["gd_king","星辰公會之王","guild","SSR","👑","領取公會週綜合排行第 1 名的獎勵（個人活躍要達標）",["gdt",1]],
-  ["gd_legend","公會傳說","guild","SSR","🌟","在公會商店用 5,000 貢獻幣兌換的稱號",["gm",0]]];
+  ["gd_legend","公會傳說","guild","SSR","🌟","在公會商店用 5,000 貢獻幣兌換的稱號",["gm",0]],
+  ["pk_new","遊樂園小旅人","special","N","🎡","在遊樂園兌換商店用 200 星光遊樂幣兌換",["gm",0]],
+  ["pk_fruit","水果合成師","special","R","🍉","在遊樂園兌換商店用 500 星光遊樂幣兌換",["gm",0]],
+  ["pk_link","連線魔法師","special","R","🧩","在遊樂園兌換商店用 500 星光遊樂幣兌換",["gm",0]],
+  ["pk_push","推箱小智者","special","R","📦","在遊樂園兌換商店用 500 星光遊樂幣兌換",["gm",0]],
+  ["pk_run","酷跑旋風","special","R","💨","在遊樂園兌換商店用 500 星光遊樂幣兌換",["gm",0]],
+  ["pk_mine","暗影探測員","special","SR","🔦","在遊樂園兌換商店用 1,200 星光遊樂幣兌換",["gm",0]],
+  ["pk_cat","跳跳貓夥伴","special","SR","🐾","在遊樂園兌換商店用 1,200 星光遊樂幣兌換",["gm",0]],
+  ["pk_tower","疊塔建築師","special","SR","🗼","在遊樂園兌換商店用 1,200 星光遊樂幣兌換",["gm",0]],
+  ["pk_star","星光大玩家","special","SSR","🎠","在遊樂園兌換商店用 3,000 星光遊樂幣兌換",["gm",0]],
+  ["pk_king","遊樂園傳說","special","SSR","🎪","在遊樂園兌換商店用 6,000 星光遊樂幣兌換",["gm",0]]];
 var TT_RANK = { w1: 'r_w1', w2: 'r_w2', w3: 'r_w3', m_level: 'r_mlv', m_cards: 'r_mcard', m_clear: 'r_mclear', m_combo: 'r_mcombo' };
 /* 稱號能力（與 titles.js 的 AB／AB_DEF 相同）：2＝轉珠戰鬥能力（可指定範圍 isle／tower）、1＝其他。
    雲端只計算雲端發的獎勵：每日學習計畫（dailyCoin／lcoin／wordCoin）、課程正式測驗（quizCoin／lcoin）；只加金幣，不加星鑽 */

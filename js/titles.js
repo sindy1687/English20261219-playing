@@ -182,7 +182,17 @@
     ['gd_hero', '傳說公會英雄', 'guild', 'SSR', '🏅', '公會累積貢獻達 50,000', ['gdc', 50000]],
     ['gd_ever', '永恆星龍使', 'guild', 'SSR', '🐉', '公會守護獸達到 Lv.100，而且自己累積養成 5,000 經驗', ['gde', 5000]],
     ['gd_king', '星辰公會之王', 'guild', 'SSR', '👑', '領取公會週綜合排行第 1 名的獎勵（個人活躍要達標）', ['gdt', 1]],
-    ['gd_legend', '公會傳說', 'guild', 'SSR', '🌟', '在公會商店用 5,000 貢獻幣兌換的稱號', ['gm', 0]]
+    ['gd_legend', '公會傳說', 'guild', 'SSR', '🌟', '在公會商店用 5,000 貢獻幣兌換的稱號', ['gm', 0]],
+    ['pk_new', '遊樂園小旅人', 'special', 'N', '🎡', '在遊樂園兌換商店用 200 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_fruit', '水果合成師', 'special', 'R', '🍉', '在遊樂園兌換商店用 500 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_link', '連線魔法師', 'special', 'R', '🧩', '在遊樂園兌換商店用 500 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_push', '推箱小智者', 'special', 'R', '📦', '在遊樂園兌換商店用 500 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_run', '酷跑旋風', 'special', 'R', '💨', '在遊樂園兌換商店用 500 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_mine', '暗影探測員', 'special', 'SR', '🔦', '在遊樂園兌換商店用 1,200 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_cat', '跳跳貓夥伴', 'special', 'SR', '🐾', '在遊樂園兌換商店用 1,200 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_tower', '疊塔建築師', 'special', 'SR', '🗼', '在遊樂園兌換商店用 1,200 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_star', '星光大玩家', 'special', 'SSR', '🎠', '在遊樂園兌換商店用 3,000 星光遊樂幣兌換', ['gm', 0]],
+    ['pk_king', '遊樂園傳說', 'special', 'SSR', '🎪', '在遊樂園兌換商店用 6,000 星光遊樂幣兌換', ['gm', 0]]
   ];
   function baseDefs() {
     var o = {}; BASE.forEach(function (r, i) { o[r[0]] = { id: r[0], name: r[1], cat: r[2], rar: r[3], icon: r[4], desc: r[5], cond: r[6], exp: r[7] || 'forever', sub: r[8] || '', ord: i, on: true, hidden: false, fx: r[3] === 'LTD' }; });
@@ -482,8 +492,10 @@
     if (d.cond[0] === 'role') return null;
     return [Math.min(measure(d.cond, D), need(d.cond)), need(d.cond)];
   }
+  function inPark(d) { return /^pk_/.test(d.id) && window.ZPark && ZPark.shop; } // 遊樂園兌換商店的稱號
   function goTo(d) { // 「前往挑戰」
     var c = d.cond[0], CG = window.CG; close();
+    if (inPark(d)) return ZPark.shop();
     if (d.cat === 'guild' && window.ZGuild) return ZGuild.open();
     if (/^rd/.test(c) && window.ZRead) return ZRead.open({ from: 'home' });
     if (/^xw/.test(c) && window.ZWorldPortal) return ZWorldPortal.open();
@@ -550,10 +562,10 @@
       '<p class="zt-rr"><b class="zt-rb zr-' + d.rar + '">' + (d.rar === 'LTD' ? '限定' : d.rar) + '</b>' + RAR[d.rar][0] + '・' + RAR[d.rar][1] + '・' + (CAT_ZH[d.cat] || '') + '</p>' +
       '<div class="zt-cond"><h5>取得條件</h5><p>' + esc(d.desc) + '</p>' +
       (pr ? '<div class="zt-bar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i><em>' + fmt(pr[0]) + ' / ' + fmt(pr[1]) + '</em></div>' : '') +
-      (x ? '<p class="zt-got">✔ 已收藏・' + fmtDate(x.at) + ' 取得</p>' : d.cond[0] === 'rank' ? '<p class="zt-hint">依排行榜正式結算結果發放</p>' : d.cond[0] === 'gm' ? '<p class="zt-hint">由 GM 發放或活動完成後取得</p>' : d.cond[0] === 'role' ? '<p class="zt-hint">需由伺服器驗證身分</p>' : /^xw/.test(d.cond[0]) ? '<p class="zt-hint">跨世界成就：綁定數學世界後，由雲端確認後自動取得</p>' : '') +
+      (x ? '<p class="zt-got">✔ 已收藏・' + fmtDate(x.at) + ' 取得</p>' : d.cond[0] === 'rank' ? '<p class="zt-hint">依排行榜正式結算結果發放</p>' : /^pk_/.test(d.id) ? '<p class="zt-hint">玩星辰遊樂園累積星光遊樂幣，就能兌換</p>' : d.cond[0] === 'gm' ? '<p class="zt-hint">由 GM 發放或活動完成後取得</p>' : d.cond[0] === 'role' ? '<p class="zt-hint">需由伺服器驗證身分</p>' : /^xw/.test(d.cond[0]) ? '<p class="zt-hint">跨世界成就：綁定數學世界後，由雲端確認後自動取得</p>' : '') +
       '<p class="zt-exp">' + expTxt(d, x) + '</p></div>' + abPanel(d) +
       '<div class="zt-act">' + (x ? (st.eq === d.id ? '<button type="button" class="zt-btn ghost zt-off">取消佩戴</button>' : '<button type="button" class="zt-btn zt-wear">佩戴稱號</button>')
-        : autoCond(d.cond) && d.cond[0] !== 'role' ? '<button type="button" class="zt-btn alt zt-go">前往挑戰</button>' : '<button type="button" class="zt-btn" disabled>尚未取得</button>') + '</div>'
+        : autoCond(d.cond) && d.cond[0] !== 'role' ? '<button type="button" class="zt-btn alt zt-go">前往挑戰</button>' : inPark(d) ? '<button type="button" class="zt-btn alt zt-go">前往兌換商店</button>' : '<button type="button" class="zt-btn" disabled>尚未取得</button>') + '</div>'
       : '<p class="zt-hint">這個分類還沒有稱號</p>';
     ov.innerHTML = '<div class="zt-pn">' +
       '<header class="zt-hd"><div class="zt-plq"><b>星語稱號殿堂</b></div><div class="zt-count"><img src="' + IMG + 'medal.webp" alt=""><span>已收藏<b>' + got + '</b> / ' + all.length + '</span></div><button type="button" class="zt-x" aria-label="關閉">✕</button></header>' +
@@ -576,7 +588,7 @@
   function equip(id, show, kind) {
     if (locked && kind !== 'show') { if (A().toast) A().toast('戰鬥中不能更換稱號，請在戰鬥結束後再更換'); return; }
     api('titleEquip', { id: id, show: show !== false }).then(function (j) {
-      apply({ eq: j.eq, show: j.show });
+      apply({ eq: j.eq, show: j.show }); try { window.dispatchEvent(new Event('zt-equip')); } catch (e) { }
       if (A().toast) A().toast(kind === 'show' ? (st.show ? '稱號會顯示給其他玩家' : '稱號已隱藏，其他玩家看不到') : id ? '✦ 已佩戴稱號「' + st.defs[id].name + '」' : '已取消佩戴稱號');
       paint();
     }).catch(function (e) { if (A().toast) A().toast('⚠️ ' + e.message); });
@@ -605,7 +617,7 @@
   }
 
   window.ZT = { open: open, close: close, sync: sync, api: api, tag: tagHtml, local: local, defs: function () { loadCache(); return st.defs; }, owns: function (id) { loadCache(); var x = st.own[id]; return !!(x && (!x.st || x.st === 'ok')); }, baseDefs: baseDefs, mergeDefs: mergeDefs,
-    cleanDef: cleanDef, RAR: RAR, CATS: CATS, CAT_ZH: CAT_ZH, badge: badge, measure: measure,
+    cleanDef: cleanDef, RAR: RAR, CATS: CATS, CAT_ZH: CAT_ZH, badge: badge, equip: function (id) { equip(id, true, id ? 'wear' : 'off'); }, eq: function () { loadCache(); return st.eq; }, measure: measure,
     AB: AB, AB_ORDER: AB_ORDER, AB_SCOPE: AB_SCOPE, AB_LATER: AB_LATER, abOf: abOf, abText: abText, abLines: abLines, abClean: abClean,
     homeBadge: homeBadge, bonus: bonus, boost: boost, battle: battle, lock: setLock, worn: function () { var d = wornDef(); return d ? d.id : ''; } };
   // 登入後同步一次；之後跟著每 1 分鐘的同步檢查（index.html syncCheck 回傳 tt 時）
