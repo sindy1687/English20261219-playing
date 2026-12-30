@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), h = require('./save-hub.lib.cjs')(), { user, post, FS, G, SID, tabs, ctx } = h; let P = 0, F = 0; const ok = (n, v, x) => { v ? P++ : F++; if (!v) console.log('❌ ' + n, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); };
 G("var __cfg = {}; cfgPub = function () { return __cfg; };");
 /* ----- 遊戲端規則：直接取 cardgame.js 的卡表和計算 ----- */
-const L = fs.readFileSync(path.join(__dirname, '../js/cardgame.js'), 'utf8').replace(/\r/g, '').split('\n'), at = r => { const i = L.findIndex(l => r.test(l)); if (i < 0) throw Error('找不到 ' + r); return i; };
+const L = require('./cg-src.cjs')(path.join(__dirname, '../js/cardgame.js')).split('\n'), at = r => { const i = L.findIndex(l => r.test(l)); if (i < 0) throw Error('找不到 ' + r); return i; };
 const fn = n => { const i = at(new RegExp('^function ' + n + '\\(')); let j = i; if (!/\}\s*(\/\/.*)?$/.test(L[i]) || /\{\s*(\/\/.*)?$/.test(L[i])) while (L[j] !== '}') j++; return L.slice(i, j + 1).join('\n'); };
 const c = vm.createContext({ window: {}, document: {}, console, Math });
 vm.runInContext(L.slice(0, at(/^\/\* 主動技能表（轉珠戰鬥）/)).slice(at(/^var ELEMENTS/)).join('\n') + '\nvar STAR_PET={};' + ['cardDef', 'levelCapAtStar', 'starFragPrice', 'instStats', 'cardPower', 'powerOf', 'tierOf', 'heroRole'].map(fn).join('\n') + '\nvar ORB_CD={jobs:' + /jobs: (\{.*?\})/.exec(L[at(/^  jobs: /)])[1] + '};', c);

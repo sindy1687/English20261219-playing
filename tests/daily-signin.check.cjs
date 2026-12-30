@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 (async()=>{
  for(const file of ['js/cardgame.js','星語魔法學院/js/cardgame.js']){
-  const source=fs.readFileSync(file,'utf8'),storage=new Map(),wallets={},locks=new Map();
+  const source=require('./cg-src.cjs')(file),storage=new Map(),wallets={},locks=new Map();
   let user='alice',now=Date.parse('2026-12-20T15:59:59Z'),awards=[];
   const ctx={S:{user:'',inv:null},Date:class extends Date{static now(){return now;}},JSON,
    A:{user:()=>user,wallet:{add(k,n){(wallets[user]||=( {}))[k]=(wallets[user]?.[k]||0)+n;awards.push({user,k,n});}},toast(){}},

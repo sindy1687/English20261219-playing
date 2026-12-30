@@ -1,6 +1,6 @@
 // 不開瀏覽器的音訊檢查：場景選曲、交疊數量、快速切換、朗讀／錄音、缺檔、每一種音效都能合成；最後檢查 bgm/generated 的 WAV
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
-const file=path.resolve(process.argv[2]||path.join(__dirname,'../js/cardgame.js')),root=path.join(path.dirname(file),'..'),src=fs.readFileSync(file,'utf8'),man=fs.readFileSync(path.join(root,'audio-manifest.json'),'utf8');
+const file=path.resolve(process.argv[2]||path.join(__dirname,'../js/cardgame.js')),root=path.join(path.dirname(file),'..'),src=require('./cg-src.cjs')(file),man=fs.readFileSync(path.join(root,'audio-manifest.json'),'utf8');
 const handlers={},timers=[],made=[],store={};let clock=0,dead=new Set(),osc=0;
 const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(v){this.value=v},cancelScheduledValues(){}}),node=()=>({gain:param(),frequency:param(),Q:param(),playbackRate:param(),connect(){},disconnect(){},start(){osc++},stop(){}});
 class Ctx{constructor(){this.sampleRate=800;this.state='running';this.destination={}}get currentTime(){return clock/1000}createGain(){return node()}createOscillator(){return node()}createBiquadFilter(){return node()}createBufferSource(){return node()}createConvolver(){return node()}createBuffer(c,n){return{getChannelData:()=>new Float32Array(n)}}resume(){return Promise.resolve()}}

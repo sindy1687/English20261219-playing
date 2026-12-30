@@ -9,7 +9,7 @@ assert.equal(api.get().lv,4);assert.equal(api.get().xp,50);assert.equal(api.get(
 assert.equal(api.get().xp,50,'migration repeated');
 assert.equal(api.add(3550).lv,6);assert.equal(api.get().xp,0);
 user='two';assert.equal(api.get().lv,1);assert.equal(api.get().xp,0);
-const src=fs.readFileSync(__dirname+'/../js/cardgame.js','utf8');
+const src=require('./cg-src.cjs')(__dirname+'/../js/cardgame.js');
 const stats={cardDef:()=>({rar:'N',hpM:1000,atkM:500,recM:200}),RARITY:{N:{init:0}},STAR_CAP:[2,3,4,5,6],RAR_STAR_MAX:[2,3,4,5,6]};
 vm.createContext(stats);vm.runInContext('var LV_CAP_STAGE=[100,100,100,100,100],evoCapOf=()=>0;'+[/var STAR_TOP = .*/,/var STAR_BONUS = .*/,/function starMult\(.*/,/function starMaxOf\(.*/,/function levelCapAtStar\(.*/].map(r=>src.match(r)[0]).join('\n')+'\n'+src.match(/var LV_BY_STAR = .*?;/)[0]+'\n'+src.match(/function instStats\(inst\) \{[\s\S]*?\n\}/)[0]+'\nthis.calc=instStats;',stats);
 for(let star=1;star<=5;star++)assert.equal(stats.calc({cid:1,star,stage:0,lv:1}).cap,star*20);

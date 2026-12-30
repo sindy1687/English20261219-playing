@@ -8,7 +8,7 @@ const roots = [root, ...fs.readdirSync(root, { withFileTypes: true })
   .map(d => path.join(root, d.name))];
 
 for (const dir of roots) {
-  const source = fs.readFileSync(path.join(dir, 'js/cardgame.js'), 'utf8');
+  const source = require('./cg-src.cjs')(path.join(dir, 'js/cardgame.js'));
   const data = { window: {} };
   vm.runInNewContext(source.slice(0, source.indexOf('var CARD_SKILLS =')) + '\nwindow.catalog=CARDS;})();', data);
   const cards = data.window.catalog;

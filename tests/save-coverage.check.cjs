@@ -1,6 +1,6 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const html = fs.readFileSync('index.html', 'utf8');
-const card = fs.readFileSync('js/cardgame.js', 'utf8');
+const card = require('./cg-src.cjs')('js/cardgame.js');
 const stored = {}, user = 'student';
 const state = { user, cards: [{ id: 7, level: 30, stars: 4 }], inv: { mats: { stone: 9 } }, teams: [[7]], prog: { stage: 12 }, support: [7], words: { apple: 4 }, items: { potion: 3 } };
 const ctx = { S: state, A: { user: () => user }, sqHold: false, sqDirty: false, tsCards() {}, syncRes() {}, key: n => 'zodiac_cg_' + n + '_' + user, SESSION_KEY: 'zodiac_session',

@@ -3,7 +3,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 for (const file of ['js/cardgame.js', '星語魔法學院/js/cardgame.js']) {
-  const source = fs.readFileSync(file, 'utf8');
+  const source = require('./cg-src.cjs')(file);
   const context = vm.createContext({console});
   // Execute the actual battle rules without starting the browser application.
   const rules = source.slice(source.indexOf('var ORB_CD ='), source.indexOf('function heroRole('));

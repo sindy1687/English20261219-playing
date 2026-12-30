@@ -10,7 +10,7 @@ const roots = [root, ...fs.readdirSync(root, { withFileTypes: true })
 
 for (const dir of roots) {
   // Execute the actual card definitions rather than assuming card IDs or counts.
-  const game = fs.readFileSync(path.join(dir, 'js/cardgame.js'), 'utf8');
+  const game = require('./cg-src.cjs')(path.join(dir, 'js/cardgame.js'));
   const context = { window: {} };
   const end = game.indexOf('var CARD_SKILLS =');
   assert(end > 0);
