@@ -124,8 +124,48 @@ function wsClaimAllInfo() {
 var WS_GOAL_IC = { stars: 'assets/cg/learn-ic-star.png', ok: 'assets/cg/learn-ic-book.png', best: 'assets/cg/learn-ic-fire.png', cleared: 'assets/cg/ico-castle.png' };
 function wsGoalIc(g) { return g.img ? '<img src="' + esc(g.img) + '" alt="">' : WS_GOAL_IC[g.key] ? '<img src="' + WS_GOAL_IC[g.key] + '" alt="">' : '<span>' + g.icon + '</span>'; }
 
+/* ---------- 雲端購買：按下去就能繼續逛，雲端確認後才放進道具 ----------
+ * 送出前先記在這台裝置（zcg_ 開頭，不跟存檔上傳）。斷線或關掉網頁，下次用同一個編號問雲端結果（buyCheck 只查詢，不會扣款）；
+ * 發道具前一定先拿掉這筆紀錄，拿不到就代表別的分頁發過了，不會重複發。 */
+var wsLive = {}, wsTimer = 0, wsTry = 0, wsPaint = null, WS_TAB_ID = (function () { try { var t = sessionStorage.getItem('zcg_buytab'); if (!t) sessionStorage.setItem('zcg_buytab', t = Math.random().toString(36).slice(2)); return t; } catch (e) { return Math.random().toString(36).slice(2); } })();
+function wsPends(u) { try { var L = JSON.parse(localStorage.getItem('zcg_buypend_' + u) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+function wsPendPut(u, L) { try { if (L.length) localStorage.setItem('zcg_buypend_' + u, JSON.stringify(L)); else localStorage.removeItem('zcg_buypend_' + u); return true; } catch (e) { return false; } }
+function wsTake(u, id) { var L = wsPends(u), N = L.filter(function (x) { return x.id !== id; }); return N.length < L.length && wsPendPut(u, N); }
+function wsWait(k) { return cloudOn() && wsPends(A.user()).some(function (x) { return x.k === k; }); }
+function wsShow() { if (S.page === 'wish' && $('cgRoot') && $('cgRoot').classList.contains('open')) render(); if (wsPaint) wsPaint(); }
+function wsLater() { clearTimeout(wsTimer); wsTimer = setTimeout(CG.wsResume, ++wsTry > 6 ? 60000 : 20000); }
+function wsDone(u, r, j) { // 雲端說買到了
+  if (A.user() !== u) { delete wsLive[r.id]; return; } // 換了帳號：留著，下次登入這個帳號再發
+  if (CG._pulling) { setTimeout(function () { wsDone(u, r, j); }, 400); return; } // 召喚結果還在確認，這時候存檔會被還原：等一下
+  if (!S.inv || S.user !== u) load();
+  delete wsLive[r.id]; if (!wsTake(u, r.id)) return;
+  if (!j.tix) addItem(r.k, j.got);
+  if (r.lim && j.left != null && r.per === wsPer(r.lim)) wsState().buy[r.pid] = { p: r.per, c: Math.max(0, r.max - j.left) };
+  save(); A.toast('🛍️ 購買成功：' + r.zh + ' ×' + j.got); wsShow();
+}
+function wsSend(u, r, data) {
+  wsLive[r.id] = 1; wsTry = 0;
+  cloudTx('buy', data).then(function (j) { wsDone(u, r, j); }, function (e) {
+    delete wsLive[r.id]; if (A.user() !== u) return; var t = String(e && e.message || '');
+    if (e && !e.net && (e.changed || /不足|限購|買過|買到上限|購買數量/.test(t))) { wsTake(u, r.id); A.toast('⚠️ ' + t + '（沒有扣款）'); if (e.changed) wsFetch(); wsShow(); return; }
+    A.toast('⚠️ 「' + r.zh + '」還沒收到雲端確認，會自動查詢結果，不會重複扣款' + (/過期/.test(t) ? '。' + t : '')); wsShow(); wsLater(); // 不確定有沒有扣款：留著查
+  });
+}
+CG.wsResume = function () { // 查還沒確認的購買
+  var u = A.user(); if (!cloudOn() || !u || (A.signReady && !A.signReady())) return;
+  wsPends(u).forEach(function (r) {
+    if (wsLive[r.id]) return; if (r.tab !== WS_TAB_ID && Date.now() - r.at < 90000) return wsLater(); // 可能是另一個分頁正在買
+    wsLive[r.id] = 1;
+    cloudTx('buyCheck', { txid: r.id }).then(function (j) {
+      if (j.found) return wsDone(u, r, j);
+      delete wsLive[r.id]; if (Date.now() - r.at < 120000) return wsLater(); // 可能還在路上
+      if (A.user() === u && wsTake(u, r.id)) { A.toast('上次購買「' + r.zh + '」沒有成功，沒有扣款'); wsShow(); }
+    }, function (e) { delete wsLive[r.id]; if (A.user() === u && !/過期|未知的動作/.test(String(e && e.message))) wsLater(); });
+  });
+};
+
 function wsSlot(p, i) {
-  var it = wsInfo(p.k), left = wsLeft(p), sold = left <= 0, poor = wsBal(p.cur) < p.price;
+  var wait = wsWait(p.k), it = wsInfo(p.k), left = wsLeft(p), sold = left <= 0, poor = wsBal(p.cur) < p.price;
   return '<button class="wsx-slot r-' + it.rar + (sold ? ' sold' : '') + '" onclick="CG.wsView(' + i + ')">' +
     (p.was > p.price ? '<span class="wsx-off">-' + Math.round((1 - p.price / p.was) * 100) + '%</span>' : '') +
     (p.tag ? '<span class="wsx-tag">' + esc(p.tag) + '</span>' : '') +
@@ -134,7 +174,7 @@ function wsSlot(p, i) {
     '<span class="wsx-price' + (poor && !sold ? ' poor' : '') + '"><img src="' + wsCurIc(p.cur) + '" alt="">' + fmt(p.price) + '</span>' +
     (p.limit ? '<small class="wsx-lim">' + wsLimTxt(p) + ' ' + Math.min(left, p.max) + '/' + p.max + '</small>' : '') +
     (sold ? '<span class="wsx-stamp">售完</span>' : '') +
-    '<span class="wsx-buy' + (sold || poor ? ' off' : '') + '">' + (sold ? '已售完' : poor ? wsCurName(p.cur) + '不足' : '購買') + '</span></button>';
+    '<span class="wsx-buy' + (sold || poor || wait ? ' off' : '') + '">' + (wait ? '確認中…' : sold ? '已售完' : poor ? wsCurName(p.cur) + '不足' : '購買') + '</span></button>';
 }
 function wsGrid(list, off) {
   if (!list.length) return '<div class="wsx-empty">目前無上架商品</div>';
@@ -196,7 +236,7 @@ function pgWish() {
   '</div></div>';
 }
 CG.wish = function (tab) {
-  wsLoadCache(); wsFetch();
+  wsLoadCache(); wsFetch(); setTimeout(CG.wsResume, 0);
   wsTab = WS_TOP_MAP[tab] || tab || ''; wsChip = '全部'; wsLine = Math.floor(Math.random() * WS_LINES.length) * 2;
   open('wish');
 };
@@ -229,7 +269,7 @@ CG.wsView = function (i) {
     $q('.q').textContent = q; $q('.tot').textContent = fmt(p.price * q);
     $q('.bal').textContent = '持有 ' + fmt(wsBal(p.cur)) + ' ' + wsCurName(p.cur);
     $q('.own').textContent = '購買後持有：' + fmt(wsOwn(p.k)) + ' → ' + fmt(wsOwn(p.k) + p.n * q);
-    var why = wsLeft(p) <= 0 ? (p.limit === 'once' ? '已購買' : p.limit === 'day' ? '今日已售完' : '本週已售完') : wsBal(p.cur) < p.price ? wsCurName(p.cur) + '不足' : mx <= 0 ? '持有已達上限' : '';
+    var why = wsWait(p.k) ? '上一筆確認中…' : wsLeft(p) <= 0 ? (p.limit === 'once' ? '已購買' : p.limit === 'day' ? '今日已售完' : '本週已售完') : wsBal(p.cur) < p.price ? wsCurName(p.cur) + '不足' : mx <= 0 ? '持有已達上限' : '';
     var go = $q('.wsx-go'); go.disabled = !!why; go.textContent = why || '購買';
     m.querySelectorAll('.qty button').forEach(function (b) { b.disabled = mx <= 1; });
   }
@@ -242,22 +282,18 @@ CG.wsView = function (i) {
     var mx = maxQ(); if (q > mx || q < 1) return paint();
     var total = p.price * q, got = p.n * q;
     if (cloudOn()) { // 雲端模式：雲端重新確認價格、上架、限購和餘額後才扣款
-      var go = $q('.wsx-go'); if (go.disabled) return; go.disabled = true; go.textContent = '購買中…';
-      cloudTx('buy', { tab: p.tab, item: p.raw, n: p.n, price: p.price, cur: p.cur, qty: q }).then(function (j) {
-        if (!j.tix) addItem(p.k, j.got);
-        if (p.limit && j.left != null) wsState().buy[p.id] = { p: wsPer(p.limit), c: Math.max(0, p.max - j.left) };
-        save(); m.remove(); A.toast('🛍️ 購買成功：' + it.zh + ' ×' + j.got); render();
-      }).catch(function (e) {
-        A.toast('⚠️ ' + e.message);
-        if (e.changed) { m.remove(); wsFetch(); } else paint();
-      });
-      return;
+      if (wsWait(p.k)) return paint();
+      var u = A.user(), r = { id: 'ws' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), k: p.k, pid: p.id, lim: p.limit || '', per: p.limit ? wsPer(p.limit) : '', max: p.max || 0, zh: it.zh, at: Date.now(), tab: WS_TAB_ID };
+      if (!wsPendPut(u, wsPends(u).concat(r))) return A.toast('⚠️ 這台裝置的儲存空間不足，暫時不能購買（沒有扣款）');
+      m.remove(); A.toast('🛒 已送出：' + it.zh + ' ×' + got + '，雲端確認後會通知你，可以繼續逛');
+      wsSend(u, r, { tab: p.tab, item: p.raw, n: p.n, price: p.price, cur: p.cur, qty: q, txid: r.id }); render(); return;
     }
     A.wallet.add(p.cur === 'gem' ? 'starGem' : 'starCoin', -total);
     if (p.k === 'tix') A.wallet.add('wishTicket', got); else addItem(p.k, got);
     if (p.limit) { var s = wsState(), b = s.buy[p.id], per = wsPer(p.limit); s.buy[p.id] = { p: per, c: (b && b.p === per ? b.c : 0) + q }; }
     save(); m.remove(); A.toast('🛍️ 購買成功：' + it.zh + ' ×' + got); render();
   });
+  wsPaint = function () { if (m.isConnected) paint(); else wsPaint = null; };
   paint();
 };
 CG.wsClaim = function (key) {

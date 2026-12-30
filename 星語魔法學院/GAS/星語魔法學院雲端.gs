@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, key: typeof fbHide === 'function' ? 1 : 0, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -175,6 +175,7 @@ var ACTIONS = {
   },
   syncCheck: function (b) { // 玩家定時檢查：老師有沒有改過存檔或錢包
     var u = auth(b); try { if (typeof svLateDo === 'function' && u.sid) svLateDo(u.sid); } catch (e) { } // 快速存檔留下的排行榜、稱號、錢包：趁這個不擋玩家的時候補做
+    try { if (typeof dsLateSync === 'function') dsLateSync(u.name); } catch (e) { } // 購買、召喚留下的雲端硬碟副本
     var w = getWallet(u.name), v = sheet('user').getRange(u.row, 11).getValue(), st = readSettings();
     var tt = ttFlag(u.name); var soc = null, mkt = null, bc = null, me = null; if (!PERMS[u.role]) { try { socSeen(u.name); soc = socBadge(u.name); } catch (e) { } try { mkt = mktBadge(u.name); } catch (e) { } }
     try { if (PERMS[u.role] && b.game) me = gmBeat(u); bc = bcSync(u, b); } catch (e) { } // GM 降臨、世界廣播
@@ -983,8 +984,8 @@ var ACTIONS = {
   },
   buy: function (b) { // 星願商店購買：雲端重新確認商品、價格、上架時間、限購次數和餘額後才扣款
     var u = auth(b);
-    return withLock(function () {
-      var old = txFind(u.name, b.txid); if (old) { old.dup = true; return old; }
+    return withLock(function () { return txLate(u.name, function () {
+      var old = txFind(u.name, b.txid); if (old) { old.dup = true; var nw = getWallet(u.name); if (nw) { old.wallet = walletOf(nw); old.at = nw.at; } return old; } // 重送：道具照上次的結果，餘額給最新的
       if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log); // 玩家還沒上傳的錢包變動，先存起來再扣款
       var tab = String(b.tab || '').trim(), item = String(b.item || '').trim(), n = Math.round(+b.n || 0), price = Math.round(+b.price || 0), cur = shopCur(b.cur), q = Math.round(+b.qty || 0);
       if (!(q >= 1 && q <= 99)) throw new Error('購買數量要在 1～99 之間');
@@ -1007,7 +1008,16 @@ var ACTIONS = {
       txAdd(u.name, 'buy', key, q, cost, cur === 'gem' ? '星鑽' : '金幣', per, b.txid, res);
       if (!tix && MKT_BASE.hasOwnProperty(item)) mktAllowAdd(u.name, n * q * MKT_BASE[item][0]); // 商店買的道具不算可疑增加
       return res;
-    });
+    }); });
+  },
+  buyCheck: function (b) { // 購買時斷線或關掉網頁：只查那一筆有沒有成功，絕對不會扣款
+    var u = auth(b), id = String(b.txid || ''); if (!/^ws[a-z0-9]{10,30}$/.test(id)) throw new Error('購買編號不正確');
+    return withLock(function () { return txLate(u.name, function () {
+      if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
+      var r = txFind(u.name, id); if (!r) rows('tx').forEach(function (x) { if (String(x[8]) === id && String(x[1]) === u.name && String(x[2]) === 'buy') r = parse(String(x[9])); }); // 快取只留 6 小時：再查交易紀錄
+      var w = getWallet(u.name), out = { success: true, found: !!r }; if (r) { out.got = r.got; out.tix = !!r.tix; out.left = r.left; }
+      if (w) { out.wallet = walletOf(w); out.at = w.at; } return out;
+    }); });
   },
   summonQ: function (b) { // 召喚預抽：接下來 SQ_N 抽要用的亂數（只給本人；種子不外流，所以最多只看得到接下來 SQ_N 抽）
     var u = auth(b);
@@ -1015,7 +1025,7 @@ var ACTIONS = {
   },
   summon: function (b) { // 召喚：雲端扣星願券（不足用星鑽補）、決定稀有度和保底，遊戲只負責依結果顯示是哪一張卡
     var u = auth(b);
-    return withLock(function () {
+    return withLock(function () { return txLate(u.name, function () {
       var old = txFind(u.name, b.txid); if (old) { old.dup = true; return old; }
       if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
       var n = +b.n; if (n !== 1 && n !== 10) throw new Error('召喚次數只能是 1 或 10');
@@ -1037,7 +1047,7 @@ var ACTIONS = {
       var res = { success: true, pulls: pulls, wallet: wl, at: at, gems: gems, k: sq.k, next: sqTuples(sq, SQ_N), same: +b.k === sq.k - n };
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;
-    });
+    }); });
   },
   cardStar: function (b) { // 卡片升星：星數、等級、材料都由雲端用存檔檢查；扣一種材料升一星，同一個交易編號只會執行一次
     var u = auth(b), kind = String(b.kind || ''), id = String(b.uid || '');
@@ -3060,6 +3070,8 @@ function shopPer(lim) { // 限購的計算期間：每天、每週（週一換�
   var t = ymd(new Date()); if (lim === 'day') return t; if (lim === 'once') return 'once';
   var d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return 'W' + d.toISOString().slice(0, 10);
 }
+/** 購買、召喚：雲端硬碟的副本稍後再寫，玩家不用等（星語雲端資料庫.gs 的 dsLate；那個檔案還是舊版就照原本的方式當場寫） */
+function txLate(name, fn) { return typeof dsLate === 'function' ? dsLate(name, fn) : fn(); }
 function txCache() { try { return CacheService.getScriptCache(); } catch (e) { return null; } }
 function txFind(name, txid) { // 同一個交易編號只會執行一次（網路重送時回傳上次的結果）
   if (!txid) return null; txid = String(txid);
@@ -3492,7 +3504,7 @@ function rwdRun(o, by) {
 }
 /** 雲端排程入口：每 10 分鐘檢查；同時補跑漏掉的週榜／月榜正式結算。時間一律台灣時間 */
 function rwdTick() {
-  LK_ACT = LK_ACT || 'rwdTick';
+  LK_ACT = LK_ACT || 'rwdTick'; try { if (typeof dsLateRun === 'function') dsLateRun(60000); } catch (e) { }
   return withLock(function () {
     var cfg = rwdCfg(), nowS = rwdTz(new Date(), 'yyyy-MM-dd HH:mm'), n = 0;
     cfg.sched.forEach(function (s) {

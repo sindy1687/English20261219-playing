@@ -486,6 +486,7 @@ function dsMigOne(name) {
     dsPut(e, 'learn-astra', B.learn);
     dsPut(e, 'records-astra', B.recs);
     dsLedgerImport(e, B.ledg);
+    dsLateDrop(name); // 剛從試算表整份重建：排隊的副本不用再寫
     return e.uid;
   });
 }
@@ -499,6 +500,7 @@ function dsMigLite(name) { // 不讀其他分頁的快速版（同步寫入用�
 }
 /** 比對一位玩家：回傳不一樣的項目（空陣列＝完全一樣） */
 function dsCheckOne(name) {
+  dsLateDo(name); // 有還沒補寫的副本：先寫好再比對
   var B = dsBuild(name), e = dsPlayer(name, false), bad = [];
   if (!B) return ['試算表裡沒有這個帳號'];
   if (!e) return ['還沒有搬移'];
@@ -520,10 +522,11 @@ function dsCheckOne(name) {
 function dsMirrorOn() { return dsProps().getProperty('DS_MIRROR') === '1'; }
 function dsMirror(kind, name, x) {
   name = String(name || '');
+  if (DS_LATE && DS_LATE.n === name && (kind === 'wallet' || kind === 'ledg')) { DS_LATE.w = 1; if (kind === 'ledg') DS_LATE.L = DS_LATE.L.concat(x); return; } // 購買、召喚：稍後補寫
   if (!name || name === DS_TEST_NAME || !dsMirrorOn()) return;
   try {
     dsLocked(function () {
-      if (kind === 'gone') return dsGone(name);
+      if (kind === 'gone') { dsProps().deleteProperty(dsLateKey(name)); return dsGone(name); }
       var e = dsPlayer(name, false);
       if (!e) { if (findUser(name)) dsMigLite(name); return; } // 還沒搬過（新玩家、或搬移還沒輪到）：先搬帳號、錢包、存檔；其他紀錄由搬移或重新同步補上
       if (kind === 'save') { dsPut(e, 'save-astra', { rev: +x.rev || 0, at: String(x.at || ''), data: x.data || {} }); var pr = dsProfileOf(name); if (pr) dsPut(e, 'profile', pr); }
@@ -532,8 +535,81 @@ function dsMirror(kind, name, x) {
     });
   } catch (err) {
     dsStaleSet(name, true); // 這位玩家的雲端資料可能是舊的：讀取切換時改讀試算表，等重新同步
+    dsLateBad(name);
     try { var p = dsProps(), o = parse(p.getProperty('DS_MIR_ERR') || '') || {}; p.setProperty('DS_MIR_ERR', JSON.stringify({ c: (+o.c || 0) + 1, at: new Date().toISOString(), n: name, k: kind, m: String(err && err.message || err).slice(0, 200) })); } catch (e2) { }
   }
+}
+/* ---------- 稍後補寫：購買、召喚時不等雲端硬碟 ----------
+ * 錢包、交易紀錄照樣當場寫進試算表（正式資料）；雲端硬碟的副本先記在屬性 DSL_帳號，之後由玩家每分鐘的同步、定時工作或每日備份補寫。
+ * 排隊期間這位玩家標記在 DS_STALE，所有讀取都改讀試算表（舊版程式也認得這個標記，退回上一版不會讀到舊餘額）。
+ * DSL_帳號：{ t0 第一筆時間, t 最近時間, L 還沒寫的資源紀錄, st 1＝排隊前就已經要改讀試算表, p 1＝正在處理, bad 1＝中途出過錯, f 1＝開始寫過, n 失敗次數 } */
+var DS_LATE = null, DS_LATE_WAIT = 30000, DS_LATE_OLD = 300000, DS_LATE_BYTES = 8000, DS_LATE_USERS = 60;
+function dsLateKey(name) { return 'DSL_' + name; }
+function dsLateGet(name) { return parse(dsProps().getProperty(dsLateKey(name)) || ''); }
+function dsLatePut(name, j) { var s = JSON.stringify(j); if (s.replace(/[^\x00-\x7f]/g, 'xxx').length > DS_LATE_BYTES) return false; dsProps().setProperty(dsLateKey(name), s); return true; }
+/** 執行一筆交易（呼叫前已經拿到鎖）。先記下排隊再動錢包：中途斷掉也知道這位玩家的副本是舊的 */
+function dsLate(name, fn) {
+  name = String(name || ''); var j = null, first = false, use = false;
+  if (DS_LATE || !name || name === DS_TEST_NAME || !dsMirrorOn()) return fn();
+  try {
+    DS_MEM.st = null; var st = dsStale(), was = !!(st['*'] || st[name]); j = dsLateGet(name); first = !j;
+    if (was || Object.keys(st).length < DS_LATE_USERS) { // 太多人排隊就照原本的方式當場寫
+      if (j && j.p) j.bad = 1; // 上一筆執行到一半就斷掉：副本可能少了紀錄，補寫後仍然讀試算表，等 GM 重新同步
+      j = j || { t0: Date.now(), st: was ? 1 : 0, L: [] }; j.t = Date.now(); j.p = 1;
+      if (dsLatePut(name, j)) { if (!was) dsStaleSet(name, true); st = dsStale(); use = !!(st['*'] || st[name]); if (!use && first) dsProps().deleteProperty(dsLateKey(name)); }
+    }
+  } catch (e) { use = false; }
+  if (!use) return fn();
+  DS_LATE = { n: name, L: [], w: 0 };
+  try { return fn(); } finally { var q = DS_LATE; DS_LATE = null; dsLateEnd(name, j, q, first); }
+}
+function dsLateEnd(name, j, q, first) {
+  try {
+    j.p = 0; if (first && !q.w) return dsLateDone(name, j); // 餘額不足、重送：錢包沒有變，不用補寫
+    j.L = j.L.concat(q.L); if (!dsLatePut(name, j)) dsLateFlush(name, j); // 累積太多：這次就寫
+  } catch (e) { } // 記不起來：p 還是 1，讀取一直用試算表，下次補寫時處理
+}
+function dsLateDone(name, j) { dsProps().deleteProperty(dsLateKey(name)); if (!j.st && !j.bad && !j.p) dsStaleSet(name, false); }
+function dsLateDrop(name) { var j = dsLateGet(name); if (!j) return; j.p = j.bad = 0; dsLateDone(name, j); }
+function dsLateBad(name) { try { var j = dsLateGet(name); if (j && !j.bad) { j.bad = 1; dsLatePut(name, j); } } catch (e) { } }
+function dsLateDo(name) { // 補寫一位玩家；回傳 true＝寫好了
+  name = String(name || ''); if (!name || !dsLateGet(name)) return false;
+  return dsLocked(function () { var j = dsLateGet(name); return j ? dsLateFlush(name, j) : false; });
+}
+function dsLateFlush(name, j) {
+  try {
+    var again = j.f, e = dsPlayer(name, false), w;
+    if (!e) { if (findUser(name)) dsMigLite(name); }
+    else {
+      w = dsWalletOf(name); if (!w.has) throw new Error('試算表裡找不到錢包'); // 讀不到不能當成 0
+      dsWalletSheet(e, w);
+      if (j.L.length) { j.f = 1; dsLatePut(name, j); dsLedgerAppend(e, again ? dsLateNew(e, j.L) : j.L); } // 先記下「開始寫過」：中途斷掉，下次會先檢查哪些已經寫了
+    }
+    dsLateDone(name, j); return true;
+  } catch (err) {
+    try { var p = dsProps(), o = parse(p.getProperty('DS_MIR_ERR') || '') || {}; p.setProperty('DS_MIR_ERR', JSON.stringify({ c: (+o.c || 0) + 1, at: new Date().toISOString(), n: name, k: '補寫', m: String(err && err.message || err).slice(0, 200) })); } catch (e2) { }
+    try { j.n = (+j.n || 0) + 1; if (j.n >= 5 || !dsLatePut(name, j)) { j.bad = 1; dsLateDone(name, j); } } catch (e3) { } // 一直失敗：不再重試，維持讀試算表，等 GM 重新同步
+    return false;
+  }
+}
+function dsLateNew(e, L) { // 去掉已經寫進雲端資料庫的紀錄
+  var have = {}, ym = {}; L.forEach(function (x) { ym[dsYm(new Date(x.at))] = 1; });
+  dsLedgerDocs(e).forEach(function (d) { if (ym[d.split('-')[1]]) ((dsReadFresh(e, d).data || {}).list || []).forEach(function (x) { have[dsLedgKey(x)] = 1; }); });
+  return L.filter(function (x) { return !have[dsLedgKey(x)]; });
+}
+function dsLateRun(age) { // 定時工作：補寫所有排隊超過 age 毫秒的玩家
+  var t0 = Date.now(), n = 0; dsProps().getKeys().forEach(function (k) {
+    if (k.indexOf('DSL_') !== 0 || Date.now() - t0 > 100000) return; var name = k.slice(4), j = dsLateGet(name);
+    if (j && Date.now() - (+j.t || 0) >= age) try { if (dsLateDo(name)) n++; } catch (e) { }
+  }); return n;
+}
+function dsLateSync(name) { // 玩家每分鐘的同步：停手 30 秒後補寫自己的；順便幫一位已經離線的玩家補寫。鎖忙碌就下次再做
+  var now = Date.now(), j = dsLateGet(name), who = j && (now - j.t >= DS_LATE_WAIT || now - j.t0 >= DS_LATE_OLD) ? name : '';
+  if (!who) {
+    if (dsCacheGet('dsl_chk')) return; try { dsCache().put('dsl_chk', '1', 120); } catch (e) { return; }
+    who = dsProps().getKeys().filter(function (k) { if (k.indexOf('DSL_') !== 0) return false; var x = dsLateGet(k.slice(4)); return x && now - x.t >= DS_LATE_OLD; })[0]; if (!who) return; who = who.slice(4);
+  }
+  withLockTry(300, function () { return dsLateDo(who); });
 }
 function dsGone(name) { // 帳號被刪除：雲端資料保留，只標記；同名的新帳號會拿到新的 UID
   var reg = dsRegFresh(), id = reg.n[name]; if (!id || !reg.u[id]) return;
@@ -667,6 +743,7 @@ function dsRankSnap(cat, per, key) {
   return (S.lists || {})[cat + '|' + per] || null;
 }
 function dsRankTick() { // 計時器每 10 分鐘執行
+  try { dsLateRun(60000); } catch (e) { }
   try { dsRankBuild(); } catch (e) { try { gmLog({ name: '系統', role: '' }, '排行榜定時計算失敗', '', String(e && e.message || e), '', ''); } catch (e2) { } }
 }
 
@@ -714,6 +791,7 @@ function dsBakBusy(J) { return J && !J.end && Date.now() - new Date(J.start).get
 /** 計時器：每天清晨 4 點 */
 function dsDailyBak() {
   if (!dsFolder('ROOT', false)) return;
+  try { dsLateRun(0); } catch (e) { } // 備份前先把排隊的副本寫好
   var J = dsJobs(); if (!dsBakBusy(J.bak)) { J.bak = dsBakNew('系統'); dsJobsSave(J); }
   dsBakCont(true);
 }
@@ -748,7 +826,7 @@ function dsBakPeek(id, name) {
   return { success: true, name: name, at: B.man.at, gone: x.gone || '', docs: out };
 }
 function dsBakRestore(g, id, name, reason) {
-  var B = dsBakOpen(id), x = dsBakFind(B, name), done = [];
+  var B = dsBakOpen(id), x = dsBakFind(B, name), done = []; dsLateDo(name);
   var safe = dsLocked(function () {
     var e0 = dsPlayer(name, false), cur = {};
     if (e0) Object.keys(e0.d || {}).forEach(function (doc) { cur[doc] = dsReadFresh(e0, doc); });
@@ -924,7 +1002,7 @@ function dsPerfRun(g) {
   pick.forEach(function (n) {
     if (Date.now() - t0 > DS_PERF_SEC * 1000) { skip++; return; }
     var e = dsPlayer(n, false); if (!e || !e.d || !e.d['save-astra'] || !e.d.wallet) { miss.push(n); return; }
-    var a = dsMs(function () { return dsSheetSave(n); }), b = dsMs(function () { return dsSheetWallet(n); });
+    dsLateDo(n); var a = dsMs(function () { return dsSheetSave(n); }), b = dsMs(function () { return dsSheetWallet(n); });
     var c = dsMs(function () { return dsReadFresh(e, 'save-astra'); }), d = dsMs(function () { return dsReadFresh(e, 'wallet'); });
     delete DS_MEM['d:' + e.d['save-astra']]; delete DS_MEM['d:' + e.d.wallet];
     var c2 = dsMs(function () { return dsRead(e, 'save-astra'); }), d2 = dsMs(function () { return dsRead(e, 'wallet'); });

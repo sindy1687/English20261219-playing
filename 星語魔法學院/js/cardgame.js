@@ -775,6 +775,7 @@ function resHtml() {
 /* ---------- 介面骨架 ---------- */
 function dailySignIn() {
   var user = A.user(); if (!user || A.signReady && !A.signReady()) return; // 雲端錢包還沒讀回來：index.html 的 signGate 讀完會再呼叫一次
+  if (window.CG && window.CG.wsResume) setTimeout(window.CG.wsResume, 0); // 上次沒確認的購買：查結果、補發道具
   function claim() {
     if (A.user() !== user) return;
     if (!S.inv || S.user !== user) load();
@@ -1978,15 +1979,17 @@ function pickPull(x) {
 }
 /* 雲端交易：先把本機錢包送上去，再請雲端檢查並扣款；網路斷掉時用同一個交易編號重送一次（不會重複扣款） */
 function cloudOn() { return !!(A.cloud && A.cloud.on && A.cloud.api); }
+var txLast = {}; // 每個帳號最近一次交易的錢包時間：好幾筆交易同時進行時，比較晚到的舊餘額不會蓋掉新的
 function cloudTx(action, data) {
+  var user = A.user();
   data.txid = data.txid || Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  var send = function () { return A.cloud.api(action, data); };
+  var send = function () { if (A.user() !== user) return Promise.reject(new Error('帳號已變更')); return A.cloud.api(action, data); };
   var pend = A.cloud.pending ? A.cloud.pending() : null; // 還沒上傳的錢包變動：跟這次交易一起送，不用多等一趟
   if (pend) data.push = pend;
   return Promise.resolve(pend ? null : A.cloud.flush && A.cloud.flush()).catch(function () { }).then(function () { return send().catch(send); })
     .then(function (j) {
       if (!j || !j.success) { var e = new Error((j && j.message) || '雲端沒有回應，請稍後再試'); e.changed = !!(j && j.changed); throw e; }
-      if (j.wallet) A.cloud.setWallet(j.wallet, j.at);
+      if (j.wallet && A.user() === user && !(j.at < txLast[user])) { txLast[user] = j.at; A.cloud.setWallet(j.wallet, j.at); }
       return j;
     }, function (e) { if (pend && A.cloud.later) A.cloud.later(); var x = new Error(/過期/.test(String(e && e.message)) ? e.message : '連不上雲端，請確認網路後再試一次'); x.net = !/過期/.test(String(e && e.message)); throw x; });
 }
@@ -2487,7 +2490,7 @@ CG.buy = function (kind, cid) {
   save(); A.toast('兌換成功：' + label); render();
 };
 
-/*@shop*/ var pgWish = cgPart('CG_SHOP', 'cardgame-shop', '1')({
+/*@shop*/ var pgWish = cgPart('CG_SHOP', 'cardgame-shop', '2')({
   ITEMS: ITEMS, S: S, $: $, render: render, today: today, weekNo: weekNo, W: W, itemCnt: itemCnt, itemFace: itemFace, esc: esc, fmt: fmt, ITEM_CATS: ITEM_CATS, head: head, open: open,
   ITEM_MAX: ITEM_MAX, modal: modal, cloudOn: cloudOn, cloudTx: cloudTx, addItem: addItem, save: save, A: A, CARDS: CARDS, avatarOf: avatarOf, cardDef: cardDef, newInst: newInst, load: load, cfNeed: cfNeed, cfCnt: cfCnt,
   addCard: addCard, exMat: exMat, faceOf: faceOf, exCnt: exCnt, STAR_TOP: STAR_TOP, CGD: CGD, ELEMENTS: ELEMENTS,
