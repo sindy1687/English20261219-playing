@@ -15,7 +15,7 @@ window.ZSave = (function () {
   function tag(u) { var v = sq(u), o = { dv: dev() }; if (v != null) o.sq = v; else if (!g('zodiac_syncok_' + u) && !g('zodiac_saverev_' + u)) o.sq = -1; var c = cnt(); if (Object.keys(c).length) o.pc = c; if (lastErr) { o.lf = lastErr; o.pend = h ? h.pending() : 0; } return o; }
 
   /* 效能統計：登出、逾時、重複存檔攔截的次數，跟著下一次存檔送給 GM 看（只是統計，不影響存檔） */
-  var pf = null; function cnt() { try { return JSON.parse(g('zsv_cnt') || '{}') || {}; } catch (e) { return {}; } } function count(k, n) { var c = cnt(); c[k] = k === 'lo' || k === 'rt' ? Math.round(n) : (+c[k] || 0) + n; s('zsv_cnt', JSON.stringify(c)); }
+  var pf = null; function cnt() { try { return JSON.parse(g('zsv_cnt') || '{}') || {}; } catch (e) { return {}; } } function count(k, n) { var c = cnt(); c[k] = k === 'lo' || k === 'rt' || k === 'li' ? Math.round(n) : (+c[k] || 0) + n; s('zsv_cnt', JSON.stringify(c)); }
   function report(url, ss, pend) { try { if (navigator.sendBeacon(url, new Blob([JSON.stringify({ action: 'savePf', username: ss.username, token: ss.token, pc: cnt(), pend: pend || 0 })], { type: 'text/plain;charset=utf-8' }))) rm('zsv_cnt'); } catch (e) { } }
 
   /* ---------- 三方合併：上次和雲端相同的那份（base）、這台裝置（mine）、雲端（cloud） ---------- */

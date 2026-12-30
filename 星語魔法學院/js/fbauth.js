@@ -6,16 +6,19 @@
 window.ZFB = (function () {
   'use strict';
   var FB = (/\/(cafe|world)\/[^/]*$/.test(location.pathname) ? '../' : '') + 'js/vendor/firebase-', FBV = '-compat.js?v=13.5.1';
-  var st = { app: null, db: null, uid: '', claims: {}, feat: {}, exp: 0, p: null, js: null, ac: false, rc: null, rcp: null, gen: 0 };
+  var st = { app: null, db: null, uid: '', claims: {}, feat: {}, exp: 0, p: null, js: null, ac: false, rc: null, rcp: null, gen: 0, seed: null };
   function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('無法載入即時層元件')); }; document.head.appendChild(s); }); }
   function js() { if (!st.js) st.js = ['app', 'auth', 'database'].reduce(function (p, n) { return p.then(function () { return load(FB + n + FBV); }); }, Promise.resolve()); return st.js; }
+  function warm() { js().catch(function () { st.js = null; }); } // 按下登入就先載入元件，不用等帳號確認完；失敗的話要用時再載一次
+  function seed(j) { st.seed = j && j.token && j.uid ? { j: j, t: Date.now(), gen: st.gen } : null; } // 登入時一起拿到的憑證：下一次 go() 直接用，不必再問雲端
+  function first() { var s = st.seed; st.seed = null; return s && s.gen === st.gen && Date.now() - s.t < 300000 ? s.j : null; }
   function js2(n) { return load(FB + n + FBV); }
   function cur() { return { db: st.db, uid: st.uid, claims: st.claims, feat: st.feat }; }
   function go(api, data) {
     if (st.db && st.exp > Date.now() + 60000) return Promise.resolve(cur());
     if (st.p) return st.p;
     var gen = st.gen, mine;
-    mine = st.p = js().then(function () { return api('fbAuth', data || {}); }).then(function (j) {
+    mine = st.p = js().then(function () { return first() || api('fbAuth', data || {}); }).then(function (j) {
       var C = window.ZODIAC_CLOUD || {}, f = window.firebase;
       if (!C.rtdb || !C.firebase) throw new Error('Firebase 還沒有設定完成');
       if (!st.app) st.app = f.initializeApp(Object.assign({}, C.firebase, { databaseURL: C.rtdb }), 'zfb');
@@ -38,7 +41,7 @@ window.ZFB = (function () {
     return st.p;
   }
   function reset() { // 換帳號：登出後下次 go() 會重新取憑證（app 不刪，重簽即可）
-    st.gen++; st.p = null; st.uid = ''; st.claims = {}; st.feat = {}; st.exp = 0;
+    st.gen++; st.p = null; st.seed = null; st.uid = ''; st.claims = {}; st.feat = {}; st.exp = 0;
     try { if (st.app) { st.app.auth().signOut(); if (st.db) st.db.goOffline(); } } catch (e) { } // 登出後不佔連線名額
   }
   /* ----- Firestore REST：用登入後的 ID token 直接讀文件，不用再載入 firestore SDK ----- */
@@ -90,5 +93,5 @@ window.ZFB = (function () {
   function rcGet(key, dft) { // 拿非敏感設定值；沒這個鍵或連不上回 dft
     return rc().then(function (rc) { var v = rc.getValue(key); return v.getSource() === 'static' ? dft : v.asString(); }).catch(function () { return dft; });
   }
-  return { go: go, reset: reset, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet, token: token, fsQuery: fsQuery, rcGet: rcGet };
+  return { go: go, reset: reset, warm: warm, seed: seed, db: function () { return st.db; }, uid: function () { return st.uid; }, claim: function (k) { return st.claims[k]; }, feat: function (k) { return st.feat[k] !== false; }, info: cur, fsGet: fsGet, token: token, fsQuery: fsQuery, rcGet: rcGet };
 })();

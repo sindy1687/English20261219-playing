@@ -467,7 +467,15 @@ function wbMeasure(t, name) {
 }
 
 /* ---------- 排程：開放通知、結算 ---------- */
+function wbDue(now) { // 世界王現在有沒有事要做。不拿全站鎖先看一遍；真的要做時，wbTick 會在鎖裡重讀再判斷一次
+  var C = wbCfg(), day = wbDay(now), S = wbRead('day-' + day, true); if (!S) { if (C.auto) return true; } else {
+    var st = wbStatus(S, now), nt = S.nt || {}; if ((st === 'over' || st === 'dead') && !S.settled) return true;
+    if (C.notify && (st === 'soon' && wbAt(S.day, S.open) - now <= 10 * 60000 && !nt.soon || st === 'open' && !nt.open)) return true;
+  }
+  var Y = wbRead('day-' + wbDay(now - 864e5), true); return !!(Y && !Y.settled);
+}
 function wbTick() {
+  LK_ACT = LK_ACT || 'wbTick'; if (!wbDue(Date.now())) return [];
   return withLock(function () {
     var now = Date.now(), C = wbCfg(), day = wbDay(now), S = wbRead('day-' + day, true), done = [];
     if (!S && C.auto) { S = wbNewDay(C, day); done.push('建立今天的世界王：' + S.boss.name); }

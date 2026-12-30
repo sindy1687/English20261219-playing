@@ -854,7 +854,7 @@
 <div class="toast" id="toast" role="status"></div>
 <button class="edit-entry" id="editEntry" type="button" hidden>🛠 版面編輯</button>
 
-<script src="js/cloud-save.js?v=2"></script>
+<script src="js/cloud-save.js?v=3"></script>
 <script>
 (function () {
   /* ===== 設定 =====
@@ -1147,10 +1147,15 @@
   }
   function schedulePush(u) { const s = cloudSession(); if (!s || s.username !== u) return; clearTimeout(wPushT); wPushT = setTimeout(pushWallet, 1200); }
   function flushWallet() { return (wPushT || readWlog(currentUser).length) ? pushWallet() : (wPushP || Promise.resolve()); }
+  let loginW = null; // 登入時雲端一起帶回的錢包：{ u, at 收到時本機的版本, t, w }，只用一次
+  function takeLoginW(u) { // 只有「本機完全沒有動過、也沒有要補傳的」才可以用，否則照原本的方式重新讀
+    const p = loginW; loginW = null;
+    return p && p.u === u && Date.now() - p.t < 20000 && walletAt(u) === p.at && !wPushT && !wPushP && !readWlog(u).length ? { success: true, wallet: p.w.wallet, at: p.w.at } : null;
+  }
   function pullWallet(quiet) { // 回傳 true＝已和雲端對過、false＝讀取失敗
     const s = cloudSession(); if (!s) return Promise.resolve();
-    const u = s.username, requestedAt = walletAt(s.username);
-    return callApi({ action: 'getWallet', username: u, token: s.token }, 30000).then((j) => {
+    const u = s.username, requestedAt = walletAt(s.username), got = takeLoginW(u);
+    return (got ? Promise.resolve(got) : callApi({ action: 'getWallet', username: u, token: s.token }, 30000)).then((j) => {
       if (expired(j)) return;
       if (!j || !j.success) throw new Error(j && j.message || '雲端未回傳錢包');
       if (wPushT || wPushP || walletAt(u) !== requestedAt) return flushWallet().then(() => true);
@@ -1361,6 +1366,7 @@
     let b0 = await SaveBase.get(username); // 瀏覽器記住的雲端存檔：雲端沒有變就不用再下載整份
     if (b0 && (!b0.data || saveHash(b0.data) !== b0.h)) b0 = null;
     if (localStorage.getItem('zodiac_unsynced_' + username)) {
+      loginW = null; // 要先補傳：登入時帶回的錢包就不是最新的了
       if (b0) saveBase = b0; // 補傳要知道「上次和雲端相同的那份」，才能分辨是哪一邊改過 // 上次登出時存檔沒上傳完：先補上傳，成功才下載；失敗就保留本機資料，不要被雲端蓋掉
       if (await uploadData(false, 'logout-resume', true, false, true).catch(() => false)) { try { localStorage.removeItem('zodiac_unsynced_' + username); } catch (_) {} }
       else return pullWallet();
@@ -1649,9 +1655,12 @@
       if (!u || (await sha256(u.salt + ':' + password)) !== u.hash) throw new Error('帳號或密碼錯誤');
       return { username: username, token: saltNew() };
     }
-    const log = await callApi({ action: 'login', username: username, password: password });
+    loginW = null; if (window.ZFB && ZFB.warm) ZFB.warm(); // 一邊驗證帳號，一邊載入 Firebase 元件
+    const log = await callApi({ action: 'login', username: username, password: password, pack: 1 }); // pack：錢包和 Firebase 憑證一起帶回（舊版後台會忽略，照原本的方式另外讀）
     if (!log.success) throw new Error(log.message);
     try { localStorage.setItem('zodiac_role_' + log.username, log.role || 'player'); localStorage.setItem('zrank_title_' + log.username, log.title || ''); } catch (e) { /* ignore */ }
+    if (log.w && log.w.wallet) loginW = { u: log.username, at: walletAt(log.username), t: Date.now(), w: log.w };
+    if (log.fb && window.ZFB && ZFB.seed) ZFB.seed(log.fb);
     return { username: log.username, token: log.token };
   }
 
@@ -2243,7 +2252,7 @@
     if (password.length < 6) return showMsg('密碼至少需要 6 個字元', false);
     if (mode === 'register' && password !== $('password2').value) return showMsg('兩次輸入的密碼不一致', false);
 
-    btn.disabled = true;
+    btn.disabled = true; const tLogin = Date.now();
     showMsg('處理中，請稍候…', true);
     try {
       const session = mode === 'register'
@@ -2252,6 +2261,7 @@
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) { /* ignore */ }
       if (!PREVIEW && mode === 'login') { showMsg('正在從雲端讀取存檔…', true); signOk = ''; let got = false; try { got = await restoreFromCloud(session.username, session.token); } catch (err) { if (err && err.nosave) { try { localStorage.removeItem(SESSION_KEY); } catch (e2) { /* ignore */ } throw err; } /* 讀不到就用本機資料 */ } if (got) signOpen(session.username); else signGate(session.username, true); }
       else if (!PREVIEW) signGate(session.username); // 新註冊：把錢包建到雲端
+      if (!PREVIEW && mode === 'login' && window.ZSave && ZSave.count) ZSave.count('li', Date.now() - tLogin); // 登入花了多久，跟著下次存檔回報（只做統計）
       showMsg(mode === 'register' ? '註冊成功！' : '登入成功！', true);
       setTimeout(() => (mode === 'register' ? showCharSetup(session.username) : enterGame(session.username)), 400);
     } catch (err) {
@@ -2395,7 +2405,7 @@
 <script src="js/audio.js?v=2" defer></script>
 <script src="wordbank.js?v=3" defer></script>
 <script src="js/sentences.js?v=2-d" defer></script>
-<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=346-star10" defer></script><script src="js/rt.js?v=3-share" defer></script><script src="js/fbauth.js?v=5-save" defer></script><script src="js/notify.js?v=4-maildel" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=4-p4" defer></script><script src="js/guild-cloud.js?v=2-p5" defer></script><script src="js/guild.js?v=10-frame" defer></script><script src="js/guild-quest.js?v=4-p5" defer></script><script src="js/guild-shop.js?v=3-p5" defer></script><script src="js/guild-boss.js?v=2-p5" defer></script><script src="js/guild-grow.js?v=1" defer></script><script src="js/guild-ranking.js?v=1" defer></script><script src="js/teacher.js?v=120-bak" defer></script><script src="js/frames.js?v=1" defer></script><script src="js/stickers.js?v=1" defer></script><script src="js/titles.js?v=17-frame" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=19-audio" defer></script><script src="js/reading.js?v=11-audio" defer></script><script src="js/audiobook.js?v=4" defer></script><script src="js/park.js?v=22-skin" defer></script><script src="js/broadcast.js?v=3-audio" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=16-frame" defer></script><script src="js/notice.js?v=6-maildel" defer></script><script src="js/leaderboard.js?v=7-frame" defer></script><script src="js/social.js?v=13-stick" defer></script><script src="js/market.js?v=14-star10" defer></script>
+<script src="js/player-level.js?v=1-d" defer></script><script src="js/wishshop-items.js?v=2-d" defer></script><script src="js/cardgame.js?v=346-star10" defer></script><script src="js/rt.js?v=3-share" defer></script><script src="js/fbauth.js?v=6-login" defer></script><script src="js/notify.js?v=4-maildel" defer></script><script src="js/events.js?v=2-rt-d" defer></script><script src="js/worldboss.js?v=11-bg-fix" defer></script><script src="js/guild-data.js?v=4-p4" defer></script><script src="js/guild-cloud.js?v=2-p5" defer></script><script src="js/guild.js?v=10-frame" defer></script><script src="js/guild-quest.js?v=4-p5" defer></script><script src="js/guild-shop.js?v=3-p5" defer></script><script src="js/guild-boss.js?v=2-p5" defer></script><script src="js/guild-grow.js?v=1" defer></script><script src="js/guild-ranking.js?v=1" defer></script><script src="js/teacher.js?v=120-bak" defer></script><script src="js/frames.js?v=1" defer></script><script src="js/stickers.js?v=1" defer></script><script src="js/titles.js?v=17-frame" defer></script><script src="js/classroom.js?v=7-d" defer></script><script src="js/reading-data.js?v=6-d" defer></script><script src="js/learning.js?v=19-audio" defer></script><script src="js/reading.js?v=11-audio" defer></script><script src="js/audiobook.js?v=4" defer></script><script src="js/park.js?v=22-skin" defer></script><script src="js/broadcast.js?v=3-audio" defer></script><script src="js/gm-contact.js?v=2-d" defer></script><script src="js/world-portal.js?v=4-d" defer></script><script src="js/online.js?v=16-frame" defer></script><script src="js/notice.js?v=6-maildel" defer></script><script src="js/leaderboard.js?v=7-frame" defer></script><script src="js/social.js?v=13-stick" defer></script><script src="js/market.js?v=14-star10" defer></script>
 <script src="js/currency-exchange.js?v=13-audio" defer></script>
 </body>
 </html>

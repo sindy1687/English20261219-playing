@@ -15,7 +15,7 @@
  * 玩家網頁只能讀自己的 players 文件，不能寫；所有寫入都經過這裡。錢包（金幣、星鑽…）不在存檔裡決定，仍由主程式的錢包合併處理。
  */
 var SV_VER = 5, SV_NEED = 3; // SV_VER：這個檔案的版本；SV_NEED：主程式的 SAVE_MAIN_VER 至少要是這一版
-var SV_FV = 2, SV_PART = 900000, SV_HARD = 9000000, SV_SEEN = {}, SV_REQ = null, SV_MODE_M = null, SV_SID_M = null, SV_SID_1 = {}, SV_BACK = false; // SV_BACK：這次執行正在退回 Drive
+var SV_FV = 2, SV_PART = 900000, SV_HARD = 9000000, SV_SEEN = {}, SV_REQ = null, SV_MODE_M = null, SV_SID_M = null, SV_SID_1 = {}, SV_BACK = false, SV_FAST2 = 1; // SV_BACK：這次執行正在退回 Drive
 /** 存檔中心會用到、寫在其他檔案裡的函式。少一個（多半是主程式還是舊版）就停下來說清楚，不要做到一半才出現 is not defined */
 function svDeps() {
   var T = {
@@ -201,18 +201,20 @@ function svLateSet(key, j) { if (j.s || j.c || j.L.length || j.W.length) svProps
 /** 把登出時一起送來的錢包變動記進試算表。讀錢包前一定先做，換裝置登入才不會少金幣。讀不到就留著，下次再做 */
 function svLateWallet(u) {
   if (!u || !u.sid) return; var key = 'SVL_' + u.sid, j = svLateGather(u.sid); if (!j || !j.W.length) return;
+  var pre = {}, ds = [], P0 = j.W.map(function (id) { return 'players/' + u.sid + '/late/' + id; }); gdRead(P0).forEach(function (d, i) { if (d) pre[P0[i]] = d; }); // 連 Firestore 的時間不占全站鎖
   withLock(function () {
-    j = parse(svProps().getProperty(key)); if (!j || !j.W.length) return; var P = j.W.map(function (id) { return 'players/' + u.sid + '/late/' + id; }), D = gdRead(P);
+    j = parse(svProps().getProperty(key)); if (!j || !j.W.length) return; var P = j.W.map(function (id) { return 'players/' + u.sid + '/late/' + id; }), D = P.map(function (x) { return pre[x] || gdRead([x])[0]; });
     D.forEach(function (d) { if (d && d.un === u.name) walletPush(u, parse(d.w), +d.at, parse(d.log) || []); });
-    var ds = P.filter(function (x, i) { return D[i]; }); if (ds.length) gdCall(':commit', { writes: ds.map(function (x) { return { delete: gdDocName(x) }; }) }); j.W = []; svLateSet(key, j);
+    ds = P.filter(function (x, i) { return D[i]; }); j.W = []; svLateSet(key, j);
   });
+  if (ds.length) try { gdCall(':commit', { writes: ds.map(function (x) { return { delete: gdDocName(x) }; }) }); } catch (e) { svErr(u.name, '清除已處理的錢包紀錄：' + e.message); } // 已經記進試算表，刪不掉也不會再算一次
 }
 /** 補做一位玩家排隊的工作。每一步各自拿鎖，不會讓別人的存檔等太久。cf＝排程執行：順便備份到 Cloudflare */
 function svLateDo(sid, cf) {
   var p = svProps(), key = 'SVL_' + sid, j = svLateGather(sid); if (!j) return false; var name = j.n, u = findUser(name); if (!u || u.sid !== sid) { p.deleteProperty(key); return false; } // 帳號已刪除
   svLateWallet(u); if (j.s || j.L.length) {
     withLock(function () { j = parse(p.getProperty(key)); if (!j) return; var L = j.L; j.L = []; j.s = 0; ledgSafe(function () { ledgAdd(svLedg(name, L)); }); svLateSet(key, j); });
-    var sv; [function () { SV_SEEN = {}; sv = loadSaveSheet(name); saveUserRow(name, sv, new Date(sv.at)); }, function () { rankSafe(u, sv.data, false); }, function () { ttSafe(u, sv.data); }, function () { mktBagSafe(u, sv.data, false); }].forEach(function (f) { withLock(f); }); svFailDone(name);
+    var rd = function () { SV_SEEN = {}; return loadSaveSheet(name); }, sv = rd(); [function () { if (saveUserRow(name, sv, new Date(sv.at), true) === false) { sv = rd(); saveUserRow(name, sv, new Date(sv.at)); } }, /* 先讀好存檔再拿鎖；等鎖的時候有人存過才重讀 */ function () { rankSafe(u, sv.data, false); }, function () { ttSafe(u, sv.data); }, function () { mktBagSafe(u, sv.data, false); }].forEach(function (f) { withLock(f); }); svFailDone(name);
   }
   if (cf) { j = parse(p.getProperty(key)); if (j && j.c) { var er = ''; if (svCfOn() && p.getProperty('CF_KEY')) try { SV_SEEN = {}; svCfPut(name, loadSaveSheet(name), '登出後備份'); } catch (e) { er = e.message; svErr(name, 'Cloudflare 備份：' + er); }
     withLock(function () { j = parse(p.getProperty(key)); if (!j) return; j.k = (j.k || 0) + 1; if (!er || j.k >= 5) j.c = 0; svLateSet(key, j); }); } }
@@ -220,16 +222,16 @@ function svLateDo(sid, cf) {
 }
 function svLateKeys() { return svProps().getKeys().filter(function (k) { return k.slice(0, 4) === 'SVL_'; }); }
 /** 每 5 分鐘的排程：處理已經登出或關掉網頁的玩家（還在線上的由自己的每分鐘同步處理） */
-function svLateRun(all) { var t0 = Date.now(), n = 0, seen = {}; svLateKeys().sort().forEach(function (k) { var sid = k.split('_')[1]; if (seen[sid] || Date.now() - t0 > 200000) return; var j = parse(svProps().getProperty(k)); if (!j || (all !== true && Date.now() - (j.t || 0) < 60000)) return; seen[sid] = 1; try { if (svLateDo(sid, true)) n++; } catch (e) { svErr(j.n, '存檔後續處理：' + e.message); } }); try { fbuFlush(); } catch (e) { } return n; }
+function svLateRun(all) { LK_ACT = LK_ACT || 'svLateRun'; var t0 = Date.now(), n = 0, seen = {}; svLateKeys().sort().forEach(function (k) { var sid = k.split('_')[1]; if (seen[sid] || Date.now() - t0 > 200000) return; var j = parse(svProps().getProperty(k)); if (!j || (all !== true && Date.now() - (j.t || 0) < 60000)) return; seen[sid] = 1; try { if (svLateDo(sid, true)) n++; } catch (e) { svErr(j.n, '存檔後續處理：' + e.message); } }); try { fbuFlush(); } catch (e) { } return n; }
 function svLateTrig() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'svLateRun'; })) ScriptApp.newTrigger('svLateRun').timeBased().everyMinutes(5).create(); }
 /** 玩家端回報的數字（只做統計，不影響存檔）：lo 登出毫秒、to 逾時次數、dp 重複存檔攔截、rt 存檔來回毫秒 */
-function svCount(c) { if (!c || typeof c !== 'object') return; var n = function (k, mx) { return Math.max(0, Math.min(mx, Math.round(+c[k]) || 0)); }, a; if (a = n('lo', 600000)) { fbuHit('lo_n'); fbuHit('lo_ms', a); fbuSet('lo_last', a); fbuSet('lo_at', Date.now()); } if (a = n('to', 50)) fbuHit('sv_to', a); if (a = n('dp', 200)) fbuHit('sv_dup', a); if (a = n('rt', 120000)) { fbuHit('rt_n'); fbuHit('rt_ms', a); fbuSet('rt_last', a); } }
+function svCount(c) { if (!c || typeof c !== 'object') return; var n = function (k, mx) { return Math.max(0, Math.min(mx, Math.round(+c[k]) || 0)); }, a; if (a = n('lo', 600000)) { fbuHit('lo_n'); fbuHit('lo_ms', a); fbuSet('lo_last', a); fbuSet('lo_at', Date.now()); } if (a = n('li', 600000)) { fbuHit('li_n'); fbuHit('li_ms', a); fbuSet('li_last', a); } if (a = n('to', 50)) fbuHit('sv_to', a); if (a = n('dp', 200)) fbuHit('sv_dup', a); if (a = n('rt', 120000)) { fbuHit('rt_n'); fbuHit('rt_ms', a); fbuSet('rt_last', a); } }
 function svPerf(b) { var u = prAuth(b); svCount(b.pc); if (+b.pend > 0) svReport({ lf: '保留本機進度後登出，等待補傳', pend: b.pend }, u.name, b.pend); return { success: true }; }
 function svFailDone(name) { var p = svProps(), o = parse(p.getProperty('SV_FAIL')); if (o && o[name] && o[name].n) { o[name].n = 0; p.setProperty('SV_FAIL', JSON.stringify(o)); } }
 function svPerfGet() { // GM 頁：今天和最近 7 天的平均
   var p = svProps(), S = {}, day = parse(p.getProperty('FBU_' + ymd(new Date()))) || {}, i, F = parse(p.getProperty('SV_FAIL')) || {}, wait = Object.keys(F).filter(function (n) { return F[n].n > 0; }).length, late = Object.keys(svLateKeys().reduce(function (o, k) { o[k.split('_')[1]] = 1; return o; }, {})).length;
-  for (i = 0; i < 7; i++) { var o = parse(p.getProperty('FBU_' + ymd(new Date(Date.now() - i * 864e5)))) || {}; ['sv_n', 'sv_ms', 'sv_rd', 'sv_wr', 'sv_lk', 'sv_dup', 'sv_fail', 'sv_to', 'lo_n', 'lo_ms', 'rt_n', 'rt_ms', 'dr_n', 'dr_ms', 'cf_n', 'cf_ms'].forEach(function (k) { S[k] = (S[k] || 0) + (+o[k] || 0); }); ['sv_last', 'sv_at', 'lo_last', 'lo_at', 'rt_last', 'dr_last', 'cf_last'].forEach(function (k) { if (S[k] === undefined && o[k] !== undefined) S[k] = +o[k]; }); }
-  return { week: S, day: { n: day.sv_n || 0, fail: day.sv_fail || 0, to: day.sv_to || 0, dup: day.sv_dup || 0 }, wait: wait, late: late };
+  for (i = 0; i < 7; i++) { var o = parse(p.getProperty('FBU_' + ymd(new Date(Date.now() - i * 864e5)))) || {}; ['sv_n', 'sv_ms', 'sv_rd', 'sv_wr', 'sv_lk', 'sv_dup', 'sv_fail', 'sv_to', 'lo_n', 'lo_ms', 'rt_n', 'rt_ms', 'dr_n', 'dr_ms', 'cf_n', 'cf_ms', 'lg_n', 'lg_ms', 'li_n', 'li_ms'].forEach(function (k) { S[k] = (S[k] || 0) + (+o[k] || 0); }); ['sv_last', 'sv_at', 'lo_last', 'lo_at', 'rt_last', 'dr_last', 'cf_last', 'li_last'].forEach(function (k) { if (S[k] === undefined && o[k] !== undefined) S[k] = +o[k]; }); }
+  return { week: S, day: { n: day.sv_n || 0, fail: day.sv_fail || 0, to: day.sv_to || 0, dup: day.sv_dup || 0 }, wait: wait, late: late, lk: (function (o) { return o && o.d === ymd(new Date()) ? o : null; })(parse(p.getProperty('LKU'))) };
 }
 
 /* ---------- 每小時把 Firestore 的新存檔補到 Drive（fire 模式） ---------- */

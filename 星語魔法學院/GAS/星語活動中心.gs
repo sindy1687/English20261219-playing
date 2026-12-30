@@ -345,7 +345,18 @@ function evBuyAct(b) {
 }
 
 /* ---------- 排程：自動發布、結束結算排行榜、領獎期結束自動寄送 ---------- */
+function evDue(now) { // 有沒有活動要發布、結算或補寄。不拿全站鎖先看一遍；真的要做時，evTick 會在鎖裡重讀再判斷一次
+  return evIdxFresh().list.some(function (b) {
+    try {
+      evFresh(b.id); var e = evDef(b.id); if (!e) return false;
+      if (e.st === 'sched') return now >= (e.pub || 0);
+      if (e.st === 'draft' || e.st === 'off' || e.st === 'arch' || now < e.end) return false;
+      var S = evPl(e.id); return !!(e.rank && e.rank.on && !S.settled) || (now >= e.end + EV_CLAIM_DAYS * EV_DAY && (e.tasks || []).length > 0 && !S.auto);
+    } catch (x) { return true; } // 讀取有問題：照原本的流程處理並留下紀錄
+  });
+}
 function evTick() {
+  LK_ACT = LK_ACT || 'evTick'; if (!evDue(Date.now())) return [];
   return withLock(function () {
     var idx = evIdxFresh(), now = Date.now(), changed = false, done = [];
     idx.list.forEach(function (b) {

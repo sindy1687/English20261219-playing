@@ -95,13 +95,14 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, fast: { main: 1, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
 function doPost(e) {
   var b = {}; WP_OUT = null;
   try { b = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json({ success: false, message: '資料格式錯誤' }); }
+  LK_ACT = String(b.action || '');
   try { if (typeof svReq === 'function') svReq(b); } catch (x) { } // 存檔中心：記下這次是哪台裝置
   try {
     var fn = ACTIONS[b.action];
@@ -1094,18 +1095,7 @@ var ACTIONS = {
   /* ----- 星語通訊錄 ----- */
   socBadge: function (b) { var u = auth(b); if (PERMS[u.role]) return { success: true, soc: null }; socSeen(u.name); return { success: true, soc: socBadge(u.name) }; },
   fbAuth: function (b) { // 統一 Firebase 登入：一次簽發所有即時功能共用的憑證，玩家一個分頁只佔一條連線
-    var u = auth(b), ctx = socUsers(), p = ctx.U[u.name];
-    if (!p || !p.sid) throw new Error('這個帳號還沒有星語 ID');
-    if (PERMS[u.role]) throw new Error('管理員帳號請用各功能原本的登入');
-    var c = fbProps(); if (!c.secret || !gdSa()) throw new Error('Firebase 還沒有設定完成');
-    var cl = {}, feat = fbFeatAll();
-    if (feat.soc) cl.soc = true;
-    if (typeof mpReady === 'function' && mpReady()) cl.mp = true;
-    if (typeof ptCfg === 'function') { var pc = ptCfg(); if (pc && pc.on && (pc.mode === 'live' || (pc.testers || []).indexOf(u.name) >= 0)) { cl.pt = true; var ck = typeof ptCk === 'function' ? ptCk(socClass(u.name)) : ''; if (ck) cl.cls = ck; } }
-    if (typeof cfCfg === 'function') { var cc = cfCfg(); if (cc && cc.open) cl.cf = cc.live ? 'live' : 'test'; }
-    var tc = txCache();
-    var sk = typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'; if (cl.soc && tc && !tc.get(sk)) { try { socMbSync(ctx); if (sk === 'soc_m_ok2') ntFrSync(ctx); tc.put(sk, '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
-    return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: Object.assign({ nt: typeof ntPush === 'function' }, feat), now: Date.now() };
+    return fbAuthOut(auth(b));
   },
   socAuth: function (b) { // Firebase 登入憑證：通訊錄即時層用（uid 是星語 ID，不是暱稱）
     var u = socMe(b), ctx = socUsers(), p = ctx.U[u.name];
@@ -2336,6 +2326,7 @@ function register(b) {
   });
 }
 function login(b) {
+  var t0 = Date.now();
   var u = findUser(String(b.username || '').trim());
   if (!u || hash(u.salt, String(b.password || '')) !== u.hash) throw new Error('帳號或密碼錯誤');
   if (!PERMS[u.role]) { var st = readSettings(); if (st.maint) throw new Error('🛠 ' + st.msg); }
@@ -2344,7 +2335,18 @@ function login(b) {
   sheet('user').getRange(u.row, 7).setValue(new Date());
   try { txCache().remove('au_' + u.name); } catch (e) { }
   var title = ''; try { title = (rankFind(u.name) || {}).title || ''; } catch (e) { }
-  return { success: true, username: u.name, token: token, role: u.role || 'player', perms: PERMS[u.role] || [], title: title };
+  var out = { success: true, username: u.name, token: token, role: u.role || 'player', perms: PERMS[u.role] || [], title: title };
+  if (b.pack === 1 && !PERMS[u.role]) loginPack(u, out); // 新版網頁：錢包和 Firebase 憑證一起帶回去，少跑兩趟
+  try { fbuHit('lg_n'); fbuHit('lg_ms', Date.now() - t0); } catch (e) { }
+  return out;
+}
+/** 登入時順便準備好的東西。任何一項拿不到就不放，網頁會照原本的方式另外要；絕對不能因此登入失敗，也不能把「讀不到」當成沒有錢包 */
+function loginPack(u, out) {
+  try { // 上次登出送來、還沒記進試算表的錢包變動要先算進去；全站鎖忙碌就不等，讓網頁之後再讀
+    var k = 'SVL_' + u.sid, late = typeof svLateWallet === 'function' && u.sid && svLateKeys().some(function (x) { return x === k || x.indexOf(k + '_') === 0; });
+    if (!late || withLockTry(1500, function () { svLateWallet(u); return true; })) { var w = getWallet(u.name); if (w && w.wallet) out.w = { wallet: w.wallet, at: w.at }; }
+  } catch (e) { }
+  try { var tc = txCache(); if (tc && tc.get(typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok')) out.fb = fbAuthOut(u); } catch (e) { } // 好友關係還沒同步過（每 6 小時一次，比較久）：留給 fbAuth 做
 }
 function hasToken(u, t) { return !!t && String(u.token || '').split(' ').indexOf(String(t)) >= 0; }
 function auth(b) { var u = findUser(b.username); if (!u || !hasToken(u, b.token)) throw new Error('登入已過期，請重新登入'); return u; }
@@ -2398,8 +2400,9 @@ function writeSave(name, sv) {
   if (typeof dsMirror === 'function') dsMirror('save', name, { rev: sv.rev || 0, at: at.toISOString(), data: sv.data }); // 星語雲端資料庫：同步寫入（第二階段）
   if (typeof fsSavePush === 'function') fsSavePush(name, { rev: sv.rev || 0, sq: sv.sq, dv: sv.dv, at: at.toISOString(), data: sv.data }); // Firestore 存檔鏡像：離開鎖才打，失敗不影響存檔
 }
-function saveUserRow(name, sv, at) { // 「帳號」分頁：角色名稱、等級、存檔時間、版本
+function saveUserRow(name, sv, at, chk) { // 「帳號」分頁：角色名稱、等級、存檔時間、版本。chk：sv 是拿鎖之前讀的，表上如果已經有更新的一份就不寫，回傳 false
   var u = findUser(name); if (!u) return;
+  if (chk) { var r = sheet('user').getRange(u.row, 10, 1, 2).getValues()[0], t = r[0] && typeof r[0].getTime === 'function' ? r[0].getTime() : Date.parse(r[0]) || 0; if ((+r[1] || 0) > (+sv.rev || 0) || t > at.getTime() + 999) return false; }
   var c = parse(sv.data['zodiac_character_' + name]) || {}, st = parse(sv.data['zodiac_stats_' + name]) || {};
   sheet('user').getRange(u.row, 8, 1, 4).setValues([[gmNameBad(c.name) && !PERMS[u.role] ? '冒險者' : c.name || c.id || '', st.lv || 1, at, sv.rev || 0]]);
 }
@@ -3147,8 +3150,25 @@ function safe(x) { x = String(x == null ? '' : x); return /^[=+\-@]/.test(x) ? "
 var LOCK_DEPTH = 0; // 已經拿到鎖時再呼叫 withLock 就直接執行（同一次執行不重複拿鎖）
 function withLock(fn) {
   if (LOCK_DEPTH) return fn();
-  var l = LockService.getScriptLock(); l.waitLock(20000); LOCK_DEPTH++;
-  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); if (!LOCK_DEPTH && typeof socFlush === 'function') try { socFlush(); } catch (e) { } } // 排程觸發（沒有 doPost）也要把排隊的即時層寫入送出去
+  var l = LockService.getScriptLock(), t0 = Date.now(), t1; try { l.waitLock(20000); } catch (e) { lkNote(Date.now() - t0, 0, 1); throw e; } t1 = Date.now(); LOCK_DEPTH++;
+  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); lkNote(t1 - t0, Date.now() - t1); if (!LOCK_DEPTH && typeof socFlush === 'function') try { socFlush(); } catch (e) { } } // 排程觸發（沒有 doPost）也要把排隊的即時層寫入送出去
+}
+function withLockTry(ms, fn) { // 只等一下下；拿不到鎖就回傳 null，由呼叫端決定之後再做
+  if (LOCK_DEPTH) return fn();
+  var l = LockService.getScriptLock(), t0 = Date.now(), t1; if (!l.tryLock(ms)) return null; t1 = Date.now(); LOCK_DEPTH++;
+  try { return fn(); } finally { LOCK_DEPTH--; l.releaseLock(); lkNote(t1 - t0, Date.now() - t1); if (!LOCK_DEPTH && typeof socFlush === 'function') try { socFlush(); } catch (e) { } }
+}
+/* 全站鎖的統計（GM「雲端存檔」頁）：只記等超過 1 秒、占住超過 1 秒、逾時的，平常不多寫任何東西。是估算值，不影響功能 */
+var LK_ACT = '', LK_M = null;
+function lkNote(wait, hold, bad) { if (wait < 1000 && hold < 1000 && !bad) return; (LK_M = LK_M || []).push([LK_ACT || '其他排程', wait, hold, bad ? 1 : 0]); }
+function lkFlush() { // 屬性 LKU：{ d 日期, h: { 動作: [占住次數, 占住毫秒合計, 最久] }, w: [等待次數, 合計, 最久], to: { 動作: 逾時次數 } }
+  if (!LK_M) return; var L = LK_M; LK_M = null;
+  try {
+    var p = PropertiesService.getScriptProperties(), d = ymd(new Date()), o = parse(p.getProperty('LKU')) || {}; if (o.d !== d) o = { d: d, h: {}, w: [0, 0, 0], to: {} };
+    L.forEach(function (x) { var a = String(x[0]).slice(0, 24), h; if (x[2] >= 1000) { h = o.h[a] = o.h[a] || [0, 0, 0]; h[0]++; h[1] += x[2]; h[2] = Math.max(h[2], x[2]); } if (x[1] >= 1000) { o.w[0]++; o.w[1] += x[1]; o.w[2] = Math.max(o.w[2], x[1]); } if (x[3]) o.to[a] = (o.to[a] || 0) + 1; });
+    var ks = Object.keys(o.h).sort(function (a, b) { return o.h[b][1] - o.h[a][1]; }); ks.slice(40).forEach(function (k) { delete o.h[k]; }); ks = Object.keys(o.to).sort(function (a, b) { return o.to[b] - o.to[a]; }); ks.slice(40).forEach(function (k) { delete o.to[k]; });
+    p.setProperty('LKU', JSON.stringify(o));
+  } catch (e) { }
 }
 function uid() { return Utilities.getUuid().slice(0, 12); }
 function ymd(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
@@ -3467,6 +3487,7 @@ function rwdRun(o, by) {
 }
 /** 雲端排程入口：每 10 分鐘檢查；同時補跑漏掉的週榜／月榜正式結算。時間一律台灣時間 */
 function rwdTick() {
+  LK_ACT = LK_ACT || 'rwdTick';
   return withLock(function () {
     var cfg = rwdCfg(), nowS = rwdTz(new Date(), 'yyyy-MM-dd HH:mm'), n = 0;
     cfg.sched.forEach(function (s) {
@@ -3585,6 +3606,7 @@ var FBU_M = null; // 同一次執行先記在記憶體，結尾一次寫進屬�
 function fbuHit(k, n) { try { (FBU_M = FBU_M || {})[k] = (+FBU_M[k] || 0) + (n || 1); } catch (e) { } }
 function fbuSet(k, v) { try { (FBU_M = FBU_M || {})['=' + k] = v; } catch (e) { } }
 function fbuFlush() {
+  lkFlush();
   if (!FBU_M) return; var m = FBU_M; FBU_M = null;
   var p = PropertiesService.getScriptProperties(), k = 'FBU_' + ymd(new Date()), o = parse(p.getProperty(k)) || {};
   Object.keys(m).forEach(function (x) { if (x[0] === '=') o[x.slice(1)] = m[x]; else o[x] = (+o[x] || 0) + m[x]; }); // = 開頭：記最近一次的數字，不累加
@@ -3608,6 +3630,21 @@ function fbToken(sid, claims) {
   var sa = gdSa(), now = Math.floor(Date.now() / 1000), enc = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
   var head = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: sid, claims: claims });
   return head + '.' + Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head, sa.private_key)).replace(/=+$/, '');
+}
+/** 簽發 Firebase 憑證（fbAuth 和登入共用）。u 是已經驗證過的帳號 */
+function fbAuthOut(u) {
+  var ctx = socUsers(), p = ctx.U[u.name];
+  if (!p || !p.sid) throw new Error('這個帳號還沒有星語 ID');
+  if (PERMS[u.role]) throw new Error('管理員帳號請用各功能原本的登入');
+  var c = fbProps(); if (!c.secret || !gdSa()) throw new Error('Firebase 還沒有設定完成');
+  var cl = {}, feat = fbFeatAll();
+  if (feat.soc) cl.soc = true;
+  if (typeof mpReady === 'function' && mpReady()) cl.mp = true;
+  if (typeof ptCfg === 'function') { var pc = ptCfg(); if (pc && pc.on && (pc.mode === 'live' || (pc.testers || []).indexOf(u.name) >= 0)) { cl.pt = true; var ck = typeof ptCk === 'function' ? ptCk(socClass(u.name)) : ''; if (ck) cl.cls = ck; } }
+  if (typeof cfCfg === 'function') { var cc = cfCfg(); if (cc && cc.open) cl.cf = cc.live ? 'live' : 'test'; }
+  var tc = txCache();
+  var sk = typeof ntPush === 'function' ? 'soc_m_ok2' : 'soc_m_ok'; if (cl.soc && tc && !tc.get(sk)) { try { socMbSync(ctx); if (sk === 'soc_m_ok2') ntFrSync(ctx); tc.put(sk, '1', 21600); } catch (e) { } } // 第一次連線順便把好友關係同步到即時層
+  return { success: true, token: fbToken(p.sid, cl), uid: p.sid, claims: cl, feat: Object.assign({ nt: typeof ntPush === 'function' }, feat), now: Date.now() };
 }
 function socToken(sid) { return fbToken(sid, { soc: true }); }
 function socPairKey(ctx, a, b) { var x = ctx.U[a], y = ctx.U[b]; if (!x || !y || !x.sid || !y.sid) return ''; var p = [String(x.sid), String(y.sid)].sort(); return p[0] + '/' + p[1]; }
@@ -4271,6 +4308,7 @@ function makeBackup(by, kind) {
 }
 /** 每天自動執行（setup 會設定好；也可以在 GM 管理中心「系統設定」開關） */
 function dailyBackup() {
+  LK_ACT = LK_ACT || 'dailyBackup';
   var f = makeBackup('系統', 'auto'); gmLog({ name: '系統', role: '' }, '自動備份', f.getName(), '每日自動備份', '', '');
   archiveTx();
   try { archiveDm(); } catch (e) { gmLog({ name: '系統', role: '' }, '密語封存失敗', '', String(e && e.message || e), '', ''); }
