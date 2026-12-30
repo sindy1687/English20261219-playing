@@ -164,7 +164,8 @@
   /* 兌換商店：清單、價格、扣幣和發放都由雲端決定（pkShop／pkBuy），這裡只顯示 */
   var SH = { on: false, tab: 't', j: null, err: '', ask: '', busy: false, tx: {} };
   function shopOn(on) { SH.on = on; D.body.classList.toggle('zp-shop', on); } // 讓「獲得新稱號」視窗顯示在商店上面
-  function shop() {
+  function shop(tab) {
+    if (tab === 's') SH.tab = 's';
     if (!ov || ov.hidden) { open(); var n = 0, t = setInterval(function () { if ($('.zp-mask')) { clearInterval(t); shop(); } else if (++n > 60 || ov.hidden) clearInterval(t); }, 200); return; } // 從稱號殿堂過來：等大廳載入
     if (R || busy) return; SH.j = null; SH.err = ''; SH.ask = ''; modal('<div class="zg-shb"></div>', 'zg-sh'); shopDraw();
     if (!cloudOn()) { SH.err = '兌換商店需要登入雲端帳號。'; return shopDraw(); } shopLoad();
@@ -172,24 +173,25 @@
   function shopLoad() { SH.err = ''; return api('pkShop').then(function (j) { SH.j = j; coins(j.coin); shopDraw(); }).catch(function (e) { SH.err = undep(e) ? '兌換商店的雲端程式還沒有更新，請稍後再來。你的遊樂幣都還在。' : '讀取失敗：' + e.message; shopDraw(); }); }
   function coins(n) { if (info) info.arcadeCoin = n; var b = ov && $('.zg-coin b'); if (b) b.textContent = n; }
   function shopDraw() {
-    var b = ov && $('.zg-shb'), j = SH.j; if (!b) return; var f = D.activeElement && b.contains(D.activeElement), top = b.querySelector('.zg-shl'), y = top ? top.scrollTop : 0, df = W.ZT ? ZT.defs() : {}, eq = W.ZT ? ZT.eq() : '', n = function (x) { return (+x || 0).toLocaleString(); }, fm = SH.tab === 'f', rowsH;
+    var b = ov && $('.zg-shb'), j = SH.j; if (!b) return; var f = D.activeElement && b.contains(D.activeElement), top = b.querySelector('.zg-shl'), y = top ? top.scrollTop : 0, df = W.ZT ? ZT.defs() : {}, eq = W.ZT ? ZT.eq() : '', n = function (x) { return (+x || 0).toLocaleString(); }, tb = SH.tab, fm = tb === 'f', sm = tb === 's', src = fm ? j && j.frames : sm ? j && j.sticks : j && j.list, rowsH;
     var h = '<h3>兌換商店</h3><p class="zg-shc"><img src="' + LB + 'coin.webp" alt="">我的星光遊樂幣<b>' + (j ? n(j.coin) : '—') + '</b></p>';
     if (SH.err) h += '<p class="zp-warn" role="alert">' + esc(SH.err) + '</p>' + (cloudOn() ? '<div class="zp-act"><button class="zp-b" data-a="shop">再試一次</button></div>' : '');
     else if (!j) h += '<p class="zp-wt">讀取商店中…</p>';
-    else h += '<div class="zg-stb" role="group" aria-label="商品種類">' + [['t', '稱號'], ['f', '頭像框']].map(function (t) { return '<button class="zp-b' + (fm === (t[0] === 'f') ? ' big' : '') + '" data-a="stab" data-v="' + t[0] + '" aria-pressed="' + (fm === (t[0] === 'f')) + '">' + t[1] + '</button>'; }).join('') + '</div><p class="zg-sht">' + (fm ? '換到後永久保留。使用中的頭像框會顯示在首頁、排行榜、通訊錄、在線名單和公會，不增加能力。' : '稱號只改變外觀，沒有能力加成。換到後永久保留，也可以在「稱號殿堂」更換。') + '</p>' + (fm && !j.frames ? '<p class="zp-warn">頭像框的雲端程式還沒有更新，請稍後再來。</p>' : '') + '<ul class="zg-shl">' + (rowsH = (fm ? j.frames || [] : j.list).map(function (x) {
-      var d = fm ? W.ZF && ZF.has(x.id) : df[x.id]; if (!d) return ''; var lack = x.cost - j.coin, ask = SH.ask === x.id && !x.own, act;
+    else h += '<div class="zg-stb" role="group" aria-label="商品種類">' + [['t', '稱號'], ['f', '頭像框'], ['s', '貼圖']].map(function (t) { return '<button class="zp-b' + (tb === t[0] ? ' big' : '') + '" data-a="stab" data-v="' + t[0] + '" aria-pressed="' + (tb === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><p class="zg-sht">' + (fm ? '換到後永久保留。使用中的頭像框會顯示在首頁、排行榜、通訊錄、在線名單和公會，不增加能力。' : sm ? '換到後永久保留。到「星語通訊錄」和好友聊天時，按「貼圖」就能傳送。' : '稱號只改變外觀，沒有能力加成。換到後永久保留，也可以在「稱號殿堂」更換。') + '</p>' + (!src ? '<p class="zp-warn">' + (fm ? '頭像框' : '貼圖') + '的雲端程式還沒有更新，請稍後再來。</p>' : '') + '<ul class="zg-shl">' + (rowsH = (src || []).map(function (x) {
+      var d = fm ? W.ZF && ZF.has(x.id) : sm ? W.ZS && ZS.has(x.id) : df[x.id]; if (!d) return ''; var lack = x.cost - j.coin, ask = SH.ask === x.id && !x.own, act;
       if (x.own && fm) act = j.fr === x.id ? '<button class="zp-b" data-a="fwear" data-v=""' + (SH.busy ? ' disabled' : '') + '>取下</button>' : '<button class="zp-b big" data-a="fwear" data-v="' + x.id + '"' + (SH.busy ? ' disabled' : '') + '>使用</button>';
+      else if (x.own && sm) act = '<span class="ok">聊天可用</span>';
       else if (x.own) act = eq === x.id ? '<span class="ok">佩戴中</span>' : '<button class="zp-b" data-a="swear" data-v="' + x.id + '">佩戴</button>';
       else if (ask) act = '<p>兌換後剩 ' + n(-lack) + ' 遊樂幣</p><div><button class="zp-b" data-a="sno"' + (SH.busy ? ' disabled' : '') + '>取消</button><button class="zp-b big" data-a="sbuy" data-v="' + x.id + '"' + (SH.busy ? ' disabled' : '') + '>' + (SH.busy ? '兌換中…' : '確定兌換') + '</button></div>';
       else act = '<button class="zp-b' + (lack > 0 ? '' : ' big') + '" data-a="sget" data-v="' + x.id + '"' + (lack > 0 || SH.busy ? ' disabled' : '') + '>' + (lack > 0 ? '還差 ' + n(lack) : '兌換') + '</button>';
-      return '<li class="' + (x.own ? 'own' : ask ? 'ask' : '') + '">' + (fm ? face(charId(), x.id) + '<div class="nm"><b>' + esc(ZF.name(x.id)) + '</b><small>' + ZF.rar(x.id) + '頭像框</small></div>' : ZT.badge(d) + '<div class="nm">' + ZT.tag(d.name) + '<small>' + (ZT.RAR[d.rar] || [''])[0] + '稱號</small></div>') + (x.own ? '<span class="ct">' + (fm && j.fr === x.id ? '使用中' : '已擁有') + '</span>' : '<span class="ct"><img src="' + LB + 'coin.webp" alt="遊樂幣">' + n(x.cost) + '</span>') + '<div class="ac">' + act + '</div></li>';
-    }).join(''), rowsH || (fm && !j.frames) ? rowsH : '<li class="no">商店正在整理，請稍後再來。</li>') + '</ul>';
+      return '<li class="' + (x.own ? 'own' : ask ? 'ask' : '') + '">' + (fm ? face(charId(), x.id) + '<div class="nm"><b>' + esc(ZF.name(x.id)) + '</b><small>' + ZF.rar(x.id) + '頭像框</small></div>' : sm ? ZS.img(x.id) + '<div class="nm"><b>' + esc(ZS.en(x.id)) + '</b><small>' + ZS.zh(x.id) + '・' + ZS.rar(x.id) + (ZS.anim(x.id) ? '動態' : '') + '貼圖</small></div>' : ZT.badge(d) + '<div class="nm">' + ZT.tag(d.name) + '<small>' + (ZT.RAR[d.rar] || [''])[0] + '稱號</small></div>') + (x.own ? '<span class="ct">' + (fm && j.fr === x.id ? '使用中' : '已擁有') + '</span>' : '<span class="ct"><img src="' + LB + 'coin.webp" alt="遊樂幣">' + n(x.cost) + '</span>') + '<div class="ac">' + act + '</div></li>';
+    }).join(''), rowsH || !src ? rowsH : '<li class="no">商店正在整理，請稍後再來。</li>') + '</ul>';
     b.innerHTML = h; var l = b.querySelector('.zg-shl'); if (l) l.scrollTop = y; if (f) { var g = b.querySelector('.ask .big') || b.querySelector('button:not([disabled])'); if (g) g.focus({ preventScroll: true }); }
   }
   function shopBuy(id) {
-    var x = SH.j && SH.j.list.concat(SH.j.frames || []).filter(function (y) { return y.id === id; })[0]; if (!x || SH.busy) return; SH.busy = true; shopDraw();
+    var x = SH.j && SH.j.list.concat(SH.j.frames || [], SH.j.sticks || []).filter(function (y) { return y.id === id; })[0]; if (!x || SH.busy) return; SH.busy = true; shopDraw();
     var tx = SH.tx[id] = SH.tx[id] || 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); // 同一次兌換重試用同一個編號
-    api('pkBuy', { id: id, cost: x.cost, txid: tx }).then(function (j) { SH.busy = false; SH.ask = ''; delete SH.tx[id]; x.own = true; if (SH.j) SH.j.coin = j.coin; coins(j.coin); shopDraw(); sfx('win'); toast(j.had ? '你已經擁有這個項目，沒有再扣遊樂幣' : '兌換成功！'); if (W.ZT && !/^fr_/.test(id)) ZT.sync(true).then(shopDraw); })
+    api('pkBuy', { id: id, cost: x.cost, txid: tx }).then(function (j) { SH.busy = false; SH.ask = ''; delete SH.tx[id]; x.own = true; if (SH.j) SH.j.coin = j.coin; coins(j.coin); shopDraw(); sfx('win'); toast(j.had ? '你已經擁有這個項目，沒有再扣遊樂幣' : '兌換成功！'); if (W.ZT && !/^(fr|st)_/.test(id)) ZT.sync(true).then(shopDraw); })
       .catch(function (e) { SH.busy = false; SH.ask = ''; toast(e.no ? '沒有兌換：' + e.message : '網路不穩，還不確定有沒有兌換成功，正在重新確認'); shopLoad(); });
   }
   function shopFrame(id) { // 使用或取下頭像框：雲端確認後才換

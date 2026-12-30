@@ -107,7 +107,7 @@
     if (quietNow()) return '現在是上課時間，下課後再聊天吧！';
     if (!text) return '請輸入訊息';
     if (kind === 'phrase' && !i.phrases.some(function (p) { return p[0] === text; })) return '沒有這個短句';
-    if (kind === 'emoji' && i.emoji.indexOf(text) < 0) return '沒有這個表情';
+    if (kind === 'emoji' && i.emoji.indexOf(text) < 0 && !(window.ZS && (i.stk || []).indexOf(ZS.find(text)) >= 0)) return '沒有這個表情';
     if (kind === 'text') {
       if (!cfg.free) return '老師目前只開放英文短句和表情';
       if (text.length > 100) return '訊息太長了（最多 100 個字）';
@@ -180,6 +180,9 @@
     if (act === 'copy') { try { navigator.clipboard.writeText(st.info.me.sid); toast('已複製星語 ID'); } catch (er) { } return; }
     if (act === 'phrase') return send('phrase', t.dataset.text);
     if (act === 'emoji') return send('emoji', t.dataset.text);
+    if (act === 'stk') { st.stk = !st.stk; return paintQuick(); }
+    if (act === 'stick') return send('emoji', ZS.text(t.dataset.v));
+    if (act === 'stkshop') { close(); if (window.ZPark && ZPark.shop) ZPark.shop('s'); return; }
     if (act === 'send') return sendText();
     if (act === 'report') return reportPop(t.dataset.id);
     if (act === 'profile') return profile(st.chat);
@@ -277,7 +280,7 @@
         '<div class="sf-inrow"><input class="sf-in" disabled placeholder="請先選擇好友"><button type="button" class="sf-ebtn" disabled aria-label="表情"><img src="assets/cg/soc-ico-smile.png" alt=""></button><button type="button" class="sf-send" disabled aria-label="傳送"><img src="assets/cg/soc-ico-send.png" alt=""></button></div></div>';
       return;
     }
-    r.innerHTML = '<div class="sf-chead"></div><div class="sf-msgs" aria-live="polite"></div><div class="sf-quick"></div><div class="sf-emo"></div>' +
+    r.innerHTML = '<div class="sf-chead"></div><div class="sf-msgs" aria-live="polite"></div><div class="sf-quick"></div><div class="sf-stk" hidden></div><div class="sf-emo"></div>' +
       '<div class="sf-inrow"><input class="sf-in" maxlength="100"><button type="button" class="sf-ebtn" data-act="emot" aria-label="表情"><img src="assets/cg/soc-ico-smile.png" alt=""></button><button type="button" class="sf-send" data-act="send" aria-label="傳送"><img src="assets/cg/soc-ico-send.png" alt=""></button></div><p class="sf-foot"></p>';
     paintChatHead(); paintQuick(); paintMsgs();
   }
@@ -290,13 +293,16 @@
     var i = st.info, inp = $('.sf-in'), foot = $('.sf-foot'); if (!inp || !i) return;
     var cfg = i.cfg, why = cfg.muted ? '老師暫停了你的密語功能' : cfg.quiet ? '現在是上課時間（' + cfg.quietText + '），下課後再聊天吧！' : '';
     inp.disabled = !!why || !cfg.free; inp.placeholder = why || (cfg.free ? '輸入訊息……（最多 100 字）' : '老師目前只開放英文短句和表情');
-    ov.querySelectorAll('.sf-send, .sf-quick button, .sf-emo button').forEach(function (b) { b.disabled = !!why || (b.classList.contains('sf-send') && !cfg.free); });
+    ov.querySelectorAll('.sf-send, .sf-quick button, .sf-emo button, .sf-stk button').forEach(function (b) { b.disabled = !!why || (b.classList.contains('sf-send') && !cfg.free); });
     foot.innerHTML = (cfg.cap ? '今天還可以傳 <b>' + Math.max(0, cfg.cap - cfg.used) + '</b> 則・' : '') + '老師只會看到被檢舉的訊息';
   }
   function paintQuick() {
     var i = st.info; if (!i) return;
     $('.sf-quick').innerHTML = i.phrases.map(function (p) { return '<button type="button" data-act="phrase" data-text="' + esc(p[0]) + '" title="' + esc(p[1]) + '"><span data-act="say" data-text="' + esc(p[0]) + '" class="sf-say" role="button" aria-label="播放發音">🔊</span>' + esc(p[0]) + '<small>' + esc(p[1]) + '</small></button>'; }).join('');
     $('.sf-emo').innerHTML = i.emoji.map(function (x) { return '<button type="button" data-act="emoji" data-text="' + x + '">' + x + '</button>'; }).join('');
+    var own = window.ZS && i.stk ? i.stk.filter(ZS.has) : null, on = !!(own && st.stk), sk = $('.sf-stk'); $('.sf-quick').hidden = on; sk.hidden = !on; // 雲端還沒更新時沒有 stk：不顯示貼圖按鈕
+    if (own) $('.sf-emo').insertAdjacentHTML('afterbegin', '<button type="button" class="sf-stb" data-act="stk" aria-pressed="' + on + '">' + (on ? '短句' : '貼圖') + '</button>');
+    if (on) sk.innerHTML = own.map(function (id) { return '<button type="button" data-act="stick" data-v="' + id + '" aria-label="傳送貼圖：' + esc(ZS.en(id)) + ' ' + ZS.zh(id) + '">' + ZS.img(id) + '<b>' + esc(ZS.en(id)) + '</b></button>'; }).join('') + '<button type="button" class="more" data-act="stkshop">' + (own.length ? '換更多貼圖' : '你還沒有貼圖<br>到遊樂園用遊樂幣兌換') + '</button>';
     paintChatHead();
   }
   function tstr(t) { var d = new Date(t), now = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm; }
@@ -308,9 +314,9 @@
     var last = '';
     box.innerHTML = st.msgs.map(function (m) {
       var day = new Date(m.at).toDateString(), sep = day !== last ? '<div class="sf-day">' + (new Date(m.at).getMonth() + 1) + '/' + new Date(m.at).getDate() + '</div>' : ''; last = day;
-      var body = m.kind === 'emoji' ? '<span class="sf-big">' + esc(m.text) + '</span>' : m.kind === 'hidden' ? '<em>' + esc(m.text) + '</em>' :
+      var sk = m.kind === 'emoji' && window.ZS ? ZS.find(m.text) : '', body = sk ? ZS.img(sk) + '<span class="sf-skt">' + esc(ZS.en(sk)) + '<button type="button" class="sf-say2" data-act="say" data-text="' + esc(ZS.en(sk)) + '" aria-label="播放發音">🔊</button><small class="sf-zh">' + ZS.zh(sk) + '</small></span>' : m.kind === 'emoji' ? '<span class="sf-big">' + esc(m.text) + '</span>' : m.kind === 'hidden' ? '<em>' + esc(m.text) + '</em>' :
         esc(m.text) + (m.kind === 'phrase' ? '<button type="button" class="sf-say2" data-act="say" data-text="' + esc(m.text) + '" aria-label="播放發音">🔊</button><small class="sf-zh">' + esc(phraseZh(m.text)) + '</small>' : '');
-      return sep + '<div class="sf-msg ' + (m.me ? 'me' : 'them') + (m.pending ? ' pending' : '') + '"><div class="sf-bub">' + body + '</div><span class="sf-time">' + tstr(m.at) +
+      return sep + '<div class="sf-msg ' + (m.me ? 'me' : 'them') + (m.pending ? ' pending' : '') + '"><div class="sf-bub' + (sk ? ' sk' : '') + '">' + body + '</div><span class="sf-time">' + tstr(m.at) +
         (!m.me && m.kind !== 'hidden' ? '<button type="button" class="sf-rep" data-act="report" data-id="' + esc(m.id) + '" title="檢舉這則訊息">⚑</button>' : '') + '</span></div>';
     }).join('');
     if (atBottom || st.scrollDown) { box.scrollTop = box.scrollHeight; st.scrollDown = false; }

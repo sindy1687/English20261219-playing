@@ -142,3 +142,13 @@ body.is-staff #teacherSide { top: 602px !important; }
 .sf-send:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a10; }
 .sf-send:disabled, .sf-ebtn:disabled { opacity: .45; cursor: default; }
 .sf-emo.hide { display: none; }
+/* 聊天貼圖 */
+.zs-p { display: contents; } .zs-p source { display: none; }
+.sf-quick[hidden], .sf-stk[hidden] { display: none; }
+.sf-stk { flex: none; display: flex; flex-wrap: wrap; gap: 8px; max-height: 262px; overflow-y: auto; padding: 8px 0 4px; border-top: 2px solid rgba(230, 184, 92, .35); }
+.sf-stk button { width: 142px; height: 124px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 2px solid rgba(230, 184, 92, .4); border-radius: 16px; background: rgba(255,255,255,.08); color: #fff; font: inherit; cursor: pointer; } .sf-stk button:hover { background: rgba(255,255,255,.2); } .sf-stk button:disabled { opacity: .4; cursor: default; }
+.sf-stk .zs-im { width: 86px; height: 86px; object-fit: contain; } .sf-stk b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.sf-stk .more { justify-content: center; width: auto; min-width: 124px; padding: 4px 18px; font-size: 18px; font-weight: 800; line-height: 1.5; color: #ffe08a; border-style: dashed; }
+.sf-emo .sf-stb { width: auto; padding: 0 16px; font-family: inherit; font-size: 19px; font-weight: 800; color: #ffe08a; border: 2px solid rgba(230, 184, 92, .6); }
+.sf-bub.sk, .sf-msg.me .sf-bub.sk { padding: 0; background: none; text-align: center; } .sf-bub.sk .zs-im { display: block; width: 190px; height: 190px; margin: 0 auto; object-fit: contain; }
+.sf-skt { display: inline-block; margin-top: 4px; padding: 4px 18px; border-radius: 16px; background: #f6f0ff; color: #2a1458; font-size: 22px; font-weight: 800; } .sf-msg.me .sf-skt { background: linear-gradient(#ffe7a0, #f2c450); color: #4a2a05; }

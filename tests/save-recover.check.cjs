@@ -10,7 +10,7 @@ function world() { const h = make(); for (const n of ['amy', 'bob', 'cat']) h.us
   ok('舊主程式：自我測試要擋下並說出缺什麼', t.success && !t.ok && /loadSaveDrive/.test(JSON.stringify(t.list)) && /舊版/.test(JSON.stringify(t.list)), t);
   for (const op of ['backup', 'copy', 'warm', 'switch', 'resync', 'cfall', 'restore']) { const r = h.gm(op, { to: 'fire', name: 'amy' }); ok('舊主程式：' + op + ' 停用、訊息看得懂', !r.success && /版本不一致/.test(r.message), r); }
   ok('舊主程式：GM 頁仍打得開，列出問題', (g => g.success && g.deps.length === 2)(h.gm('get'))); ok('舊主程式：什麼都沒有被改動', h.snap() === before && !h.props.SV_MODE);
-  const v = JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })); ok('網址 ?ver=1 看得到部署版本', v.main === 5 && v.hub === 5 && v.missing.length === 0 && Object.keys(v).join() === 'success,main,hub,park,missing', v);
+  const v = JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })); ok('網址 ?ver=1 看得到部署版本', v.main === 5 && v.hub === 5 && v.missing.length === 0 && Object.keys(v).join() === 'success,main,hub,park,chat,missing', v);
 }
 { // 2. 現有玩家的各種存檔格式
   const h = world(); h.seed('amy'); h.drive.f['玩家存檔'] = { 'bob.json': JSON.stringify({ at: '2026-01-02T00:00:00.000Z', data: h.save('bob') }) }; h.row('bob')[9] = new Date(); h.row('cat')[11] = ''; // amy：沒有序號；bob：最早的單一檔案；cat：沒玩過也沒有星語 ID

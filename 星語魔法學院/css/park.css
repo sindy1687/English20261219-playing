@@ -140,4 +140,6 @@ body:not([data-ff="round"]):not([data-ff="kai"]) .zg-rk, body:not([data-ff="roun
 @media (max-width: 700px) { .zg-shl { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 520px) { .zp-mask .zg-sh { max-height: none; } .zg-shl { overflow: visible; } }
 .zg-stb { display: flex; justify-content: center; gap: 10px; } .zg-stb .zp-b { min-height: 44px; min-width: 120px; padding: 4px 18px; font-size: 17px; }
+@media (max-width: 480px) { .zg-stb { gap: 6px; } .zg-stb .zp-b { flex: 1; min-width: 0; padding: 4px 8px; } }
+.zg-shl .zs-im { grid-area: b; width: 66px; height: 66px; object-fit: contain; }
 .zg-shl .zp-face { grid-area: b; width: 62px; height: 62px; margin: 0 2px; } .zg-shl .nm > b { font-size: 18px; font-weight: 900; color: #3a1a63; }

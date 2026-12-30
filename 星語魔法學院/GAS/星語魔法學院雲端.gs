@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -1128,7 +1128,7 @@ var ACTIONS = {
     friends.forEach(function (p) { p.unread = badge.by[p.sid] || 0; p.last = last[ctx.S[p.sid]] || null; });
     return { success: true, me: { sid: me.sid, name: socProfiles([u.name], ctx)[0].name, cls: socClass(u.name) }, friends: friends, inReq: socProfiles(inq, ctx), outReq: socProfiles(outq, ctx), blocks: socProfiles(bl, ctx),
       cfg: { free: !!cfg.free, scope: cfg.scope, cap: +cfg.cap || 0, used: used, quiet: socQuietNow(cfg), quietText: cfg.quiet || '', muted: !!socMutes()[u.name] },
-      phrases: SOC_PHRASES, emoji: SOC_EMOJI, badge: badge };
+      phrases: SOC_PHRASES, emoji: SOC_EMOJI, stk: stOf(u.name), badge: badge };
   },
   socSearch: function (b) { // 找玩家：星語 ID 或角色名稱；沒輸入就列出同班同學
     var u = socMe(b), ctx = socUsers(), cfg = socCfg(), q = String(b.q || '').trim().toLowerCase(), myCls = socClass(u.name), rk = {}, F = socFriendRows(), B = socBlocks();
@@ -1197,7 +1197,7 @@ var ACTIONS = {
         if (socQuietNow(cfg)) throw new Error('現在是上課時間，下課後再聊天吧！');
         if (!text) throw new Error('請輸入訊息');
         if (kind === 'phrase' && !SOC_PHRASES.some(function (p) { return p[0] === text; })) throw new Error('沒有這個短句');
-        if (kind === 'emoji' && SOC_EMOJI.indexOf(text) < 0) throw new Error('沒有這個表情');
+        if (kind === 'emoji' && SOC_EMOJI.indexOf(text) < 0 && !stOk(u.name, text)) throw new Error(/^【貼圖】/.test(text) ? '你還沒有這張貼圖' : '沒有這個表情');
         if (kind === 'text') {
           if (!cfg.free) throw new Error('老師目前只開放英文短句和表情');
           if (text.length > DM_MAX_LEN) throw new Error('訊息太長了（最多 ' + DM_MAX_LEN + ' 個字）');
@@ -3555,6 +3555,8 @@ function socFriendRows() { var v = sheet('friend').getDataRange().getValues(), o
 function socRel(F, me, other) { for (var i = 0; i < F.length; i++) { var f = F[i]; if ((f.a === me && f.b === other) || (f.a === other && f.b === me)) return f; } return null; }
 function socBlocks() { return rows('block').map(function (r) { return { a: String(r[0]), b: String(r[1]) }; }); }
 function socBlocked(B, a, b) { return B.some(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); }); }
+function stOf(name) { try { return typeof pkSt === 'function' ? pkSt(String(name)) : null; } catch (e) { return null; } } // 換到的聊天貼圖（遊樂園兌換商店）；沒有安裝或讀不到是 null，網頁就不顯示貼圖按鈕
+function stOk(name, text) { try { return typeof pkStOk === 'function' && pkStOk(String(name), text); } catch (e) { return false; } }
 function socDrop(names) { var c = txCache(); if (c) try { c.removeAll([].concat(names).map(function (n) { return 'sb_' + n; })); } catch (e) { } }
 function socBadge(name) { // 首頁紅點：未讀密語（依好友分開）、收到的好友邀請
   var c = txCache(), hit = c && c.get('sb_' + name); if (hit) { var o = parse(hit); if (o) return o; }
