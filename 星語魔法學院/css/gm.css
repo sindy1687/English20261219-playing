@@ -57,7 +57,7 @@ body.gm-page { margin: 0; background: #f4f0fb; font-family: "Microsoft JhengHei"
 .gm-stack { display: flex; flex-direction: column; gap: 16px; }
 .gm-perm td:not(:first-child), .gm-perm th:not(:first-child) { text-align: center; }
 .gm-ops { display: flex; gap: 6px; }
-.gm-restore { margin-bottom: 14px; max-width: 640px; }
+.gm-restore { margin-bottom: 14px; max-width: 640px; } .gm-bklist { flex: 0 0 auto; max-height: 420px; margin-bottom: 14px; }
 .gm-parts { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .gm-parts label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; }
 .gm-btns { display: flex; gap: 10px; } .gm-btns .send { flex: 1; }

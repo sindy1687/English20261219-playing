@@ -10,7 +10,7 @@ function world() { const h = make(); for (const n of ['amy', 'bob', 'cat']) h.us
   ok('舊主程式：自我測試要擋下並說出缺什麼', t.success && !t.ok && /loadSaveDrive/.test(JSON.stringify(t.list)) && /舊版/.test(JSON.stringify(t.list)), t);
   for (const op of ['backup', 'copy', 'warm', 'switch', 'resync', 'cfall', 'restore']) { const r = h.gm(op, { to: 'fire', name: 'amy' }); ok('舊主程式：' + op + ' 停用、訊息看得懂', !r.success && /版本不一致/.test(r.message), r); }
   ok('舊主程式：GM 頁仍打得開，列出問題', (g => g.success && g.deps.length === 2)(h.gm('get'))); ok('舊主程式：什麼都沒有被改動', h.snap() === before && !h.props.SV_MODE);
-  const v = JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })); ok('網址 ?ver=1 看得到部署版本', v.main === 5 && v.hub === 5 && v.missing.length === 0 && Object.keys(v).join() === 'success,main,hub,park,chat,mkt,missing', v);
+  const v = JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })); ok('網址 ?ver=1 看得到部署版本', v.main === 5 && v.hub === 5 && v.missing.length === 0 && Object.keys(v).join() === 'success,main,hub,park,chat,mkt,bak,missing', v);
 }
 { // 2. 現有玩家的各種存檔格式
   const h = world(); h.seed('amy'); h.drive.f['玩家存檔'] = { 'bob.json': JSON.stringify({ at: '2026-01-02T00:00:00.000Z', data: h.save('bob') }) }; h.row('bob')[9] = new Date(); h.row('cat')[11] = ''; // amy：沒有序號；bob：最早的單一檔案；cat：沒玩過也沒有星語 ID
@@ -36,6 +36,15 @@ function world() { const h = make(); for (const n of ['amy', 'bob', 'cat']) h.us
   const h = world(); h.seed('amy'); h.seed('bob'); h.file('amy')['存檔.json'] = '{壞'; h.G("cfgPub = function () { return {}; }; makeBackup('測試', 'manual')"); const f = Object.entries(h.drive.f['備份']).find(([k]) => /^手動備份/.test(k)), s = f && JSON.parse(f[1]); ok('整份備份照常完成，並記下是誰失敗', s && s.saves.bob && !s.saves.amy && s.failed.length === 1 && /amy/.test(s.failed[0]), s && s.failed);
   h.G('readBackup = function () { return ' + JSON.stringify({ at: 'x', saves: { amy: { data: h.save('amy') }, bob: { data: {} } }, sheets: {} }) + '; }'); const r = h.post('boss', 'adminRestore', { id: 'x', part: 'player', name: 'amy', reason: '測試' }); ok('從整份備份還原損壞的玩家', r.success && h.hash(h.post('amy', 'download').data) === h.hash(h.save('amy')), r);
   ok('備份裡是空白的：拒絕還原', !h.post('boss', 'adminRestore', { id: 'x', part: 'player', name: 'bob', reason: '測試' }).success && h.post('bob', 'download').success);
+}
+{ // 「備份與還原」頁還原單一玩家：先留一份目前的，留不成就不准覆蓋
+  const h = world(); for (const n of ['amy', 'bob', 'cat']) h.seed(n); h.steps(); h.gm('switch', { to: 'fire' }); const k = 'zodiac_drill_amy';
+  const up = v => { const c = h.post('amy', 'download'); return h.post('amy', 'upload', { data: Object.assign({}, c.data, { [k]: v }), rev: c.rev, sq: c.sq, dv: 'pc00000001' }); }; up('A'); const A = h.post('amy', 'download').data, bob = h.hash(h.post('bob', 'download').data); up('B');
+  h.ctx.__s = JSON.stringify({ at: 'x', saves: { amy: { data: A } }, sheets: {} }); h.G('readBackup = function () { return JSON.parse(__s); }'); const go = () => h.post('boss', 'adminRestore', { id: 'x', part: 'player', name: 'amy', reason: '演練' });
+  h.G('__sub = subFolder; subFolder = function () { throw new Error("雲端硬碟忙碌"); }'); let r = go(); ok('保留檔寫不進去：不還原、存檔不動', !r.success && h.post('amy', 'download').data[k] === 'B', r); h.G('subFolder = __sub');
+  r = go(); ok('還原單一玩家：回到備份內容', r.success && h.post('amy', 'download').data[k] === 'A', r); ok('其他玩家不受影響', h.hash(h.post('bob', 'download').data) === bob);
+  const f = h.drive.f['備份/復原前保留'] || {}, x = Object.keys(f).filter(n => /^amy_/.test(n)).map(n => JSON.parse(f[n])); ok('還原前的存檔有保留', x.length === 1 && x[0].data[k] === 'B' && 'wallet' in x[0], Object.keys(f));
+  const hi = h.gm('one', { name: 'amy' }).hist.find(y => /^還原前/.test(y.why)); r = hi && h.gm('restore', { name: 'amy', src: 'hist', id: hi.id, reason: '還原錯了', confirm: 'amy' }); ok('還原錯了可以再復原回去', r && r.success && h.post('amy', 'download').data[k] === 'B', r);
 }
 { // 6. Cloudflare：推送後讀回比對；跨裝置、歷史、復原
   const h = world(), cf = {}; let bend = 0, seenKey = 0; h.props.CF_URL = 'https://cf.test'; h.props.CF_KEY = 'k'.repeat(30); const real = h.ctx.UrlFetchApp.fetch;

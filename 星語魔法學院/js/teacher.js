@@ -1034,13 +1034,13 @@
       var L = j.backups || [];
       tcBody('<div class="tc-bar"><button class="tc-btn mk">💾 立即備份</button><span class="tc-tip">' + (url() ? '自動備份：' + (j.auto ? '✅ 每天凌晨 3 點（保留最近 30 份）' : '未開啟，可以在「系統設定」開啟') : '本機預覽模式：最多保留 5 份，存在這個瀏覽器') + '</span></div>' +
         '<p class="tc-tip">備份內容：商店商品、訊息、公告、錢包、領取紀錄、系統設定，以及每位玩家的存檔（不含密碼）。還原時只會還原你選的那一項，不會把其他玩家的進度倒回去。</p>' +
-        '<div class="gm-restore" hidden></div><div class="gm-ds"></div>' +
-        '<div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>備份時間</th><th>種類</th><th>檔案</th><th>大小</th><th></th></tr></thead><tbody>' +
+        '<div class="gm-restore" hidden></div>' +
+        '<div class="tc-table-wrap gm-bklist"><table class="tc-table"><thead><tr><th>備份時間</th><th>種類</th><th>檔案</th><th>大小</th><th></th></tr></thead><tbody>' +
         (L.length ? L.map(function (x) {
           return '<tr><td><b>' + tstr(x.at) + '</b></td><td>' + (x.kind === 'auto' ? '🕒 自動' : '✋ 手動') + '</td><td>' + esc(x.name) + '</td><td>' + bytes(x.size) + '</td><td class="gm-ops">' +
             (x.url ? '<a class="tc-btn ghost gm-sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">開啟檔案</a>' : '<button class="tc-btn ghost gm-sm" data-dl="' + esc(x.id) + '" data-name="' + esc(x.name) + '">⬇ 匯出 JSON</button>') +
             '<button class="tc-btn ghost gm-sm" data-rs="' + esc(x.id) + '">↺ 還原…</button></td></tr>';
-        }).join('') : '<tr><td colspan="5" class="tc-tip" style="text-align:center;padding:30px">還沒有備份，按「立即備份」建立第一份</td></tr>') + '</tbody></table></div>');
+        }).join('') : '<tr><td colspan="5" class="tc-tip" style="text-align:center;padding:30px">還沒有備份，按「立即備份」建立第一份</td></tr>') + '</tbody></table></div><div class="gm-ds"></div>'); // 清單放在雲端資料庫區塊前面，才不會被長區塊壓扁或埋在最下面
       var body = el('tcOv').querySelector('.tc-body');
       body.querySelector('.mk').onclick = function () {
         var b = this; b.disabled = true; b.textContent = '備份中…（玩家多的話要等一下）';
@@ -1249,15 +1249,15 @@
     }).catch(function (e) { box.innerHTML = '<p class="tc-tip">⚠️ ' + esc(e.message) + '</p>'; });
   }
   function restoreForm(id, info) {
-    var box = el('tcOv').querySelector('.gm-restore'); box.hidden = false; box.innerHTML = '<p class="tc-wait">讀取備份內容…</p>';
+    var box = el('tcOv').querySelector('.gm-restore'); box.hidden = false; box.innerHTML = '<p class="tc-wait">讀取備份內容…</p>'; if (box.scrollIntoView) box.scrollIntoView({ block: 'start' });
     call('adminBackupInfo', { id: id }).then(function (j) {
       box.innerHTML = '<form class="tc-form"><h4>↺ 從「' + esc(info ? info.name : id) + '」還原</h4><p class="tc-tip">備份時間 ' + tstr(j.at) + '・建立者 ' + esc(j.by || '') + '</p>' +
         '<div class="gm-parts">' + [['shop', '🛍️ 商店商品（' + j.items + ' 筆）', j.items], ['news', '📢 公告（' + j.news + ' 則）', 1], ['mail', '✉️ 訊息（' + j.mails + ' 封）', 1], ['settings', '⚙️ 系統設定', 1], ['player', '👤 單一玩家的存檔與錢包（' + (j.players || []).length + ' 位）', (j.players || []).length]].map(function (p) {
           return '<label' + (p[2] > 0 ? '' : ' class="off" title="這份備份裡沒有資料"') + '><input type="radio" name="part" value="' + p[0] + '"' + (p[2] > 0 ? '' : ' disabled') + '> ' + p[1] + '</label>';
         }).join('') + '</div>' +
-        '<select name="who" hidden>' + (j.players || []).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
+        '<select name="who" aria-label="要還原的玩家" hidden><option value="">請選擇玩家…</option>' + (j.players || []).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
         '<label>還原原因（必填）</label><input name="reason" placeholder="例如：玩家誤刪卡片">' +
-        '<p class="tc-tip">還原前，系統會把目前的資料記在操作紀錄；還原玩家時，那位玩家的畫面會在 1 分鐘內自動更新。</p>' +
+        '<p class="tc-tip">還原玩家前，系統會先把他目前的存檔和錢包另存到雲端硬碟「備份／復原前保留」；還原後，那位玩家的畫面會在 1 分鐘內自動更新。</p>' +
         '<div class="gm-btns"><button class="tc-btn send">確認還原</button><button type="button" class="tc-btn ghost cancel">取消</button></div></form>';
       var f = box.querySelector('form');
       f.querySelectorAll('[name=part]').forEach(function (r) { r.onchange = function () { f.who.hidden = f.part.value !== 'player'; }; });
@@ -1267,7 +1267,7 @@
         var part = f.part.value, why = f.reason.value.trim();
         if (!part) return toast('請選擇要還原的項目');
         if (!why) return toast('請填寫還原原因');
-        if (part === 'player' && !f.who.value) return toast('這份備份裡沒有玩家存檔');
+        if (part === 'player' && !f.who.value) return toast('請選擇要還原的玩家');
         var label = f.querySelector('[name=part]:checked').parentNode.textContent.trim();
         if (!confirm('確定要把「' + (part === 'player' ? f.who.value + ' 的存檔' : label) + '」還原成備份時的樣子？\n目前的資料會被取代。')) return;
         call('adminRestore', { id: id, part: part, name: f.who.value, reason: why }).then(function () {

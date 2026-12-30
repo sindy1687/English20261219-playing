@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -2189,7 +2189,8 @@ var ACTIONS = {
         if (!from) throw new Error('這份備份裡沒有「' + name + '」的存檔');
         if (!from.data || !Object.keys(from.data).length) throw new Error('這份備份裡「' + name + '」的存檔是空白的，不能用來還原');
         var cur = typeof svCurFix === 'function' ? svCurFix(name) : loadSave(name), w0 = getWallet(name), wrow = (snap.sheets.wallet || []).filter(function (r) { return String(r[0]) === name; })[0];
-        writeSave(name, { rev: (cur.rev || 0) + 1, data: from.data || {} });
+        if (Object.keys(cur.data || {}).length) subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify({ rev: cur.rev, sq: cur.sq, at: cur.at, data: cur.data, wallet: w0 ? w0.wallet : null }), MimeType.PLAIN_TEXT); // 覆蓋前先留一份目前的存檔和錢包；留不成就丟錯，不會往下覆蓋
+        writeSave(name, { rev: (cur.rev || 0) + 1, data: from.data || {}, keep: '還原前：' + reason.slice(0, 40) });
         var nw = null;
         if (wrow) { nw = {}; WALLET_KEYS.forEach(function (k, j) { nw[k] = +wrow[walletColumn(k)] || 0; }); putWallet(name, nw, Math.max(Date.now(), (w0 || { at: 0 }).at + 1), w0, '從備份還原・' + g.name, '', reason); }
         gmLog(g, '從備份還原玩家', name, reason, { 存檔時間: cur.at, 錢包: w0 ? w0.wallet : null }, { 備份時間: snap.at, 存檔時間: from.at, 錢包: nw });
