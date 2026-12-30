@@ -1,9 +1,9 @@
 // 全站即時通知：兩位玩家（加上第三台裝置）用真的瀏覽器、真的後端程式、Firebase 官方模擬器（套用正式的安全規則）走一遍。
 // 執行：node tests/notify-live.check.cjs <java.exe> <firebase-database-emulator.jar> <cloud-firestore-emulator.jar> [專案資料夾] [截圖資料夾]
-// 兩段可以同時跑：環境變數 PART=1（私人訊息、各畫面）、PART=2（斷線、好友、信箱、公會、邀請、登出）；PART=old＋OLD_RULES=舊規則檔：網站先更新、後端和規則還沒更新時的退回模式；不設定＝整份。
+// 兩段可以同時跑：環境變數 PART=1（私人訊息、各畫面）、PART=2（斷線、好友、信箱、公會、邀請、登出）；PART=mail（刪除信件後通知同步消失）；PART=old＋OLD_RULES=舊規則檔：網站先更新、後端和規則還沒更新時的退回模式；不設定＝整份。
 // 登入憑證由本機假的驗證服務換發（官方沒有獨立的驗證模擬器）；不會連線到任何正式資料。
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), { spawn } = require('child_process'), { Worker, MessageChannel, receiveMessageOnPort } = require('worker_threads');
-const [, , JAVA, RJ, FJ, ROOT, SHOT] = process.argv, root = ROOT || path.join(__dirname, '..'), PART = process.env.PART || '', n0 = process.pid % 70 + (PART === '2' ? 75 : PART === 'old' ? 150 : PART === 'sign' ? 225 : 0), PW = 8100 + n0, PR = 9100 + n0, PF = 8300 + n0, PC = 9400 + n0, NS = 'demo-guild', RT = 'http://127.0.0.1:' + PR;
+const [, , JAVA, RJ, FJ, ROOT, SHOT] = process.argv, root = ROOT || path.join(__dirname, '..'), PART = process.env.PART || '', n0 = process.pid % 70 + (PART === '2' ? 75 : PART === 'old' ? 150 : PART === 'sign' || PART === 'mail' ? 225 : 0), PW = 8100 + n0, PR = 9100 + n0, PF = 8300 + n0, PC = 9400 + n0, NS = 'demo-guild', RT = 'http://127.0.0.1:' + PR;
 const kids = [], tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-')), sleep = t => new Promise(r => setTimeout(r, t)); let pass = 0, fail = 0;
 const ok = (n, v, x) => { if (v) pass++; else fail++; console.log((v ? '  ok ' : '❌ ') + n, v || x === undefined ? '' : JSON.stringify(x)); };
 const end = c => { kids.forEach(k => { try { k.kill(); } catch (e) { } }); setTimeout(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } process.exit(c); }, 600); }; setTimeout(() => { console.log('❌ 逾時'); end(1); }, 170000).unref();
@@ -91,9 +91,41 @@ const srv = http.createServer((q, r) => {
   /* 傳訊息：真的從 A 的畫面打字送出 */
   await A.ev(`ZSocial.chat('${SID.bob}')`); await A.until("!!document.querySelector('.sf-in')");
   const say = t => A.ev(`(()=>{const i=document.querySelector('.sf-in');i.value=${JSON.stringify(t)};i.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.sf-send').click()})()`), want = t => `[...document.querySelectorAll('.zf-card.zf-dm:not(.out)')].some(e=>e.innerText.includes(${JSON.stringify(t)}))`;
+  async function mailPart() { // 玩家在信箱刪信 → 通知中心、歷史、紅點、卡片、第二台裝置都要一起消失
+    await Promise.all([A.until(READY, 25000), B.until(READY, 25000)]); await B2.login(); await B2.until(READY, 25000);
+    const clean = d => d.ev("document.querySelectorAll('#ztNew,.zf-x').forEach(e=>e.id?e.remove():e.click())"), send = (title, to, rw) => { const r = P('root', 'adminSendMail', { reason: '測試', mail: { to, title, body: '內容', rewards: rw ? [{ k: 'starCoin', n: 5 }] : [] } }); if (!r.success) console.log(r.message); return r.mail.id; };
+    const has = (d, id, t) => d.ev(`(()=>{const q=ZNotify.list(${t ? "'" + t + "'" : ''});return q.some(x=>x.ref==='${id}')})()`), rows = d => d.ev("[...document.querySelectorAll('.zn-list .zn-row')].map(e=>e.innerText).join('|')");
+    const fr0 = await B.ev('ZNotify.counts().friend'), sync = d => d.ev("ZNotify.counts().mail===ZNotify.list('mail').filter(x=>!x.read).length"); const same1 = send('同名信', ['bob']), same2 = send('同名信', ['bob']), all = send('全體信', '*'), rw = send('有獎勵', ['bob'], 1), m5 = send('第五封', ['bob']), m6 = send('第六封', ['bob']); P('dan', 'friendAdd', { sid: SID.bob });
+    ok('六封信＋一則好友申請都收到', await B.until("ZNotify.counts().mail===6&&ZNotify.counts().friend===" + (fr0 + 1)) && await B2.until("ZNotify.counts().mail===6"), await B.ev('JSON.stringify(ZNotify.counts())')); const dm0 = await B.ev('ZNotify.counts().dm');
+    await B.ev("document.querySelectorAll('#ztNew').forEach(e=>e.remove());ZInbox.open('mail','" + m6 + "')"); await B.until("[...document.querySelectorAll('#mbOv [data-id]')].length>=6", 9000);
+    const pop = await B.ev(`!!document.querySelector('.zf-card[data-id="ml-${m6}"]')`), bell0 = await B2.ev(BELL), mail0 = await B2.ev('ZNotify.counts().mail');
+    const del = async (d) => { await d.ev("document.querySelector('.mb-delone').click()"); await d.ev("document.querySelector('.mb-cf-ok').click()"); };
+    await del(B); ok('單封刪除：這台的通知馬上消失', await B.until(`!ZNotify.list().some(x=>x.ref==='${m6}')`, 6000)); ok('彈出的卡片一起收掉（刪除前' + (pop ? '有' : '沒有') + '卡片）', !(await B.ev(`!!document.querySelector('.zf-card[data-id="ml-${m6}"]:not(.out)')`)));
+    ok('第二台裝置也消失，未讀和鈴鐺一起減少', await B2.until(`!ZNotify.list().some(x=>x.ref==='${m6}')`) && (await sleep(900), await sync(B2)) && await B2.ev('ZNotify.list("mail").length') === 5 && bell0 - await B2.ev(BELL) === mail0 - await B2.ev('ZNotify.counts().mail'), [mail0, await B2.ev('ZNotify.counts().mail'), bell0, await B2.ev(BELL)]);
+    ok('好友通知、私人訊息數不變', await B.ev('ZNotify.counts().friend') === fr0 + 1 && await B.ev('ZNotify.counts().dm') === dm0);
+    // 批次：同名信只刪一封、全體信、未領獎的勾不到
+    await B.ev(`ZInbox.open('mail','${same2}')`); await sleep(600); const got = await B.ev(`[...document.querySelectorAll('#mbOv .mb-ck input, #mbOv input.mb-ck, #mbOv input[type=checkbox]')].length`);
+    const j = await B.ev(`ASTRA.cloud.api('mailDel',{ids:['${rw}']}).then(j=>j.success)`); ok('未領獎：後端不給刪，通知保留', j === false && await has(B, rw, 'mail') && await has(B2, rw, 'mail'), j);
+    const pick = await B.ev(`(()=>{let n=0;for(const id of ['${same1}','${all}','${rw}']){const r=document.querySelector('#mbOv [data-id="'+id+'"]'),c=r&&(r.querySelector('input[type=checkbox]')||r.closest('div,li').querySelector('input[type=checkbox]'));if(c&&!c.disabled){c.click();n++}}return n})()`); await sleep(200);
+    await B.ev("document.querySelector('.mb-delsel').click()"); await B.ev("document.querySelector('.mb-cf-ok').click()"); ok('批次刪除 2 封（勾到 ' + pick + '、勾選框 ' + got + '）：兩封都消失', await B.until(`!ZNotify.list().some(x=>x.ref==='${same1}'||x.ref==='${all}')`, 6000) && await B2.until("ZNotify.list('mail').length===3") && (await sleep(300), await sync(B2) && await sync(B)), await B.ev('JSON.stringify(ZNotify.counts())'));
+    ok('同名的另一封、有獎勵的、第五封都還在', await has(B, same2) && await has(B, rw) && await has(B, m5)); ok('全體信：另一位玩家的通知和信件都在', await has(A, all) && P('amy', 'inbox').mails.some(m => m.id === all));
+    // 刪除失敗：後端沒有回應
+    await B.net(true); await B.ev(`ZInbox.open('mail','${m5}')`); await sleep(400); await del(B); await sleep(1500); ok('連線失敗：通知保留', await has(B, m5)); await B.net(false); await sleep(1500);
+    // 通知中心畫面、歷史
+    await B.until("ZNotify.live()", 15000); await B.ev("document.querySelector('#mbOv .mb-x').click();ZNotice.open()"); await sleep(400); let t = await rows(B); ok('通知中心「全部」：沒有刪掉的信', !/第六封|全體信/.test(t) && (t.match(/同名信/g) || []).length === 1 && /有獎勵/.test(t), t); await B.click('.zn-tabs [data-t="mail"]'); await sleep(200); t = await rows(B); ok('通知中心「信箱」分類：剩 3 封', t.split('|').length === 3 && /同名信/.test(t) && /有獎勵/.test(t) && /第五封/.test(t) && !/第六封|全體信/.test(t), t); await B.shot('mail-center');
+    await B.click('.zn-bar [data-act="hist"]'); await B.until("document.querySelectorAll('.zn-list .zn-row').length>=1", 8000); await sleep(500); t = await rows(B); ok('歷史通知：刪掉的不會出現，保留的都在', !/第六封|全體信/.test(t) && (t.match(/同名信/g) || []).length === 1 && /有獎勵/.test(t), t);
+    // 重新整理、重新登入、全新裝置
+    await B.go('index.html'); await B.until(READY, 20000); await sleep(1800); ok('重新整理：沒有復活，也沒有跳舊卡片', await B.ev('ZNotify.list("mail").length') === 3 && !(await B.ev(CARD('mail'))), await B.ev('JSON.stringify(ZNotify.list("mail"))'));
+    const B3 = await dev('bob', 1000, 700); await B3.login(); await B3.until(READY, 25000); await B3.until("ZNotify.list('mail').length>=3"); await sleep(1500); ok('全新裝置登入：只有 3 封', await B3.ev('ZNotify.list("mail").length') === 3); await B3.ev("ZNotice.open()"); await B3.ev("document.querySelector('.zn-bar [data-act=\"hist\"]').click()"); await sleep(1500); t = await rows(B3); ok('全新裝置的歷史通知也沒有', !/第六封|全體信/.test(t), t);
+    // 即時層的通知被重送（例：後端補送同一個編號）也不會復活
+    await db('soc/nt/' + SID.bob + '/ml-' + m6, 'PUT', { t: 'mail', ref: m6, n: '老師', x: '第六封', at: Date.now() }); await sleep(900); ok('同一編號再次送到：不顯示、不跳卡片、不算未讀', !(await has(B, m6)) && !(await B.ev(CARD('mail'))) && await B.ev('ZNotify.counts().mail') === await B3.ev('ZNotify.counts().mail'));
+    ok('GM 寄信紀錄還在', M.tabs[G("SH.mail")].filter(r => [same1, all, m6].some(i => r.includes(i))).length === 3); { const x = await db('soc/seen/' + SID.amy + '/d'); ok('刪除記錄只有本人有', !x, x); }
+    ok('沒有程式錯誤（刪信）', !A.errs.length && !B.errs.length && !B2.errs.length && !B3.errs.length, [A.errs, B.errs, B2.errs, B3.errs]);
+  }
   const B2 = await dev('bob', 390, 844); if (PART === '2') await B2.login();
   const uid = () => Math.random().toString(36).slice(2, 10), push = async (f, t, x, only) => { const a = SID[f], b = SID[t], k = '-T' + uid() + uid(); await db('soc/dm/' + (a < b ? a + '/' + b : b + '/' + a) + '/' + k, 'PUT', { f: a, k: 'text', x, at: { '.sv': 'timestamp' } }); if (!only) P(f, 'dmSend', { id: k, to: b, kind: 'text', text: x }); return k; };
   const base = await B.ev(BELL);
+  if (PART === 'mail') { await mailPart(); console.log((fail ? '❌ ' : '✅ ') + '刪除信件同步通知：通過 ' + pass + '，失敗 ' + fail); return end(fail ? 1 : 0); }
   if (PART !== '2') {
   const L = []; for (let i = 0; i < 5; i++) { L.push(await lat(B, want('hello ' + i), () => say('hello ' + i))); await sleep(1200); }
   ok('B 在首頁：1 秒內跳出卡片（毫秒，含畫面輪詢約 40）', L.every(x => x >= 0 && x < 1000), L); at.dm = L; await B.shot('1-home');

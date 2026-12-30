@@ -1,8 +1,8 @@
-// 用真的 Chrome 測星辰守護戰（轉珠）。node tests/battle.check.cjs [網站資料夾] [截圖資料夾]；PART=1（消珠、傷害、鎖定）、PART=2（CD、換波、結算、存檔）、PART=3（手機觸控、音效、版面）
+// 用真的 Chrome 測星辰守護戰（轉珠）。node tests/battle.check.cjs [網站資料夾] [截圖資料夾]；PART=1（消珠、傷害、鎖定）、PART=2（CD、換波、結算、存檔）、PART=3（手機觸控、音效、版面）、PART=4（星級能力）
 // 測試伺服器送出 cardgame.js 時才加上觀察用的 window.__B；正式檔案沒有這個入口，也不會連到任何正式資料。
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), pics = process.argv[3], PART = process.env.PART || '1', T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', mp3: 'audio/mpeg', wav: 'audio/wav' };
-const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,startBattle,resolve,findMatches,matchGroups,drawBoard,updBars,pickFoe,livingFoes,staggerCd,elMult,COMBO_MULT,BCFG,enemyTurn,win,nextWave,instStats,Sfx,setPhase,lose,hurtFoe,foeGuard,autoStep};\n";
+const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,startBattle,resolve,findMatches,matchGroups,drawBoard,updBars,pickFoe,livingFoes,staggerCd,elMult,COMBO_MULT,BCFG,enemyTurn,win,nextWave,instStats,Sfx,setPhase,lose,hurtFoe,foeGuard,autoStep,heroRole,cardDef,hitParty,healParty,activateSkill,teamPower,teamStats,cardPower};\n";
 let noAudio = false; const srv = http.createServer((q, r) => {
   const u = decodeURI(q.url.split('?')[0]), f = path.join(root, u); if (u === '/blank') { r.setHeader('content-type', 'text/html'); return r.end('<!doctype html>'); }
   if (noAudio && /\.(mp3|wav|ogg)$|audio-manifest/.test(u) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
@@ -35,7 +35,7 @@ const done = c => { try { ch.kill(); } catch (e) { } srv.close(); process.exit(c
       await B.resolve();B.BCFG.skyCap=old;const u=B.b?B.b.foe.units:[];return {g,combo:t.maxCombo,phase:B.b&&B.b.phase,lost:hp0.map(([id,h])=>h-((u.find(x=>x.id===id)||{hp:0}).hp))}}
   }})()`;
   const MOB = "['森林狼',0,[]]", W3 = `[[${MOB},['樹精',0,[]],['水晶蛙',0,[]]]]`;
-  if (PART === '1') await part1(); else if (PART === '2') await part2(); else await part3();
+  if (PART === '1') await part1(); else if (PART === '2') await part2(); else if (PART === '4') await part4(); else await part3();
   const bad = errs.filter(e => !/ERR_NAME_NOT_RESOLVED|Failed to fetch/.test(e)); ok('沒有程式錯誤', !bad.length, bad.slice(0, 3));
   console.log(fail ? `失敗 ${fail}（通過 ${pass}）` : `全部通過 ${pass}`); done(fail ? 1 : 0);
 
@@ -111,6 +111,45 @@ const done = c => { try { ch.kill(); } catch (e) { } srv.close(); process.exit(c
     await ev("AM.set('mute',true)"); r = await ev("(async()=>{H.pump(5e6);const x=await H.turn({fire:[0,1,2,3,4]});return [x.lost.every(v=>v>0),AM.can('x')]})()"); ok('全部靜音時照常戰鬥', r[0] && !r[1], r); await ev("AM.set('mute',false)"); await ev('CG.flee()');
     await c('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(1400); await ev(`H.start(${W3},{spd:1});H.pump([5e6,4e6,3e6]);CG.aim(__B.b.foe.units[0].id);__B.b.foe.units[1].el='water'`); const u = ev("H.turn({fire:[0,1,2,3,4],water:[24,25,26]})"); await until("document.querySelectorAll('.atk-num').length>=3", 6000); await sleep(130); await shot('aoe-1366'); await until("document.querySelector('.total-num')", 6000); await sleep(200); await shot('total-1366'); await u; await ev('CG.flee()');
     noAudio = true; await login(); await ev(lib); r = await ev(`(async()=>{H.start([[${MOB}],[${MOB}]]);H.pump(10);await H.turn({fire:[0,1,2]});H.pump(10);await H.turn({fire:[0,1,2]});return H.won})()`); ok('所有音檔都讀不到：戰鬥照常打完', r === 1, r); noAudio = false;
+  }
+  async function part4() { // 星級能力：同一回合開、關能力各打一次，比較實際數字
+    await login(); await ev(lib); await ev(`(()=>{const B=__B;window.K={
+      pick(role,el){return CG.cardList().map(x=>B.cardDef(x.id)).filter(d=>B.heroRole({cid:d.id})===role&&(!el||d.el===el)&&d.rar==='SSR')[0]||CG.cardList().map(x=>B.cardDef(x.id)).filter(d=>B.heroRole({cid:d.id})===role&&(!el||d.el===el))[0]},
+      go(L,waves){B.S.cards=L.map((x,i)=>({uid:'k'+i,cid:x[0],stage:3,star:x[1],lv:99,xp:0,asc:0,enh:0,lim:0}));B.S.teams[0].slots=[0,1,2,3,4,5].map(i=>L[i]?'k'+i:null);B.S.prog.battleTeamIdx=0;H.start(waves||${W3});H.pump(5e7)},
+      async hit(L,map,o){o=o||{};K.go(L);const b=B.b;if(o.off)b.party.forEach(p=>{if(p)p.ab={p:false,s:0,a:false}});b.turn=(o.turn||1)-1;if(o.low)b.foe.units.forEach(u=>u.max=u.hp*3);if(o.hurt)b.party.forEach(p=>{if(p){const n=Math.round(p.max*o.hurt);p.hp-=n;b.hp-=n}});const h0=b.hp,s0=b.barrier;b.foe.units.forEach(u=>u.cd=u.cd0=99);const r=await H.turn(map);return {lost:r.lost,sum:r.lost.reduce((a,x)=>a+x,0),combo:r.combo,heal:b.hp-h0,shield:b.barrier-s0,s0,atk:b.party[0]&&b.party[0].atk,rec:b.party.map(p=>p&&p.rec),max:b.party.map(p=>p&&p.max),hpM:b.hpM,log:b.log.map(x=>x.who)}}
+    }})()`);
+    const near = (a, b, e = .002) => Math.abs(a / b - 1) < e, one = { fire: [0, 1, 2] }, four = { fire: [0, 1, 2], water: [6, 7, 8], wood: [18, 19, 20], light: [27, 28, 29] };
+    const id = {}; for (const k of ['atk', 'melee', 'tank', 'sup']) id[k] = await ev(`K.pick('${k}'${k === 'atk' || k === 'melee' ? ",'fire'" : ''}).id`); console.log('   測試角色', JSON.stringify(id));
+    const H = (L, m, o) => ev(`K.hit(${JSON.stringify(L)},${JSON.stringify(m)},${JSON.stringify(o || {})})`);
+    { let last = 0; for (let n = 1; n <= 10; n++) { const x = await H([[id.atk, n]], one); if (!(x.sum > last)) ok(n + '★ 實際傷害比前一星高', 0, [last, x.sum]); last = x.sum; } ok('1～10★：同一個盤面的實際傷害逐星提高', last > 0); }
+    { let last = 0; for (let n = 1; n <= 10; n++) { const x = await ev(`(()=>{K.go([[${id.tank},${n}]]);__B.hitParty(500);return __B.b.hp+__B.b.barrier})()`); if (!(x > last)) ok(n + '★ 承傷', 0, [last, x]); last = x; } ok('1～10★：同樣被打一下，剩餘生命（含護盾）逐星提高', last > 0); }
+    // 攻擊型
+    let a = await H([[id.atk, 5]], four), b = await H([[id.atk, 5]], four, { off: 1 }); ok('攻擊 3★ 被動：4 Combo 以上 +8%（實際 ' + (a.sum / b.sum).toFixed(3) + '）', a.combo >= 4 && near(a.sum / b.sum, 1.08), [a, b]);
+    a = await H([[id.atk, 5]], one); b = await H([[id.atk, 5]], one, { off: 1 }); ok('攻擊 3★ 被動：不到 4 Combo 不加', a.combo < 4 && a.sum === b.sum, [a, b]); a = await H([[id.atk, 2]], four); b = await H([[id.atk, 2]], four, { off: 1 }); ok('2★ 還沒有被動', a.sum === b.sum, [a, b]);
+    for (const [n, v] of [[6, 1.2], [8, 2.2]]) { a = await H([[id.atk, n]], one); b = await H([[id.atk, n]], one, { off: 1 }); const m = await ev('__B.elMult("fire",__B.b.foe.units[0].el||__B.b.foe.el)'); ok('攻擊 ' + n + '★ 追擊：多打自身攻擊 ×' + v + '（多 ' + (a.sum - b.sum) + '）', a.lost.filter(Boolean).length === 1 && Math.abs((a.sum - b.sum) - Math.round(a.atk * v * m)) <= 1 && a.log.some(x => /星魂追擊/.test(x)), [a, b, m]); }
+    a = await H([[id.atk, 10]], one, { turn: 4 }); b = await H([[id.atk, 10]], one, { turn: 3 }); let z = await H([[id.atk, 10]], one, { off: 1 }), fol = b.sum - z.sum; ok('攻擊 10★ 覺醒：第 4 回合 +35%，第 3 回合沒有', near((a.sum - fol) / z.sum, 1.35), [a.sum, b.sum, z.sum]);
+    a = await H([[id.atk, 6]], { heal: [0, 1, 2] }); ok('沒有消到自己屬性：不追擊', a.sum === 0, a);
+    // 近戰
+    a = await H([[id.melee, 5]], one, { low: 1 }); b = await H([[id.melee, 5]], one, { low: 1, off: 1 }); ok('近戰 3★：敵人生命低於一半 +12%', near(a.sum / b.sum, 1.12), [a, b]); a = await H([[id.melee, 5]], one); b = await H([[id.melee, 5]], one, { off: 1 }); ok('近戰 3★：敵人滿血不加', a.sum === b.sum, [a, b]);
+    for (const [n, v] of [[6, .8], [8, 1.5]]) { a = await H([[id.melee, n]], one); b = await H([[id.melee, n]], one, { off: 1 }); const m = await ev('__B.elMult("fire",__B.b.foe.units[0].el||__B.b.foe.el)'), d = a.lost.map((x, i) => x - b.lost[i]); ok('近戰 ' + n + '★：三隻各多受自身攻擊 ×' + v, d.length === 3 && d.every(x => Math.abs(x - a.atk * v * m) <= 1), [d, a.atk, m]); }
+    a = await H([[id.melee, 10]], one, { turn: 5 }); b = await H([[id.melee, 10]], one, { turn: 1 }); z = await H([[id.melee, 10]], one, { off: 1 }); ok('近戰 10★ 覺醒：第 5 回合 +50%', near((a.sum - (b.sum - z.sum)) / z.sum, 1.5), [a.sum, b.sum, z.sum]);
+    // 坦克
+    r = await ev(`(()=>{K.go([[${id.tank},5]]);const b=__B.b,h=b.hp;__B.hitParty(1000);const x=h-b.hp;K.go([[${id.tank},5],[${id.tank},5],[${id.tank},5],[${id.tank},5]]);const c=__B.b,g=c.hp;__B.hitParty(1000);const y=g-c.hp;c.party[0].hp=c.party[1].hp=c.party[2].hp=c.party[3].hp=0;return [x,y,b.leadReduction]})()`); ok('坦克 3★：受傷 −4%；四位相加封頂 −12%', r[0] === 960 && r[1] === 880, r);
+    for (const [n, v] of [[5, 0], [6, .15], [8, .25]]) { a = await H([[id.tank, n], [id.atk, 5], [id.atk, 5]], one, { turn: 4 }); const w = Math.round(a.max[0] * v); ok('坦克 ' + n + '★：開戰護盾 ' + a.s0 + '、第 4 回合再 ' + a.shield, Math.abs(a.s0 - w) <= 1 && Math.abs(a.shield - Math.min(w, Math.round(a.hpM * .4) - a.s0)) <= 1, [a, w]); }
+    a = await H([[id.tank, 6]], one, { turn: 3 }); ok('坦克 6★：第 3 回合不給護盾', a.shield === 0, a); a = await H([[id.tank, 8], [id.tank, 8]], one, { turn: 4 }); ok('護盾總量封頂：全隊生命 40%', a.s0 + a.shield === Math.round(a.hpM * .4), a);
+    r = await ev(`(()=>{K.go([[${id.tank},6]]);const b=__B.b,s=b.barrier;__B.hitParty(100);return [s-b.barrier,b.hpM-b.hp]})()`); ok('護盾先擋傷害，生命不扣', r[0] === 96 && r[1] === 0, r);
+    r = await ev(`(async()=>{const f=async(star)=>{K.go([[${id.tank},star]]);const b=__B.b;b.barrier=0;b.foe.units.forEach(u=>u.cd=u.cd0=99);const p=b.party[0];p.hp=b.hp=Math.round(p.max*.3);b.turn=0;await H.turn({heal:[]});const one=[b.hp-Math.round(p.max*.3),b.barrier];p.hp=b.hp=Math.round(p.max*.3);b.barrier=0;await H.turn({heal:[]});return [one[0]/p.max,one[1]/p.max,b.barrier]};return [await f(10),await f(9)]})()`); ok('坦克 10★：生命低於 40% 觸發護盾＋回復，每場 1 次；9★ 沒有', Math.abs(r[0][0] - .3) < .02 && Math.abs(r[0][1] - .4) < .01 && r[0][2] === 0 && r[1][0] < .01 && r[1][1] === 0, r);
+    // 輔助
+    const heal3 = { heal: [0, 1, 2] }, L = n => [[id.sup, n], [id.tank, 1], [id.tank, 1]];
+    a = await H(L(5), heal3, { hurt: .6 }); b = await H(L(5), heal3, { hurt: .6, off: 1 }); ok('輔助 3★：治療 +6%（' + b.heal + '→' + a.heal + '）', near(a.heal / b.heal, 1.06, .003), [a, b]);
+    for (const [n, v] of [[6, 1], [8, 1.8]]) { a = await H(L(n), heal3, { hurt: .6 }); b = await H(L(n), heal3, { hurt: .6, off: 1 }); ok('輔助 ' + n + '★：每回合回復自身回復力 ×' + v, Math.abs(a.heal - (b.heal + a.rec[0] * v) * 1.06) <= 3, [a, b]); }
+    r = await ev(`(async()=>{const f=async(star)=>{K.go([[${id.sup},star],[${id.tank},1],[${id.tank},1]]);const b=__B.b;b.foe.units.forEach(u=>u.cd=u.cd0=99);const kill=()=>{const p=b.party[1];b.hp-=p.hp;p.hp=0};kill();await H.turn({heal:[]});const x=b.party[1].hp/b.party[1].max,sum=b.party.reduce((n,p)=>n+(p?p.hp:0),0)===b.hp;if(x)kill();await H.turn({heal:[]});return [x,b.party[1].hp,sum]};return [await f(10),await f(9)]})()`); ok('輔助 10★：復活 1 位並回 30%，每場 1 次；9★ 沒有', Math.abs(r[0][0] - .3) < .01 && r[0][1] === 0 && r[0][2] && r[1][0] === 0, r);
+    r = await ev(`(()=>{K.go([[${id.sup},5],[${id.tank},1]]);const b=__B.b,c=__B.cardDef(b.members[0].cid);c.skill=Object.assign({},c.skill,{fx:{healPct:.1}});b.party.forEach(p=>{if(p){p.hp-=Math.round(p.max*.6)}});b.hp=b.party.reduce((n,p)=>n+(p?p.hp:0),0);const h=b.hp;__B.activateSkill(0);const x=(b.hp-h)/b.hpM;K.go([[${id.atk},10]]);const t=__B.b,u=t.foe.units[0],d=__B.cardDef(${id.atk});d.skill=Object.assign({},d.skill,{fx:{dmg:3}});const g=u.hp;__B.activateSkill(0);const y=(g-u.hp)/t.party[0].atk;return [x,y]})()`); ok('主動技能：治療吃到輔助加成、傷害吃到 10★ 攻擊', Math.abs(r[0] - .106) < .001 && Math.abs(r[1] - 3) < .001, r);
+    // 倒下就失效、同一來源
+    r = await ev(`(()=>{K.go([[${id.tank},10],[${id.atk},1]]);const b=__B.b;b.barrier=0;b.party[0].hp=0;b.hp=b.party[1].hp;const h=b.hp;__B.hitParty(100);const t=__B.S.teams[0];return [h-b.hp,__B.teamPower(t)===__B.S.cards.reduce((n,c)=>n+__B.cardPower(c),0),__B.teamStats(t).atk===b.party.reduce((n,p)=>n+(p?p.atk:0),0),__B.instStats(__B.S.cards[0]).hp]})()`); ok('坦克倒下後減傷消失；戰力、隊伍、戰鬥同一來源', r[0] === 100 && r[1] && r[2], r);
+    await ev("document.querySelectorAll('.ci-ov').forEach(x=>x.remove());CG.skillInfo(1)"); ok('戰鬥技能說明：1★ 四個能力都標示未解鎖', await ev("(()=>{const e=[...document.querySelectorAll('.sk-pop .sab-i')];return e.length===4&&e.every(x=>!x.classList.contains('on')&&/未解鎖/.test(x.textContent))})()")); await shot('star-skill1');
+    await ev(`K.go([[${id.tank},10],[${id.atk},8],[${id.sup},6],[${id.melee},7],[${id.atk},12]]);document.querySelectorAll('.ci-ov').forEach(x=>x.remove());CG.skillInfo(1)`); await sleep(500); ok('8★：6★、8★ 標示正確，10★ 未解鎖', await ev("(()=>{const e=[...document.querySelectorAll('.sk-pop .sab-i')].map(x=>x.querySelector('small').textContent);return /已解鎖/.test(e[0])&&/8★ 強化版取代/.test(e[1])&&/已解鎖/.test(e[2])&&/未解鎖/.test(e[3])})()"), 1); await shot('star-skill8'); await ev("document.querySelector('.sk-pop .ci-x').click()"); await shot('star-team');
+    ok('12★ 舊資料：照樣能戰鬥、星數保留', await ev("__B.b.party[4].atk>0&&__B.S.cards[4].star===12"));
   }
   var r;
 })().catch(e => { console.log('❌', e.message); done(1); });

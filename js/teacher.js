@@ -54,6 +54,7 @@
   function can(p) { return (PERMS[myRole()] || []).indexOf(p) >= 0; }
   function pvRole(u) { return u === 'teacher' ? 'super' : (localStorage.getItem('zodiac_role_' + u) || 'player'); }
   function day(s, end) { if (!s) return null; var d = new Date(String(s).replace(/\//g, '-')); if (isNaN(d)) return null; if (end) d.setHours(23, 59, 59, 999); else d.setHours(0, 0, 0, 0); return d; }
+  function pvFrom(u) { var c = pvRole(u) === 'super' && A() && A().character ? A().character() : null; return pvRole(u) === 'super' ? (c && c.name) || '星語魔法學院' : '老師'; } // 本機預覽：寄件者名稱，規則同雲端
   function pvSc(d, u) { return pvRole(u) === 'super' ? null : ((d.tcls || {})[u] || []); } // 本機預覽：教師負責的班級（null＝全部）
   function nwFor(n, c) { return !n.cls || !n.cls.length || n.to !== 'cls' ? true : !!c && n.cls.indexOf(c) >= 0; } // 全服公告，或發給這個班級的
   function nwIn(sc, n) { return sc === null || (n.to === 'cls' && (n.cls || []).length > 0 && n.cls.every(function (c) { return sc.indexOf(c) >= 0; })); }
@@ -108,7 +109,7 @@
       case 'adminSaveItems':
         var bi = d.items || defaults(); d.items = b.items;
         pvLog(d, b, '修改商店商品', '星願商店', b.reason, { 商品數: bi.length, 商品: bi }, { 商品數: b.items.length, 商品: b.items }); pvSave(d); return { success: true };
-      case 'adminSendMail': var m = Object.assign({}, b.mail, { id: uid(), at: new Date().toISOString(), from: b.username }); d.mails.unshift(m);
+      case 'adminSendMail': var m = Object.assign({}, b.mail, { id: uid(), at: new Date().toISOString(), from: b.username, fromName: pvFrom(b.username) }); d.mails.unshift(m);
         pvLog(d, b, '寄出訊息', m.to === '*' ? '全部玩家' : [].concat(m.to).join(','), b.reason, '', m); pvSave(d); return { success: true, mail: m };
       case 'adminSaveNews': var nsc = pvSc(d, b.username), ncl = [].concat(b.news.cls || []).filter(String);
         if (nsc) { if (!nsc.length) return fail('你還沒有負責的班級，請超級GM 先設定'); if (!ncl.length) ncl = nsc.slice(); if (ncl.some(function (c) { return nsc.indexOf(c) < 0; })) return fail('只能發給你負責的班級'); }
@@ -485,9 +486,11 @@
     c.querySelector('.mb-cf-no').focus();
   }
   function delMails(ids) {
-    if (box.busy) return; box.busy = true; paint();
+    if (box.busy) return; var owner = user(); box.busy = true; paint();
     call('mailDel', { ids: ids }).then(function (j) {
-      var gone = {}; (j.deleted || ids).forEach(function (id) { gone[id] = 1; delete box.chk[id]; });
+      if(user() !== owner)return;
+      var deleted = Array.isArray(j.deleted) ? j.deleted : [], gone = {}; deleted.forEach(function (id) { gone[id] = 1; delete box.chk[id]; });
+      if(window.ZNotify && ZNotify.removeMails) ZNotify.removeMails(deleted, owner);
       box.mails = box.mails.filter(function (m) { return !gone[m.id]; });
       if (gone[box.sel]) box.sel = null;
       toast('🗑 已刪除 ' + Object.keys(gone).length + ' 封信件');
@@ -515,6 +518,7 @@
     paintBox(ov); box.shown = box.tab + ':' + box.sel;
     p = ov.querySelector('.mb-paper'); if (p && top && was === box.shown) p.scrollTop = top;
   }
+  function mbFrom(m) { return m.fromName || '老師'; } // 信件列表和內頁都用這一個
   function paintBox(ov) {
     var s = st(), tab = box.tab, sys = tab === 'sys', mail = tab === 'mail', list = mail ? box.mails : sys ? box.bc : box.news;
     box.chk = box.chk || {};
@@ -543,7 +547,7 @@
       else { ic = '<span class="ic nb' + (x.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>'; st0 = DOT(newish && '未讀'); }
       return '<div class="mb-it' + (on ? ' on' : '') + (newish ? ' new' : '') + '" data-id="' + esc(x.id) + '" role="button" tabindex="0" aria-current="' + on + '">' +
         (mail ? '<label class="mb-ck" title="' + (canDel(x) ? '勾選' : '獎勵還沒領取，不能刪除') + '"><input type="checkbox" data-ck="' + esc(x.id) + '"' + (box.chk[x.id] ? ' checked' : '') + (canDel(x) ? '' : ' disabled') + ' aria-label="勾選：' + esc(x.title || '') + '"></label>' : '') +
-        ic + '<span class="tx"><b>' + (sys && x.rw ? '<em class="mb-pin gift">獎勵</em>' : '') + (!mail && !sys && x.pop ? '<em class="mb-pin">重要</em>' : '') + esc(x.title || '(無標題)') + '</b><small title="' + dstr(x.at) + '">' + mdstr(x.at) + '</small></span>' + st0 + '</div>';
+        ic + '<span class="tx"><b>' + (sys && x.rw ? '<em class="mb-pin gift">獎勵</em>' : '') + (!mail && !sys && x.pop ? '<em class="mb-pin">重要</em>' : '') + esc(x.title || '(無標題)') + '</b><small title="' + dstr(x.at) + '">' + mdstr(x.at) + '</small>' + (mail ? '<span class="mb-from">' + esc(mbFrom(x)) + '</span>' : '') + '</span>' + st0 + '</div>';
     }).join('') : '<p class="mb-empty"><img src="' + MB_IMG + 'mb-env.webp" alt="">' + (box.err ? '⚠️ ' + esc(box.err) : box.loaded ? (mail ? '目前沒有信件' : sys ? '目前沒有系統通知' : '目前沒有公告') : '讀取中…') + '</p>';
     ov.querySelector('.mb-foot').innerHTML = '<span class="fe" aria-hidden="true"></span>共 ' + list.length + (mail ? ' 封信件' : sys ? ' 則通知' : ' 則公告');
     var v = ov.querySelector('.mb-view');
@@ -551,7 +555,7 @@
     if (!cur) { v.innerHTML = '<div class="mb-none"><img src="' + MB_IMG + 'mb-env.webp" alt=""><p>點左邊的信件來閱讀</p></div>'; badge(); return; }
     if (!mail) { paintNewsView(v, cur); badge(); return; }
     var got = !!box.got[cur.id], rw = mail && hasRw(cur), gm = /^星辰管理者/.test(cur.fromName || '');
-    v.innerHTML = '<div class="mb-paper" tabindex="0" role="region" aria-label="信件閱讀區">' + mbHead('<img class="tro" src="' + MB_IMG + (isRank(cur) ? 'mb-trophy' : 'mb-env') + '.webp" alt="">', cur.title, gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師'), cur.at, cur.end ? '<span class="due">期限到 ' + esc(cur.end) + '</span>' : '') +
+    v.innerHTML = '<div class="mb-paper" tabindex="0" role="region" aria-label="信件閱讀區">' + mbHead('<img class="tro" src="' + MB_IMG + (isRank(cur) ? 'mb-trophy' : 'mb-env') + '.webp" alt="">', cur.title, gm ? gmFrom(mbFrom(cur)) : esc(mbFrom(cur)), cur.at, cur.end ? '<span class="due">期限到 ' + esc(cur.end) + '</span>' : '') +
       '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
       (rw ? '<div class="mb-gift"><b><span class="tic gf"></span>附件獎勵</b><div class="mb-gl' + (cur.rewards.length > 2 ? ' many' : '') + '">' + mbRw(cur.rewards) + '</div></div>' : '') +
       '<div class="mb-vf">' + (!rw ? '' : got ? '<span class="mb-done"><img src="' + MB_IMG + 'check.webp" alt="">獎勵已領取</span>' : '<button class="mb-claim"' + (box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button>') +
@@ -800,7 +804,7 @@
       if (who !== '*' && !who.length) return toast('請輸入收件人帳號');
       if (!f.elements.title.value.trim()) return toast('請輸入標題');
       var rewards = tc.rw.map(function (r) { return { k: r.k, n: parseInt(r.n, 10) || 0 }; }).filter(function (r) { return r.n > 0; });
-      var mail = { to: who, title: f.elements.title.value.trim(), body: f.body.value.trim(), rewards: rewards, end: f.end.value || '', fromName: '老師' };
+      var mail = { to: who, title: f.elements.title.value.trim(), body: f.body.value.trim(), rewards: rewards, end: f.end.value || '' }; // 寄件者名稱由雲端依登入身分決定
       if (!confirm('寄給「' + (who === '*' ? ALLW() : who.join(', ')) + '」？' + (rewards.length ? '\n附件：' + rewards.map(function (r) { return rwName(r.k) + ' ×' + r.n; }).join('、') : ''))) return;
       var b = f.querySelector('.send'); b.disabled = true;
       call('adminSendMail', { mail: mail }).then(function (j) { tc.mails.unshift(j.mail || mail); toast('📮 訊息已寄出'); paintMail(); })
@@ -3195,7 +3199,7 @@
   function ecCard(id) { return (window.CG && CG.cardList ? CG.cardList() : []).filter(function (x) { return String(x.id) === String(id); })[0]; }
   function ecName(k) {
     k = String(k || '');
-    if (REWARD[k]) return REWARD[k]; if (k === 'cards') return '卡牌（張）';
+    if (REWARD[k]) return REWARD[k]; if (k === 'cards') return '卡牌（張）'; if (k === 'star') return '卡牌星數';
     var m = /^card:(\d+)$/.exec(k); if (m) { var c = ecCard(m[1]); return '卡牌：' + (c ? c.zh : '#' + m[1]); }
     k = k.replace(/^item:/, ''); var x = /^(ex|dup):(\d+)$/.exec(k);
     if (x) { var cc = ecCard(x[2]); return (x[1] === 'ex' ? '專屬素材：' : '重複卡：') + (cc ? cc.zh : '#' + x[2]); }
@@ -3208,6 +3212,7 @@
   function ecLoad() { return call('adminEconomy', {}).then(function (j) { ec.j = j; ec.err = ''; }).catch(function (e) { ec.err = e.message; }); }
   function ecDisp() { var p = el('tcOv') && el('tcOv').querySelector('.gm-stpill'); return p && p._me ? p._me.disp : ''; }
   function ecGiftText() {
+    if (!isT()) return (ec.me || '（你的角色名稱）') + ' 送給你一份禮物，請收下！'; // GM：名稱和內容由雲端產生，這裡只是預覽
     var who = '星辰管理者' + (ecDisp() ? ' ' + ecDisp() : '');
     return who + ' 贈送了' + ec.rw.filter(function (r) { return r.n > 0; }).map(function (r) { return ecName(r.k) + ' ×' + fmt(r.n); }).join('、') + '！';
   }
@@ -3329,7 +3334,7 @@
   /* 批量發放 */
   function ecGrantHtml() {
     var T = [['all', ALLW('全體玩家') + '（' + ec.j.players.length + ' 人）'], ['online', '目前在線（' + ec.j.online + ' 人）'], ['cls', '指定班級'], ['users', '指定玩家'], ['guild', '指定公會（公會開放後）'], ['task', '完成指定學習任務的玩家（之後提供）']];
-    if (!ec.grants) call('adminGrants', {}).then(function (j) { ec.grants = j.list; if (tc.tab === 'econ' && ec.tab === 'grant') paintEcon(); }).catch(function () { ec.grants = []; });
+    if (!ec.grants) call('adminGrants', {}).then(function (j) { ec.grants = j.list; ec.me = j.me || ''; if (tc.tab === 'econ' && ec.tab === 'grant') paintEcon(); }).catch(function () { ec.grants = []; });
     var to = '<div class="ec-to">' + T.map(function (t) {
       var off = t[0] === 'guild' || t[0] === 'task';
       return '<label class="gm-ck' + (off ? ' off' : '') + '"><input type="radio" name="ecTo" value="' + t[0] + '"' + (ec.to === t[0] ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + t[1] + '</label>';
@@ -3345,7 +3350,7 @@
     }).join('') + (ec.grants.length ? '' : '<tr><td colspan="5" class="tc-tip">還沒有發放過獎勵</td></tr>') + '</tbody></table></div>' : '<p class="tc-wait">讀取中…</p>';
     return '<div class="tc-cols ec-gcols"><section class="tc-sec"><h5>🎁 發放對象</h5>' + to +
       '<h5>獎勵內容<small>貨幣、道具或卡牌，最多 10 種</small></h5>' + rw + '<button type="button" class="tc-btn ghost gm-sm ec-rwadd">＋ 加一種獎勵</button>' +
-      '<h5>信件</h5><input class="gm-mq ec-title" maxlength="40" placeholder="標題（空白＝🎁 星辰管理者的禮物）" value="' + esc(ec.title) + '">' +
+      '<h5>信件</h5><input class="gm-mq ec-title" maxlength="40" placeholder="標題（空白＝🎁 ' + (isT() ? '星辰管理者' : esc(ec.me || '你的角色名稱')) + ' 的禮物）" value="' + esc(ec.title) + '">' +
       '<textarea class="gm-mq ec-body" rows="3" maxlength="500" placeholder="內容（空白＝自動產生）">' + esc(ec.body) + '</textarea>' +
       '<input class="gm-mq ec-reason" maxlength="100" placeholder="發放原因（記在操作紀錄）" value="' + esc(ec.reason) + '">' +
       '<p class="ec-preview">預覽：<b>' + esc(ec.body || ecGiftText()) + '</b></p><p class="tc-tip">玩家從信箱領取，每人只能領一次；貨幣直接加進雲端錢包，道具和卡牌放進背包。</p>' +
@@ -3374,7 +3379,7 @@
       var who = { all: ALLW('全體玩家'), online: '目前在線的玩家', cls: '班級：' + list.join('、'), users: list.length + ' 位玩家' }[ec.to];
       if (!confirm('確定發放給 ' + who + '？\n' + rw.map(function (r) { return ecName(r.k) + ' ×' + fmt(r.n); }).join('、'))) return;
       var btn = this; btn.disabled = true;
-      call('adminGrant', { grant: { target: ec.to, list: list, rewards: rw, title: ec.title, body: ec.body || ecGiftText() }, reason: ec.reason }).then(function (j) {
+      call('adminGrant', { grant: { target: ec.to, list: list, rewards: rw, title: ec.title, body: ec.body || (isT() ? ecGiftText() : '') }, reason: ec.reason }).then(function (j) {
         toast('🎁 已發放給 ' + j.n + ' 位玩家（從信箱領取）'); ec.grants = null; ec.title = ''; ec.body = ''; ec.reason = ''; paintEcon();
       }).catch(function (e) { toast('⚠️ ' + e.message); btn.disabled = false; });
     };

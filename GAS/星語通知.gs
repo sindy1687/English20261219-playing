@@ -45,6 +45,13 @@ function ntMail(m) { // 寄信：m 是 mailObj
   if (m.end && !inRange({ end: m.end })) return; var ctx = m.to === '*' ? null : socUsers();
   ntPush(m.to === '*' ? '*' : mailFbTargets(ctx, m.to), { id: 'ml-' + m.id, t: 'mail', ref: m.id, n: m.fromName || '老師', x: m.title + (m.rewards && m.rewards.length ? '（有獎勵可以領）' : '') });
 }
+function ntMailDeleted(name, ids) { // 只刪此收件者的歷史副本，不能刪全體共用 notices/all
+  socDefer(function () {
+    if (!ntOn() || !gdSa()) return; var sid = mailFbSid(socUsers(), name); if (!sid) return;
+    var writes = [].concat(ids).filter(function(id){return /^[\w-]{1,60}$/.test(String(id));}).map(function(id){return {delete:gdDocName('notices/' + sid + '/items/ml-' + id)};});
+    if (writes.length) ntTry(function(){gdCall(':commit',{writes:writes});});
+  });
+}
 function ntNews(n) { // 公告：已經開始的才通知；修改既有的公告不重複通知
   if (!inRange(n)) return; var to = '*';
   if (n.to !== '*') { var ctx = socUsers(); to = rankRead().filter(function (o) { return ctx.U[o.name] && newsFor(n, o.cls); }).map(function (o) { return ctx.U[o.name].sid; }); }

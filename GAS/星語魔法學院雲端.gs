@@ -93,7 +93,7 @@ var SUMMON_SHARD = { p: 0.3, n: { N: 5, R: 5, SR: 10, SSR: 20 }, need: { N: 20, 
 var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag', 'start', 'end', 'on'];
 
 /* ================= 入口 ================= */
-var SAVE_MAIN_VER = 3; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
+var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
   if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
@@ -933,19 +933,22 @@ var ACTIONS = {
       return res;
     });
   },
+  mailDeleted: function (b) { var u = auth(b); return { success: true, deleted: Object.keys(delSet(u.name)) }; },
   mailDel: function (b) { // 玩家刪除自己的信：獎勵沒領的不能刪；只記在「信件刪除」表（不影響其他玩家，原本的信和領取紀錄都保留，GM 查得到）
     auth(b);
     return withLock(function () {
-      var mails = myMails(b.username), got = gotSet(b.username), del = delSet(b.username), gone = [], now = new Date(), add = [];
+      var mails = myMails(b.username), got = gotSet(b.username), del = delSet(b.username), gone = [], was = [], now = new Date(), add = [];
       [].concat(b.ids || []).slice(0, 200).forEach(function (id) {
         id = String(id); var m = mails.filter(function (x) { return x.id === id; })[0];
-        if (!m || del[id]) return; if (m.rewards.length && !got[id]) return;
+        if (!m) return; if (del[id]) { if (was.indexOf(id) < 0 && gone.indexOf(id) < 0) was.push(id); return; } if (m.rewards.length && !got[id]) return; // was：之前就刪掉了（回應遺失後重送、另一台裝置已經刪）
         del[id] = 1; gone.push(id); add.push([b.username, id, now, m.title, m.rewards.length ? '是' : '否']);
       });
+      if (!gone.length && was.length) return { success: true, deleted: was };
       if (!gone.length) throw new Error('沒有可以刪除的信件（獎勵還沒領取的信不能刪）');
       var sh = sheet('mdel'); sh.getRange(sh.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
       try { mailFbDel(b.username, gone); } catch (e) { }
-      return { success: true, deleted: gone };
+      if (typeof ntMailDeleted === 'function') try { ntMailDeleted(b.username, gone); } catch (e) { }
+      return { success: true, deleted: gone.concat(was) };
     });
   },
   getWallet: function (b) { var u0 = auth(b); if (typeof svLateWallet === 'function') svLateWallet(u0); var w = getWallet(b.username); return { success: true, wallet: w ? w.wallet : null, at: w ? w.at : 0 }; },
@@ -1032,6 +1035,44 @@ var ACTIONS = {
       txAdd(u.name, 'summon', n + ' 連：' + pulls.map(function (x) { return x.rar; }).join(' '), n, gems ? gems : n, gems ? '星鑽' : '星願券', '', b.txid, res);
       return res;
     });
+  },
+  cardStar: function (b) { // 卡片升星：星數、等級、材料都由雲端用存檔檢查；扣一種材料升一星，同一個交易編號只會執行一次
+    var u = auth(b), kind = String(b.kind || ''), id = String(b.uid || '');
+    if (['dup', 'star_s', 'star_l', 'frag'].indexOf(kind) < 0) throw new Error('升星材料不正確');
+    if (!/^st[a-z0-9]{8,30}$/.test(String(b.txid || ''))) throw new Error('升星編號不正確，請重新整理網頁');
+    return withLock(function () {
+      var old = txFind(u.name, b.txid); if (old) { old.dup = true; if (old.wallet) { var nw = getWallet(u.name); old.wallet = walletOf(nw); old.at = nw ? nw.at : old.at; } return old; }
+      var s = mktSync(u, b); if (s.conflict) return s; // 別台裝置存過、老師改過：先同步，不升星也不扣材料
+      var data = s.data, bad = typeof svGuard === 'function' ? svGuard(u, b, s.cur, data) : null; if (bad) throw new Error('這台裝置的存檔不完整，請重新整理網頁後再試');
+      var k = 'zodiac_cg_cards_' + u.name, L = parse(data[k] || ''), c = Array.isArray(L) ? L.filter(function (x) { return x && x.uid === id; })[0] : null;
+      if (!c || String(c.cid) !== String(b.cid)) throw new Error('找不到這張卡片，請重新整理網頁');
+      var r = stRule(c), to = r.star + 1;
+      if (r.star !== Math.round(+b.from)) throw new Error('卡片目前是 ' + r.star + '★，請重新整理網頁後再試');
+      if (r.star > ST_TOP) throw new Error('這張卡超過 ' + ST_TOP + '★，資料已保留，請告訴老師');
+      if (r.star >= r.max) throw new Error(r.max < ST_TOP ? '已達目前稀有度的星數上限，進化後才能繼續升星' : '已經 ' + ST_TOP + '★ 滿星');
+      if ((+c.lv || 1) < r.lv) throw new Error('需先升到 Lv.' + r.lv + ' 才能升星');
+      if (kind === 'star_s' && to > 4) throw new Error('這個升星道具只能升到 4★ 以內');
+      if (b.push) walletPush(u, b.push.wallet, b.push.at, b.push.log);
+      var key = kind === 'dup' ? 'dup:' + c.cid : kind, cost = 1, left = 0, w = null, wl = null, at = 0, before = data[k], keep = Object.assign({}, data);
+      if (kind === 'frag') {
+        cost = stFrag(to); w = getWallet(u.name); wl = walletOf(w); if (wl.starShard < cost) throw new Error('星辰碎片不足，需要 ' + cost + '（目前 ' + wl.starShard + '）');
+        wl.starShard -= cost; left = wl.starShard; at = Math.max(Date.now(), w ? w.at + 1 : 0);
+      } else { var have = mktGet(data, u.name, key); if (have < 1) throw new Error('升星材料不足'); left = have - 1; mktPut(data, u.name, key, left); }
+      c.star = to; data[k] = JSON.stringify(L);
+      var rev = s.rev + 1; writeSave(u.name, { rev: rev, data: data });
+      if (wl) try { putWallet(u.name, wl, at, w, '卡片升星', b.txid, c.cid + '：' + r.star + '★→' + to + '★'); }
+        catch (e) { writeSave(u.name, { rev: rev + 1, data: keep }); throw e; } // 碎片沒扣成功：星數還原，不留下只成功一半的結果
+      else ledgSafe(function () { ledgAdd([{ name: u.name, k: 'item:' + key, d: -1, src: '卡片升星', bal: left, tx: b.txid }]); });
+      var res = { success: true, rev: rev, uid: id, cid: c.cid, from: r.star, star: to, kind: kind, cost: cost, left: left }; if (wl) { res.wallet = wl; res.at = at; }
+      txAdd(u.name, 'star', '卡片 ' + c.cid + '：' + r.star + '★→' + to + '★', 1, cost, kind === 'frag' ? '星辰碎片' : key, '', b.txid, res);
+      try { mktBagUpdate(u, data, true); } catch (e) { } rankSafe(u, data, false);
+      return res;
+    });
+  },
+  cardStarReport: function (b) { // 發現超過 10★ 的卡：只記在管理日誌，不改玩家資料
+    var u = auth(b), L = parse(loadSave(u.name).data['zodiac_cg_cards_' + u.name] || ''), over = (Array.isArray(L) ? L : []).filter(function (c) { return c && +c.star > ST_TOP; }).map(cardBrief);
+    if (over.length) gmLog({ name: '系統', role: '' }, '卡片星數超過上限', u.name, over.length + ' 張卡超過 ' + ST_TOP + '★：資料保留，請確認來源', '', over);
+    return { success: true, n: over.length };
   },
   battle: function (b) { // 戰鬥結果回報：雲端檢查數值合理範圍並記錄稽核（異常標記供 GM 查看；真正防作弊需在伺服器重播戰鬥）
     var u = auth(b);
@@ -1800,9 +1841,9 @@ var ACTIONS = {
       to = (to === '*' ? Object.keys(S.names) : to).filter(S.has);
     }
     if (to !== '*' && !to.length) throw new Error('沒有符合的玩家' + (c.target === 'online' ? '（目前沒有玩家在線）' : ''));
-    var disp = gmStOf(gmStAll(), g.name).disp, from = GM_TITLE + '・' + disp;
+    var from = g.role === 'super' ? gmMailFrom(g.name) : GM_TITLE + '・' + gmStOf(gmStAll(), g.name).disp;
     var title = cleanTxt(c.title, 40).trim() || '🎁 ' + from + ' 的禮物', body = cleanTxt(c.body, 500).trim() || from + ' 送給你一份禮物，請收下！';
-    var row = [uid(), to === '*' ? '*' : to.join(','), safe(title), safe(body), JSON.stringify(rw), c.end ? dstr(c.end) : '', new Date(), from];
+    var row = [uid(), to === '*' ? '*' : to.join(','), safe(title), safe(body), JSON.stringify(rw), c.end ? dstr(c.end) : '', new Date(), safe(from)];
     withLock(function () { mailAdd(row); });
     var n = to === '*' ? Object.keys(socUsers().U).length : to.length;
     gmLog(g, '批量發放獎勵', { all: '全部玩家', online: '在線玩家', cls: '班級：' + [].concat(c.list || []).join('、'), users: '指定玩家' }[c.target] || c.target, reason, '', { 信件id: row[0], 人數: n, 標題: title, 獎勵: rw, 對象: to === '*' ? '全部' : to });
@@ -1812,7 +1853,7 @@ var ACTIONS = {
     var S = scopeCtx(gm(b, ['mail', 'players']));
     var got = {}; rows('claim').forEach(function (r) { var id = String(r[1]); got[id] = (got[id] || 0) + 1; });
     var all = Object.keys(socUsers().U).length;
-    return { success: true, list: readMails().filter(function (m) { return m.rewards.length && mailIn(S, m); }).slice(0, 100).map(function (m) { return { id: m.id, title: m.title, at: m.at, from: m.fromName, rewards: m.rewards, to: m.to === '*' ? '*' : m.to.length, got: got[m.id] || 0, total: m.to === '*' ? all : m.to.length, end: m.end }; }) };
+    return { success: true, me: S ? '' : gmMailFrom(b.username), list: readMails().filter(function (m) { return m.rewards.length && mailIn(S, m); }).slice(0, 100).map(function (m) { return { id: m.id, title: m.title, at: m.at, from: m.fromName, rewards: m.rewards, to: m.to === '*' ? '*' : m.to.length, got: got[m.id] || 0, total: m.to === '*' ? all : m.to.length, end: m.end }; }) };
   },
   /* ================= GM 管理中心 ================= */
   /* ----- 排行榜 ----- */
@@ -1961,7 +2002,7 @@ var ACTIONS = {
       if (!tl.length) throw new Error('你負責的班級還沒有學生');
       m.to = tl;
     }
-    var row = [uid(), m.to === '*' ? '*' : [].concat(m.to || []).join(','), safe(m.title), safe(m.body), JSON.stringify(m.rewards || []), m.end || '', new Date(), m.fromName || '老師'];
+    var row = [uid(), m.to === '*' ? '*' : [].concat(m.to || []).join(','), safe(m.title), safe(m.body), JSON.stringify(m.rewards || []), m.end || '', new Date(), g.role === 'super' ? safe(gmMailFrom(g.name)) : '老師'];
     withLock(function () { mailAdd(row); });
     var mo = mailObj(row);
     gmLog(g, '寄出訊息', m.to === '*' ? '全部玩家' : row[1], b.reason, '', mo);
@@ -3031,6 +3072,41 @@ function myMails(name) { return readMails().filter(function (m) { return (m.to =
 function delSet(name) { var g = {}; rows('mdel').forEach(function (r) { if (String(r[0]) === String(name)) g[String(r[1])] = 1; }); return g; }
 function liveMails(name) { var del = delSet(name); return myMails(name).filter(function (m) { return !del[m.id]; }); } // 玩家自己刪掉的信不再顯示
 
+/* ----- 卡片升星規則（和 js/cardgame.js 同一套；tests/card-star.check.cjs 會核對兩邊一致，遊戲新增卡片時這裡也要加編號） ----- */
+var ST_TOP = 10, ST_STAGE_MAX = [2, 3, 4, 5, 6], ST_LV = [0, 20, 40, 60, 80, 100, 100], ST_LV_STAGE = [20, 40, 60, 99, 100], ST_FRAG = [0, 0, 100, 200, 400, 800, 1600];
+var ST_CARDS = { // 初始稀有度-最終稀有度（0 N、1 R、2 SR、3 SSR）：卡號；L＝等級上限固定 100（新年、世界王）
+  '0-1': [1, 2, 22, 41, 42, 94, 95, 96, 97, 98, 99],
+  '1-2': [3, 4, 5, 14, 15, 23, 24, 33, 34, 35, 43, 44, 45, 74, 77, 80, 83, 87],
+  '2-3': [6, 16, 26, 36, 46, 51, 53, 55, 57, 59],
+  '2-2': [7, 8, 17, 18, 27, 28, 37, 38, 47, 48, 75, 79, 81, 84, 85],
+  '3-3': [9, 10, 19, 20, 29, 30, 39, 40, 49, 50, 52, 54, 56, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72],
+  '0-0': [11, 32],
+  '0-3': [12, 21, 31],
+  '1-3': [13],
+  '1-1': [25],
+  '0-2': [73, 76, 78, 82, 86, 88],
+  '3-3-L': [89, 90, 91, 92, 93, 901, 902, 903, 904, 905, 906, 907]
+};
+var ST_EVO = { 11: 1, 32: 1, 25: 1, 12: 1, 21: 1, 31: 1, 13: 1, 6: 1, 16: 1, 26: 1, 36: 1, 46: 1, 51: 1, 53: 1, 55: 1, 57: 1, 59: 1, 73: 1, 76: 1, 78: 1, 82: 1, 86: 1, 88: 1 }; // 遊戲裡有指定進化路線的卡：GM 改稀有度時沿用原本的最終稀有度
+var ST_MAP = null;
+function stFrag(star) { return ST_FRAG[star] || ST_FRAG[6] * Math.pow(2, star - 6); }
+function stDef(cid) { // 卡片的最終稀有度；GM 在「卡牌管理」改過稀有度、新增的卡片也算
+  if (!ST_MAP) { ST_MAP = {}; Object.keys(ST_CARDS).forEach(function (k) { var p = k.split('-'); ST_CARDS[k].forEach(function (i) { ST_MAP[i] = { i: +p[0], e: +p[1], L: p[2] === 'L' }; }); }); }
+  var g = cfgPub(), add = (g.added || []).filter(function (a) { return +a.id === +cid; })[0], base = ST_MAP[add ? +add.from : +cid]; if (!base) throw new Error('雲端還沒有這張卡片的資料，請告訴老師');
+  var o = add || (g.cards || {})[cid] || {}, R = { N: 0, R: 1, SR: 2, SSR: 3 }, i = R[o.rar] != null ? R[o.rar] : base.i, m = o.maxRar === 'SSR+' ? 4 : R[o.maxRar];
+  var e = m != null ? Math.max(i, m) : o.rar && ST_EVO[+cid] == null && !base.L ? (i >= 2 ? i : i + 1) : Math.max(i, base.e);
+  return { i: i, e: e, L: base.L };
+}
+function stRule(c) { // 這張卡現在的星數、星數上限、升星需要的等級
+  var d = stDef(c.cid), g = Math.max(0, Math.min(4, c.stage == null ? d.i : Math.round(+c.stage) || 0)), star = Math.round(+c.star) || ST_STAGE_MAX[g];
+  var lv = ST_LV[Math.max(1, Math.min(6, star))]; return { star: star, max: d.L || g >= d.e ? ST_TOP : ST_STAGE_MAX[g], lv: d.L ? Math.min(100, lv) : Math.min(lv, ST_LV_STAGE[g]) };
+}
+function stUp(oldData, newData, name) { // 存檔上傳時，星數比雲端多、又不是走 cardStar 的卡：記進資源紀錄給 GM 查，不擋存檔
+  var a = parse((oldData || {})['zodiac_cg_cards_' + name] || ''), b = parse(newData['zodiac_cg_cards_' + name] || ''), m = {}, out = []; if (!Array.isArray(a) || !Array.isArray(b)) return out;
+  a.forEach(function (c) { if (c) m[c.uid] = Math.round(+c.star) || 0; });
+  b.forEach(function (c) { var o = c && m[c.uid], n = c && Math.round(+c.star) || 0; if (o && n > o) out.push({ cid: c.cid, from: o, to: n }); }); return out;
+}
+
 /* ================= 訊息與公告 ================= */
 function mailObj(r) {
   var rw = []; try { rw = JSON.parse(r[4] || '[]'); } catch (e) { }
@@ -3574,7 +3650,11 @@ function mailFbGot(name, ids) { // 領取獎勵：標記 got（前端看到就�
   socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var s = mailFbSid(socUsers(), name); if (!s) return; var o = {}; [].concat(ids).forEach(function (id) { o['mail/' + s + '/' + id + '/got'] = true; }); mailFbPatch(o); });
 }
 function mailFbDel(name, ids) { // 玩家刪除自己的信
-  socDefer(function () { if (!socReady() || !fbFeat('mail')) return; var s = mailFbSid(socUsers(), name); if (!s) return; var o = {}; [].concat(ids).forEach(function (id) { o['mail/' + s + '/' + id] = null; }); mailFbPatch(o); });
+  socDefer(function () { if (!socReady()) return; var s = mailFbSid(socUsers(), name); if (!s) return; var o = {}, mirror = fbFeat('mail'); [].concat(ids).forEach(function (id) {
+    if (mirror) o['mail/' + s + '/' + id] = null;
+    o['nt/' + s + '/ml-' + id] = null;
+    o['seen/' + s + '/d/' + id] = true; // 後端管理的刪除記錄；本人唯讀，用於跨裝置及歷史通知過濾
+  }); mailFbPatch(o); });
 }
 function mailAdd(row) { // 寄信統一走這裡：寫試算表＋排鏡像（都做完才回，REST 排在鎖外）
   sheet('mail').appendRow(row); try { mailFbPush(mailObj(row)); } catch (e) { }
@@ -3734,7 +3814,7 @@ function mktSync(u, b) { // 交易前先把玩家手上的存檔存到雲端（�
   var data = {}; Object.keys(b.data || {}).forEach(function (k) { if (ownKey(k, u.name)) data[k] = String(b.data[k]); });
   if (!Object.keys(data).length) data = cur.data;
   else ledgSafe(function () { ledgItems(u.name, cur.data, data, '遊戲進度同步'); });
-  return { rev: cur.rev, data: data };
+  return { rev: cur.rev, data: data, cur: cur };
 }
 function mktObj(data, k) { var o = parse(data[k] || ''); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
 function mktGet(data, name, key) { // 存檔裡某個物品的數量
@@ -3922,8 +4002,8 @@ function bcDue() { // 到了發送時間、有附獎勵但還沒寄信的廣播�
       var t = bcTarget(x.to), to = '*';
       if (t.kind === 'users') to = t.list.join(',');
       else if (t.kind === 'cls') to = rankRead().filter(function (o) { return t.list.indexOf(o.cls) >= 0; }).map(function (o) { return o.name; }).join(',');
-      var id = to ? uid() : '-';
-      if (to) mailAdd([id, to, safe(x.title), safe(x.body), JSON.stringify(x.rw), '', new Date(), GM_TITLE + (x.byName ? '・' + x.byName : '')]);
+      var id = to ? uid() : '-', by = x.by ? findUser(x.by) : null;
+      if (to) mailAdd([id, to, safe(x.title), safe(x.body), JSON.stringify(x.rw), '', new Date(), by && by.role === 'super' ? safe(gmMailFrom(by.name)) : GM_TITLE + (x.byName ? '・' + x.byName : '')]);
       bcSheet().getRange(x.row, 17).setValue(id);
     });
     bcDrop();
@@ -3936,6 +4016,14 @@ function bcSync(u, b) { // syncCheck 帶回去的廣播資料
 }
 function bcChannel(name) { // 系統頻道：保留紀錄的廣播（最近 30 天）
   return bcMine(name, Date.now() - 30 * 864e5, Date.now()).filter(function (x) { return x.keep; }).map(bcPub).reverse().slice(0, 60);
+}
+/* 信件的寄件者：超級GM 用角色資訊卡上的名稱（玩家存檔裡的 zodiac_character_，和畫面同一份資料，規則同 index.html 的 charName）。只看登入的帳號，不收網頁送來的名稱；寄出時寫進信件，之後改名不影響舊信 */
+var CHAR_ZH = { explorer: '星際探險家', wizard: '星語法師', cat: '月光小貓', owl: '星塵學者', knight: '星辰騎士', elf: '月光精靈', alchemist: '星砂煉金師', bunny: '星兔信使', dragon: '小星龍', singer: '極光歌姬' }; // 沒有自訂名稱時的角色原名（index.html 的 PRESETS）
+function gmMailFrom(name) {
+  var c = null, n = ''; try { c = parse(loadSaveSheet(name).data['zodiac_character_' + name]); } catch (e) { }
+  if (c && typeof c === 'object') { var pre = (c.kind || c.type) === 'preset'; n = (pre && cleanTxt(c.name, 20).trim()) || (pre && CHAR_ZH[c.id]) || CHAR_ZH.explorer; }
+  if (!n) { var r = rows('user').filter(function (x) { return String(x[0]) === String(name); })[0]; n = r ? cleanTxt(r[7], 20).trim() : ''; n = CHAR_ZH[n] || n; } // 存檔暫時讀不到：用上次存檔時記下的角色名稱
+  return n || '星語魔法學院'; // 還沒有角色：不能露出登入帳號
 }
 function gmNameBad(nm) { return /(^|[^a-z])gm([^a-z]|$)|星辰管理者|管理員|管理者|官方|老師/i.test(String(nm || '')); } // 玩家的角色名稱不能冒充 GM
 
@@ -4058,6 +4146,7 @@ function ledgDiff(name, oldData, newData, src, tx) {
   if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return (oldData || {}).hasOwnProperty(p + name); })) return []; // 第一次上傳：沒有可以比較的
   var a = resCounts(oldData, name), b = resCounts(newData, name), L = [], seen = {};
   Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (seen[k]) return; seen[k] = 1; var d = (b[k] || 0) - (a[k] || 0); if (d) L.push({ name: name, k: k === 'cards' ? 'cards' : 'item:' + k, d: d, src: src, bal: b[k] || 0, tx: tx }); });
+  if (src.indexOf('GM') !== 0) stUp(oldData, newData, name).forEach(function (x) { L.unshift({ name: name, k: 'star', d: x.to - x.from, src: src + '（卡片 ' + x.cid + '：' + x.from + '★→' + x.to + '★，升星沒有經過雲端驗證）', bal: x.to, tx: tx }); });
   return L.slice(0, 200);
 }
 function ledgSafe(fn) { try { fn(); } catch (e) { } }

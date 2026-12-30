@@ -5642,3 +5642,31 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 #cgStage .foe-hit.el-fire { --hc:#ff7a3d; } #cgStage .foe-hit.el-water { --hc:#4fb3ff; } #cgStage .foe-hit.el-wood { --hc:#5ee36a; } #cgStage .foe-hit.el-light { --hc:#ffe066; } #cgStage .foe-hit.el-dark { --hc:#c084fc; }
 @keyframes foeHit { from { opacity:1; transform:scale(.3); } to { opacity:0; transform:scale(1.25); } }
 @media (prefers-reduced-motion:reduce) { #cgStage .wave-unit.aimed .aim-mark, #cgStage .foe-hit { animation:none; } }
+
+/* ===== 升星視窗（沿用確認強化的外框）、星級能力 ===== */
+.cg-modal .box:has(.fz-star) { width:min(560px,100%); }
+.fz-star { max-height:calc(100dvh - 60px); }
+.fz-star .bd { padding:0 10px; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#cf9d4d transparent; outline:0; }
+.fz-star .who { margin-top:10px; } .fz-star .lv { font-size:36px; margin-top:4px; }
+.fz-star .df { width:min(380px,100%); margin:8px auto 0; border-collapse:collapse; font-size:16px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.fz-star .df th { padding:4px 0; text-align:left; font-weight:700; color:#5a361c; } .fz-star .df td { padding:4px 4px; text-align:right; color:#5a361c; }
+.fz-star .df .ar2 { width:22px; text-align:center; color:#c08a3c; } .fz-star .df .n { color:#4c1f86; font-weight:800; } .fz-star .df .u { width:72px; color:#2c7a3f; font-weight:700; }
+.fz-star .df tr + tr { border-top:1px solid #e6cda3; }
+.fz-star .ab { width:min(400px,100%); margin:10px auto 0; padding:8px 14px; box-sizing:border-box; border:1.5px solid #b58be0; border-radius:12px; background:#f3e6fb; color:#4c1f86; text-align:center; font-size:15px; line-height:1.45; }
+.fz-star .ab b { font-size:17px; } .fz-star .ab p { margin:2px 0 0; } .fz-star .ab small { display:block; margin:2px 0 0; } .fz-star .ab.no { border-color:#dcc196; background:none; color:#6b4a30; font-size:14px; }
+.fz-star .mt { width:min(400px,100%); } .fz-star .ls { max-height:none; overflow:visible; }
+.fz-star .it { width:100%; height:auto; min-height:52px; padding:5px 14px 5px 10px; font-family:inherit; cursor:pointer; }
+.fz-star .it span { display:block; margin-top:2px; font-size:13px; font-weight:500; color:#6b4a30; } .fz-star .it em { text-align:right; font-size:15px; font-weight:700; }
+.fz-star .it.on { border:2px solid #6a35a8; background:#ead8f8; box-shadow:0 0 0 2px #e3c6fb; } .fz-star .it.off { background:#f3e7d6; } .fz-star .it.off img { filter:grayscale(.7); opacity:.7; } .fz-star .it.off b span { color:#b0261b; }
+.fz-star .msg { flex:none; min-height:20px; margin:10px 0 0; color:#6b4a30; font-size:15px; line-height:1.35; text-align:center; } .fz-star .msg.red { color:#b0261b; font-weight:700; }
+.fz-star .bt { margin-top:8px; } .fz-star button:disabled { cursor:not-allowed; } .fz-star .bt .ok:disabled { filter:grayscale(.8); opacity:.6; }
+.fz-star .big { margin-top:8px; } .fz-star .big .fz-st i { font-size:30px; } .fz-star .tp { margin:10px 0 0; color:#5a361c; font-size:16px; text-align:center; } .fz-star .tp b { color:#4c1f86; }
+@media (max-width:560px) { .fz-star .big .fz-st i { font-size:23px; } .fz-star .lv { font-size:30px; } }
+@media (max-height:520px) and (min-width:600px) { .cg-modal .box:has(.fz-star) { width:min(700px,100%); } .fz-star { max-height:calc(100dvh - 24px); } .fz-star .bd { align-items:flex-start; } .fz-star .mt { align-self:flex-start; } .fz-star .msg { margin-top:4px; } .fz-star .bt { margin-top:4px; } }
+.sab { margin-top:10px; text-align:left; } .sab-h { margin-bottom:6px; font-weight:800; } .sab-h small { margin-left:8px; font-weight:500; opacity:.8; }
+.sab-i { display:flex; gap:10px; padding:7px 0; border-top:1px solid #c9a24b66; opacity:.62; } .sab-i.on { opacity:1; }
+.sab-i em { flex:none; width:44px; font-style:normal; font-weight:800; } .sab-i b { font-size:1.02em; } .sab-i small { margin-left:8px; } .sab-i p { margin:2px 0 0; line-height:1.4; } .sab-w { margin:0 0 6px; color:#b0261b; font-weight:700; }
+.sk-pop { max-height:88dvh; overflow-y:auto; box-sizing:border-box; }
+.sk-pop .sab { font-size:14px; }
+.cg-float.star-ab { color:#fff3c4; font-size:15px; font-weight:800; white-space:nowrap; text-shadow:0 0 6px #6a35a8,0 1px 3px #000; }
+.bs-card .stars.n { letter-spacing:0; font-weight:800; }

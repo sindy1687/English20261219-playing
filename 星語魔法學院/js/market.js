@@ -222,7 +222,7 @@
   function cardState(key) { // 重複卡：說明買到後會怎樣
     if (!/^dup:/.test(key) || !CG().mktCard) return null;
     var c = CG().mktCard(key);
-    return c.full ? { bad: true, t: '你的這個角色已經 6★ 滿星，用不到重複卡。' } : c.own ? { t: '你已經有這個角色（' + c.star + '★），重複卡可以用來升星（目前持有 ' + c.dup + ' 張）。' } : { t: '你還沒有這個角色：買到的第一張會變成角色卡（Lv.1），其餘的當作重複卡。' };
+    return c.full ? { bad: true, t: '你的這個角色已經 10★ 滿星，用不到重複卡。' } : c.own ? { t: '你已經有這個角色（' + c.star + '★），重複卡可以用來升星（目前持有 ' + c.dup + ' 張）。' } : { t: '你還沒有這個角色：買到的第一張會變成角色卡（Lv.1），其餘的當作重複卡。' };
   }
   function buyPop(id) {
     var x = find(id); if (!x) return;

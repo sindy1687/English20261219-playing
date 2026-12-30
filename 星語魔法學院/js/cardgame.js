@@ -62,10 +62,43 @@ var CARD_BACK = 'assets/cg/card-back.png'; // 抽卡卡背（沒有檔案時用 
 var PITY_SSR = 50, GEM_PER_TICKET = 50; // 連續 49 抽沒有 SSR → 第 50 抽必定 SSR；星願券不足時每張以 50 星鑽補足
 var STAR_CAP = [2, 3, 4, 5, 6];
 var LV_CAP = [40, 60, 80, 100, 100];
-/* 星數與稀有度分開：stage＝稀有度（0 N、1 R、2 SR、3 SSR、4 SSR+），star＝目前星數（1～6） */
-var RAR_STAR_MAX = [2, 3, 4, 5, 6];               // 各稀有度的星數上限（升滿才能進化）
+/* 星數與稀有度分開：stage＝稀有度（0 N、1 R、2 SR、3 SSR、4 SSR+），star＝目前星數（1～10） */
+var RAR_STAR_MAX = [2, 3, 4, 5, 6];               // 還能進化的卡：各稀有度的星數上限（升滿才能進化）
+var STAR_TOP = 10;                                // 已到最終稀有度的卡：不管哪個稀有度都能升到 10★
 var LV_BY_STAR = [0, 20, 40, 60, 80, 100, 100];   // 六星保留進化加成，上限仍為 100
 var STAR_FRAG = [0, 0, 100, 200, 400, 800, 1600]; // 用星辰碎片升到該星數的價格
+/* 星數加成（攻擊・生命・回復一起乘）：1～6★ 和舊版每星 +4% 相同，7★ 起加速，10★ 為 +42% */
+var STAR_BONUS = [1, 1, 1.04, 1.08, 1.12, 1.16, 1.20, 1.25, 1.30, 1.36, 1.42];
+function starMult(star) { return star <= STAR_TOP ? STAR_BONUS[Math.max(1, Math.round(star))] : Math.max(STAR_BONUS[STAR_TOP], 1 + (star - 1) * .04); } // 超過 10★ 的舊資料：保留原本的加成，不降
+function starMaxOf(d, stage) { return d.maxStars || (stage < evoCapOf(d) ? RAR_STAR_MAX[stage] : STAR_TOP); }
+/* 星級能力（轉珠戰鬥）：依角色定位（ORB_CD.jobs）各有一組。3★ 被動、6★ 星魂、8★ 星魂強化、10★ 覺醒。
+   倍率以「自身攻擊／生命／回復」（已含等級、星數、進化、強化）為底，所以不會和養成重複相乘；cap＝同一種效果全隊加總的上限 */
+var STAR_AB = {
+  atk:   { p: { n: '星辰銳擊', combo: 4, up: .08 }, s: { n: '星魂追擊', v: [1.2, 2.2] }, a: { n: '星辰覺醒・流星', every: 4, up: .35 } },
+  melee: { p: { n: '破勢之刃', low: .5, up: .12 }, s: { n: '星魂裂空', v: [.8, 1.5], aoe: 1 }, a: { n: '星辰覺醒・終擊', every: 5, up: .5 } },
+  tank:  { p: { n: '星盾守勢', up: .04, cap: .12 }, s: { n: '星魂護盾', v: [.15, .25], every: 4, cap: .4 }, a: { n: '星辰覺醒・不滅', below: .4, v: .4, heal: .3 } },
+  sup:   { p: { n: '星光滋養', up: .06, cap: .18 }, s: { n: '星魂甘露', v: [1, 1.8] }, a: { n: '星辰覺醒・復甦', v: .3 } }
+};
+var STAR_AB_PW = [[3, .02], [6, .03], [8, .02], [10, .03]]; // 能力算進戰力的比例（累加，10★ 共 +10%）
+var STAR_AB_AT = { p: 3, s: 6, s2: 8, a: 10 };
+function starAb(star) { return { p: star >= STAR_AB_AT.p, s: star >= STAR_AB_AT.s2 ? 2 : star >= STAR_AB_AT.s ? 1 : 0, a: star >= STAR_AB_AT.a }; }
+function starAbPw(star) { return STAR_AB_PW.reduce(function (n, x) { return n + (star >= x[0] ? x[1] : 0); }, 1); }
+function starAbList(role) { // 給玩家看的說明：和戰鬥用同一張表，改數值時文字會一起變
+  var k = STAR_AB[role], pc = function (v) { return Math.round(v * 100) + '%'; }, x = function (v) { return '×' + v; }, s = k.s.v, T = {
+    atk: [k.p.combo + ' Combo 以上時，自身消珠傷害 +' + pc(k.p.up || 0), function (i) { return '自身消珠攻擊後，追擊鎖定的敵人，造成自身攻擊 ' + x(s[i]) + ' 傷害（每回合 1 次，受屬性與敵人減傷影響）'; }, '每 ' + k.a.every + ' 回合一次，該回合自身消珠傷害 +' + pc(k.a.up || 0)],
+    melee: ['攻擊生命低於 ' + pc(k.p.low || 0) + ' 的敵人時，自身消珠傷害 +' + pc(k.p.up || 0), function (i) { return '自身消珠攻擊後，斬向全體敵人，造成自身攻擊 ' + x(s[i]) + ' 傷害（每回合 1 次，受屬性與敵人減傷影響）'; }, '每 ' + k.a.every + ' 回合一次，該回合自身消珠傷害 +' + pc(k.a.up || 0)],
+    tank: ['存活時，全隊受到的傷害 −' + pc(k.p.up || 0) + '（多位坦克相加，最多 −' + pc(k.p.cap || 0) + '）', function (i) { return '開戰時與每 ' + k.s.every + ' 回合，獲得自身生命 ' + pc(s[i]) + ' 的護盾（護盾可累積，總量最多為全隊生命 ' + pc(k.s.cap || 0) + '）'; }, '全隊生命低於 ' + pc(k.a.below || 0) + ' 時，獲得自身生命 ' + pc(k.a.v || 0) + ' 的護盾並回復自身生命 ' + pc(k.a.heal || 0) + '（每場戰鬥 1 次，計入護盾總量上限）'],
+    sup: ['存活時，全隊獲得的治療 +' + pc(k.p.up || 0) + '（多位輔助相加，最多 +' + pc(k.p.cap || 0) + '）', function (i) { return '存活時，每回合攻擊後回復全隊，量為自身回復力 ' + x(s[i]) + '（多位輔助各自計算）'; }, '有隊友倒下時，在敵人行動後復活 1 位並恢復 ' + pc(k.a.v || 0) + ' 生命（每場戰鬥 1 次；全隊倒下時不會觸發）']
+  }[role];
+  return [{ at: 3, tag: '專屬被動', n: k.p.n, t: T[0] }, { at: 6, tag: '星魂', n: k.s.n, t: T[1](0) }, { at: 8, tag: '星魂強化', n: k.s.n + '・強化', t: T[1](1) }, { at: 10, tag: '星辰覺醒', n: k.a.n, t: T[2] }];
+}
+function starAbHtml(c, star) { // 角色資料、戰鬥技能說明：沒到星數的一律標示未解鎖
+  var over = star > STAR_TOP ? '<p class="sab-w">⚠ 這張卡是 ' + star + '★，超過目前支援的 ' + STAR_TOP + '★。資料已完整保留、能力以 ' + STAR_TOP + '★ 計算，請告訴老師。</p>' : '';
+  return '<div class="sab"><div class="sab-h">★ 星級能力<small>轉珠戰鬥中生效</small></div>' + over + starAbList(heroRole(c)).map(function (a) {
+    var on = star >= a.at, old = a.at === 6 && star >= 8;
+    return '<div class="sab-i' + (on ? ' on' : '') + '"><em>' + a.at + '★</em><div><b>' + a.n + '</b><small>' + a.tag + '・' + (old ? '已由 8★ 強化版取代' : on ? '已解鎖' : '未解鎖') + '</small><p>' + a.t + '</p></div></div>';
+  }).join('') + '</div>';
+}
 var ENH_MAX = 30, LIM_MAX = 5;                    // 強化素材每個 +1%（最多 +30%）；限定強化素材每個 +5%（SSR，最多 5 個）
 function curRar(inst) { return ['N', 'R', 'SR', 'SSR', 'SSR'][inst.stage] || 'N'; }
 var RAR_STAGE = { N: 0, R: 1, SR: 2, SSR: 3, 'SSR+': 4 };   // 稀有度 ↔ 進化階段
@@ -907,20 +940,24 @@ function skillLvTxt(d, lv) { // 技能等級帶來的加成，給玩家看的說
   return out.join('、');
 }
 function cardDef(id) { if (id==='pet') return STAR_PET; return CARDS.find(function (c) { return c.id === id; }); }
-function levelCapAtStar(d, star) { return d.maxLevel ? Math.min(d.maxLevel, LV_BY_STAR[star] || d.maxLevel) : LV_BY_STAR[star]; }
+function levelCapAtStar(d, star) { var lv = LV_BY_STAR[Math.max(1, Math.min(6, star))]; return d.maxLevel ? Math.min(d.maxLevel, lv) : lv; } // 6★ 以上都是 100
 function starFragPrice(star) { return STAR_FRAG[star] || STAR_FRAG[6] * Math.pow(2, star - 6); }
 function instStats(inst) {
   var d = cardDef(inst.cid), star = inst.star || STAR_CAP[inst.stage], cap = Math.min(levelCapAtStar(d, star), d.maxLevel || LV_CAP_STAGE[Math.min(4, inst.stage)]);
   var f = .35 + .65 * Math.min(1, inst.lv / 100), asc = 1 + (inst.asc || 0) * .05;
-  var sb = (1 + (star - 1) * .04) * (1 + (inst.stage - RARITY[d.rar].init) * .1); // 星數、進化加成
+  var ev = 1 + (inst.stage - RARITY[d.rar].init) * .1, sm = starMult(star); // 進化、星數加成
+  var v = function (n) { return Math.max(Math.round(n * sm), Math.round(n) + Math.round(star) - 1); }; // 數值很小的卡（例：回復 20）四捨五入後也保證每星至少 +1
   var en = 1 + (inst.enh || 0) * .01, lm = (inst.lim || 0) * .05;                // 強化：攻擊・生命・回復 +1%／個；限定：攻擊・生命 +5%／個
-  return { hp: Math.round(d.hpM * f * asc * sb * (en + lm)), atk: Math.round(d.atkM * f * asc * sb * (en + lm)), rec: Math.round(d.recM * asc * sb * en), cap: cap, stars: star, starMax: d.maxStars || RAR_STAR_MAX[inst.stage], stage: inst.stage };
+  return { hp: v(d.hpM * f * asc * ev * (en + lm)), atk: v(d.atkM * f * asc * ev * (en + lm)), rec: v(d.recM * asc * ev * en), cap: cap, stars: star, starMax: Math.max(star, starMaxOf(d, inst.stage)), stage: inst.stage };
 }
 /* 卡片戰力：已含等級/升星/進化/強化的數值 × 技能係數（係數看進化階段，進化會實質提高戰力） */
 function cardPower(inst) {
   if (!inst) return 0;
+  return powerOf(inst, 0, 0, 0);
+}
+function powerOf(inst, ta, th, tr) { // 單卡戰力（卡片、隊伍都用這一條）：ta／th／tr＝稱號的攻擊、生命、回復加成
   var s = instStats(inst), d = cardDef(inst.cid), k = d.pwrK != null ? d.pwrK : (BCFG.pwrK || [])[tierOf(d, inst.stage)];
-  return Math.round((s.hp * BCFG.pwrW[0] + s.atk * BCFG.pwrW[1] + s.rec * BCFG.pwrW[2]) * (k == null ? 1 : k));
+  return Math.round((s.hp * (1 + th) * BCFG.pwrW[0] + s.atk * (1 + ta) * BCFG.pwrW[1] + s.rec * (1 + tr) * BCFG.pwrW[2]) * (k == null ? 1 : k) * starAbPw(s.stars));
 }
 function teamHasMember(t) { return t && t.slots.some(function (uid) { return uid && findInst(uid); }); }
 function activeTeam() {
@@ -937,10 +974,7 @@ function teamPower(t) {
   if (!t) return 0;
   var ta = ttBonus('atk'), th = ttBonus('hp'), tr = ttBonus('rec');
   return t.slots.reduce(function (n, u) {
-    var c = u ? findInst(u) : null; if (!c) return n;
-    if (!ta && !th && !tr) return n + cardPower(c);
-    var s = instStats(c), d = cardDef(c.cid), k = d.pwrK != null ? d.pwrK : (BCFG.pwrK || [])[tierOf(d, c.stage)];
-    return n + Math.round((s.hp * (1 + th) * BCFG.pwrW[0] + s.atk * (1 + ta) * BCFG.pwrW[1] + s.rec * (1 + tr) * BCFG.pwrW[2]) * (k == null ? 1 : k));
+    var c = u ? findInst(u) : null; return c ? n + powerOf(c, ta, th, tr) : n;
   }, 0);
 }
 /* 關卡戰力門檻：s[10] 最低戰力、s[11] 推薦戰力（0 或未填 = 依建議等級曲線自動計算；GM 可逐關覆寫） */
@@ -1036,8 +1070,8 @@ function addCard(cid, silent) {
   var dup = S.cards.some(function (c) { return c.cid === cid; });
   if (dup) {
     var own = S.cards.find(function (c) { return c.cid === cid; });
-    if ((own.star || 6) < 6) { S.inv.dup = S.inv.dup || {}; S.inv.dup[cid] = (S.inv.dup[cid] || 0) + 1; if (!silent) A.toast('重複卡片已保留，可用於升星'); return { dup: true, copy: true }; } // 重複卡留著升星
-    S.inv.frag += RARITY[cardDef(cid).rar].frag; if (!silent) A.toast('重複卡片轉為星辰碎片'); return { dup: true };       // 已 6★：轉為碎片
+    if ((own.star || STAR_CAP[own.stage] || 1) < STAR_TOP) { S.inv.dup = S.inv.dup || {}; S.inv.dup[cid] = (S.inv.dup[cid] || 0) + 1; if (!silent) A.toast('重複卡片已保留，可用於升星'); return { dup: true, copy: true }; } // 重複卡留著升星
+    S.inv.frag += RARITY[cardDef(cid).rar].frag; if (!silent) A.toast('重複卡片轉為星辰碎片'); return { dup: true };       // 已 10★：轉為碎片
   }
   var inst = newInst(cid); S.cards.push(inst); return { inst: inst };
 }
@@ -1111,7 +1145,7 @@ function render() {
 function bind() { /* page-specific listeners via onclick=CG.* */ }
 
 /* ---------- 卡片小元件 ---------- */
-function starsHtml(n) { var h = ''; for (var i = 0; i < n; i++) h += '<img src="assets/cg/star-gold.webp?v=2" alt="">'; return h; }
+function starsHtml(n) { var h = ''; n = Math.min(STAR_TOP, n); for (var i = 0; i < n; i++) h += '<img src="assets/cg/star-gold.webp?v=2" alt="">'; return h; }
 function cardCell(d, inst, opts) {
   opts = opts || {};
   var cls = 'cg-card fr r-' + d.rar + (opts.unowned ? ' unowned' : '');
@@ -1715,7 +1749,7 @@ function layoutProfile(ov,d,inst,st){
     </div>
     <div class="pr-body">
       <section class="pr-base">
-        <div class="pr-level"><div>Lv.${level} <small>/ ${st.cap}</small><div>${'★'.repeat(st.stars)}</div></div>
+        <div class="pr-level"><div>Lv.${level} <small>/ ${st.cap}</small><div>${'★'.repeat(Math.min(STAR_TOP, st.stars))}</div></div>
           <div>${inst?'':'圖鑑預覽　'}EXP ${xp} / ${need}<div class="pr-track"><i style="width:${Math.min(100,xp/need*100)}%"></i></div></div>
         </div>
         <div class="pr-numbers">
@@ -1729,11 +1763,12 @@ function layoutProfile(ov,d,inst,st){
       <section class="pr-path"><strong>昇華挑戰<button type="button" class="pr-asc-help" aria-label="昇華說明" title="昇華說明">？</button></strong>${['單字','拼字','朗讀','文法'].map((t,i)=>'<p>'+('ⅠⅡⅢⅣ'[i])+'　'+t+'　'+(i<(inst?.asc||0)?'已完成':'◇')+'</p>').join('')}<button class="pr-asc-go" ${!inst||inst.asc>=4?'disabled':''}>開始昇華</button></section>
       <section class="pr-path"><strong>進化路線</strong><p>${evoPathArr(d).map(i=>i===st.stage?'<b>★ '+STAGE_RAR[i]+'</b>':STAGE_RAR[i]).join(' → ')||'無'}</p>
         <p>目前稀有度：${STAGE_RAR[st.stage]}　最高稀有度：${STAGE_RAR[evoCapOf(d)]}</p>
-        <p>${nativeSSR(d)?'原生傳說角色・已達最高稀有度':st.stage>=evoCapOf(d)?'已達最終進化階段':'升滿 '+st.starMax+' 星後，可前往進化頁查看所需素材。'}</p><p>取得方式　${d.get}</p></section>
+        <p>${nativeSSR(d)?'原生傳說角色・已達最高稀有度，星數最高可升到 '+st.starMax+' 星':st.stage>=evoCapOf(d)?'已達最終進化階段，星數最高可升到 '+st.starMax+' 星':'升滿 '+st.starMax+' 星後，可前往進化頁查看所需素材。'}</p><p>取得方式　${d.get}</p></section>
     </div>
     <div class="pr-footer"><button ${!inst||st.stage>=evoCapOf(d)?'disabled':''}>前往進化</button><button ${inst?'':'disabled'}>強化</button><button>重置</button></div>`);
   find('.pr-tiers').append(tiers||Object.assign(document.createElement('img'),{src:faceOf(d,st.stage)}));
   find('.pr-sk').append(skills);
+  find('.pr-sk').insertAdjacentHTML('beforeend',starAbHtml(inst||{cid:d.id},st.stars));
   find('.pr-extra').append(music,details,actions);
   if(d.id===47)find('.cv-art').classList.add('abyss-beast');
   applyProfileArt(ov,d,st);
@@ -3752,7 +3787,7 @@ CG.mktAll = function () { // 可以求購的全部物品
 };
 CG.mktCard = function (key) { // 重複卡：玩家有沒有這個角色、幾星（滿星就用不到重複卡）
   mktReady(); var cid = +String(key).replace(/^dup:/, ''), c = S.cards.find(function (x) { return x.cid === cid; });
-  return { own: !!c, star: c ? c.star || 0 : 0, full: !!c && (c.star || 0) >= 6, dup: (S.inv.dup || {})[cid] || 0 };
+  return { own: !!c, star: c ? c.star || 0 : 0, full: !!c && (c.star || 0) >= STAR_TOP, dup: (S.inv.dup || {})[cid] || 0 };
 };
 CG.mktCount = function (key) { mktReady(); key = String(key); return /^ex:/.test(key) ? exCnt(key.slice(3)) : /^dup:/.test(key) ? Math.min(ITEM_MAX, (S.inv.dup || {})[key.slice(4)] || 0) : itemCnt(key); };
 CG.mktAdjust = function (key, delta) { // 雲端交易所已經改好雲端存檔：這裡把同樣的增減套到遊戲裡
@@ -4024,8 +4059,8 @@ function pgEvolve() {
       var maxed = c.stage >= evoCapOf(d), can = !maxed && c.lv >= st.cap;
       var req = evoReq(c);
       return '<button class="cg-card r-' + d.rar + '" onclick="CG.evoView(\'' + c.uid + '\')">' +
-        '<div class="cg-face el-' + d.el + '">' + faceImg(d, null, c.stage) + '</div><div class="stars">' + '★'.repeat(st.stars) + '</div>' +
-        '<div class="nm">' + esc(d.zh) + '</div><div class="info">' + (maxed ? '已達最終階段' : can ? '可進化 → ' + STAR_CAP[c.stage + 1] + '★' : 'Lv.' + c.lv + '/' + st.cap + '・需 ' + req) + '</div></button>';
+        '<div class="cg-face el-' + d.el + '">' + faceImg(d, null, c.stage) + '</div><div class="stars">' + '★'.repeat(Math.min(STAR_TOP, st.stars)) + '</div>' +
+        '<div class="nm">' + esc(d.zh) + '</div><div class="info">' + (maxed ? '已達最終階段' : can ? '可進化 → ' + STAGE_LBL[c.stage + 1] : 'Lv.' + c.lv + '/' + st.cap + '・需 ' + req) + '</div></button>';
     }).join('') + '</div></div></div>';
 }
 var STAGE_LBL = ['N', 'R', 'SR', 'SSR', 'SSR+'];
@@ -4126,6 +4161,7 @@ function pgForge() {
   if (!S.cards.length) return head(evo ? '卡牌進化' : '卡牌強化') + '<div class="cg-body"><div class="cg-panel"><p>還沒有卡片，先去星願召喚吧！</p></div></div>';
   var inst = (pwUid && findInst(pwUid)) || fgCards()[0]; pwUid = inst.uid;
   setTimeout(fitForge, 0);
+  if (cloudOn() && !fgStarBusy) setTimeout(function () { if (starPendGet() && !document.querySelector('.fz-star')) starResume(true); starOverReport(); }, 0);
   return head(evo ? '卡牌進化' : '卡牌強化') + '<div class="fz-canvas"><div class="fz ' + (evo ? 'evo' : 'enh') + '" id="fgStage"' + (fgFk ? ' style="--fk:' + fgFk + '"' : '') + '>' + (evo ? fgEvo(inst) : fgEnh(inst)) + '</div></div>';
 }
 
@@ -4254,38 +4290,110 @@ CG.fgEnhanceDo = function () {
   } else { Sfx.play('reveal-n'); A.toast('強化完成！'); }
 };
 /* 升星：重複卡、升星道具或星辰碎片（擇一），需先升到目前星數的等級上限 */
-CG.fgStar = function () {
-  var inst = findInst(pwUid); if (!inst) return;
-  var d = cardDef(inst.cid), st = instStats(inst), to = st.stars + 1;
-  if (st.stars >= st.starMax) return A.toast(inst.stage >= evoCap(inst) ? '星數已滿' : '已達星數上限，請前往進化');
-  var okLv = inst.lv >= st.cap, dup = (S.inv.dup || {})[d.id] || 0, price = starFragPrice(to);
-  var opts = [['dup', '重複卡', d.zh + ' ×1', dup, dup > 0, avatarOf(d, inst.stage)],
-    ['star_s', ITEMS.star_s.zh, '升到 4★ 以內可用', itemCnt('star_s'), to <= 4 && itemCnt('star_s') > 0, itemFace('star_s')],
-    ['star_l', ITEMS.star_l.zh, '所有星數皆可用', itemCnt('star_l'), itemCnt('star_l') > 0, itemFace('star_l')],
-    ['frag', '星辰碎片', '×' + fmt(price), fmt(S.inv.frag), S.inv.frag >= price, 'assets/cg/ic-crystal2.png']];
-  modal('<h3>升星・' + esc(d.zh) + '</h3><div class="fz-su">' + fgStars(st.stars, st.starMax) + '<i>→</i>' + fgStars(to, st.starMax) + '</div>' +
-    '<p class="fz-su-t">等級上限 ' + st.cap + ' → <b>' + levelCapAtStar(d, to) + '</b>' + (okLv ? '' : '<br><span class="red">需先升到 Lv.' + st.cap + ' 才能升星（目前 Lv.' + inst.lv + '）</span>') + '</p>' +
-    '<p class="fz-su-h">選擇一種升星方式：</p><div class="fz-su-o">' + opts.map(function (o) {
-      var ok = okLv && o[4];
-      return '<button ' + (ok ? '' : 'disabled ') + 'onclick="CG.fgStarDo(\'' + o[0] + '\')"><img src="' + o[5] + '" alt=""><b>' + o[1] + '</b><small>' + o[2] + '</small><em>持有 ' + o[3] + '</em></button>';
-    }).join('') + '</div><div class="cg-acts"><button class="cg-btn alt" onclick="this.closest(\'.cg-modal\').remove()">取消</button></div>');
+var fgStarBusy = false;
+function starPendKey() { return 'zcg_starpend_' + A.user(); } // 不跟存檔上傳：只記這台裝置還沒確認的升星
+function starPendGet() { try { return JSON.parse(localStorage.getItem(starPendKey()) || 'null'); } catch (e) { return null; } }
+function starPendSet(o) { try { if (o) localStorage.setItem(starPendKey(), JSON.stringify(o)); else localStorage.removeItem(starPendKey()); } catch (e) { } }
+function starMats(inst, to) { // 四種升星材料：[代號, 名稱, 說明, 消耗, 持有, 圖, 不能用的原因]
+  var d = cardDef(inst.cid), dup = (S.inv.dup || {})[d.id] || 0, price = starFragPrice(to);
+  return [['dup', '重複卡', d.zh, 1, dup, avatarOf(d, inst.stage), ''],
+    ['star_s', ITEMS.star_s.zh, '升到 4★ 以內可用', 1, itemCnt('star_s'), itemFace('star_s'), to > 4 ? '只能升到 4★ 以內' : ''],
+    ['star_l', ITEMS.star_l.zh, '所有星數皆可用', 1, itemCnt('star_l'), itemFace('star_l'), ''],
+    ['frag', '星辰碎片', '所有星數皆可用', price, S.inv.frag, 'assets/cg/ic-crystal2.png', '']].map(function (o) { if (!o[6] && o[4] < o[3]) o[6] = '不足，還差 ' + fmt(o[3] - o[4]); return o; });
+}
+function starStep(inst, to) { // 這一星解鎖或強化的能力
+  var a = starAbList(heroRole(inst)).filter(function (x) { return x.at === to; })[0];
+  return a ? '<div class="ab"><b>' + (to === 8 ? '強化' : '解鎖') + '「' + a.n.replace('・強化', '') + '」</b><p>' + a.t + '</p><small>轉珠戰鬥中生效</small></div>' : '<div class="ab no">這一星提升攻擊、生命、回復；下一個能力在 ' + [3, 6, 8, 10].filter(function (n) { return n > to; })[0] + '★</div>';
+}
+function starDiff(p, q) { // 升星前後的數值；回復不受等級影響
+  return '<table class="df"><tbody>' + [['攻擊', p.atk, q.atk], ['生命', p.hp, q.hp], ['回復', p.rec, q.rec], ['等級上限', p.cap, q.cap], ['戰力', p.pw, q.pw]].map(function (r) {
+    return '<tr><th>' + r[0] + '</th><td>' + fmt(r[1]) + '</td><td class="ar2">→</td><td class="n">' + fmt(r[2]) + '</td><td class="u">' + (r[2] > r[1] ? '+' + fmt(r[2] - r[1]) : '不變') + '</td></tr>';
+  }).join('') + '</tbody></table>';
+}
+function starSnap(inst) { var o = instStats(inst); o.pw = cardPower(inst); return o; }
+function starBox(inner, label) {
+  return '<div class="fz-cfm2 fz-star" role="dialog" aria-modal="true" aria-label="' + label + '"><i class="fr" aria-hidden="true"></i><i class="gt" aria-hidden="true"></i><i class="gb" aria-hidden="true"></i>' + inner + '</div>';
+}
+function starSay(t, bad) { var el = document.querySelector('.fz-star .msg'); if (el) { el.textContent = t || ''; el.classList.toggle('red', !!bad); } else if (t) A.toast(t); }
+CG.fgStar = function (kind) {
+  var inst = findInst(pwUid); if (!inst || fgStarBusy) return;
+  if (cloudOn() && starPendGet()) return starResume(true); // 上一次還沒確認：先問清楚結果，不能再送一筆新的
+  var d = cardDef(inst.cid), st = starSnap(inst), to = st.stars + 1;
+  if (st.stars > STAR_TOP) return A.toast('這張卡是 ' + st.stars + '★，超過目前支援的 ' + STAR_TOP + '★；資料已保留，請告訴老師');
+  if (st.stars >= st.starMax) return A.toast(inst.stage < evoCap(inst) ? '已達 ' + curRar(inst) + ' 的星數上限，進化後才能繼續升星' : '已經 ' + STAR_TOP + '★ 滿星');
+  var okLv = inst.lv >= st.cap, nx = starSnap(Object.assign({}, inst, { star: to })), M = starMats(inst, to);
+  if (!kind) kind = (M.filter(function (o) { return !o[6]; })[0] || M[0])[0];
+  if (!$('mbFont')) { var ft = document.createElement('link'); ft.id = 'mbFont'; ft.rel = 'stylesheet'; ft.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap'; document.head.appendChild(ft); }
+  var cur = M.filter(function (o) { return o[0] === kind; })[0], why = !okLv ? '需先升到 Lv.' + st.cap + ' 才能升星（目前 Lv.' + inst.lv + '）' : cur[6] ? cur[1] + '：' + cur[6] : '';
+  var X = "this.closest('.cg-modal').remove()", old = document.querySelector('.cg-modal:has(.fz-star)'), top = old && old.querySelector('.bd').scrollTop; if (old) old.remove();
+  modal(starBox('<h3>卡片升星</h3><button class="x" onclick="' + X + '" aria-label="關閉"></button>' +
+    '<div class="bd" tabindex="0"><div class="up"><div class="who"><img src="' + avatarOf(d, inst.stage) + '" alt=""><b>' + esc(d.zh) + '</b></div>' +
+    '<div class="lv"><b>' + st.stars + '★</b><i class="ar" aria-label="變成"></i><b class="nx">' + to + '★</b></div>' + starDiff(st, nx) + starStep(inst, to) + '</div>' +
+    '<div class="mt"><h4>選擇一種升星材料</h4><div class="ls" role="radiogroup" aria-label="升星材料">' + M.map(function (o) {
+      return '<button class="it' + (o[0] === kind ? ' on' : '') + (o[6] ? ' off' : '') + '" role="radio" aria-checked="' + (o[0] === kind) + '" onclick="CG.fgStar(\'' + o[0] + '\')"><img src="' + o[5] + '" alt=""><b>' + esc(o[1]) + '<span>' + (o[6] ? o[6] : esc(o[2])) + '</span></b><em>消耗 ' + fmt(o[3]) + '<span>持有 ' + fmt(o[4]) + '</span></em></button>';
+    }).join('') + '</div></div></div>' +
+    '<p class="msg' + (why ? ' red' : '') + '" role="status">' + (why || '確認後消耗 ' + esc(cur[1]) + ' ×' + fmt(cur[3])) + '</p>' +
+    '<div class="bt"><button class="no" onclick="' + X + '">取消</button><button class="ok"' + (why ? ' disabled' : '') + ' onclick="CG.fgStarDo(\'' + kind + '\')">確認升星</button></div>', '升星・' + esc(d.zh)));
+  if (top) document.querySelector('.fz-star .bd').scrollTop = top;
 };
+function starLock(on) { fgStarBusy = on; document.querySelectorAll('.fz-star button').forEach(function (b) { b.disabled = on; }); var k = document.querySelector('.fz-star .ok'); if (k) k.textContent = on ? '確認中…' : '確認升星'; }
 CG.fgStarDo = function (kind) {
-  var inst = findInst(pwUid); if (!inst) return;
-  var d = cardDef(inst.cid), st = instStats(inst), to = st.stars + 1;
-  if (inst.lv < st.cap || st.stars >= st.starMax) return;
-  if (kind === 'dup') { if (!(S.inv.dup[d.id] > 0)) return; S.inv.dup[d.id]--; }
-  else if (kind === 'frag') { if (S.inv.frag < starFragPrice(to)) return; S.inv.frag -= starFragPrice(to); }
-  else { if (itemCnt(kind) <= 0 || (kind === 'star_s' && to > 4)) return; S.items[kind]--; }
-  inst.star = to; save();
-  var box = document.querySelector('.cg-modal .box'); // 星星依序點亮
-  if (box) {
-    box.innerHTML = '<h3>升星成功！</h3><div class="fz-su big">' + fgStars(st.stars, st.starMax) + '</div><p class="fz-su-t">等級上限提高到 <b>' + levelCapAtStar(d, to) + '</b></p>';
-    var stars = box.querySelectorAll('.fz-st i');
-    for (var i = 0; i < to; i++) (function (i) { setTimeout(function () { stars[i].classList.add('on', 'lit'); Sfx.play('star-appear', 0, 0, i); }, 200 + i * 180); })(i);
-    setTimeout(function () { var m = document.querySelector('.cg-modal'); if (m) m.remove(); render(); }, 400 + to * 180 + 900);
-  } else render();
+  var inst = findInst(pwUid); if (!inst || fgStarBusy) return;
+  if (cloudOn() && starPendGet()) return starResume(); // 斷線後重試：沿用同一個交易編號
+  var st = instStats(inst), to = st.stars + 1, m = starMats(inst, to).filter(function (o) { return o[0] === kind; })[0];
+  if (!m || m[6] || inst.lv < st.cap || st.stars >= st.starMax || to > STAR_TOP) return CG.fgStar(kind);
+  if (!cloudOn()) { // 本機模式（預覽、沒有雲端）：直接在這台結算
+    if (kind === 'dup') S.inv.dup[inst.cid]--; else if (kind === 'frag') S.inv.frag -= m[3]; else S.items[kind] = itemCnt(kind) - 1;
+    return starDone(inst, to);
+  }
+  starSend({ uid: inst.uid, cid: inst.cid, from: st.stars, kind: kind, txid: 'st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
 };
+/* 正式帳號：條件、扣材料、結果都由雲端決定，收到成功才改畫面。
+   同一次升星固定用同一個交易編號：斷線、重試、重新整理後再送，雲端都只會執行一次 */
+function starSend(q) {
+  var user = A.user(); starPendSet(q); starLock(true); starSay('正在跟雲端確認…');
+  CG.mktSave();
+  return Promise.resolve(A.cloud.flush && A.cloud.flush()).catch(function () { }).then(function () {
+    var bd = A.cloud.bundle(); return cloudTx('cardStar', { uid: q.uid, cid: q.cid, from: q.from, kind: q.kind, txid: q.txid, data: bd.data, rev: bd.rev, sq: bd.sq });
+  }).then(function (j) {
+    starLock(false); if (A.user() !== user) return;
+    starPendSet(null);
+    if (j.conflict || j.diverged) { starSay(''); closeStar(); A.toast('別台裝置或老師更新過資料，這次沒有升星也沒有扣材料；同步後請再試一次'); A.cloud.applySave(j.data, j.rev, j); return; }
+    var inst = findInst(j.uid); if (!inst) { A.cloud.sync(); return; }
+    if ((inst.star || 0) >= j.star) { closeStar(); A.toast('上一次升星已經完成（' + j.star + '★）'); return render(); } // 這台已經同步到升星後的存檔：不再扣一次
+    if (j.kind === 'dup') S.inv.dup[j.cid] = Math.max(0, (S.inv.dup[j.cid] || 0) - 1); else if (j.kind !== 'frag') S.items[j.kind] = Math.max(0, itemCnt(j.kind) - 1); // 碎片由雲端錢包更新
+    starDone(inst, j.star, function () { A.cloud.setRev(Math.max(j.rev, A.cloud.bundle().rev || 0)); A.cloud.upload(); });
+  }, function (e) {
+    starLock(false); if (A.user() !== user) return;
+    if (e && e.net) return starSay('連線中斷，還不知道有沒有升星成功。按「確認升星」會用同一筆交易查詢，不會重複扣材料。', true);
+    if (/過期/.test(String(e && e.message))) return starSay(e.message + '；登入後會自動確認這次升星', true);
+    starPendSet(null);
+    starSay((/未知的動作/.test(e.message) ? '雲端後台還沒更新到支援升星的版本，請告訴老師' : e.message) + '（沒有扣材料）', true);
+  });
+}
+function starResume(show) { // 接續上次沒確認的升星
+  var q = starPendGet(); if (!q || fgStarBusy || !cloudOn()) return;
+  if (!findInst(q.uid)) return starPendSet(null);
+  if (show) A.toast('正在確認上一次的升星結果…');
+  return starSend(q);
+}
+function closeStar() { var m = document.querySelector('.cg-modal:has(.fz-star)'); if (m) m.remove(); }
+function starDone(inst, to, after) { // 存檔、更新畫面，再顯示實際變化
+  var d = cardDef(inst.cid), from = instStats(inst).stars, p = starSnap(Object.assign({}, inst, { star: Math.min(from, to - 1) || 1 })), tp = teamPower(activeTeam());
+  inst.star = Math.max(to, inst.star || 0); save(); if (after) after();
+  var q = starSnap(inst), tq = teamPower(activeTeam()), X = "this.closest('.cg-modal').remove()";
+  closeStar(); if (S.page === 'power' || S.page === 'evolve' || S.page === 'cards' || S.page === 'team') render();
+  var m = modal(starBox('<h3>升星成功</h3><button class="x" onclick="' + X + '" aria-label="關閉"></button><div class="bd" tabindex="0"><div class="up"><div class="who"><img src="' + avatarOf(d, inst.stage) + '" alt=""><b>' + esc(d.zh) + '</b></div>' +
+    '<div class="big">' + fgStars(to - 1, to) + '</div>' + starDiff(p, q) + starStep(inst, to) + (tq > tp ? '<p class="tp">出戰隊伍戰力 ' + fmt(tp) + ' → <b>' + fmt(tq) + '</b></p>' : '') + '</div></div>' +
+    '<div class="bt"><button class="ok" onclick="' + X + '">完成</button></div>', '升星成功')), t0 = Date.now();
+  m.addEventListener('click', function (e) { if (Date.now() - t0 < 600) { e.stopPropagation(); e.preventDefault(); } }, true); // 連點「確認升星」時，多出來的點擊不會馬上關掉結果
+  m.querySelectorAll('.big i').forEach(function (el, i) { setTimeout(function () { if (!el.isConnected) return; el.classList.add('on'); if (i === to - 1) { el.classList.add('lit'); Sfx.play('star-appear', 0, 0, Math.min(5, i)); } }, i === to - 1 ? 350 : 0); });
+}
+function starOverReport() { // 超過 10★ 的舊資料：只回報，不改
+  var L = S.cards.filter(function (c) { return +c.star > STAR_TOP; }); if (!L.length || !cloudOn()) return;
+  var k = 'zcg_starover_' + A.user(), v = L.map(function (c) { return c.uid + ':' + c.star; }).join(); if (localStorage.getItem(k) === v) return;
+  A.cloud.api('cardStarReport', {}).then(function (j) { if (j && j.success) localStorage.setItem(k, v); }).catch(function () { });
+}
 
 /* ===== 畫面二：進化頁 ===== */
 function fgEvo(inst) {
@@ -6423,11 +6531,58 @@ function initAttackClock() {
     if (d.race === '元素族' && BT.bond) { hm *= 1 + BT.bond.hp; rm *= 1 + BT.bond.rec; }
     if (BT.tt) { hm *= 1 + BT.tt.hp; rm *= 1 + BT.tt.rec; } // 稱號：全隊生命／回復
     var hp = Math.round(stats.hp * hm);
-    return { slot: i, name: d.zh, el: d.el, hp: hp, max: hp, atk: stats.atk, rec: Math.round(stats.rec * rm), role: role, acd0: cd, acd: 0 };
+    return { slot: i, name: d.zh, el: d.el, hp: hp, max: hp, atk: stats.atk, rec: Math.round(stats.rec * rm), role: role, acd0: cd, acd: 0, ab: starAb(stats.stars), kit: STAR_AB[role] };
   });
+}
+/* ---------- 星級能力：戰鬥效果 ---------- */
+function abOn(role, k) { return BT.party.filter(function (p) { return p && p.hp > 0 && p.role === role && p.ab && p.ab[k]; }); } // 倒下的角色一律不生效
+function starSum(role) { var L = abOn(role, 'p'), x = STAR_AB[role].p; return Math.min(x.cap, L.length * x.up); }
+function starHealM() { return 1 + starSum('sup'); } // 輔助 3★：全隊獲得的治療
+function starAwake(p) { return !!(p.ab.a && p.kit.a.every && BT.turn % p.kit.a.every === 0); }
+function starAtkM(p, combo) { // 攻擊／近戰：自身消珠傷害（被動與覺醒相加，不連乘）
+  var up = 0; if (!p.ab) return 1;
+  if (p.role === 'atk' && p.ab.p && combo >= p.kit.p.combo) up += p.kit.p.up;
+  if ((p.role === 'atk' || p.role === 'melee') && starAwake(p)) { up += p.kit.a.up; starFx(p, p.kit.a.n); }
+  return 1 + up;
+}
+function starShield(n) { // 護盾累積；總量上限＝全隊最大生命的 40%
+  var add = Math.max(0, Math.min(Math.round(n), Math.round(BT.hpM * STAR_AB.tank.s.cap) - BT.barrier)); BT.barrier += add; return add;
+}
+function starGuard() { abOn('tank', 's').forEach(function (p) { if (starShield(p.max * p.kit.s.v[p.ab.s - 1])) starFx(p, p.kit.s.n); }); } // 坦克 6★／8★
+function starRain() { return abOn('sup', 's').reduce(function (n, p) { starFx(p, p.kit.s.n); return n + p.rec * p.kit.s.v[p.ab.s - 1]; }, 0); } // 輔助 6★／8★
+function starAfterFoe() { // 敵人行動後：坦克與輔助的覺醒（每人每場 1 次）
+  var out = []; if (BT.hp <= 0) return out;
+  if (BT.hp < BT.hpM * STAR_AB.tank.a.below) { // 一次只用一位，留給下一次危急
+    var t = abOn('tank', 'a').filter(function (p) { return !p.awk; })[0];
+    if (t) { t.awk = 1; var add = starShield(t.max * t.kit.a.v), h = Math.min(t.max - t.hp, Math.round(t.max * t.kit.a.heal)); t.hp += h; BT.hp += h; starFx(t, t.kit.a.n); out.push(t.kit.a.n + '：護盾 +' + fmt(add) + '、回復 ' + fmt(h)); }
+  }
+  var down = BT.party.filter(function (p) { return p && p.hp <= 0; })[0], s = down && abOn('sup', 'a').filter(function (p) { return !p.awk; })[0];
+  if (s) { s.awk = 1; down.hp = Math.round(down.max * s.kit.a.v); BT.hp += down.hp; starFx(s, s.kit.a.n); out.push(s.kit.a.n + '：' + down.name + ' 復活'); }
+  return out;
+}
+async function starFollow(who, guards, wfb, atk) { // 攻擊／近戰 6★：消珠攻擊後的追擊；照樣套用屬性、護盾、減傷、反傷
+  for (var i = 0; i < who.length; i++) {
+    var p = who[i], lv = p.ab && p.hp > 0 && (p.role === 'atk' || p.role === 'melee') ? p.ab.s : 0; if (!lv) continue;
+    var T = p.kit.s.aoe ? livingFoes() : [pickFoe()].filter(Boolean), sum = 0; if (!T.length) break;
+    starFx(p, p.kit.s.n);
+    T.forEach(function (u) {
+      var g = guards[u.id], m = elMult(p.el, g ? g.el : u.el || BT.foe.el), node = foeNode(u), pos = foeHitPos(node);
+      var n = hurtFoe(u, p.atk * p.kit.s.v[lv - 1] * m * (g ? g.cut * (p.el === 'fire' ? g.fire : 1) : 1));
+      dmgFloat(pos, n, p.el, m); if (n) hitFlash(node); sum += n; atk.reflect += n * (g ? g.reflect : 0); if (u.hp <= 0) atk.killed = true; if (atk.hit.indexOf(u) < 0) atk.hit.push(u);
+    });
+    atk.total += sum; if (sum) logStrike(p.name + '・' + p.kit.s.n, false, T.length > 1 ? '敵方 ' + T.length + ' 隻' : T[0].name, sum);
+    syncFoeHp(); updBars(); if (!await wfb(bMs(170))) return false;
+  }
+  return true;
+}
+function starFx(p, txt) { // 角色頭上的能力名稱
+  var t = $('cgTeam'), at = t && centerOf(t.children[p.slot]); if (!at) return;
+  var f = document.createElement('div'); f.className = 'cg-float star-ab'; f.textContent = '★ ' + txt.replace('星辰覺醒・', '覺醒・');
+  f.style.left = at.x + 'px'; f.style.top = (at.y - 46) + 'px'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1100);
 }
 function live(i) { return BT.party[i] && BT.party[i].hp>0; }
 function healParty(n) {
+  n = Math.round(n * starHealM());
   BT.party.filter(function(p){return p && p.hp>0;}).sort(function(a,b){return a.hp/a.max-b.hp/b.max;}).forEach(function(p){
     var add = Math.min(n,p.max-p.hp); p.hp+=add; BT.hp+=add; n-=add;
   });
@@ -6435,6 +6590,7 @@ function healParty(n) {
 function hitParty(amount) {
   if (live(0) && BT.leadReduction) amount = Math.round(amount * (1 - BT.leadReduction));
   if (BT.tt && BT.tt.cut) amount = Math.round(amount * (1 - BT.tt.cut)); // 稱號：受到傷害降低
+  var sg = starSum('tank'); if (sg) amount = Math.round(amount * (1 - sg)); // 坦克 3★
   var shield = Math.min(BT.barrier,amount);
   BT.barrier-=shield; amount-=shield;
   var dealt = 0;
@@ -6486,7 +6642,7 @@ async function heroVolleys(vols, G, wfb) { // 回傳 { total 實際總傷害, ki
         if (!u || u.hp <= 0) return;
         var g = G[u.id], m = elMult(v.el, g.el), r = R.filter(function (x) { return x.u === u; })[0];
         if (!r) { var node = foeNode(u); R.push(r = { u: u, node: node, pos: foeHitPos(node), n: 0, m: m }); }
-        var n = hurtFoe(u, h.dmg * m * g.cut * (v.el === 'fire' ? g.fire : 1));
+        var n = hurtFoe(u, h.dmg * (h.low && u.hp < (u.max || u.hpM) * h.low[0] ? 1 + h.low[1] : 1) * m * g.cut * (v.el === 'fire' ? g.fire : 1));
         r.n += n; out.total += n; out.reflect += n * g.reflect; if (u.hp <= 0) out.killed = true;
       });
     });
@@ -8449,6 +8605,7 @@ function orbBattle(opt) {
     var hx = opt.wb.hpX || 1; if (hx !== 1) { BT.party.forEach(function (p) { if (p) { p.hp = Math.round(p.hp * hx); if (p.max) p.max = Math.round(p.max * hx); } }); BT.hp = BT.hpM = BT.party.reduce(function (n, p) { return n + (p ? p.hp : 0); }, 0); }
     BT.rec = Math.round(BT.rec * (opt.wb.recX || 1));
   } // 世界王學習祝福（只在世界王戰鬥）
+  abOn('tank', 's').forEach(function (p) { starShield(p.max * p.kit.s.v[p.ab.s - 1]); }); // 坦克 6★：開戰護盾
   BT.board = [];
   for (var i = 0; i < 30; i++) BT.board.push(ORBS[weightedIndex(BCFG.dropW)]);
   var lead = members[0] ? cardDef(members[0].cid).lead : { name: '—', desc: '' };
@@ -8677,7 +8834,7 @@ function drawTeam() {
     return '<div class="bs-card' + teamSkillClass(i) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + skillCd(c) + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
       '<i class="rt-ring"></i><span class="rt-hp">' + fmt(BT.party[i].hp) + '</span><div class="pic framed bsel-' + d.el + '"><div class="face">' + inner + '</div></div>' + badge + role +
       '<span class="cdc">' + teamSkillMark(i) + '</span><span class="role-tag" style="--ec:' + E.color + '"><b class="elc" style="--ec:' + E.color + '">' + E.name + '</b></span>' +
-      '<div class="info"><div class="stars">' + '★'.repeat(s.stars) + '</div><div class="lv">Lv.' + c.lv + '</div></div></div>';
+      '<div class="info"><div class="stars' + (s.stars > 6 ? ' n' : '') + '">' + (s.stars > 6 ? s.stars + '★' : '★'.repeat(s.stars)) + '</div><div class="lv">Lv.' + c.lv + '</div></div></div>';
   }).join('');
 }
 function drawBoard() {
@@ -8804,7 +8961,7 @@ async function resolve() {
   setPhase('attack');
   /* 攻擊：每一組消珠分開結算（3 顆 1.00、4 顆 1.25、5 顆 1.50…每多 1 顆 +0.25；5 顆以上打全體）。
      vols＝動畫批次：同屬性、同攻擊範圍的組一起出手，傷害仍然一組一組算。 */
-  var mult = COMBO_MULT(Math.max(1, combo)), attackers = [], vols = [], waiting = 0;
+  var mult = COMBO_MULT(Math.max(1, combo)), attackers = [], vols = [], waiting = 0, sam = {}; // sam：每位角色這回合的星級攻擊加成
   groups.forEach(function (g) {
     BT.members.forEach(function (c, i) {
       if (!c || !live(i)) return; var d = cardDef(c.cid); if (d.el !== g.el) return;
@@ -8812,10 +8969,10 @@ async function resolve() {
       if (attackers.indexOf(p) < 0) attackers.push(p);
       var bondM = (d.race === '元素族' && BT.bond ? 1 + BT.bond.atk : 1) * ttAtkM(g.el, combo); // 元素族羈絆；稱號：全隊／屬性攻擊、Combo、BOSS 傷害
       var skillM = (BT.elBoost[g.el] || 1) * (BT.selfBoost[i] || 1) * (BT.allBoost || 1) * (BT.shapeBoost[g.shape] || 1); // 主動技能的本回合增益
-      var dmg = instStats(c).atk * (.25 + .25 * g.n) * (BCFG.dmgScale || 1) * mult * leaderAttack(d, combo) * (BT.newYearMult || 1) * ORB_CD.roles[p.role].mult * skillM * bondM * (BT.grammar ? 1.5 : 1);
+      var dmg = instStats(c).atk * (.25 + .25 * g.n) * (BCFG.dmgScale || 1) * mult * leaderAttack(d, combo) * (BT.newYearMult || 1) * ORB_CD.roles[p.role].mult * skillM * bondM * (BT.grammar ? 1.5 : 1) * (sam[i] = sam[i] || starAtkM(p, combo));
       var v = vols.filter(function (x) { return x.el === g.el && x.aoe === g.aoe; })[0];
       if (!v) vols.push(v = { el: g.el, aoe: g.aoe, hits: [] });
-      v.hits.push({ i: i, dmg: dmg });
+      v.hits.push({ i: i, dmg: dmg, low: p.role === 'melee' && p.ab.p ? [p.kit.p.low, p.kit.p.up] : null }); // low：近戰 3★
     });
   });
   var supHeal = 0;
@@ -8824,6 +8981,7 @@ async function resolve() {
   var guards = {}, need = 0;
   livingFoes().forEach(function (u) { var g = guards[u.id] = foeGuard(u, { combo: combo, by: dmgBy, heal: heal }); need = Math.max(need, g.need); });
   var atk = await heroVolleys(vols, guards, waitForBattle); if (!atk) return;
+  if (!await starFollow(attackers, guards, waitForBattle, atk)) return;
   var total = atk.total, killed = atk.killed;
   if (total > 0) {
     var big = total >= (BT.foe.hpM || Infinity) * .25 || combo >= 6, st = $('cgStage').getBoundingClientRect(), k = stageScale();
@@ -8843,8 +9001,9 @@ async function resolve() {
     if (dmgBy.wood && u.key === 'guard') enemyHeal(u, u.rec); // 1-1：消木珠守衛回血
   });
   syncFoeHp();
-  var healSum = Math.round(heal * (1 + BT.rec / 5000) * mult) + Math.round(supHeal); // 回復珠＋支援型角色回復，攻擊結算後補血
-  if (healSum) { Sfx.play('reveal-n'); healParty(healSum); healFx(healSum); }
+  var healSum = Math.round(heal * (1 + BT.rec / 5000) * mult) + Math.round(supHeal) + Math.round(starRain()); // 回復珠＋支援型角色回復，攻擊結算後補血
+  if (healSum) { Sfx.play('reveal-n'); healParty(healSum); healFx(Math.round(healSum * starHealM())); }
+  if (BT.turn % STAR_AB.tank.s.every === 0) starGuard();
   showCombo(combo, extra, BT.studyCombo);
   updBars(); drawTeam();
   if (killed) { if (!await waitForBattle(bMs(550))) return; }
@@ -8856,6 +9015,7 @@ async function resolve() {
     setPhase('enemy');
     if (BT.opt.moss) mossTurn();
     else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); }
+    if (!BT.doomed) { var sa = starAfterFoe(); if (sa.length) foeMsg = [foeMsg].concat(sa).filter(Boolean).join(' · '); }
     if (BT.opt.wb && BT.hp > 0 && !BT.party.some(function (p) { return p && p.hp > 0; })) BT.hp = 0; // 世界王：隊員全部倒下＝結算
     if (BT.hp <= 0 || BT.doomed) { if (BT.doomed) $('cgMsg').textContent = '死亡倒數歸零…'; updBars(); drawTeam(); if (BT.opt.wb) $('cgMsg').textContent = '隊伍全部倒下，結算傷害…'; return lose(); }
   }
@@ -8897,7 +9057,7 @@ CG.skillInfo = function (i) {
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
     '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (skMaxOf(d) ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + (skillLvTxt(d, skillLv(c)) ? '<br><small>技能 Lv.' + skillLv(c) + ' 加成：' + esc(skillLvTxt(d, skillLv(c))) + '</small>' : '') + '</p></div>' +
-    '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + '・攻擊 CD ' + p.acd0 + ' 回合') + '</div>' +
+    starAbHtml(c, s.stars) + '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + '・攻擊 CD ' + p.acd0 + ' 回合') + '</div>' +
     '<div class="sk-state' + (canCast ? ' ok' : '') + '">' + esc(stat) + '</div>' +
     '<button type="button" class="sk-cast"' + (canCast ? '' : ' disabled') + '>發動技能</button></div>';
   ov.querySelector('.sk-cast').onclick = function () { ov.remove(); CG.skill(i); };
@@ -8918,7 +9078,7 @@ function activateSkill(i) {
     var rest = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return canMoveOrb(x.i) && x.o !== 'earth' && x.o !== 'heal' && x.o !== d.el; });
     for (var k2 = 0, nHeal = Math.min(fx.healOrbs, rest.length); k2 < nHeal; k2++) { x = rest.splice(Math.floor(Math.random() * rest.length), 1)[0]; BT.board[x.i] = 'heal'; changed.push(x.i); }
   }
-  if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); healFx(h); msgs.push('回復 ' + fmt(h)); }
+  if (fx && fx.healPct) { var h = Math.round(BT.hpM * fx.healPct); healParty(h); h = Math.round(h * starHealM()); healFx(h); msgs.push('回復 ' + fmt(h)); }
   if (fx && fx.delay) { enemies().forEach(function (u) { if (u.cd != null) u.cd += fx.delay; }); msgs.push('敵方攻擊延遲 ' + fx.delay + ' 回合'); }
   if (fx && fx.time) { BT.timeBonus += fx.time; msgs.push('轉珠時間 +' + fx.time + ' 秒'); }
   if (fx && fx.selfMult) { BT.selfBoost[i] = Math.max(BT.selfBoost[i] || 1, fx.selfMult); msgs.push('自身攻擊 ×' + fx.selfMult + (BT.party[i] && BT.party[i].acd > 0 ? '（但本回合攻擊 CD 中，不會出手）' : '')); }

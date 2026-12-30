@@ -34,7 +34,7 @@ window.ZNotify = (function () {
   /* ---------- 連線 ---------- */
   function start() { // 可以重複呼叫：同一位玩家已經在連線就直接用同一組
     var u = user(); if (S && S.user === u) return S.p; stop(); if (!u) return Promise.resolve(null);
-    var my = ++gen, s = S = { user: u, on: false, off: 0, t0: Date.now(), uid: '', db: null, base: [], fr: {}, room: {}, rd: lj('zntf_rd_' + u, {}), nt: {}, ntr: {}, old: false, net: false };
+    var my = ++gen, s = S = { user: u, on: false, off: 0, t0: Date.now(), uid: '', db: null, base: [], fr: {}, room: {}, rd: lj('zntf_rd_' + u, {}), nt: {}, ntr: {}, deletedMail: lj('zntf_mdel_' + u, {}), old: false, net: false };
     s.p = Promise.resolve().then(function () {
       var C = W.ZODIAC_CLOUD || {}; if (!W.ZFB || !C.rtdb || !C.firebase) throw Object.assign(new Error('Firebase 還沒有設定'), { off: true });
       return ZFB.go(api);
@@ -73,11 +73,14 @@ window.ZNotify = (function () {
         fr.once('value', function (x) { if (!first) return; first = false; x.forEach(function (c) { friend(s, c.key, c.val()); }); s.mig = null; if (!s.rd._v) mark(s, '_v', now()); ok(); }, deny).catch(function () { });
         on(s, fr, 'child_added', add, deny); on(s, fr, 'child_changed', add); on(s, fr, 'child_removed', function (x) { delete s.fr[x.key]; detach(s, x.key); emit(); });
         var q = db.ref('soc/nt/' + me).orderByChild('at').limitToLast(MAXR), rr = db.ref('soc/ntr/' + me);
-        once(rr).catch(function () { return null; }).then(function (r) {
+        var deleted = db.ref('soc/seen/' + me + '/d');
+        on(s, deleted, 'value', function(x){ if(S===s) removeMails(Object.keys(x.val() || {})); });
+        Promise.all([once(rr).catch(function () { return null; }), once(deleted).catch(function(){return null;}), api('mailDeleted').catch(function(){return null;})]).then(function (values) {
+          if (S !== s) return; removeMails(Object.keys(values[1] || {}).concat(values[2] && values[2].deleted || [])); var r = values[0];
           Object.keys(r || {}).forEach(function (k) { s.ntr[k] = 1; }); if (S !== s) return;
           on(s, rr, 'child_added', function (x) { if (s.ntr[x.key]) return; s.ntr[x.key] = 1; cards.slice().forEach(function (c) { if (c.x.id === x.key) drop(c); }); emit(); });
-          var got = function (x) { var v = x.val(); if (!v || !TYPE[v.t]) return; v.id = x.key; var fresh = !s.nt[x.key]; s.nt[x.key] = v; emit(); if (!fresh) cards.forEach(function (c) { if (c.x.id === x.key) Object.assign(c.x, v); }); if (fresh) { (handlers[v.t] || []).forEach(function (f) { try { f(v); } catch (e) { } }); if (!s.ntr[x.key]) pop(v); } };
-          on(s, q, 'child_added', got); on(s, q, 'child_changed', got); on(s, q, 'child_removed', function (x) { delete s.nt[x.key]; emit(); });
+          var got = function (x) { var v = x.val(); if (!v || !TYPE[v.t]) return; v.id = x.key; if(hidden(v))return; var fresh = !s.nt[x.key]; s.nt[x.key] = v; emit(); if (!fresh) cards.forEach(function (c) { if (c.x.id === x.key) Object.assign(c.x, v); }); if (fresh) { (handlers[v.t] || []).forEach(function (f) { try { f(v); } catch (e) { } }); if (!s.ntr[x.key]) pop(v); } };
+          on(s, q, 'child_added', got); on(s, q, 'child_changed', got); on(s, q, 'child_removed', function (x) { delete s.nt[x.key]; cards.slice().forEach(function(c){if(c.x.id===x.key)drop(c);}); emit(); });
         });
       });
     });
@@ -117,15 +120,23 @@ window.ZNotify = (function () {
 
   /* ---------- 未讀數、清單 ---------- */
   function expired(x) { return x.t === 'game' && x.exp && now() > x.exp; }
+  function hidden(x) { var id = x && x.t === 'mail' && (x.ref || /^ml-/.test(x.id || '') && x.id.slice(3)); return !!(id && S && S.deletedMail && S.deletedMail[id]); }
+  function removeMails(ids, owner) { // 只由後端確認刪除成功或伺服器刪除記錄呼叫
+    if(!S || owner && S.user !== owner)return; var s=S; s.deletedMail=s.deletedMail||{};
+    [].concat(ids || []).forEach(function(id){if(typeof id==='string' && /^[\w-]{1,60}$/.test(id))s.deletedMail[id]=1;});
+    Object.keys(s.nt).forEach(function(id){if(hidden(s.nt[id]))delete s.nt[id];});
+    cards.slice().forEach(function(c){if(hidden(c.x))drop(c);});
+    ls('zntf_mdel_' + s.user,s.deletedMail); emit();
+  }
   function isRead(x) { return !S || !!S.ntr[x.id] || expired(x); }
   function counts() {
     if (!S || !S.on) return null; var o = { dm: 0, friend: 0, game: 0, guild: 0, mail: 0, sys: 0 }, mu = lj('zsoc_mute_' + S.user, {});
-    Object.keys(S.room).forEach(function (k) { if (!mu[k]) o.dm += unread(k); }); Object.keys(S.nt).forEach(function (k) { if (!isRead(S.nt[k])) o[S.nt[k].t]++; }); return o;
+    Object.keys(S.room).forEach(function (k) { if (!mu[k]) o.dm += unread(k); }); Object.keys(S.nt).forEach(function (k) { if (!hidden(S.nt[k]) && !isRead(S.nt[k])) o[S.nt[k].t]++; }); return o;
   }
   function list(t) { // 新到舊；私人訊息每位好友一列
     if (!S || !S.on) return []; var L = [];
     if (!t || t === 'dm') Object.keys(S.room).forEach(function (k) { var r = S.room[k], p = S.fr[k] || {}; if (r.last) L.push({ id: 'dm:' + k, t: 'dm', s: k, n: p.n || '好友', ch: p.ch, x: (r.last.me ? '你：' : '') + r.last.x, at: r.last.at, u: unread(k), read: !unread(k) }); });
-    Object.keys(S.nt).forEach(function (k) { var x = S.nt[k]; if (!t || x.t === t) L.push(Object.assign({ read: isRead(x), gone: expired(x) }, x)); });
+    Object.keys(S.nt).forEach(function (k) { var x = S.nt[k]; if (!hidden(x) && (!t || x.t === t)) L.push(Object.assign({ read: isRead(x), gone: expired(x) }, x)); });
     return L.sort(function (a, b) { return b.at - a.at; });
   }
   function read(id) { // 標記一則已讀
@@ -147,6 +158,7 @@ window.ZNotify = (function () {
   function face(x) { return '<span class="zf-face">' + (x.t !== 'mail' && x.t !== 'sys' && /^[a-z]{2,12}$/.test(x.ch || '') ? '<img alt="" src="' + BASE + 'games/shared/img/char-' + x.ch + '.webp" onerror="this.remove()">' : '') + '<i>' + TYPE[x.t][0] + '</i></span>'; }
   function clock(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }, s = p(d.getHours()) + ':' + p(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? s : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + s; }
   function pop(x) {
+    if(hidden(x))return;
     var L = seenIds(); if (L.indexOf(x.id) >= 0) return; L.push(x.id); ls('zntf_seen', L.slice(-300), sessionStorage); // 同一個編號只跳一次（重連、換場景都一樣）
     if (!S || x.at - S.off < since() || expired(x)) return; var p = prefs(), q = quiz(), big = x.t === 'game'; if (big && handlers.ingame && handlers.ingame[0]()) return; // 多人大廳自己會顯示邀請
     if (p.dnd || q && !big) return; if (!q) sound(x); card(x);
@@ -167,7 +179,7 @@ window.ZNotify = (function () {
     if (!yes) { read(x.id); if (S && S.db) S.db.ref('multiplayer/invites/' + S.uid + '/' + x.inv).remove().catch(function () { }); return; }
     if (!handlers.join) return leave('game:' + x.id); /* 回學院後再加入 */ return handlers.join[0](x);
   }
-  function openItem(x) { cards.slice().forEach(function (c) { if (c.x.t !== 'game') drop(c); }); /* 其他卡片收起來（仍是未讀），不要壓在剛打開的畫面上 */ if (x.t !== 'dm') read(x.id); if (handlers.open && handlers.open[0](x) !== false) return; leave(x.t + ':' + (x.t === 'dm' ? x.s : x.ref || x.k || '')); }
+  function openItem(x) { if(hidden(x))return; cards.slice().forEach(function (c) { if (c.x.t !== 'game') drop(c); }); /* 其他卡片收起來（仍是未讀），不要壓在剛打開的畫面上 */ if (x.t !== 'dm') read(x.id); if (handlers.open && handlers.open[0](x) !== false) return; leave(x.t + ':' + (x.t === 'dm' ? x.s : x.ref || x.k || '')); }
   function leave(go) { alive(); ls('zntf_go', { go: go, at: Date.now() }, sessionStorage); location.href = BASE + 'index.html'; } // 在咖啡館、星語大陸：回學院後自動打開
   function pending() { var g = lj('zntf_go', null, sessionStorage); try { sessionStorage.removeItem('zntf_go'); } catch (e) { } return g && Date.now() - g.at < 180000 ? g.go : ''; }
 
@@ -186,5 +198,5 @@ window.ZNotify = (function () {
   W.addEventListener('storage', function (e) { if (S && e.key === 'zntf_pref_' + S.user) emit(); if (!A() && e.key === 'zodiac_session') { if (!user()) stop(); else start(); } });
   if (!A() && BASE) setTimeout(start, 300); // 咖啡館、星語大陸：用同一個登入狀態自動開始
   return { start: start, stop: stop, on: function (f) { subs.push(f); }, hook: function (k, f) { (handlers[k] = handlers[k] || []).push(f); }, ready: function () { return !!(S && S.on); }, state: function () { return S; }, live: function () { return !!(S && S.on && !S.old); },
-    counts: counts, list: list, read: read, readAll: readAll, readChat: readChat, unread: unread, room: function (sid) { return S && S.room[sid] || null; }, history: history, setFriends: setFriends, answer: answer, open: openItem, pending: pending, prefs: prefs, setPref: setPref, sound: sound, face: face, clock: clock, TYPE: TYPE, api: api, _t: { rang: log, cards: function () { return cards; }, pop: pop } };
+    counts: counts, list: list, hidden: hidden, removeMails: removeMails, read: read, readAll: readAll, readChat: readChat, unread: unread, room: function (sid) { return S && S.room[sid] || null; }, history: history, setFriends: setFriends, answer: answer, open: openItem, pending: pending, prefs: prefs, setPref: setPref, sound: sound, face: face, clock: clock, TYPE: TYPE, api: api, _t: { rang: log, cards: function () { return cards; }, pop: pop } };
 })();

@@ -1,0 +1,27 @@
+// GM 寄信的寄件者名稱：用角色資訊卡的名稱、由雲端依登入身分決定。執行：node tests/mail-sender.check.cjs（全部用記憶體模擬，不碰正式資料）
+const h = require('./save-hub.lib.cjs')(), { user, G, post, ctx, tabs } = h; let pass = 0, fail = 0;
+const ok = (n, v, x) => { v ? pass++ : fail++; console.log((v ? '  ok ' : '❌ ') + n, v ? '' : JSON.stringify(x)); };
+user('amy', 1, 500); user('sindy_login', 1, 0, 0, 'super'); user('tea', 1, 0, 0, 'teacher');
+const acct = tabs[G('SH.user')], row = u => acct.find(r => r[0] === u), put = (u, c) => G('writeSave')(u, { rev: 0, data: { ['zodiac_character_' + u]: JSON.stringify(c) } });
+const send = (u, m) => post(u, 'adminSendMail', { reason: '測試', mail: Object.assign({ to: ['amy'], title: '信', body: '內容', rewards: [] }, m) });
+const inbox = () => post('amy', 'inbox').mails, by = id => inbox().find(m => m.id === id);
+put('sindy_login', { kind: 'preset', id: 'wizard', name: 'Gm~sindy', renamed: true });
+const a = send('sindy_login', { fromName: '老師', rewards: [{ k: 'starCoin', n: 30 }] });
+ok('GM 寄信＝角色卡名稱', a.success && by(a.mail.id).fromName === 'Gm~sindy', a);
+const f = send('sindy_login', { fromName: '冒充的名字', from: '亂填' }); ok('網頁送來的名稱不採用', by(f.mail.id).fromName === 'Gm~sindy', f);
+ctx.gmStPut({ sindy_login: { st: 'public', disp: '別的顯示名' } });
+const g = post('sindy_login', 'adminGrant', { reason: '測', grant: { target: 'users', list: ['amy'], rewards: [{ k: 'starCoin', n: 5 }] } }), gm = by(g.id);
+ok('批量發獎勵：同一個名稱、沒有前綴和帳號', gm.fromName === 'Gm~sindy' && !/星辰管理者|老師|sindy_login|別的/.test(gm.title + gm.body), gm);
+ok('後台預覽拿到同一個名稱', post('sindy_login', 'adminGrants').me === 'Gm~sindy');
+put('sindy_login', { kind: 'preset', id: 'wizard', name: '新名字', renamed: true });
+const n = send('sindy_login', {}); ok('改名後新信用新名稱', by(n.mail.id).fromName === '新名字'); ok('歷史信件保留當時名稱', by(a.mail.id).fromName === 'Gm~sindy' && by(g.id).fromName === 'Gm~sindy');
+const now = new Date(Date.now() - 1000); G('bcSheet')().appendRow(['bc1', now, now, 'reward', '禮物', '內容', 'u:amy', 'gold', 6, true, true, JSON.stringify([{ k: 'starCoin', n: 7 }]), true, '有效', 'sindy_login', '別的顯示名', '']); G('bcDrop')(); G('bcDue')();
+const bm = inbox().find(m => m.title === '禮物'); ok('廣播附的獎勵信也一致', bm && bm.fromName === '新名字', bm);
+put('sindy_login', { kind: 'preset', id: 'cat' }); ok('沒自訂名稱＝角色原名', by(send('sindy_login', {}).mail.id).fromName === '月光小貓');
+const ls = ctx.loadSaveSheet; row('sindy_login')[7] = 'Gm~sindy'; ctx.loadSaveSheet = () => { throw Error('忙碌'); }; ok('存檔暫時讀不到：用帳號表記的角色名稱', by(send('sindy_login', {}).mail.id).fromName === 'Gm~sindy');
+row('sindy_login')[7] = ''; const z = send('sindy_login', {}); ok('完全沒有角色：不露出登入帳號', by(z.mail.id).fromName === '星語魔法學院', by(z.mail.id)); ctx.loadSaveSheet = ls;
+row('amy')[11] && 0; const cls = G('scopeCtx'); ctx.scopeCtx = x => x.role === 'teacher' ? { cls: ['A'], names: { amy: 1 }, has: q => q === 'amy' } : cls(x);
+const t = send('tea', { fromName: '偽裝GM', to: '*' }); ok('一般教師寄信維持「老師」、收件人不變', t.success && by(t.mail.id).fromName === '老師' && t.mail.to.join() === 'amy', t);
+ok('教師寄給別班照樣擋下', !send('tea', { to: ['bob'] }).success); ok('玩家不能寄信', !send('amy', {}).success);
+const w0 = post('amy', 'inbox').got.length, c = post('amy', 'claim', { ids: [a.mail.id] }); ok('附件照常領取、不能重複領', c.success && c.claimed.length === 1 && c.rewards[0].n === 30 && !(post('amy', 'claim', { ids: [a.mail.id] }).claimed || []).length, c);
+console.log(pass + ' 通過、' + fail + ' 失敗'); process.exit(fail ? 1 : 0);
