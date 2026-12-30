@@ -471,7 +471,7 @@
     if (el('mbFont')) return;
     var l = document.createElement('link'); l.id = 'mbFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap'; document.head.appendChild(l);
   }
-  function openBox(tab, id) { ensureBox(); mbFont(); box.tab = tab || box.tab; box.sel = id || null; box.chk = {}; cfClose(); sortMails(); el('mbOv').hidden = false; mbFit(); paint(); refresh(); }
+  function openBox(tab, id) { ensureBox(); mbFont(); box.tab = tab || box.tab; box.sel = id || null; box.shown = null; box.chk = {}; cfClose(); sortMails(); el('mbOv').hidden = false; mbFit(); paint(); refresh(); }
   function closeBox() { if (el('mbOv')) el('mbOv').hidden = true; badge(); }
   function cfClose() { var c = el('mbOv') && el('mbOv').querySelector('.mb-cf'); if (c) { c.hidden = true; c.innerHTML = ''; } box.cfGo = null; }
   function delAsk(ids, gotOnly) { // 刪除確認視窗
@@ -509,8 +509,13 @@
   function mbHead(ic, title, from, at, extra) { // 閱讀區上方：圖示＋標題、寄件者＋日期
     return '<h4>' + ic + '<span>' + esc(title || '(無標題)') + '</span></h4><div class="mb-meta"><span class="fe" aria-hidden="true"></span><span class="fr">寄件者：' + from + '</span>' + (extra || '') + '<time title="' + dstr(at) + '">' + mdstr(at) + '</time></div>';
   }
-  function paint() {
+  function paint() { // 同一封信重畫（領取、勾選、背景更新）時留在原本捲到的位置；換一封信才回到最上面
     var ov = el('mbOv'); if (!ov) return;
+    var p = ov.querySelector('.mb-paper'), top = p ? p.scrollTop : 0, was = box.shown;
+    paintBox(ov); box.shown = box.tab + ':' + box.sel;
+    p = ov.querySelector('.mb-paper'); if (p && top && was === box.shown) p.scrollTop = top;
+  }
+  function paintBox(ov) {
     var s = st(), tab = box.tab, sys = tab === 'sys', mail = tab === 'mail', list = mail ? box.mails : sys ? box.bc : box.news;
     box.chk = box.chk || {};
     if (!box.sel && list.length) box.sel = list[0].id;
@@ -546,7 +551,7 @@
     if (!cur) { v.innerHTML = '<div class="mb-none"><img src="' + MB_IMG + 'mb-env.webp" alt=""><p>點左邊的信件來閱讀</p></div>'; badge(); return; }
     if (!mail) { paintNewsView(v, cur); badge(); return; }
     var got = !!box.got[cur.id], rw = mail && hasRw(cur), gm = /^星辰管理者/.test(cur.fromName || '');
-    v.innerHTML = '<div class="mb-paper">' + mbHead('<img class="tro" src="' + MB_IMG + (isRank(cur) ? 'mb-trophy' : 'mb-env') + '.webp" alt="">', cur.title, gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師'), cur.at, cur.end ? '<span class="due">期限到 ' + esc(cur.end) + '</span>' : '') +
+    v.innerHTML = '<div class="mb-paper" tabindex="0" role="region" aria-label="信件閱讀區">' + mbHead('<img class="tro" src="' + MB_IMG + (isRank(cur) ? 'mb-trophy' : 'mb-env') + '.webp" alt="">', cur.title, gm ? gmFrom(cur.fromName) : esc(cur.fromName || '老師'), cur.at, cur.end ? '<span class="due">期限到 ' + esc(cur.end) + '</span>' : '') +
       '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
       (rw ? '<div class="mb-gift"><b><span class="tic gf"></span>附件獎勵</b><div class="mb-gl' + (cur.rewards.length > 2 ? ' many' : '') + '">' + mbRw(cur.rewards) + '</div></div>' : '') +
       '<div class="mb-vf">' + (!rw ? '' : got ? '<span class="mb-done"><img src="' + MB_IMG + 'check.webp" alt="">獎勵已領取</span>' : '<button class="mb-claim"' + (box.busy ? ' disabled>領取中…' : '>領取獎勵') + '</button>') +
@@ -560,7 +565,7 @@
   function paintNewsView(v, cur) { // 公告：羊皮紙＋活動期間（全服公告不能刪除，打開就算已讀）
     var td = new Date(), today = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0') + '-' + String(td.getDate()).padStart(2, '0');
     var st1 = cur.start && today < cur.start ? ['soon', '即將開始'] : cur.end && today > cur.end ? ['over', '已結束'] : ['on', '進行中'];
-    v.innerHTML = '<div class="mb-paper">' + mbHead('<span class="nb big' + (cur.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>', cur.title, '星語魔法學院', cur.at, cur.pop ? '<em class="mb-pin">重要公告</em>' : '') +
+    v.innerHTML = '<div class="mb-paper" tabindex="0" role="region" aria-label="信件閱讀區">' + mbHead('<span class="nb big' + (cur.pop ? ' pin' : '') + '"><span class="ti ti-news"></span></span>', cur.title, '星語魔法學院', cur.at, cur.pop ? '<em class="mb-pin">重要公告</em>' : '') +
       '<div class="mb-body">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
       (cur.start || cur.end ? '<div class="mb-gift mb-period"><b><span class="cal" aria-hidden="true"></span>活動期間</b><div class="mb-grow"><span class="mb-rw">' + esc((cur.start || '即日起').replace(/-/g, '/')) + ' ～ ' + esc((cur.end || '另行通知').replace(/-/g, '/')) + '</span><i class="mb-gsep"></i><span class="mb-pst ' + st1[0] + '">' + st1[1] + '</span></div></div>' : '') +
       '<div class="mb-vf"><span class="mb-readmark"><img src="' + MB_IMG + 'check.webp" alt="">已讀・全服公告不能刪除</span></div></div>';
@@ -571,7 +576,7 @@
     var set = '<div class="mb-gift mb-bcset2"><b><span class="ti ti-sys" aria-hidden="true"></span>通知設定</b><small class="mb-only">只影響這台裝置</small><div class="mb-sw">' +
       '<label><input type="checkbox" data-fx="anim"' + (fx.anim ? ' checked' : '') + '><span class="tg"></span>魔法動畫特效</label>' +
       '<label><input type="checkbox" data-fx="sound"' + (fx.sound ? ' checked' : '') + '><span class="tg"></span>提示音效</label></div></div>';
-    v.innerHTML = '<div class="mb-paper">' + (cur ? mbHead('<span class="nb big sb k-' + k + '">' + (Zb ? Zb.icon(cur.kind) : '📡') + '</span>', cur.title, cur.gm ? gmFrom('星辰管理者・' + cur.gm) : '星語魔法學院', cur.at, '<em class="mb-kind">' + esc(SYS_KIND[k] || '系統通知') + '</em>') +
+    v.innerHTML = '<div class="mb-paper" tabindex="0" role="region" aria-label="信件閱讀區">' + (cur ? mbHead('<span class="nb big sb k-' + k + '">' + (Zb ? Zb.icon(cur.kind) : '📡') + '</span>', cur.title, cur.gm ? gmFrom('星辰管理者・' + cur.gm) : '星語魔法學院', cur.at, '<em class="mb-kind">' + esc(SYS_KIND[k] || '系統通知') + '</em>') +
       '<div class="mb-bcbody c-' + esc(cur.color || 'purple') + '">' + esc(cur.body || '').replace(/\n/g, '<br>') + '</div>' +
       (cur.rw ? '<p class="mb-rwtip"><img src="' + MB_IMG + 'mb-env.webp" alt="">這則廣播的獎勵已經寄到「信件」，記得去領取喔！</p>' : '') :
       '<div class="mb-none"><img src="' + MB_IMG + 'mb-env.webp" alt=""><p>目前沒有系統通知</p></div>') + set + '</div>';
