@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, key: typeof fbHide === 'function' ? 1 : 0, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -115,11 +115,13 @@ function doPost(e) {
     return json(wpReply(out));
   } catch (err) {
     try { if (typeof socFlush === 'function') socFlush(); } catch (x) { } // 失敗路徑排的不通過標記（socVeto）也要送出去
-    return json(wpReply({ success: false, message: String(err.message || err) })); // 動作失敗但錢包可能已經收下：一樣要告訴玩家端
+    return json(wpReply({ success: false, message: noKey(err.message || err) })); // 動作失敗但錢包可能已經收下：一樣要告訴玩家端
   }
 }
 function xwNeed() { if (typeof xwLink !== 'function') throw new Error('跨站世界還沒有安裝：請在 Apps Script 新增一個指令碼檔案，貼上「星語跨站世界.gs」'); return true; }
 function exNeed() { if (typeof exchangeInfo !== 'function') throw new Error('貨幣兌換所還沒有安裝：請在 Apps Script 新增一個指令碼檔案，貼上 currency-exchange.gs'); return true; }
+/** 遮掉錯誤訊息裡的密鑰：連不上 Firebase 時，Apps Script 的錯誤會附上完整網址（?auth=密鑰） */
+function noKey(s) { return String(s == null ? '' : s).replace(/([?&]auth=)[^&\s"'\\]*/g, '$1（已隱藏）'); }
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 var ACTIONS = {
@@ -4239,10 +4241,10 @@ function readSettings() {
 function gmLog(u, act, target, reason, before, after) {
   var cut = function (o) {
     if (o === undefined || o === null || o === '') return '';
-    var s = typeof o === 'string' ? o : JSON.stringify(o);
+    var s = noKey(typeof o === 'string' ? o : JSON.stringify(o));
     return safe(s.length > 45000 ? s.slice(0, 45000) + '…（太長，已截斷）' : s);
   };
-  sheet('log').appendRow([new Date(), u.name, ROLES[u.role] || u.role || '', act, safe(target), safe(reason), cut(before), cut(after)]);
+  sheet('log').appendRow([new Date(), u.name, ROLES[u.role] || u.role || '', act, safe(target), safe(noKey(reason)), cut(before), cut(after)]);
 }
 function readLogs(n) {
   return rows('log').slice(-n).reverse().map(function (r) {

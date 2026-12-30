@@ -21,6 +21,9 @@
 var FB_DEF_URL = 'https://astra-learning-academy-d267e-default-rtdb.asia-southeast1.firebasedatabase.app';
 var FB_Q = null, FB_IN_POST = false; // doPost 會把 FB_IN_POST 設成 true：請求結束才送；排程觸發時直接送
 function fbProps() { var p = PropertiesService.getScriptProperties(); return { url: String(p.getProperty('FB_URL') || FB_DEF_URL).replace(/\/+$/, ''), secret: p.getProperty('FB_SECRET') || '' }; }
+/** 錯誤訊息不能帶出密鑰：網址裡的 ?auth=… 一律遮掉（存進 FB_ERR 之前、顯示之前都要經過這裡） */
+function fbHide(s) { return String(s == null ? '' : s).replace(/([?&]auth=)[^&\s"'\\]*/g, '$1（已隱藏）'); }
+function fbErr() { return fbHide(PropertiesService.getScriptProperties().getProperty('FB_ERR') || ''); }
 function fbOn() { try { return !!fbProps().secret; } catch (e) { return false; } }
 /** 排入待推送（同一個請求裡同一個 key 只送最後一次） */
 function fbMark(key, val) { if (typeof fbFeat === 'function' && !fbFeat('pub')) return; if (!FB_Q) FB_Q = {}; FB_Q[key] = val; if (!FB_IN_POST) fbFlush(); }
@@ -34,7 +37,7 @@ function fbFlush() {
     var code = r.getResponseCode();
     if (code >= 300) PropertiesService.getScriptProperties().setProperty('FB_ERR', new Date().toISOString() + ' ' + code + ' ' + String(r.getContentText()).slice(0, 200));
     return code;
-  } catch (e) { try { PropertiesService.getScriptProperties().setProperty('FB_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (x) { } return 0; }
+  } catch (e) { try { PropertiesService.getScriptProperties().setProperty('FB_ERR', new Date().toISOString() + ' ' + fbHide(e.message || e).slice(0, 200)); } catch (x) { } return 0; }
 }
 
 /* ---------- 各系統的快照 ---------- */
@@ -55,11 +58,11 @@ function fbBc(x) { // x：bcPub 格式
 function adminRtAct(b) {
   var g = gm(b, 'settings'); superOnly(g, '即時層');
   var c = fbProps(), p = PropertiesService.getScriptProperties(), op = String(b.op || 'get');
-  if (op === 'get') return { success: true, on: !!c.secret, url: c.url, err: p.getProperty('FB_ERR') || '' };
+  if (op === 'get') return { success: true, on: !!c.secret, url: c.url, err: fbErr() };
   if (op === 'test') {
     if (!c.secret) throw new Error('還沒有設定 FB_SECRET（Apps Script → 專案設定 → 指令碼屬性）');
     var t = Date.now(); fbMark('ping', { at: t }); var code = fbFlush();
-    if (code < 200 || code >= 300) throw new Error('寫入失敗（' + code + '）：' + (p.getProperty('FB_ERR') || '請檢查密鑰'));
+    if (code < 200 || code >= 300) throw new Error('寫入失敗（' + code + '）：' + (fbErr() || '請檢查密鑰'));
     var back = UrlFetchApp.fetch(c.url + '/pub/ping.json', { muteHttpExceptions: true }), bc = back.getResponseCode(), got = bc === 200 ? JSON.parse(back.getContentText() || 'null') : null;
     var pub = !!(got && got.at === t), priv = UrlFetchApp.fetch(c.url + '/.json?shallow=true', { muteHttpExceptions: true }).getResponseCode();
     p.deleteProperty('FB_ERR');
@@ -75,7 +78,7 @@ function fbCheck() {
   var c = fbProps();
   if (!c.secret) { Logger.log('❌ 還沒有設定 FB_SECRET：專案設定 → 指令碼屬性 → 新增屬性 FB_SECRET'); return; }
   var t = Date.now(); FB_IN_POST = true; fbMark('ping', { at: t }); var code = fbFlush(); FB_IN_POST = false;
-  if (code < 200 || code >= 300) { Logger.log('❌ 寫入失敗（' + code + '）：' + (PropertiesService.getScriptProperties().getProperty('FB_ERR') || '請檢查密鑰')); return; }
+  if (code < 200 || code >= 300) { Logger.log('❌ 寫入失敗（' + code + '）：' + (fbErr() || '請檢查密鑰')); return; }
   var pub = UrlFetchApp.fetch(c.url + '/pub/ping.json', { muteHttpExceptions: true }), priv = UrlFetchApp.fetch(c.url + '/.json?shallow=true', { muteHttpExceptions: true }).getResponseCode();
   Logger.log('✅ 寫入成功');
   Logger.log(pub.getResponseCode() === 200 && String(pub.getContentText()).indexOf(String(t)) >= 0 ? '✅ 公開資料可以讀取' : '❌ 讀不到 /pub：請檢查 Firebase 安全規則');

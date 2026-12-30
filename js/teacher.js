@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=121-split'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=122-key'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -3900,7 +3900,7 @@
       (j.err ? '<div class="tc-tip" style="background:#fee2e2">最近一次推送失敗：' + esc(j.err) + '</div>' : '') +
       '<div class="tc-bar"><button class="tc-btn rt-test"' + (j.on ? '' : ' disabled') + '>🧪 測試推送</button><button class="tc-btn ghost gm-sm rt-re">↻ 重新整理</button></div>' +
       (rts.out ? '<div class="tc-tip">' + rts.out + '</div>' : '') +
-      '<p class="tc-tip">Firebase 安全規則（Realtime Database → 規則）請設成：<br><code>{ "rules": { ".read": false, ".write": false, "pub": { ".read": true, ".write": false } } }</code><br>免費方案最多 100 條同時連線：每個開著的分頁一條，切到背景 3 分鐘會自動斷開。</p></section>');
+      '<p class="tc-tip">Firebase 安全規則（Realtime Database → 規則）：請整份使用專案裡的 <code>firebase/database.rules.json</code>，不要只貼其中一段，否則通訊錄、多人遊戲會停用。<br>免費方案最多 100 條同時連線：每個開著的分頁一條，切到背景 3 分鐘會自動斷開。</p></section>');
     var B = el('tcOv').querySelector('.tc-body');
     B.querySelector('.rt-re').onclick = function () { rts.j = null; rts.out = ''; paintRt(); };
     B.querySelector('.rt-test').onclick = function () { this.disabled = true; call('adminRt', { op: 'test' }).then(function (r) { rts.out = '✅ 寫入成功（' + r.ms + ' 毫秒）<br>' + (r.pubRead ? '✅ 公開資料可以讀取' : '❌ 讀不到 /pub：請檢查安全規則') + '<br>' + (r.privLocked ? '✅ 其他資料已鎖住（學生讀不到）' : '⚠️ 根目錄可以被讀取：請改安全規則') + '<br>已同步今天的世界王與活動版本。'; rts.j = null; paintRt(); }).catch(function (e) { rts.out = '❌ ' + esc(e.message); paintRt(); }); };
