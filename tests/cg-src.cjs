@@ -1,12 +1,15 @@
-// 測試共用：把 js/cardgame-data.js 的資料代回 js/cardgame.js，還原成單一檔案的內容（和拆分前逐字相同）。
+// 測試共用：把拆出去的 cardgame-data／wq／shop／summon 代回 js/cardgame.js，還原成單一檔案的內容（和拆分前逐字相同）。
 const fs = require('fs'), path = require('path');
 module.exports = file => {
-  const rd = f => fs.readFileSync(f, 'utf8').replace(/\r/g, ''), data = rd(path.join(path.dirname(file), 'cardgame-data.js')), blk = {};
-  data.replace(/\/\*@(\w+)\*\/\n([\s\S]*?)\n(?=\/\*@|\n\/\* =====)/g, (m, n, t) => { blk[n] = t; return m; });
-  const used = new Set();
-  const src = rd(file).replace(/^\/\* 卡片、道具、關卡資料放在[^\n]*\nvar CGD = [^\n]*\ndelete window\.CG_DATA;[^\n]*\n/m, '')
-    .replace(/var (\w+) = CGD\.(\w+);/g, (m, a, b) => { if (a !== b || !blk[a] || used.has(a)) throw Error('資料表對不上：' + m); used.add(a); return blk[a]; });
+  const rd = n => fs.readFileSync(n ? path.join(path.dirname(file), 'cardgame-' + n + '.js') : file, 'utf8').replace(/\r/g, ''), blk = {}, used = new Set();
+  let src = rd().replace(/^\/\* 拆出去的檔案[\s\S]*?\nvar CGD = [^\n]*\n/m, '');
+  for (const n of ['wq', 'shop', 'summon']) { // 程式：取 @body～@end，K.名稱 換回原本的名稱
+    const m = /\/\*@body\*\/\n([\s\S]*)\n\/\*@end\*\//.exec(rd(n)), re = new RegExp('/\\*@' + n + '\\*/ var \\w+ = cgPart\\([^\\n]*\\n[\\s\\S]*?\\n\\}\\);'); if (!m || !re.test(src)) throw Error('找不到拆分記號：' + n);
+    src = src.replace(re, () => m[1].replace(/\bK\.(\w+)/g, '$1'));
+  }
+  rd('data').replace(/\/\*@(\w+)\*\/\n([\s\S]*?)\n(?=\/\*@|\n\/\* =====)/g, (m, n, t) => { blk[n] = t; return m; });
+  src = src.replace(/var (\w+) = CGD\.(\w+);/g, (m, a, b) => { if (a !== b || !blk[a] || used.has(a)) throw Error('資料表對不上：' + m); used.add(a); return blk[a]; });
   const lost = Object.keys(blk).filter(n => !used.has(n)); if (lost.length) throw Error('資料表沒有被遊戲使用：' + lost.join('、'));
-  if (/\bCGD\b/.test(src)) throw Error('還有沒代回的 CGD');
+  if (/\b(CGD|cgPart)\b/.test(src)) throw Error('還有沒代回的內容');
   return src;
 };
