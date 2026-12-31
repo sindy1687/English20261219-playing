@@ -190,6 +190,8 @@
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
+  /* 分區地板：免費，只有外觀。圖是 img/zn-<代號>.webp */
+  C.zones = { kitchen: { name: '廚房地板' }, depot: { name: '倉庫地板' }, dine: { name: '內用區地板' }, shop: { name: '購物區地板' }, flower: { name: '花店地板' } };
   C.skin = {
     'fl-oak': { part: 'floor', name: '橡木地板', price: 0, lv: 1, deco: 0 }, 'fl-violet': { part: 'floor', name: '紫晶磚', price: 800, lv: 2, deco: 10 }, 'fl-marble': { part: 'floor', name: '星紋大理石', price: 1800, lv: 4, deco: 20 },
     'fl-herring': { part: 'floor', name: '人字拼木地板', price: 1200, lv: 3, deco: 14, nw: 2 }, 'fl-checker': { part: 'floor', name: '奶油粉紫棋盤磚', price: 1500, lv: 4, deco: 17, nw: 2 }, 'fl-night': { part: 'floor', name: '星座磚', price: 2600, lv: 8, deco: 26, nw: 2 },

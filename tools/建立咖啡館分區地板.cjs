@@ -1,0 +1,5 @@
+/* 分區地板 5 種：把現有的地板圖調色，存成 cafe/img/zn-<代號>.webp（格式和 fl- 一樣，4×4 格菱形）。不用畫新圖。
+ * 執行：NODE_PATH 指到有 sharp 的 node_modules，再 node tools/建立咖啡館分區地板.cjs */
+const sharp = require('sharp'), path = require('path'), D = path.join(__dirname, '..', 'cafe', 'img');
+const Z = { kitchen: ['checker', { hue: 235, saturation: 1.15, brightness: .97 }], depot: ['oak', { saturation: .38, brightness: .82 }], dine: ['herring', { hue: -12, saturation: 1.15, brightness: .8 }], shop: ['marble', { brightness: .97 }, [226, 214, 246]], flower: ['checker', { saturation: .22, brightness: .98 }, [206, 226, 186]] };
+(async () => { for (const k in Z) { const [f, m, t] = Z[k], { data: d, info: i } = await sharp(path.join(D, 'fl-' + f + '.webp')).ensureAlpha().modulate(m).raw().toBuffer({ resolveWithObject: true }); if (t) for (let q = 0; q < d.length; q += 4) for (let c = 0; c < 3; c++) d[q + c] = d[q + c] * t[c] / 255; await sharp(d, { raw: { width: i.width, height: i.height, channels: 4 } }).webp({ quality: 90, alphaQuality: 95 }).toFile(path.join(D, 'zn-' + k + '.webp')); } console.log('完成：分區地板 5 種'); })();
