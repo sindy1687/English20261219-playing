@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 13, LB = IMG + 'lobby/';
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 14, LB = IMG + 'lobby/';
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }
@@ -95,7 +95,7 @@
     ov = el('div', 'zp-ov'); ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '星辰遊樂園'); D.body.appendChild(ov);
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, v = b.dataset.v; if (!R) sfx('click');
-      if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'soon') return toast('「' + v + '」還在製作中，敬請期待！'); if (a === 'world') { location.href = 'world/index.html'; return; } if (a === 'cafe') { location.href = 'cafe/index.html?ch=' + encodeURIComponent(charId()); return; }
+      if (a === 'close') return close(); if (a === 'reopen') return open(); if (a === 'cat') { cat = v; return grid(); } if (a === 'game') return detail(v); if (a === 'multi') return multi(v); if (a === 'party') return party(); if (a === 'soon') return toast('「' + v + '」還在製作中，敬請期待！'); if (a === 'world') { location.href = 'world/index.html'; return; } if (a === 'farm') { location.href = 'farm/index.html'; return; } if (a === 'cafe') { location.href = 'cafe/index.html?ch=' + encodeURIComponent(charId()); return; }
       if (a === 'practice') return localPractice(v);
       if (a === 'fav') { var o = load(), i = o.fav.indexOf(v); if (i < 0) o.fav.push(v); else o.fav.splice(i, 1); save(o); D.querySelectorAll('.zp-fav[data-v="' + v + '"]').forEach(function (x) { x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); }); if (cat === 'fav') grid(); return; }
       if (a === 'shop') return shop(); if (a === 'sget') { SH.ask = v; return shopDraw(); } if (a === 'sno') { SH.ask = ''; return shopDraw(); } if (a === 'sbuy') return shopBuy(v); if (a === 'stab') { SH.tab = v; SH.ask = ''; return shopDraw(); } if (a === 'fwear') return shopFrame(v); if (a === 'kwear') return shopSkin(v); if (a === 'swear') { if (W.ZT) ZT.equip(v); return; } if (a === 'shut') return modal(null); if (a === 'mode') { ov.querySelectorAll('.zp-md button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
@@ -151,10 +151,11 @@
     $('.zg-se h3').textContent = C.filter(function (c) { return c[0] === cat; })[0][1];
     var hit = function (g) { return !q || (g.name + (g.tag || '') + (g.desc || '')).toLowerCase().indexOf(q) >= 0; }, at = function (g, c) { return hit(g) && (cat === 'all' || cat === c); };
     var card = function (go, img, name, tag, more, cls) { return '<article class="zg-cd' + (cls || '') + '"><' + go + ' class="zg-cg"><span class="zg-cv"><img loading="lazy" src="' + img + '" alt="">' + (tag ? '<em class="zg-tg">' + esc(tag) + '</em>' : '') + '</span><b><span>' + esc(name) + '</span></b></' + go.split(' ')[0] + '>' + (more || '') + '</article>'; };
-    var L = cat === 'rec' ? o.rec.map(game).filter(Boolean) : games().concat(W.PARK_SOON || []).filter(function (g) { return cat === 'all' || (cat === 'fav' ? !g.soon && o.fav.indexOf(g.id) >= 0 : g.cat === cat); });
+    var fm = W.PARK_FARM; if (fm && fm.staff && !(W.ASTRA && W.ASTRA.isTeacher && W.ASTRA.isTeacher())) fm = null; // 測試中的農場：只有管理員看得到
+    var L = cat === 'rec' ? o.rec.map(game).filter(Boolean) : games().concat(W.PARK_SOON || []).filter(function (g) { if (fm && g.id === fm.soon) return false; return cat === 'all' || (cat === 'fav' ? !g.soon && o.fav.indexOf(g.id) >= 0 : g.cat === cat); });
     if (cat !== 'rec') { var S = W.PARK_SHOW || [], ix = function (g) { var i = S.indexOf(g.id); return i < 0 ? 99 : i; }; L = L.map(function (g, i) { return [ix(g), i, g]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
     var h = L.filter(hit).map(function (g) { return g.soon ? card('button data-a="soon" data-v="' + esc(g.name) + '"', cover(g), g.name, '製作中') : card('button data-a="game" data-v="' + g.id + '"', cover(g), g.name, '', heart(g.id), off(g) ? ' off' : ''); }).join('');
-    var K = W.PARK_CAFE, gm = W.ASTRA && W.ASTRA.isTeacher && W.ASTRA.isTeacher(); if (K && (!K.staff || gm) && at(K, 'tycoon')) h += card('button data-a="cafe"', 'cafe/img/cover.webp?v=' + K.v, K.name, K.staff ? '測試中' : '');
+    var K = W.PARK_CAFE, gm = W.ASTRA && W.ASTRA.isTeacher && W.ASTRA.isTeacher(); if (K && (!K.staff || gm) && at(K, 'tycoon')) h += card('button data-a="cafe"', 'cafe/img/cover.webp?v=' + K.v, K.name, K.staff ? '測試中' : ''); if (fm && at(fm, 'tycoon')) h += card('button data-a="farm"', LB + 'g-farm.webp?v=' + fm.v, fm.name, fm.staff ? '測試中' : '');
     if (A && at(A, 'action')) h += card('button data-a="world"', 'world/img/cover.webp?v=' + A.v, A.name, '多人');
     h += (W.PARK_MULTI || []).filter(function (g) { return at(g, 'board'); }).map(function (g) { return card('button data-a="multi" data-v="' + g.id + '"', BASE + g.id + '/img/cover.' + (g.svg ? 'svg' : 'webp') + '?v=' + g.v, g.name, '多人'); }).join('');
     h += (W.PARK_PRACTICE || []).filter(function(g){return at(g,'board');}).map(function(g){return card('button data-a="practice" data-v="'+g.id+'"',BASE+g.id+'/img/cover.svg',g.name,'人機對戰');}).join('');

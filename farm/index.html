@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>星光農場物語</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="client/farm.css?v=1">
+</head>
+<body>
+<div id="view"></div>
+<div id="hud" hidden>
+  <header id="top"></header>
+  <div id="hint"></div>
+  <nav id="bottom" aria-label="功能"></nav>
+  <div id="tip" role="status"></div>
+</div>
+<div id="modal" hidden></div>
+<div id="gate"><div><h1>星光農場物語</h1><p id="gateMsg" role="status">正在準備農場…</p></div></div>
+<script src="../world/vendor/phaser.min.js"></script>
+<script src="shared/config.js?v=1"></script><script src="shared/rules.js?v=1"></script>
+<script src="../js/audio.js?v=2"></script>
+<script src="client/scene.js?v=1"></script><script src="client/ui.js?v=1"></script><script src="client/main.js?v=1"></script>
+</body>
+</html>
