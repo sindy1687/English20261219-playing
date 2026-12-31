@@ -36,7 +36,7 @@ const wait = (r, t) => !r.success && !r.token && r.message.includes('請等 ' + 
 }
 { // 跨站綁定用同一套
   const h = world(), x = pw => h.raw('xwLink', { world: 'math', wid: 'w-123', wname: '小數', username: 'amy', password: pw }); let r; for (let i = 0; i < 5; i++) r = x('bad' + i + 'xx'); ok('跨站綁定：猜錯 5 次也暫停', wait(r, '60 秒') || wait(r, '1 分鐘') || wait(r, '59 秒') || wait(r, '5'), r); ok('兩邊一起算', wait(h.login('amy', 'x', B), '')); h.sec(61); r = x(PW); ok('正確密碼：照常綁定', r.success, r);
-  h.G('lgAuth = undefined'); r = x('zzzzzz'); ok('主程式還是舊版：照原本的方式', r.message === '星語帳號或密碼錯誤', r); ok('?ver=1 看得到', JSON.stringify(JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })).lock) === '{"main":1,"hub":1,"xw":1}');
+  h.G('lgAuth = undefined'); r = x('zzzzzz'); ok('主程式還是舊版：照原本的方式', r.message === '星語帳號或密碼錯誤', r); ok('?ver=1 看得到', JSON.stringify(JSON.parse(world().ctx.doGet({ parameter: { ver: '1' } })).lock) === '{"main":1,"hub":1,"xw":2}');
 }
 { // 復原前備份：先用空格，滿了換最舊的
   const h = world(), U = 'amy', dv = 'device0001'; h.row('boss')[11] = ''; h.row('sir')[11] = ''; h.post(U, 'upload', { data: h.save(U), rev: 0, sq: -1, dv }); h.post('bob', 'upload', { data: h.save('bob'), rev: 0, sq: -1, dv }); for (const op of ['test', 'backup', 'copy']) h.post('boss', 'adminSave', { op }); ok('切換到 Firestore', h.post('boss', 'adminSave', { op: 'switch', to: 'fire' }).success);

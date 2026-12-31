@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=125-acc'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=126-pw'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -24,7 +24,7 @@
   var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', matst: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
   var ACT_PERM = { adminTitles: ['players', 'content'], adminTitleSave: 'content', adminTitleGrant: ['players', 'content'], adminTitleRevoke: ['players', 'content'], adminTitleHolders: ['players', 'content'], adminTower: ['content', 'players'], adminTowerSet: ['content', 'players'], exchangeAdmin:'shop', exchangePublish:'shop', adminList: ['shop', 'mail', 'news'], adminSaveItems: 'shop', adminSendMail: 'mail', adminSaveNews: 'news', adminStats: 'dash',
     adminPlayers: 'players', adminPlayer: 'players', adminSavePlayer: 'players', adminResetPassword: 'players', adminLoginUnlock: 'players', adminDeletePlayer: 'playerDelete',
-    adminStaff: 'staff', adminSetRole: 'staff', adminCreateStaff: 'staff', adminLogs: 'logs',
+    adminStaff: 'staff', adminSetRole: 'staff', adminCreateStaff: 'staff', adminPw: 'staff', adminLogs: 'logs',
     adminBackup: 'backup', adminBackups: 'backup', adminDs: 'backup', adminBackupInfo: 'backup', adminRestore: 'backup', adminSettings: 'settings', adminSaveSettings: 'settings',
     adminCfgGet: CFGP, adminCfgSave: CFGP, adminCfgPublish: CFGP, adminCfgHist: CFGP, adminLearn: 'learn', adminImgList: 'images', adminImgUpload: 'images', adminImgDelete: 'images',
     adminRank: 'players', adminRankReview: 'players', adminRankSet: 'players',
@@ -668,14 +668,14 @@
     tcBody('<p class="tc-wait">讀取中…</p>');
     call('adminStaff').then(function (j) {
       var me = user();
-      tcBody('<div class="tc-cols"><div class="gm-stack"><form class="tc-form gm-new" autocomplete="off"><h4>➕ 建立管理員帳號</h4>' +
+      tcBody('<div class="tc-cols"><div class="gm-stack"><form class="tc-form gm-mkstaff" autocomplete="off"><h4>➕ 建立管理員帳號</h4>' +
         '<label>帳號</label><input name="name" maxlength="16" placeholder="例如：teacher_lin">' +
         '<label>密碼（至少 6 個字）</label><input name="pw" type="text" maxlength="40">' +
         '<label>身分</label><select name="role">' + roleSel('teacher') + '</select>' +
         '<label>原因（會記在操作紀錄）</label><input name="reason" placeholder="例如：新來的英文老師">' +
         '<button class="tc-btn send">建立帳號</button></form>' +
         '<form class="tc-form gm-promote" autocomplete="off"><h4>⬆️ 把現有玩家設為管理員</h4><label>玩家帳號</label><input name="name">' +
-        '<label>身分</label><select name="role">' + roleSel('teacher') + '</select><button class="tc-btn send">設定身分</button></form></div>' +
+        '<label>身分</label><select name="role">' + roleSel('teacher') + '</select><button class="tc-btn send">設定身分</button></form><div class="tc-form gm-pwp"><h4>🔐 密碼保護</h4><p class="tc-tip">讀取中…</p></div></div>' +
         '<div class="tc-sent"><h4>管理員列表</h4><div class="tc-table-wrap"><table class="tc-table"><thead><tr><th>帳號</th><th>身分</th><th>建立時間</th><th>最後登入</th></tr></thead><tbody>' +
         (j.staff || []).map(function (s) {
           return '<tr><td><b>' + esc(s.name) + '</b>' + (s.name === me ? ' <small class="tc-tip">（你）</small>' : '') + '</td><td><select data-role="' + esc(s.name) + '"' + (s.name === me ? ' disabled' : '') + '>' + roleSel(s.role, true) + '</select></td><td>' + tstr(s.created) + '</td><td>' + tstr(s.last) + '</td></tr>';
@@ -683,15 +683,43 @@
         '<h4 style="margin-top:16px">各身分可以使用的功能</h4><table class="tc-table gm-perm"><thead><tr><th>功能</th>' + ['super', 'teacher', 'art'].map(function (r) { return '<th>' + ROLES[r] + '</th>'; }).join('') + '</tr></thead><tbody>' +
         Object.keys(PERM_ZH).map(function (p) { return '<tr><td>' + PERM_ZH[p] + '</td>' + ['super', 'teacher', 'art'].map(function (r) { return '<td>' + (PERMS[r].indexOf(p) >= 0 ? '✅' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody></table><p class="tc-tip">美術管理員的「圖片管理、版面管理」會在第 7 階段加入。權限由雲端後台檢查，改身分後下一次操作就生效。</p></div></div>');
-      var body = el('tcOv').querySelector('.tc-body'), fn = body.querySelector('.gm-new'), fp = body.querySelector('.gm-promote');
+      var body = el('tcOv').querySelector('.tc-body'), fn = body.querySelector('.gm-mkstaff'), fp = body.querySelector('.gm-promote');
       fn.onsubmit = function (e) {
         e.preventDefault();
         var d = { name: fn.elements.name.value.trim(), password: fn.pw.value, role: fn.role.value, reason: fn.reason.value.trim() };
         call('adminCreateStaff', d).then(function () { alert('已建立！\n帳號：' + d.name + '\n密碼：' + d.password + '\n身分：' + ROLES[d.role]); paintStaff(); }).catch(function (er) { toast('⚠️ ' + er.message); });
       };
       fp.onsubmit = function (e) { e.preventDefault(); setRole(fp.elements.name.value.trim(), fp.role.value); };
+      pwBox(body.querySelector('.gm-pwp'));
       body.querySelectorAll('[data-role]').forEach(function (s) { s.onchange = function () { setRole(s.dataset.role, s.value, s); }; });
     }).catch(function (e) { tcBody('<p class="tc-err">⚠️ ' + esc(e.message) + '</p>'); });
+  }
+  /* 密碼保護：檢查與備份 → 轉換測試帳號 → 開啟 → 轉換其餘帳號。每一步都由後端再檢查一次 */
+  function pwBox(d, note) {
+    if (!d) return; if (!url()) { d.innerHTML = '<h4>🔐 密碼保護</h4><p class="tc-tip">雲端模式才能使用</p>'; return; }
+    var run = function (op, o, wait) { d.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); var m = d.querySelector('.pw-note'); if (m) m.textContent = wait || '處理中…'; return call('adminPw', Object.assign({ op: op }, o || {})); };
+    var fail = function (e) { if (!d.isConnected) return; if (/未知的動作/.test(e.message)) d.innerHTML = '<h4>🔐 密碼保護</h4><p class="tc-tip">雲端後台還沒更新，更新後就能使用</p>'; else if (d.dataset.ok) pwBox(d, '⚠️ ' + e.message); else d.innerHTML = '<h4>🔐 密碼保護</h4><p class="tc-err">⚠️ ' + esc(e.message) + '</p>'; };
+    call('adminPw', { op: 'get' }).then(function (j) { paint(j, note); }).catch(fail);
+    function paint(j, note, list) {
+      if (!d.isConnected) return; d.dataset.ok = 1; var s = j.st, old = s.n - s.v2, li = function (ok, t, h) { return '<div style="margin:12px 0"><b>' + (ok ? '✅ ' : '▫️ ') + t + '</b>' + (h ? '<div style="margin-top:6px">' + h + '</div>' : '') + '</div>'; }, days = s.onAt ? Math.floor((Date.now() - s.onAt) / 864e5) : 0;
+      d.innerHTML = '<h4>🔐 密碼保護</h4><p class="tc-tip">狀態：<b>' + (s.on ? '🟢 已開啟，玩家登入時逐一轉換' : s.onAt ? '⏸ 已暫停' : '尚未開啟') + '</b><br>已轉換 <b>' + s.v2 + '</b> 個・未轉換 <b>' + old + '</b> 個。兩種都能正常登入，玩家的密碼不會改變。</p>' +
+        li(s.ok, '1. 檢查與備份' + (s.bkAt ? '（' + tstr(s.bkAt) + '，' + s.bkN + ' 個帳號）' : ''), '<button type="button" class="tc-btn ghost" data-o="check">檢查與備份</button>' + (list ? '<ul style="margin:8px 0 0;padding-left:20px">' + list.map(function (x) { return '<li>' + (x[0] ? '✅ ' : '❌ ') + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '')) +
+        li(!!s.testOk, '2. 測試帳號' + (s.test ? '（' + esc(s.test) + (s.testOk ? '，登入正常）' : '，已轉換，請用它登入一次）') : ''), s.testOk ? '' : '<input class="pw-tn" value="' + esc(s.test || 'test_restore') + '" maxlength="16" aria-label="測試帳號"><button type="button" class="tc-btn ghost" data-o="test"' + (s.ok ? '' : ' disabled') + '>轉換這個測試帳號</button>') +
+        li(s.on, '3. 開啟轉換', s.on ? '<button type="button" class="tc-btn ghost" data-o="off">⏸ 暫停轉換</button>' : '<button type="button" class="tc-btn ghost" data-o="on"' + (s.ok && s.testOk ? '' : ' disabled') + '>' + (s.onAt ? '重新開啟' : '開啟') + '</button>') +
+        li(s.on && !old, '4. 轉換其餘帳號', s.on && old ? '<span class="tc-tip">建議開啟滿 7 天再做（目前第 ' + (days + 1) + ' 天）</span><br><button type="button" class="tc-btn ghost" data-o="batch">轉換其餘 ' + old + ' 個帳號</button>' : '') +
+        (!s.on && s.v2 ? '<p><button type="button" class="tc-btn ghost" data-o="rollback">↺ 還原成原本的格式</button></p>' : '') +
+        '<p class="tc-tip pw-note" role="status">' + esc(note || '') + '</p><p class="tc-tip">雲端硬碟的「星語密碼保護（請勿分享或刪除）」資料夾要一直保留。有帳號轉換後，不能再貼舊版的程式。</p>';
+      d.querySelectorAll('[data-o]').forEach(function (x) { x.onclick = function () { act(x.dataset.o); }; });
+    }
+    function ask(t, w) { var v = prompt(t + '\n\n確定的話，請輸入「' + w + '」：'); if (v == null) return ''; if (v.trim() !== w) { toast('輸入的內容不對，沒有執行'); return ''; } return w; }
+    function act(o) {
+      if (o === 'check') return run('check', {}, '檢查與備份中，大約 20 秒…').then(function (j) { paint(j, j.ok ? '檢查全部通過' : '有項目沒有通過，還不能往下做', j.list); }).catch(fail);
+      if (o === 'test') return run('test', { name: d.querySelector('.pw-tn').value.trim() }).then(function (j) { paint(j, '已轉換。請用這個帳號登出再登入一次，然後回來重新整理這一頁'); }).catch(fail);
+      if (o === 'on') { var c = ask('開啟後，玩家登入時會逐一換成新的保存方式。\n開啟後不能再貼舊版的 Apps Script 程式。', '開啟'); return c && run('on', { confirm: c }, '再檢查一次並開啟中…').then(function (j) { paint(j, '已開啟'); }).catch(fail); }
+      if (o === 'off') return confirm('暫停後，已轉換的帳號仍可正常登入，其他帳號先不轉換。確定暫停嗎？') && run('off').then(function (j) { paint(j, '已暫停'); }).catch(fail);
+      if (o === 'rollback') { var k = ask('把已轉換的帳號換回原本的格式。\n開啟後才改過密碼的帳號不能還原，會列出來。', '還原'); return k && run('rollback', { confirm: k }).then(function (j) { paint(j, '已還原 ' + j.done + ' 個' + (j.left.length ? '；沒有還原：' + j.left.join('、') : '')); }).catch(fail); }
+      if (o === 'batch') { var w = ask('轉換還沒登入過的全部帳號，密碼不會改變。', '全部轉換'); if (!w) return; var t = 0, next = function (more) { return run('batch', { confirm: w, more: more }, '轉換中，已完成 ' + t + ' 個…').then(function (j) { t += j.done; if (j.st.on && j.st.n > j.st.v2 && j.done) return next(1); paint(j, '已轉換 ' + t + ' 個' + (j.st.n > j.st.v2 ? '，還有 ' + (j.st.n - j.st.v2) + ' 個沒有轉換' : '，全部完成')); }); }; return next(0).catch(fail); }
+    }
   }
   function setRole(name, role, sel) {
     if (!name) return toast('請輸入帳號');

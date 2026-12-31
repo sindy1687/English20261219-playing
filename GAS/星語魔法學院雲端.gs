@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 1, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? 1 : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -2165,11 +2165,12 @@ var ACTIONS = {
     return withLock(function () {
       if (findUser(name)) throw new Error('此帳號已被使用');
       var salt = Utilities.getUuid();
-      sheet('user').appendRow([name, salt, hash(salt, pw), '', role, new Date(), '']);
+      sheet('user').appendRow([name, salt, pwNew(salt, pw), '', role, new Date(), '']);
       gmLog(g, '建立管理員帳號', name, b.reason, '', ROLES[role]);
       return { success: true };
     });
   },
+  adminPw: function (b) { return pwAdmin(b); }, // 密碼保護（檢查、試轉、開啟、暫停）
   /* ----- 操作紀錄 ----- */
   adminLogs: function (b) { var g = gm(b, 'logs'), S = scopeCtx(g); return { success: true, scoped: !!S, logs: S ? logsIn(g, S, +b.limit || 500) : readLogs(+b.limit || 500) }; },
   /* ----- 備份與還原 ----- */
@@ -2362,7 +2363,7 @@ function lgFail(name, k, real) { // 記一次輸錯，回傳 { n：連續幾次,
 function lgAuth(b, msg) {
   var name = String(b.username || '').trim(), u = findUser(name), d = lgDv(b), k = lgKey(name, u && u.dev.indexOf(d) >= 0 ? d : ''), left = lgLeft(k);
   if (left > 0) throw new Error(lgMsg(left));
-  if (u && hash(u.salt, String(b.password || '')) === u.hash) { try { txCache().remove(k); } catch (e) { } return u; }
+  if (u && pwOk(u, String(b.password || ''))) { try { txCache().remove(k); } catch (e) { } try { pwPass(u); } catch (e) { } return u; } // 轉換失敗不影響登入，下次再轉
   var f = lgFail(name, k, !!u); if (f.ms > 0) throw new Error(lgMsg(f.ms));
   throw new Error(msg + (f.n >= LG_MAX - 2 && f.n < LG_MAX ? '（再錯 ' + (LG_MAX - f.n) + ' 次就要等 1 分鐘）' : ''));
 }
@@ -2384,7 +2385,7 @@ function register(b) {
   return withLock(function () {
     if (findUser(u)) throw new Error('此帳號已被使用');
     var salt = Utilities.getUuid(), token = Utilities.getUuid();
-    sheet('user').appendRow([u, salt, hash(salt, pw), lkNew(token), 'player', new Date(), new Date()]);
+    sheet('user').appendRow([u, salt, pwNew(salt, pw), lkNew(token), 'player', new Date(), new Date()]);
     try { socUsers(); } catch (e) { } // 發星語 ID
     try { txCache().removeAll(['pr_dir', 'pr_sum']); } catch (e) { } // 註冊人數馬上更新
     return { success: true, username: u, token: token };
@@ -2443,14 +2444,96 @@ function lkEdit(u, ms, need, fn) {
   try {
     var sh = sheet('user'), row = u.row, r = sh.getRange(row, 1, 1, 4).getValues()[0];
     if (String(r[0]) !== u.name) { var v = findUser(u.name); if (!v) return false; row = v.row; r = [v.name, v.salt, v.hash, v.token]; } // 前面有帳號被刪除，列數變了
-    var L = fn(String(r[3] || '').split(' ').filter(String), row, sh); if (L) sh.getRange(row, 4).setValue(L.join(' '));
+    var L = fn(String(r[3] || '').split(' ').filter(String), row, sh, r); if (L) sh.getRange(row, 4).setValue(L.join(' '));
     SpreadsheetApp.flush(); try { txCache().remove('au_' + u.name); } catch (e) { } return true;
   } finally { if (ok) l.releaseLock(); }
 }
 function lkMark(u, t, ms, need, to) { var h = lkHash(t); return lkEdit(u, ms, need, function (L) { return L.map(function (e) { return (e === t || e.split('~')[0] === h) && !/~x\d+$/.test(e) ? to : e; }); }); }
 function lkBye(u, t) { t = String(t); return lkMark(u, t, 3000, false, lkHash(t) + '~x' + (Math.floor(Date.now() / 60000) + LK_BYE)); }
 function lkSetPw(u, pw, keep) { // 換密碼：只留 keep 這台裝置的登入，其他裝置都要重新登入
-  var salt = Utilities.getUuid(); if (!lkEdit(u, 3000, false, function (L, row, sh) { sh.getRange(row, 2, 1, 3).setValues([[salt, hash(salt, pw), keep ? lkNew(keep) : '']]); })) throw new Error('找不到這個帳號');
+  var salt = Utilities.getUuid(); if (!lkEdit(u, 3000, false, function (L, row, sh) { sh.getRange(row, 2, 1, 3).setValues([[salt, pwNew(salt, pw), keep ? lkNew(keep) : '']]); })) throw new Error('找不到這個帳號');
+}
+/* ---------- 密碼保護（2026/12/31） ----------
+   「帳號」分頁第 3 欄有兩種格式，兩種都能登入：
+     舊：SHA-256(salt:密碼)
+     新：v2$密鑰編號$HMAC-SHA256(舊的雜湊碼, 密鑰)　密鑰只在指令碼屬性 PW_KEY 和私人雲端硬碟，試算表外洩也很難用它猜密碼
+   預設不開（PW_MODE 不是 on）：一律照舊格式寫。開啟後，玩家登入、改密碼時才逐一換成新格式；暫停後已轉換的照樣能登入。
+   已經有人轉換後，不能換回看不懂新格式的舊程式。私人雲端硬碟的「PW_DIRN」資料夾不能刪除或分享。 */
+var PW_DIRN = '星語密碼保護（請勿分享或刪除）', PW_KEYF = '密鑰備份.json', PW_DAY = 864e5, PW_KM = '';
+function pwProps() { return PropertiesService.getScriptProperties(); }
+function pwIs2(h) { return String(h).slice(0, 3) === 'v2$'; }
+function pwKid(key) { return hash('pwk', key).slice(0, 8); }
+function pwHmac(h, key) { return Utilities.computeHmacSha256Signature(String(h), key).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function pwMode() { return pwProps().getProperty('PW_MODE') === 'on'; }
+function pwSt() { return parse(pwProps().getProperty('PW_ST')) || {}; }
+function pwStSet(o) { pwProps().setProperty('PW_ST', JSON.stringify(Object.assign(pwSt(), o))); }
+function pwDir(make) { // 雲端硬碟最外層的私人資料夾（不放在試算表旁邊，免得跟著一起被分享）
+  var p = pwProps(), id = p.getProperty('PW_DIR'); if (id) try { var d = DriveApp.getFolderById(id); if (!d.isTrashed()) return d; } catch (e) { }
+  var it = DriveApp.getRootFolder().getFoldersByName(PW_DIRN), f = it.hasNext() ? it.next() : make ? DriveApp.getRootFolder().createFolder(PW_DIRN) : null; if (f) p.setProperty('PW_DIR', f.getId()); return f;
+}
+function pwPrivate(x) { return String(x.getSharingAccess()) === String(DriveApp.Access.PRIVATE) && !x.getEditors().length && !x.getViewers().length; }
+function pwKeyFile() { var d = pwDir(false), it = d && d.getFilesByName(PW_KEYF); while (it && it.hasNext()) { var o = parse(it.next().getBlob().getDataAsString()); if (o && /^[0-9a-f]{64}$/.test(o.key)) return o.key; } return ''; }
+/** 取密鑰。kid：要哪一把。指令碼屬性不見時，從私人雲端硬碟的備份自動補回來；找不到就回傳 '' */
+function pwKey(kid) {
+  if (PW_KM && (!kid || pwKid(PW_KM) === kid)) return PW_KM;
+  var p = pwProps(), k = p.getProperty('PW_KEY') || ''; if (k && (!kid || pwKid(k) === kid)) return (PW_KM = k);
+  if (!kid) return ''; try { var f = pwKeyFile(); if (f && pwKid(f) === kid) { if (!k) p.setProperty('PW_KEY', f); return (PW_KM = f); } } catch (e) { } return '';
+}
+function pwSeal(h, kid) { var key = pwKey(kid); return key ? 'v2$' + pwKid(key) + '$' + pwHmac(h, key) : ''; } // 舊的雜湊碼 → 新格式
+function pwOk(u, pw) { // 密碼對不對（兩種格式）
+  var h = hash(u.salt, pw), s = String(u.hash); if (!pwIs2(s)) return h === s;
+  var x = pwSeal(h, s.split('$')[1]); if (!x) throw new Error('密碼保護的密鑰暫時讀不到，請告訴老師。你的密碼和遊戲進度都沒有遺失'); return x === s;
+}
+function pwNew(salt, pw) { var h = hash(salt, pw); return pwMode() ? pwSeal(h) || h : h; } // 新密碼要寫進表的內容
+function pwUp(u) { // 把一個帳號換成新格式（密碼不變）。重讀最新的內容，剛好被改過就不動
+  if (pwIs2(u.hash)) return true; var x = pwSeal(u.hash), done = false; if (!x) return false;
+  lkEdit(u, 1500, true, function (L, row, sh, r) { if (String(r[2]) === String(u.hash) && String(r[1]) === String(u.salt)) { sh.getRange(row, 3).setValue(x); done = true; } }); return done;
+}
+function pwPass(u) { // 密碼正確之後
+  if (pwIs2(u.hash)) { if (/^test_/.test(u.name)) { var s = pwSt(); if (s.test === u.name && !s.testOk) pwStSet({ testOk: Date.now() }); } return; }
+  if (pwMode()) pwUp(u);
+}
+function pwUsers() { var v = sheet('user').getDataRange().getValues(), out = []; for (var i = 1; i < v.length; i++) if (String(v[i][0])) out.push({ row: i + 1, name: String(v[i][0]), salt: String(v[i][1]), hash: String(v[i][2]), role: String(v[i][4] || 'player'), sid: String(v[i][11] || '') }); return out; }
+function pwBkRead() { var id = pwSt().bk; if (!id) return null; var o = parse(DriveApp.getFileById(id).getBlob().getDataAsString()); if (!o || !Array.isArray(o.list)) throw new Error('帳號備份讀不出來'); return o; }
+/** 備份「帳號」分頁的密碼欄位到私人資料夾，讀回來核對。已經轉換的帳號，從上一份備份帶著原本的雜湊碼（還原用） */
+function pwBackup() {
+  var L = pwUsers(), P = {}, prev = L.some(function (x) { return pwIs2(x.hash); }) ? pwBkRead() : null; if (prev) prev.list.forEach(function (x) { P[x.name] = x; });
+  var o = { at: new Date().toISOString(), note: '密碼欄位備份：只有原本的雜湊碼，沒有密碼。請勿分享', list: L.map(function (x) { var q = P[x.name], old = pwIs2(x.hash) ? q && q.salt === x.salt && q.old && pwSeal(q.old, x.hash.split('$')[1]) === x.hash ? q.old : '' : x.hash; return { name: x.name, role: x.role, sid: x.sid, salt: x.salt, hash: x.hash, old: old }; }) };
+  var s = JSON.stringify(o), f = pwDir(true).createFile('帳號備份_' + stamp() + '.json', s, MimeType.PLAIN_TEXT); if (f.getBlob().getDataAsString() !== s) throw new Error('帳號備份讀回來不一致'); if (!pwPrivate(f)) throw new Error('帳號備份不是私人檔案');
+  pwStSet({ bk: f.getId(), bkAt: Date.now(), bkN: o.list.length }); return o.list.length;
+}
+function pwCheck() { // 檢查與備份：每一項都通過才能往下做。不會改任何帳號
+  var out = [], good = true, step = function (t, fn) { var r; try { r = fn(); } catch (e) { r = '失敗：' + noKey(e.message || e); } var ok = r === true || r && r.ok; if (!ok) good = false; out.push([!!ok, t + (r && r.ok ? '：' + r.ok : r === true ? '' : '：' + (r || '沒有通過'))]); return ok; }, p = pwProps();
+  step('加密計算正確', function () { return pwHmac('what do ya want for nothing?', 'Jefe') === '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'; });
+  step('跨站世界是新版', function () { return typeof XW_LOCK === 'number' && XW_LOCK >= 2 || '請更新「星語跨站世界」'; });
+  step('私人資料夾', function () { return pwPrivate(pwDir(true)) || '資料夾被分享了，請改成只有自己看得到'; });
+  step('密鑰', function () { return withLock(function () {
+    var k = p.getProperty('PW_KEY') || '', f = pwKeyFile(), used = pwUsers().filter(function (x) { return pwIs2(x.hash); });
+    if (!k && f) p.setProperty('PW_KEY', k = f); if (!k) { if (used.length) return '找不到原本的密鑰，不能重新產生'; k = hash(Utilities.getUuid() + Utilities.getUuid(), Utilities.getUuid() + Utilities.getUuid()); p.setProperty('PW_KEY', k); }
+    PW_KM = ''; if (f && f !== k) return '雲端硬碟的備份和目前的密鑰不同'; if (!f) pwDir(true).createFile(PW_KEYF, JSON.stringify({ note: '密碼保護的密鑰備份。請勿分享或刪除', at: new Date().toISOString(), key: k }), MimeType.PLAIN_TEXT);
+    if (pwKeyFile() !== k || p.getProperty('PW_KEY') !== k) return '密鑰讀回來不一致'; var it = pwDir(false).getFilesByName(PW_KEYF); if (!pwPrivate(it.next())) return '密鑰備份不是私人檔案'; return used.every(function (x) { return x.hash.split('$')[1] === pwKid(k); }) || '有帳號用的是另一把密鑰';
+  }); });
+  if (good) step('帳號備份', function () { return { ok: withLock(pwBackup) + ' 個帳號，已讀回核對' }; });
+  pwStSet({ ok: good ? Date.now() : 0 }); return { ok: good, list: out };
+}
+function pwAdmin(b) {
+  var g = gm(b, 'staff'), op = String(b.op || 'get'), s = pwSt(), now = Date.now(), fresh = s.ok && now - s.ok < PW_DAY, r = { success: true }; if (g.role !== 'super') throw new Error('只有超級GM 可以使用');
+  if (op === 'check') { Object.assign(r, pwCheck()); gmLog(g, '密碼保護：檢查與備份', '', '', '', r.ok ? '通過' : '沒有通過'); }
+  else if (op === 'test') {
+    var u = /^test_/.test(String(b.name || '')) ? findUser(b.name) : null; if (!u) throw new Error('請輸入 test_ 開頭的測試帳號'); if (PERMS[u.role]) throw new Error('請用一般玩家的測試帳號'); if (!fresh) throw new Error('請先做「檢查與備份」');
+    if (!pwUp(u)) throw new Error('帳號正在使用中，請再按一次'); pwStSet({ test: u.name, testOk: 0 }); gmLog(g, '密碼保護：轉換測試帳號', u.name, '', '', '');
+  } else if (op === 'on') {
+    if (b.confirm !== '開啟') throw new Error('請輸入「開啟」確認'); if (!fresh) throw new Error('請先重新做「檢查與備份」'); if (!s.testOk) throw new Error('請先用測試帳號重新登入一次，確認正常'); var c = pwCheck(); if (!c.ok) throw new Error('檢查沒有通過，沒有開啟：' + c.list.filter(function (x) { return !x[0]; })[0][1]);
+    pwProps().setProperty('PW_MODE', 'on'); if (!s.onAt) pwStSet({ onAt: now }); gmLog(g, '密碼保護：開啟', '', '', '', '');
+  } else if (op === 'off') { pwProps().deleteProperty('PW_MODE'); gmLog(g, '密碼保護：暫停', '', '', '', ''); }
+  else if (op === 'batch') { // 轉換還沒登入過的帳號：一次做 20 秒，由網頁接著叫
+    if (!pwMode()) throw new Error('要先開啟才能轉換其他帳號'); if (b.confirm !== '全部轉換') throw new Error('請輸入「全部轉換」確認'); if (!+b.more) { withLock(pwBackup); gmLog(g, '密碼保護：轉換其餘帳號', '', '', '', ''); }
+    r.done = 0; pwUsers().filter(function (x) { return !pwIs2(x.hash) && /^[0-9a-f]{64}$/.test(x.hash); }).every(function (x) { if (pwUp(x)) r.done++; return Date.now() - now < 20000; });
+  } else if (op === 'rollback') { // 還原成舊格式（要退回舊程式之前用）：密碼沒改過的帳號原封不動還原；開啟後才改過密碼的沒有舊格式可以還原，列出來
+    if (pwMode()) throw new Error('請先暫停'); if (b.confirm !== '還原') throw new Error('請輸入「還原」確認'); var B = {}, bk = pwBkRead(); if (!bk) throw new Error('找不到帳號備份'); bk.list.forEach(function (x) { B[x.name] = x; }); r.done = 0; r.left = [];
+    pwUsers().forEach(function (x) { if (!pwIs2(x.hash)) return; var q = B[x.name], ok = q && q.old && q.salt === x.salt && pwSeal(q.old, x.hash.split('$')[1]) === x.hash, hit = false; if (ok) lkEdit(x, 3000, true, function (L, row, sh, c) { if (String(c[2]) === x.hash) { sh.getRange(row, 3).setValue(q.old); hit = true; } }); if (hit) r.done++; else r.left.push(x.name); }); gmLog(g, '密碼保護：還原舊格式', r.done + ' 個', '', '', r.left.length ? '沒有還原：' + r.left.slice(0, 30).join('、') : '');
+  } else if (op !== 'get') throw new Error('沒有這個操作');
+  var U = pwUsers(); s = pwSt(); r.st = { on: pwMode(), n: U.length, v2: U.filter(function (x) { return pwIs2(x.hash); }).length, ok: !!(s.ok && now - s.ok < PW_DAY), at: s.ok || 0, bkAt: s.bkAt || 0, bkN: s.bkN || 0, test: s.test || '', testOk: s.testOk || 0, onAt: s.onAt || 0 }; return r; // 不回傳密鑰、備份位置
 }
 var PW_COMMON = ['123456', '1234567', '12345678', '123456789', '1234567890', '654321', '123123', '123321', '112233', 'password', 'password1', 'qwerty', 'qwerty123', 'abc123', 'abcdef', 'abc12345', 'a123456', 'a12345678', 'iloveyou', '1qaz2wsx'];
 function pwBad(u, pw) { // 新密碼的規則；可以用就回傳 ''
