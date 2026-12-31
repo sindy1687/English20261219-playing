@@ -1,0 +1,30 @@
+/* 把「建築-隔間牆」「建築-拱門窗戶」（正面平視的平面圖）轉成遊戲的斜角度，存到 cafe/img/fu-*.webp。
+ * 執行：NODE_PATH 指到有 sharp 的 node_modules，再 node tools/套用咖啡館建築圖.cjs [輸出資料夾]
+ * 畫面比例：一格＝橫 128、直 64；直立的平面往右每 2 點高 1 點，高度要乘 1.225。
+ * 隔間牆立在格子的中線，一片剛好一格長，所以並排會接起來；轉角由 cafe/client/scene.js 各取半片來接。 */
+const sharp = require('sharp'), path = require('path'), ROOT = path.join(__dirname, '..'), RAW = path.join(ROOT, '_原始素材', '咖啡館家具料理'), OUT = process.argv[2] || path.join(ROOT, 'cafe', 'img'), N = 4;
+const WALL = [['pt-wood', [196, 128, 74]], ['pt-violet', [150, 96, 58]], ['pt-glass', [140, 90, 58]], ['pt-bloom', [140, 90, 58]], ['pt-low', [140, 90, 58]]], ARCH = ['ar-vine', 'ar-moon', 'ar-crystal'], WIN = ['window-round', 'window-star'];
+/* 找出圖上每一塊（中間隔著空白欄位）的範圍 */
+async function parts(f, y0, y1) {
+  const { data: d, info: { width: w } } = await sharp(path.join(RAW, f + '.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), on = (x, y) => d[(y * w + x) * 4 + 3] > 60, L = []; let a = -1;
+  for (let x = 0; x <= w; x++) { let n = 0; if (x < w) for (let y = y0; y < y1; y++) if (on(x, y)) n++; if (n && a < 0) a = x; if (!n && a >= 0) { if (x - a > 40) L.push([a, x]); a = -1; } }
+  return L.map(([l, r]) => { let t = y1, b = y0; for (let y = y0; y < y1; y++) for (let x = l; x < r; x++) if (on(x, y)) { t = Math.min(t, y); b = Math.max(b, y + 1); } const W = r - l, H = b - t; return { w: W, h: H, at: (u, v) => { if (u < 0 || v < 0 || u >= 1 || v >= 1) return null; const i = ((t + Math.floor(v * H)) * w + l + Math.floor(u * W)) * 4; return d[i + 3] < 24 ? null : [d[i], d[i + 1], d[i + 2], d[i + 3]]; } }; });
+}
+/* 每一點取 N×N 個樣本；f(x, y) 回傳 [r, g, b, a]（疊好的顏色）或 null */
+function draw(W, H, f) { const o = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let r = 0, g = 0, b = 0, a = 0; for (let k = 0; k < N * N; k++) { const c = f(x + (k % N + .5) / N, y + ((k / N | 0) + .5) / N); if (c) { r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; a += c[3]; } } if (a) { const i = (y * W + x) * 4; o[i] = r / a; o[i + 1] = g / a; o[i + 2] = b / a; o[i + 3] = a / (N * N); } } return sharp(o, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(); }
+const over = (a, b) => { if (!a) return b; if (!b || a[3] > 250) return a; const t = a[3] / 255, s = b[3] / 255 * (1 - t), n = t + s; return [0, 1, 2].map(i => (a[i] * t + b[i] * s) / n).concat(n * 255); }, dim = (c, k) => c && [c[0] * k, c[1] * k, c[2] * k, c[3]];
+const lay = async (W, H, sh, png) => sharp({ create: { width: W, height: H, channels: 4, background: '#0000' } }).composite([{ input: Buffer.from(`<svg width="${W}" height="${H}"><filter id="b"><feGaussianBlur stdDeviation="4"/></filter><g filter="url(#b)" fill="#1a0a28" fill-opacity=".36">${sh}</g></svg>`) }, { input: png }]).png().toBuffer();
+(async () => {
+  let n = 0; const put = async (b, id) => { const s = q => sharp(q).webp({ quality: 92, alphaQuality: 95 }); await s(b).toFile(path.join(OUT, 'fu-' + id + '-se.webp')); await sharp(await sharp(b).flop().linear([.92, .92, .92, 1], [0, 0, 0, 0]).png().toBuffer()).webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, 'fu-' + id + '-sw.webp')); n += 2; }; // 朝左下的那面暗一點
+  const P = await parts('建築-隔間牆', 0, 756), A = await parts('建築-拱門窗戶', 0, 456), W2 = await parts('建築-拱門窗戶', 470, 756); if (P.length !== 5 || A.length !== 3 || W2.length !== 2) throw Error('圖的數量不對 ' + [P.length, A.length, W2.length]);
+  for (const [i, [id, top]] of WALL.entries()) { const p = P[i], T = 10, h = Math.round(64 * p.h / p.w * 1.225), W = 104, H = h + 48 + 28, cx = W / 2, cy = H - 48, INK = [62, 34, 26, 255];
+    const b = await draw(W, H, (X, Y) => { const x = X - cx - T / 2, y = Y - cy - T / 4, v = 1 + (y + x / 2) / h, f = p.at((x / 64 + .5) * .976 + .012, v); if (v >= 0 && v < 1 && x >= -32 && x < 32) return f; // 正面
+      const y2 = y + h, s = -(y2 + x / 2) / T, u = (x + T * s) / 64 + .5; if (s >= 0 && s <= 1 && u >= 0 && u < 1) return s > .88 || s < .1 ? INK : [...top.map(c => Math.min(255, c * 1.16)), 255]; // 頂面
+      const e = -(x + 32) / T, z = 16 - T / 2 * e - y; if (e >= 0 && e <= 1 && z >= 0 && z < h) return e > .88 ? INK : dim(p.at(.045, 1 - z / h), .66); return null; }); // 左端的側面
+    const g = (a, c) => (cx + (a - c) * 64) + ',' + (cy + (a + c) * 32); await put(await lay(W, H, `<polygon points="${[g(-.08, -.5), g(.2, -.5), g(.2, .5), g(-.08, .5)].join(' ')}"/>`, b), id); }
+  for (const [i, id] of ARCH.entries()) { const p = A[i], T = 12, k = 1.36, w = 128, h = Math.round(w * p.h / p.w * k), W = 232, H = h + 64 + 40, cx = W / 2, cy = H - 64; // 拱門稍微拉高，人走過去才不會撞到頭
+    /* body：會變厚的只有門框，藤蔓、蝴蝶結和頂端的裝飾是平的 */ const face = (x, y) => p.at(x / w + .5, 1 + (y + x / 2) / h), body = (x, y) => { const u = x / w + .5, v = 1 + (y + x / 2) / h, c = p.at(u, v); if (id === 'ar-vine') { const r = Math.hypot((u - .5) / .42, (v - .372) / .36); return v < 1 && (v > .372 ? u > .06 && u < .215 || u > .785 && u < .94 : r < 1 && r > .68) ? [172, 108, 62, 255] : null; } return !c || (u > .36 && u < .64 && v < (id === 'ar-moon' ? .1 : .13)) ? null : c; }, b = await draw(W, H, (X, Y) => { const x = X - cx - T / 2, y = Y - cy - T / 4; let c = face(x, y); if (c && c[3] > 250) return c; for (let s = 1; s <= T; s++) { c = over(c, dim(body(x + s, y + s / 2), .62)); if (c && c[3] > 250) break; } return c; });
+    const g = (a, c) => `<ellipse cx="${cx + (a - c) * 64}" cy="${cy + (a + c) * 32}" rx="18" ry="9"/>`; await put(await lay(W, H, g(.04, -.86) + g(.04, .86), b), id); }
+  for (const [i, id] of WIN.entries()) { const p = W2[i], w = 60, z = 1.8, h = w * p.h / p.w * 1.225, W = 168, H = 312, cx = 84 + 29.4, cy = H - 48 - 14.7 - z * 78.4, b = await draw(W, H, (x, y) => p.at((x - cx) / w + .5, (y - cy - (x - cx) / 2) / h + .5)); await sharp(b).webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, 'fu-' + id + '-se.webp')); await sharp(b).flop().webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, 'fu-' + id + '-sw.webp')); n += 2; }
+  console.log('完成：隔間牆、拱門、窗戶 ' + n + ' 張 → ' + OUT);
+})().catch(e => { console.error(e); process.exit(1); });

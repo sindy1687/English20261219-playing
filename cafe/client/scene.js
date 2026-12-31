@@ -2,7 +2,7 @@
  * 前後順序：每樣東西的深度＝占地中心的 (x+y)×10，人物再加一點。地板 → 牆 → 地毯 → 髒汙 → 家具與人物 → 泡泡。 */
 (function () {
   'use strict';
-  var C = window.CAFE, A = C.assets, R = C.grid, TW = 32, TH = 16, ZP = Math.SQRT2 * 32 * Math.sqrt(.75), sc = null, cam = null, S = null, dpr = 1, V = {}, stat = [], lay = -1, skinK = '', ghost = null, racks = [], sel = '', gridG = null, zoom = 1, T = 0, lots = [], lotK = '', site = null, FX = [], miss = [], glow = [], mk = null, live = [], who = '', fl = 0;
+  var C = window.CAFE, A = C.assets, R = C.grid, TW = 32, TH = 16, ZP = Math.SQRT2 * 32 * Math.sqrt(.75), sc = null, cam = null, S = null, dpr = 1, V = {}, stat = [], lay = -1, skinK = '', ghost = null, racks = [], sel = '', gridG = null, zoom = 1, T = 0, lots = [], lotK = '', site = null, FX = [], miss = [], glow = [], mk = null, live = [], tall = [], who = '', fl = 0;
   var FILE = location.protocol === 'file:'; // 直接從資料夾點開網頁：瀏覽器不准讀圖片的像素，要改用一般圖片載入和 2D 畫布
   function X(x, y) { return (x - y) * TW; } function Yy(x, y) { return (x + y) * TH; }
   /* 一次只畫一層樓；fl＝正在看的那一層（0＝一樓）。樓上的格子 x 從 fl×gap 開始，所以點選、擺放、鏡頭都不用換算 */
@@ -49,7 +49,7 @@
   /* 牆的深度：後面沒有店面的外牆永遠墊底；後面還有店面的（店面有凹角時）要和家具一起排前後，並且半透明，才看得到牆後 */
   function wallZ(x, y, d) { var low = false, k, a = d ? x - 1 : x, b = d ? y : y - 1; for (k = 0; k < 4 && !low; k++) low = R.inside(S, a - k, b - k) || k > 0 && R.inside(S, x - k, y - k); return { low: low, z: low ? (x + y - .5) * 10 : -980 }; }
   function rebuild() {
-    racks.forEach(function (r) { r.sp.forEach(function (q) { if (q) q.o.destroy(); }); }); racks = []; stat.forEach(function (o) { o.destroy(); }); stat = []; glow = []; live = []; var B = fr(), X0 = B[0], W = X0 + B[2], H = B[3], x, y, g = sc.add.graphics().setDepth(-1000), add = function (o) { stat.push(o); return o; }; add(g);
+    racks.forEach(function (r) { r.sp.forEach(function (q) { if (q) q.o.destroy(); }); }); racks = []; stat.forEach(function (o) { o.destroy(); }); stat = []; glow = []; live = []; tall = []; var B = fr(), X0 = B[0], W = X0 + B[2], H = B[3], x, y, g = sc.add.graphics().setDepth(-1000), add = function (o) { stat.push(o); return o; }; add(g);
     var t = 18, poly = function (col, p) { g.fillStyle(col); g.fillPoints(p.map(function (q) { return { x: q[0], y: q[1] }; }), true); }, on = function (x, y) { return R.inside(S, x, y); }, L = X(X0, H - 1) - 32, r = X(W - 1, 0) + 32, tp = Yy(X0, 0), bt = Yy(W - 1, H - 1);
     add(sc.add.image((L + r) / 2, (tp + bt) / 2 + 30, 'shade').setDisplaySize((r - L) * 1.5, (bt - tp + 32) * 1.9).setDepth(-1001));
     /* 地板和邊緣：沒有買的格子留空；下一格不是店面的那一側才有台座和外牆 */
@@ -59,8 +59,18 @@
     for (y = 0; y < H; y++) for (x = X0; x < W; x++) [0, 1].forEach(function (d) { if (!R.wall(S, x, y, d)) return; var q = wallZ(x, y, d), px = X(x, y), py = Yy(x, y) - 16 - wh, e = d ? -32 : 32, k; add(sc.add.image(px, py, S.skin.wall).setOrigin(d, 0).setFlipX(!!d).setScale(.508 * wk, .5 * wk).setTint(d ? 0xdad3df : 0xffffff).setDepth(q.z).setAlpha(q.low ? .42 : 1));
       k = G2(q.z + .1); k.fillStyle(0xf0c869, q.low ? .6 : 1); k.fillPoints([{ x: px, y: py }, { x: px + e, y: py + 16 }, { x: px + e, y: py + 11 }, { x: px, y: py - 5 }], true); if (!d && R.wall(S, x, y, 1)) { k.fillStyle(0xffffff, .5); k.fillRect(px - 1, py, 2, wh); k.fillStyle(0x2a0f38, .25); k.fillRect(px - 4, py, 8, wh); } });
     if (!fl) { var en = R.entry(S), ex = en[0], dq = wallZ(ex, S.door, 1), dr = add(sc.add.image(X(ex, S.door), Yy(ex, S.door), 'mi-door').setScale(.5)); dr.setOrigin(.5, 1 - 48 / dr.height).setDepth(dq.low ? dq.z + .3 : -810); var mat = add(sc.add.graphics().setDepth(-420)), p = function (u, v) { return { x: X(ex + u, S.door + v), y: Yy(ex + u, S.door + v) }; }; mat.fillStyle(0x5d2f92); mat.fillPoints([p(-.38, -.36), p(.3, -.36), p(.3, .36), p(-.38, .36)], true); mat.lineStyle(2, 0xe8bd5a); mat.strokePoints([p(-.38, -.36), p(.3, -.36), p(.3, .36), p(-.38, .36)], true, true); }
-    S.items.forEach(function (it) { if (!on1(it.x)) return; var im = add(fuImg(it.k, it.x, it.y, it.d)); im.itemId = it.id; if (C.fu[it.k].shelf) { var fr = add(sc.add.image(im.x, im.y, 'fs-' + it.k + '-' + it.d).setScale(.5).setOrigin(im.originX, im.originY).setDepth(im.depth + .4)); fr.rackId = it.id; racks.push({ id: it.id, k: it.k, x: im.x, y: im.y, d: it.d, dep: im.depth, sp: [], t: 0 }); } if (C.fu[it.k].live && sc.textures.exists('fa-' + it.k)) { im.setTexture('fa-' + it.k, 0); live.push({ im: im, n: C.fu[it.k].live, t: it.x * 1.3 + it.y * .7 }); } if (C.fu[it.k].light) { var gl = add(sc.add.image(im.x, im.y - (C.fu[it.k].wall ? 66 : C.fu[it.k].glow || (it.k === 'globe' ? 46 : 78)), 'glow').setBlendMode('SCREEN').setScale(1.1).setDepth(im.depth + 5)); glow.push(gl); } if (/^window(-drape)?$/.test(it.k)) { var wl = add(sc.add.image(im.x + (it.d ? 40 : -40), im.y + 24, 'glow').setBlendMode('SCREEN').setScale(1, .5).setAlpha(.5).setDepth(-399)); glow.push(wl); } });
+    S.items.forEach(function (it) { if (!on1(it.x)) return; if (C.fu[it.k].part || C.fu[it.k].walk) return screen1(it, add); var im = add(fuImg(it.k, it.x, it.y, it.d)); im.itemId = it.id; if (C.fu[it.k].shelf) { var fr = add(sc.add.image(im.x, im.y, 'fs-' + it.k + '-' + it.d).setScale(.5).setOrigin(im.originX, im.originY).setDepth(im.depth + .4)); fr.rackId = it.id; racks.push({ id: it.id, k: it.k, x: im.x, y: im.y, d: it.d, dep: im.depth, sp: [], t: 0 }); } if (C.fu[it.k].live && sc.textures.exists('fa-' + it.k)) { im.setTexture('fa-' + it.k, 0); live.push({ im: im, n: C.fu[it.k].live, t: it.x * 1.3 + it.y * .7 }); } if (C.fu[it.k].light) { var gl = add(sc.add.image(im.x, im.y - (C.fu[it.k].wall ? 66 : C.fu[it.k].glow || (it.k === 'globe' ? 46 : 78)), 'glow').setBlendMode('SCREEN').setScale(1.1).setDepth(im.depth + 5)); glow.push(gl); } if (/^window/.test(it.k)) { var wl = add(sc.add.image(im.x + (it.d ? 40 : -40), im.y + 24, 'glow').setBlendMode('SCREEN').setScale(1, .5).setAlpha(.5).setDepth(-399)); glow.push(wl); } });
     lay = S.lay; skinK = S.skin.floor + S.skin.wall + S.W; lotK = ''; hot();
+  }
+  /* 隔間牆：轉角各取半片接起來；拱門分成前後兩半，人站在中間時才會在前柱的後面、後柱的前面 */
+  function half(im, right) { im.right = right; im.setCrop(right ? im.width / 2 : 0, 0, im.width / 2, im.height); }
+  function screen1(it, add) {
+    var f = C.fu[it.k], g = R.get(S); if (f.walk) return [0, 1].forEach(function (n) { var im = add(fuImg(it.k, it.x, it.y, it.d)); im.itemId = it.id; half(im, it.d ? !!n : !n); im.setDepth((it.x + it.y + n) * 10 + 2); });
+    C.wall.segs(it, function (x, y) { return R.inside(S, x, y) ? g.at[y * S.W + x] : null; }).forEach(function (q) { var im = add(fuImg(it.k, it.x, it.y, q.d)); im.itemId = it.id; if (q.h) half(im, q.d ? q.h > 0 : q.h < 0); im.setDepth((it.x + it.y) * 10 + q.h * 2.5); if (f.part === 1) tall.push({ im: im, id: it.id, a: 1 }); });
+  }
+  function seeThrough(dt, build) { // 高的隔間牆後面有人：變半透明；建造的時候也淡一點，才看得到後面的家具
+    if (!tall.length) return; var P = build ? [] : Object.keys(V).map(function (k) { return V[k]; }).filter(function (v) { return v.h && v.c.depth > -500; });
+    tall.forEach(function (w) { var to = build ? .6 : P.some(function (v) { return v.c.depth < w.im.depth && Math.abs(v.c.x - w.im.x) < 34 && v.c.y < w.im.y + 12 && v.c.y > w.im.y - 92; }) ? .38 : 1; w.a += Math.max(-dt * 4, Math.min(dt * 4, to - w.a)); w.im.setAlpha(sel === w.id ? .35 : w.a); });
   }
   function siteArt() { // 施工的圖：真的有工地時才下載。還沒好（或載不到）就先用程式畫的圍籬
     var K = C.site.keys; if (asked.site) return asked.site === 2; asked.site = 1; sc.load.once('complete', function () { asked.site = K.every(function (k) { return sc.textures.exists('si-' + k); }) ? 2 : 3; lotK = ''; }); K.forEach(function (k) { sc.load.image('si-' + k, A.site[k] + (FILE ? '' : '?v=1')); }); sc.load.start(); return false;
@@ -131,16 +141,20 @@
   function plate(v, tx, top, big) { // 貨架的「缺貨」「補貨」牌
     if (!v.b) v.b = sc.add.image(0, 0, tx).setOrigin(.5, 100 / 108); v.b.setTexture(tx); var k = .34 * Math.max(.9, Math.min(1.7, 1 / zoom)) * (1 + (big ? Math.abs(Math.sin(T * 3)) * .08 : 0)); v.b.setScale(k).setPosition(v.c.x, v.c.y - top).setDepth(8990 + v.c.y * .001); v.hit = [v.c.x, v.c.y - top - 58 * k, 34 * Math.max(1, 1 / zoom)];
   }
+  function busyTag(it) { // 洗手間門口上方的「使用中」牌
+    if (!it) return; var s = C.fuSize(it.k, it.d), cx = it.x + (s[0] - 1) / 2, cy = it.y + (s[1] - 1) / 2, v = V['w' + it.id], b; if (!v) { v = V['w' + it.id] = { c: sc.add.container(0, 0) }; b = sc.add.graphics(); b.fillStyle(0x3b1a63, .95); b.fillRoundedRect(-30, -12, 60, 24, 9); b.lineStyle(2, 0xf0c869); b.strokeRoundedRect(-30, -12, 60, 24, 9); v.c.add([b, sc.add.text(0, 0, '使用中', { fontFamily: '"Noto Sans TC","Microsoft JhengHei",sans-serif', fontSize: '14px', fontStyle: '700', color: '#fff6dc', resolution: 2 * dpr }).setOrigin(.5, .5)]); }
+    v.seen = 1; v.c.setPosition(X(cx, cy), Yy(cx, cy) - (s[0] + s[1] > 2 ? 104 : 96)).setDepth(8980).setScale(Math.max(.85, Math.min(1.5, .8 / zoom)));
+  }
   function noBub(v) { if (v.b) v.b.setVisible(false); v.hit = null; }
   function thing(id, key, x, y, dep, s) { var v = V[id] || (V[id] = { c: sc.add.container(0, 0), im: sc.add.image(0, 0, key) }); if (v.c.list && !v.c.list.length) v.c.add(v.im); if (v.im.texture.key !== key) v.im.setTexture(key); v.im.setScale(s / v.im.width); v.c.setPosition(x, y).setDepth(dep); v.seen = 1; return v; }
   function drop(v) { if (v.b) v.b.destroy(); v.c.destroy(); }
   /* ---------- 每一幀 ---------- */
   function draw(state, dt, build) {
     if (!sc || !cam) return; S = state; T += dt; if (fl > C.land.floors(S).length) toFloor(0); if (lay !== S.lay || skinK !== S.skin.floor + S.skin.wall + S.W) rebuild(); Object.keys(V).forEach(function (k) { V[k].seen = 0; });
-    var item = R.get(S).id, shop = C.shop.get(S); shelves(dt); land(dt);
+    var item = R.get(S).id, shop = C.shop.get(S); shelves(dt); land(dt); seeThrough(dt, build);
     S.guests.forEach(function (g) {
       if (!on1(g.x)) return; var w = A.who[g.k], v = V[g.id] || person(g.id, 'wh-' + g.k, w.h, w.sheet, w.anim), o = S.orders[g.o]; v.seen = 1; var mv = !!(g.p && g.p.length) && !g.sit, happy = g.st === 'review', off = 1;
-      if (g.sit) off = g.d < 2 ? 1 : -1; put(v, g, off); pose(v, g, g.sit ? 'sit' : g.st === 'angry' ? mv ? 'walk' : 'angry' : happy ? 'happy' : g.st === 'take' ? 'order' : mv ? 'walk' : 'idle', dt); basket(v, g); v.c.setAlpha(Math.max(0, Math.min(1, (g.x - R.entry(S)[0] + .95) / .7, climb(g)))); if (g.st === 'angry') v.im.setTint(0xffa898);
+      if (g.sit) off = g.d < 2 ? 1 : -1; put(v, g, off); pose(v, g, g.sit ? 'sit' : g.st === 'angry' ? mv ? 'walk' : 'angry' : happy ? 'happy' : g.st === 'take' || g.st === 'wash' ? 'order' : mv ? 'walk' : 'idle', dt); basket(v, g); v.c.setAlpha(Math.max(0, Math.min(1, (g.x - R.entry(S)[0] + .95) / .7, climb(g)))); v.in = Math.max(0, Math.min(1, (v.in || 0) + (g.st === 'wc' ? 1 : -1) * dt * 4)); if (v.in) v.c.setAlpha(v.c.alpha * (1 - v.in)); if (g.st === 'wc') busyTag(item[g.wc]); if (g.st === 'angry') v.im.setTint(0xffa898);
       var top = v.h + (g.sit ? 6 : 8), f = g.pat / g.max; if (g.st === 'food' && o) { if (o.st === 'ready') bubble(v, 'b3', 'di-' + o.dish, f, top, 1); else bubble(v, f < .3 ? 'b2' : o.st === 'new' ? 'b0' : 'b1', 'di-' + o.dish, f, top, f < .3); } else if (g.st === 'pay' && g.ready && !g.busy) bubble(v, f < .3 ? 'b2' : 'b0', 'coin', f, top, 1); else if (g.st === 'want' && g.buy.k) bubble(v, 'b2', gk(g.buy.k), 1 - g.t / C.cfg.shop.wait, top, 1); else if (g.st === 'walk' && g.buy.list.length && mv) bubble(v, 'b0', gk(g.buy.list[0]), -1, top); else noBub(v); if (g.buy && g.st === 'eat' && g.buy.dish && g.seat) { var c2 = item[g.seat], t2 = c2 && R.tableOf(S, c2); if (t2) dishOn('p' + g.id, gk(g.buy.dish), c2, t2, 32); }
       if (o && o.st === 'served' && g.seat) { var ch = item[g.seat], tb = ch && R.tableOf(S, ch); if (tb) dishOn('p' + g.id, 'di-' + o.dish, ch, tb, 32); }
     });
@@ -198,7 +212,7 @@
     S.guests.forEach(function (g) { var v = V[g.id]; if (v && Math.abs(p.x - v.c.x) < 24 && p.y < v.c.y + 4 && p.y > v.c.y - v.h - 4) best = g.id; }); if (best) return best; var it = itemAt(sx, sy); return it && !C.fu[it.k].flat && !C.fu[it.k].wall ? (S.eq[it.id] ? 'e' : 'i') + it.id : '';
   }
   function itemAt(sx, sy) { // 點在圖片不透明的地方才算，前面的優先
-    var p = world(sx, sy), b = null; stat.forEach(function (o) { if (!o.itemId) return; var x = (p.x - o.x) / .5 + o.width * o.originX, y = (p.y - o.y) / .5 + o.height * o.originY; if (x < 0 || y < 0 || x >= o.width || y >= o.height) return; if (!solid(o, x, y, p)) return; if (!b || o.depth > b.depth) b = o; }); return b ? R.get(S).id[b.itemId] : null;
+    var p = world(sx, sy), b = null; stat.forEach(function (o) { if (!o.itemId) return; var x = (p.x - o.x) / .5 + o.width * o.originX, y = (p.y - o.y) / .5 + o.height * o.originY; if (x < 0 || y < 0 || x >= o.width || y >= o.height || o.right !== undefined && o.right !== x >= o.width / 2) return; if (!solid(o, x, y, p)) return; if (!b || o.depth > b.depth) b = o; }); return b ? R.get(S).id[b.itemId] : null;
   }
   function solid(o, x, y, p) { if (!FILE) return sc.textures.getPixelAlpha(Math.floor(x), Math.floor(y), o.texture.key) >= 200; var it = R.get(S).id[o.itemId], f = C.fu[it.k], s = C.fuSize(it.k, it.d), dx = Math.abs(p.x - o.x), up = o.y - p.y; if (f.wall) return dx < 17 && up > 38 && up < 100; if (f.flat) return dx / 32 + Math.abs(up) / 16 < (s[0] + s[1]) / 2; return dx < (s[0] + s[1]) * 13 && up > -(s[0] + s[1]) * 6 && up < o.height * o.originY / 2 - 14; } // 讀不到像素時用大概的外框判斷
   /* ---------- 建造模式 ---------- */

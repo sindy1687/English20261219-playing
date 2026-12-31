@@ -3,7 +3,7 @@
   'use strict';
   var C = window.CAFE, E = C.econ, R = C.grid, A = C.assets, on = false, S = null, cat = 'seat', g = null, err = '', D = document; // g：正在擺放的家具 {k,x,y,d,id?}
   /* 上面的分類鈕。家具資料的 cat 不變，只是把蛋糕櫃、冷藏櫃、收銀台從「貨架」「廚房」分出來顯示 */
-  var TAB = {}; Object.keys(C.fuCat).forEach(function (k) { TAB[k] = C.fuCat[k]; if (k === 'shelf') { TAB.cake = '蛋糕櫃'; TAB.cool = '冷藏櫃'; TAB.till = '收銀台'; } });
+  var TAB = {}; Object.keys(C.fuCat).forEach(function (k) { TAB[k] = C.fuCat[k]; if (k === 'shelf') { TAB.cake = '蛋糕櫃'; TAB.cool = '冷藏櫃'; TAB.till = '收銀區'; } });
   function group(k) { var f = C.fu[k], t = f.shelf && f.shelf.take; return f.role === 'register' ? 'till' : !t ? f.cat : t.indexOf('drink') >= 0 || t.indexOf('cold') >= 0 ? 'cool' : t.indexOf('cake') >= 0 ? 'cake' : f.cat; }
   function $(s) { return D.querySelector(s); }
   function busy() { return S.guests.length > 0; }

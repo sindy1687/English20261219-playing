@@ -8,7 +8,7 @@
   function grid(S) {
     var g = MEM.get(S); if (g && g.lay === S.lay) return g;
     g = { lay: S.lay, W: S.W, H: S.H, open: C.land.mask(S), at: {}, id: {}, solid: new Uint8Array(S.W * S.H), dist: {}, memo: {} }; if (g.open) g.open.forEach(function (v, i) { if (!v) g.solid[i] = 1; });
-    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; g.solid[i] = 1; g.at[i] = it; }); });
+    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; if (!f.walk) g.solid[i] = 1; g.at[i] = it; }); });
     MEM.set(S, g); return g;
   }
   function memo(S, k, f) { var m = grid(S).memo; return k in m ? m[k] : m[k] = f(); } // 同一個配置只算一次；拿到的陣列不要直接修改
@@ -68,13 +68,14 @@
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
     role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
+    ['wc', 'basin'].forEach(function (r) { role(S, r).forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人不會去', ids: [it.id] }); }); });
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }
   /* 擺了（或移動了）這一件之後，會不會讓原本走得到的地方變成走不到；回傳原因，不會＝空字串 */
   function stuck(S) { var e = entry(S), m = dist(S, e[0], e[1]), o = {}; S.items.forEach(function (it) { var r = C.fu[it.k].role; if (!r || r === 'chair' && !tableOf(S, it)) return; if (!spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; })) o[it.id] = it.k; }); return o; }
   function blocks(S, it) {
-    var f = C.fu[it.k], T, a, b, k; if (f.flat || f.wall) return ''; T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: S.items.filter(function (o) { return o.id !== it.id; }).concat([it]) }; a = memo(S, 'stuck', function () { return stuck(S); }); b = stuck(T);
+    var f = C.fu[it.k], T, a, b, k; if (f.flat || f.wall || f.walk) return ''; T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: S.items.filter(function (o) { return o.id !== it.id; }).concat([it]) }; a = memo(S, 'stuck', function () { return stuck(S); }); b = stuck(T);
     k = Object.keys(b).filter(function (i) { return i !== it.id && !(i in a); }); return k.length ? '會擋住通往' + C.fu[b[k[0]]].name + '的路' : '';
   }
   function seats(S) { var g = grid(S); if (!g.seats) g.seats = check(S).seats; return g.seats; }

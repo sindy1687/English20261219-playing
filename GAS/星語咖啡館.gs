@@ -397,7 +397,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 10,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 11,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -406,7 +406,7 @@ function cfRules() {
     stages: [
       { lv: 1, key: 'cafe', name: '星語魔法咖啡館', size: [8, 8], dept: '內用咖啡館', tip: '桌椅、飲料和現做餐點', fu: [] },
       { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread', 'sh-arc'] },
-      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish'] },
+      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish', 'sh-round', 'sh-barrel', 'sh-basket'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: [] },
       { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }
@@ -445,6 +445,7 @@ function cfRules() {
     clean: { table: 12, spot: 10, trash: 0.22 }, // 每張髒桌、每處髒汙扣幾分；客人離開留下髒汙的機率
     traffic: { perSeat: 0.72, lv: 0.01, lvMax: 1.6, rateMin: 0.6, rateMax: 1.4, maxPerMin: 40, wait: 4 }, // 每個座位每分鐘幾位客人；wait：最多幾位在店裡等座位
     guest: { speed: 2.3, think: [1.6, 3.2], eat: [11, 17], review: 1.4, patience: 75, seatPat: 0.6, payPat: 0.8 }, // 耐心秒數、等座位和等結帳的耐心比例
+    wc: { rate: 0.25, use: [4, 7], wash: [1.4, 2.2] }, // 洗手間：付完錢的客人幾成會去、待幾秒、洗手幾秒；不影響收入和滿意度
     worker: { speed: 3.1, cook: 0.9, take: 0.35, give: 0.4, pay: 0.9, clean: 1.3, sweep: 1.0, queue: 8 },
     rateStep: 0.06,               // 每則評價影響店鋪評價多少
     angry: 12,                    // 生氣離開時的滿意度
@@ -671,6 +672,8 @@ function cfRules() {
     'shelf-cup': { name: '茶杯層板', cat: 'wall', price: 360, lv: 3, size: [1, 1], dirs: 2, wall: 1, deco: 9, nw: 3 },
     'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
     'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
+    'window-round': { name: '圓形玻璃窗', cat: 'wall', price: 300, lv: 3, size: [1, 1], dirs: 2, wall: 1, deco: 6, nw: 11 },
+    'window-star': { name: '星星彩繪窗', cat: 'wall', price: 640, lv: 7, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 11 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 },
     /* 物流設備：目前都是擺飾（圖由 tools/套用咖啡館物流圖.cjs 產生） */
     'box-small': { name: '小紙箱', cat: 'depot', price: 100, lv: 3, size: [1, 1], dirs: 2, deco: 2, nw: 8 },
@@ -723,10 +726,39 @@ function cfRules() {
     'sh-ftwo': { name: '雙門冷藏櫃', cat: 'shelf', price: 3000, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 16, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 4, cap: [8, 12, 16], px: 11 } },
     'sh-fopen': { name: '開放式冷藏架', cat: 'shelf', price: 3200, lv: 20, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['drink', 'cold', 'fresh'], rows: 4, per: 4, cap: [8, 12, 16], px: 12 } },
     'sh-fcrys': { name: '水晶冰櫃', cat: 'shelf', price: 2400, lv: 22, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 17, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [4, 5, 6], px: 12 } },
-    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } }
+    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } },
+    /* 隔間：part＝站在格子中線的牆（1＝高的、2＝矮的）；walk＝人可以走過去的拱門。兩種的 d：0＝沿著 y 排、1＝沿著 x 排 */
+    'sh-round': { name: '圓形展示台', cat: 'shelf', price: 620, lv: 13, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 2, per: 2, cap: [2, 3, 4], px: 14 } },
+    'sh-barrel': { name: '木桶架', cat: 'shelf', price: 560, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 3, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 2, per: 2, cap: [2, 3, 4], px: 14 } },
+    'sh-basket': { name: '藤籃架', cat: 'shelf', price: 860, lv: 11, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 5, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 2, cap: [4, 5, 6], px: 13 } },
+    'pt-low': { name: '矮隔牆', cat: 'part', price: 80, lv: 5, size: [1, 1], dirs: 2, deco: 1, nw: 11, part: 2, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-wood': { name: '木隔間牆', cat: 'part', price: 120, lv: 5, size: [1, 1], dirs: 2, deco: 2, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-violet': { name: '紫金隔間牆', cat: 'part', price: 180, lv: 8, size: [1, 1], dirs: 2, deco: 3, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-glass': { name: '玻璃隔間', cat: 'part', price: 220, lv: 10, size: [1, 1], dirs: 2, deco: 4, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-bloom': { name: '花窗隔間', cat: 'part', price: 300, lv: 12, size: [1, 1], dirs: 2, deco: 6, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'ar-vine': { name: '藤蔓拱門', cat: 'part', price: 900, lv: 10, size: [1, 2], dirs: 2, deco: 18, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'ar-moon': { name: '星月拱門', cat: 'part', price: 1200, lv: 14, size: [1, 2], dirs: 2, deco: 24, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'ar-crystal': { name: '水晶拱門', cat: 'part', price: 1600, lv: 18, size: [1, 2], dirs: 2, deco: 32, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'sc-basket': { name: '購物籃架', cat: 'till', price: 380, lv: 10, size: [1, 1], dirs: 4, deco: 8, nw: 11 },
+    'sc-wrap': { name: '包裝台', cat: 'till', price: 480, lv: 10, size: [1, 1], dirs: 4, deco: 10, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-scale': { name: '秤重台', cat: 'till', price: 520, lv: 10, size: [1, 1], dirs: 4, deco: 11, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-bell': { name: '服務鈴台', cat: 'till', price: 440, lv: 10, size: [1, 1], dirs: 4, deco: 9, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-rope': { name: '排隊紅龍', cat: 'till', price: 260, lv: 10, size: [1, 1], dirs: 2, deco: 5, nw: 11, note: '可以一段一段接起來' },
+    'sc-arrow': { name: '排隊指示牌', cat: 'till', price: 280, lv: 10, size: [1, 1], dirs: 4, deco: 6, nw: 11 },
+    'register-wood': { name: '木製收銀台', cat: 'kitchen', price: 1000, lv: 4, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 4, nw: 11 },
+    'register-scan': { name: '掃描收銀台', cat: 'kitchen', price: 1800, lv: 10, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 9, nw: 11 },
+    'register-pumpkin': { name: '南瓜收銀台', cat: 'kitchen', price: 2200, lv: 12, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 11, nw: 11 },
+    'register-crystal': { name: '水晶收銀台', cat: 'kitchen', price: 3000, lv: 18, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 16, nw: 11 },
+    /* 洗手間：客人付完錢後可能會去；沒有或客滿就直接離開，不影響收入和滿意度 */
+    'wc-wood': { name: '木製洗手間', cat: 'wc', price: 900, lv: 5, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 6, nw: 11 },
+    'wc-star': { name: '星月洗手間', cat: 'wc', price: 1800, lv: 12, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 14, nw: 11 },
+    'wc-family': { name: '親子洗手間', cat: 'wc', price: 2600, lv: 16, size: [1, 2], dirs: 2, role: 'wc', use: 'front', deco: 18, nw: 11 },
+    'wc-basin': { name: '洗手台', cat: 'wc', price: 520, lv: 5, size: [1, 1], dirs: 2, role: 'basin', use: 'front', deco: 7, nw: 11 },
+    'wc-sign': { name: '洗手間指示牌', cat: 'wc', price: 240, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 },
+    'wc-rack': { name: '清潔用品架', cat: 'wc', price: 300, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
-  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
+  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
   C.skin = {
     'fl-oak': { part: 'floor', name: '橡木地板', price: 0, lv: 1, deco: 0 }, 'fl-violet': { part: 'floor', name: '紫晶磚', price: 800, lv: 2, deco: 10 }, 'fl-marble': { part: 'floor', name: '星紋大理石', price: 1800, lv: 4, deco: 20 },
@@ -775,7 +807,7 @@ function cfRules() {
   function grid(S) {
     var g = MEM.get(S); if (g && g.lay === S.lay) return g;
     g = { lay: S.lay, W: S.W, H: S.H, open: C.land.mask(S), at: {}, id: {}, solid: new Uint8Array(S.W * S.H), dist: {}, memo: {} }; if (g.open) g.open.forEach(function (v, i) { if (!v) g.solid[i] = 1; });
-    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; g.solid[i] = 1; g.at[i] = it; }); });
+    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; if (!f.walk) g.solid[i] = 1; g.at[i] = it; }); });
     MEM.set(S, g); return g;
   }
   function memo(S, k, f) { var m = grid(S).memo; return k in m ? m[k] : m[k] = f(); } // 同一個配置只算一次；拿到的陣列不要直接修改
@@ -835,13 +867,14 @@ function cfRules() {
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
     role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
+    ['wc', 'basin'].forEach(function (r) { role(S, r).forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人不會去', ids: [it.id] }); }); });
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }
   /* 擺了（或移動了）這一件之後，會不會讓原本走得到的地方變成走不到；回傳原因，不會＝空字串 */
   function stuck(S) { var e = entry(S), m = dist(S, e[0], e[1]), o = {}; S.items.forEach(function (it) { var r = C.fu[it.k].role; if (!r || r === 'chair' && !tableOf(S, it)) return; if (!spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; })) o[it.id] = it.k; }); return o; }
   function blocks(S, it) {
-    var f = C.fu[it.k], T, a, b, k; if (f.flat || f.wall) return ''; T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: S.items.filter(function (o) { return o.id !== it.id; }).concat([it]) }; a = memo(S, 'stuck', function () { return stuck(S); }); b = stuck(T);
+    var f = C.fu[it.k], T, a, b, k; if (f.flat || f.wall || f.walk) return ''; T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: S.items.filter(function (o) { return o.id !== it.id; }).concat([it]) }; a = memo(S, 'stuck', function () { return stuck(S); }); b = stuck(T);
     k = Object.keys(b).filter(function (i) { return i !== it.id && !(i in a); }); return k.length ? '會擋住通往' + C.fu[b[k[0]]].name + '的路' : '';
   }
   function seats(S) { var g = grid(S); if (!g.seats) g.seats = check(S).seats; return g.seats; }
@@ -1062,7 +1095,7 @@ function cfRules() {
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 營業模擬：客人、訂單、工作佇列、計時。S 全部是單純資料，可以直接存檔，也可以從中間繼續。
  * 訂單 st：new 等製作 → cook 製作中 → ready 做好了 → carry 端著 → served 用餐 → paid 完成；cancel 還沒做就取消、fail 做了但沒賣出。後三種是終點，只會進入一次。
- * 客人 st：enter 進店、wait 等座位、seat 走向座位、think 點餐、food 等料理、eat 用餐、pay 結帳、review 評價、leave 離開、angry 不滿離開。 */
+ * 客人 st：enter 進店、wait 等座位、seat 走向座位、think 點餐、food 等料理、eat 用餐、pay 結帳、review 評價、toilet 走向洗手間、wc 在裡面、basin 走向洗手台、wash 洗手、leave 離開、angry 不滿離開。 */
 (function (G) {
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, E = C.econ, R = C.grid, W = C.staff, END = { paid: 1, cancel: 1, fail: 1 }, EV = [];
@@ -1123,9 +1156,9 @@ function cfRules() {
     var L = R.memo(S, 'q' + cx + ',' + cy, function () { var m = R.dist(S, cx, cy), L = []; for (var k = 0; k < m.length; k++) if (m[k] > 0 && !avoid[k]) L.push([m[k], k]); return L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); }); if (!L.length) return; var c = L[Math.min(i, L.length - 1)][1]; go(S, g, c % S.W, Math.floor(c / S.W));
   }
   function avoid(S) { return R.memo(S, 'avoid', function () { return avoid_(S); }); }
-  function avoid_(S) { var a = {}, e = R.entry(S); a[e[1] * S.W + e[0]] = 1; ['oven', 'bar', 'stove', 'register'].forEach(function (r) { R.role(S, r).forEach(function (it) { R.spots(S, it).concat(r === 'register' ? R.staffSpots(S, it).slice(0, 1) : []).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); }); R.role(S, 'stair').forEach(function (it) { R.spots(S, it).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); return a; }
+  function avoid_(S) { var a = {}, e = R.entry(S); a[e[1] * S.W + e[0]] = 1; ['oven', 'bar', 'stove', 'register'].forEach(function (r) { R.role(S, r).forEach(function (it) { R.spots(S, it).concat(r === 'register' ? R.staffSpots(S, it).slice(0, 1) : []).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); }); ['stair', 'wc', 'basin'].forEach(function (r) { R.role(S, r).forEach(function (it) { R.spots(S, it).forEach(function (p) { a[p[1] * S.W + p[0]] = 1; }); }); }); return a; }
   function leave(S, g, st, say) {
-    var o = S.orders[g.o]; if (o) finish(S, o, 'cancel'); C.shop.back(S, g); g.st = st; g.t = 0; g.say = say || ''; S.payq = S.payq.filter(function (i) { return i !== g.id; });
+    var o = S.orders[g.o]; if (o) finish(S, o, 'cancel'); C.shop.back(S, g); g.st = st; g.t = 0; g.say = say || ''; if (g.wc) g.wc = ''; S.payq = S.payq.filter(function (i) { return i !== g.id; });
     if (g.seat) { var c = item(S, g.seat); if (c) { if (g.ate) { var t = R.tableOf(S, c); if (t) S.dirty[t.id] = 1; } stand(S, g, c); } g.seat = ''; }
     if (st === 'angry') { rate(S, F.angry); ev('angry', g); } var e = R.entry(S); g.tx = null; if (!go(S, g, e[0], e[1])) { g.p = []; } g.out = 0;
   }
@@ -1148,8 +1181,16 @@ function cfRules() {
       var rg = regOf(S, g), i = S.payq.filter(function (x) { return S.regOf[x] === rg.id; }).indexOf(g.id), f = R.spots(S, rg)[0]; if (!i) go(S, g, f[0], f[1]); else standBy(S, g, f[0], f[1], i - 1, av); g.ready = walk(g, v, dt) && !i ? rg.id : ''; if (g.ready) face(g, rg.x, rg.y);
       if (!g.busy && (g.pat -= dt) <= 0) leave(S, g, 'angry', C.say.bad[1]);
     }
-    else if (g.st === 'review') { if (g.t >= F.guest.review) leave(S, g, 'leave', ''); }
+    else if (g.st === 'review') { if (g.t >= F.guest.review && !(S.day.st === 'open' && R.role(S, 'wc').length && rnd(S) < F.wc.rate && visit(S, g, 'wc', 'toilet'))) leave(S, g, 'leave', ''); }
+    else if (g.wc && !item(S, g.wc)) leave(S, g, 'leave', '');
+    else if (g.st === 'toilet' || g.st === 'basin') { if (walk(g, v, dt)) { var w = item(S, g.wc), b = g.st === 'basin', c = w.x + C.fuSize(w.k, w.d)[0] - 1, q = w.y + C.fuSize(w.k, w.d)[1] - 1; face(g, Math.max(w.x, Math.min(c, g.x)), Math.max(w.y, Math.min(q, g.y))); g.st = b ? 'wash' : 'wc'; g.t = 0; g.wait = between(S, b ? F.wc.wash : F.wc.use); } }
+    else if (g.st === 'wc') { if (g.t >= g.wait && !visit(S, g, 'basin', 'basin')) leave(S, g, 'leave', ''); }
+    else if (g.st === 'wash') { if (g.t >= g.wait) leave(S, g, 'leave', ''); }
     else if (walk(g, v, dt)) { if (g.out) return void (g.gone = 1); g.out = 1; g.p = [[R.entry(S)[0] - 1, S.door]]; }
+  }
+  function visit(S, g, r, st) { // 去最近的一間空的洗手間（或洗手台）；沒有就回傳 false
+    var at = R.here(S, g), b = null, bd = 1e9, bp = null; R.role(S, r).forEach(function (it) { if (S.guests.some(function (x) { return x !== g && x.wc === it.id; })) return; var p = R.near(S, at[0], at[1], R.spots(S, it)), d = p ? R.dist(S, p[0], p[1])[at[1] * S.W + at[0]] : -1; if (d >= 0 && d < bd) { bd = d; b = it; bp = p; } });
+    if (!b) return false; g.wc = b.id; g.st = st; g.t = 0; go(S, g, bp[0], bp[1]); return true;
   }
   function regOf(S, g) { S.regOf = S.regOf || {}; var L = R.role(S, 'register'), k = S.regOf[g.id]; if (k && item(S, k)) return item(S, k); var n = function (r) { return S.payq.filter(function (x) { return S.regOf[x] === r.id; }).length; }; k = L.slice().sort(function (a, b) { return n(a) - n(b); })[0]; S.regOf[g.id] = k.id; return k; }
   function spot(S, c) { // 地上的髒汙：椅子附近的空格
@@ -1232,7 +1273,7 @@ function cfRules() {
     var dt = F.tick, D = S.day; S.now = Math.round((S.now + dt) * 10) / 10;
     if (D.st === 'open') {
       D.t += dt; if (D.t >= F.daySec) close(S);
-      else if (!S.hold && passable(S) && (S.next -= dt) <= 0) { var m = perMin(S); if (m > 0) { if (S.guests.filter(function (g) { return !g.buy; }).length < R.seats(S).length + F.traffic.wait + 3) spawn(S); S.next = 60 / m * (0.55 + rnd(S) * 0.9); } else S.next = 5; }
+      else if (!S.hold && passable(S) && (S.next -= dt) <= 0) { var m = perMin(S); if (m > 0) { if (S.guests.filter(function (g) { return !g.buy && !g.wc; }).length < R.seats(S).length + F.traffic.wait + 3) spawn(S); S.next = 60 / m * (0.55 + rnd(S) * 0.9); } else S.next = 5; }
     }
     C.land.step(S, dt); C.shop.step(S, dt);
     Object.keys(S.eq).forEach(function (k) { var q = S.eq[k], o = S.orders[q.o]; if (!o) { delete S.eq[k]; return; } if (o.st === 'cook' && (q.t += dt) >= q.sec) { o.st = 'ready'; o.r = S.now; ev('ready', o); } });
@@ -1498,7 +1539,7 @@ function cfRules() {
   /* ---------- 每一步 ---------- */
   function step(S, dt) {
     var P = S.shop, n; if (!P) return; ride(S, dt); P.bake.forEach(function (b) { if (!b.ok && (b.t += dt) >= b.sec) { b.t = b.sec; b.ok = 1; X.ev('baked', { eq: b.eq, k: b.dish }); } });
-    if (S.day.st !== 'open' || S.hold || P.view || !R.role(S, 'shelf').length || (P.next -= dt) > 0) return; P.next = 5; if (!M.passable(S)) return; n = flow(S); if (!(n > 0)) return; P.next = 60 / n * (0.55 + X.rnd(S) * 0.9); if (S.guests.filter(function (g) { return g.buy; }).length < Math.min(crowd(S)[2], 3 + list(S).length * 2)) spawn(S);
+    if (S.day.st !== 'open' || S.hold || P.view || !R.role(S, 'shelf').length || (P.next -= dt) > 0) return; P.next = 5; if (!M.passable(S)) return; n = flow(S); if (!(n > 0)) return; P.next = 60 / n * (0.55 + X.rnd(S) * 0.9); if (S.guests.filter(function (g) { return g.buy && !g.wc; }).length < Math.min(crowd(S)[2], 3 + list(S).length * 2)) spawn(S);
   }
   function view(S) { var P = get(S); return { wh: P.wh, goods: {}, shelf: JSON.parse(JSON.stringify(P.shelf)), price: Object.assign({}, P.price), bake: [], kept: {}, next: 1e9, view: 1 }; } // 參觀用：看得到貨架上的商品，但不會有人來買
   function valid(S) { // 讀檔時檢查；沒有貨架的舊存檔直接通過

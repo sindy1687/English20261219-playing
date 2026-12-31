@@ -87,6 +87,8 @@
     'shelf-cup': { name: '茶杯層板', cat: 'wall', price: 360, lv: 3, size: [1, 1], dirs: 2, wall: 1, deco: 9, nw: 3 },
     'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
     'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
+    'window-round': { name: '圓形玻璃窗', cat: 'wall', price: 300, lv: 3, size: [1, 1], dirs: 2, wall: 1, deco: 6, nw: 11 },
+    'window-star': { name: '星星彩繪窗', cat: 'wall', price: 640, lv: 7, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 11 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 },
     /* 物流設備：目前都是擺飾（圖由 tools/套用咖啡館物流圖.cjs 產生） */
     'box-small': { name: '小紙箱', cat: 'depot', price: 100, lv: 3, size: [1, 1], dirs: 2, deco: 2, nw: 8 },
@@ -139,10 +141,39 @@
     'sh-ftwo': { name: '雙門冷藏櫃', cat: 'shelf', price: 3000, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 16, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 4, cap: [8, 12, 16], px: 11 } },
     'sh-fopen': { name: '開放式冷藏架', cat: 'shelf', price: 3200, lv: 20, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['drink', 'cold', 'fresh'], rows: 4, per: 4, cap: [8, 12, 16], px: 12 } },
     'sh-fcrys': { name: '水晶冰櫃', cat: 'shelf', price: 2400, lv: 22, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 17, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [4, 5, 6], px: 12 } },
-    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } }
+    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } },
+    /* 隔間：part＝站在格子中線的牆（1＝高的、2＝矮的）；walk＝人可以走過去的拱門。兩種的 d：0＝沿著 y 排、1＝沿著 x 排 */
+    'sh-round': { name: '圓形展示台', cat: 'shelf', price: 620, lv: 13, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 2, per: 2, cap: [2, 3, 4], px: 14 } },
+    'sh-barrel': { name: '木桶架', cat: 'shelf', price: 560, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 3, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 2, per: 2, cap: [2, 3, 4], px: 14 } },
+    'sh-basket': { name: '藤籃架', cat: 'shelf', price: 860, lv: 11, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 5, nw: 11, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 2, cap: [4, 5, 6], px: 13 } },
+    'pt-low': { name: '矮隔牆', cat: 'part', price: 80, lv: 5, size: [1, 1], dirs: 2, deco: 1, nw: 11, part: 2, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-wood': { name: '木隔間牆', cat: 'part', price: 120, lv: 5, size: [1, 1], dirs: 2, deco: 2, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-violet': { name: '紫金隔間牆', cat: 'part', price: 180, lv: 8, size: [1, 1], dirs: 2, deco: 3, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-glass': { name: '玻璃隔間', cat: 'part', price: 220, lv: 10, size: [1, 1], dirs: 2, deco: 4, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'pt-bloom': { name: '花窗隔間', cat: 'part', price: 300, lv: 12, size: [1, 1], dirs: 2, deco: 6, nw: 11, part: 1, note: '會擋路；接在一起時，轉角會自動連起來' },
+    'ar-vine': { name: '藤蔓拱門', cat: 'part', price: 900, lv: 10, size: [1, 2], dirs: 2, deco: 18, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'ar-moon': { name: '星月拱門', cat: 'part', price: 1200, lv: 14, size: [1, 2], dirs: 2, deco: 24, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'ar-crystal': { name: '水晶拱門', cat: 'part', price: 1600, lv: 18, size: [1, 2], dirs: 2, deco: 32, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
+    'sc-basket': { name: '購物籃架', cat: 'till', price: 380, lv: 10, size: [1, 1], dirs: 4, deco: 8, nw: 11 },
+    'sc-wrap': { name: '包裝台', cat: 'till', price: 480, lv: 10, size: [1, 1], dirs: 4, deco: 10, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-scale': { name: '秤重台', cat: 'till', price: 520, lv: 10, size: [1, 1], dirs: 4, deco: 11, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-bell': { name: '服務鈴台', cat: 'till', price: 440, lv: 10, size: [1, 1], dirs: 4, deco: 9, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-rope': { name: '排隊紅龍', cat: 'till', price: 260, lv: 10, size: [1, 1], dirs: 2, deco: 5, nw: 11, note: '可以一段一段接起來' },
+    'sc-arrow': { name: '排隊指示牌', cat: 'till', price: 280, lv: 10, size: [1, 1], dirs: 4, deco: 6, nw: 11 },
+    'register-wood': { name: '木製收銀台', cat: 'kitchen', price: 1000, lv: 4, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 4, nw: 11 },
+    'register-scan': { name: '掃描收銀台', cat: 'kitchen', price: 1800, lv: 10, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 9, nw: 11 },
+    'register-pumpkin': { name: '南瓜收銀台', cat: 'kitchen', price: 2200, lv: 12, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 11, nw: 11 },
+    'register-crystal': { name: '水晶收銀台', cat: 'kitchen', price: 3000, lv: 18, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 16, nw: 11 },
+    /* 洗手間：客人付完錢後可能會去；沒有或客滿就直接離開，不影響收入和滿意度 */
+    'wc-wood': { name: '木製洗手間', cat: 'wc', price: 900, lv: 5, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 6, nw: 11 },
+    'wc-star': { name: '星月洗手間', cat: 'wc', price: 1800, lv: 12, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 14, nw: 11 },
+    'wc-family': { name: '親子洗手間', cat: 'wc', price: 2600, lv: 16, size: [1, 2], dirs: 2, role: 'wc', use: 'front', deco: 18, nw: 11 },
+    'wc-basin': { name: '洗手台', cat: 'wc', price: 520, lv: 5, size: [1, 1], dirs: 2, role: 'basin', use: 'front', deco: 7, nw: 11 },
+    'wc-sign': { name: '洗手間指示牌', cat: 'wc', price: 240, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 },
+    'wc-rack': { name: '清潔用品架', cat: 'wc', price: 300, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
-  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
+  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
   C.skin = {
     'fl-oak': { part: 'floor', name: '橡木地板', price: 0, lv: 1, deco: 0 }, 'fl-violet': { part: 'floor', name: '紫晶磚', price: 800, lv: 2, deco: 10 }, 'fl-marble': { part: 'floor', name: '星紋大理石', price: 1800, lv: 4, deco: 20 },
