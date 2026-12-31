@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=128-bag'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=129-flip'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -3140,7 +3140,7 @@
     return '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('👥', '有增加的玩家', j.total) + kpi('🗓️', '最早的卡片紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
       '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>玩家</th><th>最近一次</th><th>狀態</th><th>卡片（增加／查得到來源）</th><th>道具和素材</th><th></th></tr></thead><tbody>' +
       (L.length ? L.map(function (x) {
-        return '<tr><td>' + esc(x.name) + '</td><td>' + tstr(x.at) + '</td><td>' + ecSrSt(ecBagWhy(x)) + '</td><td>' + (x.cards.map(function (c) { return esc(c.r) + '：' + c.n + '／' + c.ok; }).join('<br>') || '—') + (x.ids.length ? '<br><small>新角色：' + some(x.ids, function (c) { return esc(ecName('card:' + c.id).replace('卡牌：', '')); }) + '</small>' : '') + '</td>' +
+        return '<tr><td>' + esc(x.name) + '</td><td>' + tstr(x.at) + '</td><td>' + ecSrSt(ecBagWhy(x)) + (x.flip ? '<br><small>🔁 同一批卡片或道具反覆減少又增加（累計 +' + fmt(x.flip) + '），可能是新舊存檔輪流上傳。這裡只算實際增加的部分</small>' : '') + '</td><td>' + (x.cards.map(function (c) { return esc(c.r) + '：' + c.n + '／' + c.ok; }).join('<br>') || '—') + (x.ids.length ? '<br><small>新角色：' + some(x.ids, function (c) { return esc(ecName('card:' + c.id).replace('卡牌：', '')); }) + '</small>' : '') + '</td>' +
           '<td><small>' + (some(x.items, function (t) { return esc(ecName('item:' + t.k)) + ' +' + fmt(t.n) + (t.ok ? '（查得到 ' + fmt(t.ok) + '）' : ''); }) || '—') + '</small></td><td><button class="tc-btn ghost gm-sm" data-sled="' + esc(x.name) + '">看紀錄</button></td></tr>';
       }).join('') : '<tr><td colspan="6" class="tc-tip">' + (j.total ? '沒有需要注意的 👍' : '這段時間沒有增加的紀錄') + '</td></tr>') + '</tbody></table></div>' +
       (j.total > j.rows.length ? '<p class="tc-tip">只顯示前 ' + j.rows.length + ' 人，共 ' + j.total + ' 人。</p>' : '');

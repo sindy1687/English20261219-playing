@@ -35,6 +35,11 @@ user('leo'); tx('leo', 'buy', '道具｜evo_l｜20', { got: 20 }); up('leo', x =
 user('mia'); tx('mia', 'matst', '', { drops: [{ k: 'eh_fire', n: 150 }] }); up('mia', x => { x.items.eh_fire = 150; }); ok('素材關卡掉落：正常', row('mia').lv === 0, row('mia')); up('mia', x => { x.items.wq_potion = 150; }); ok('不能交易的道具一天多 150 個：留意', row('mia').lv === 1, row('mia'));
 user('ned'); up('ned', x => { x.cards.push(card(77777, 4)); }); ok('不存在的卡號：標示、不出錯', row('ned').lv === 2 && /77777/.test(row('ned').why.join()), row('ned'));
 const n0 = led('amy').length; h.ctx.ledgItems('amy', pack('amy'), { ...pack('amy'), zodiac_cg_cards_amy: JSON.stringify([...D.amy.cards, card(19, 10)]) }, 'GM修改玩家・boss', '', true); ok('GM 給的卡：有紀錄、不列入可疑', led('amy').length > n0 && row('amy').cards.find(x => x.r === 'SSR').n === 2);
+/* 新舊存檔輪流上傳：同一批東西反覆減少又增加 */
+user('oli'); pull('oli', Array(3).fill({ rar: 'SSR' })); for (let i = 0; i < 12; i++) { up('oli', x => { x.inv.dup[9] = 3; x.items.exp_s = 900; }); up('oli', x => { x.inv.dup = {}; x.items.exp_s = 5; }); }
+let o = row('oli'); ok('反覆增減 12 次：卡片只算 3 張、道具只算 895 個，並標出反覆變動', o.cards.find(c => c.r === 'SSR').n === 3 && o.items.find(t => t.k === 'exp_s').n === 895 && o.flip > 10000 && !o.why.some(t => /SSR/.test(t)), o);
+up('oli', x => { x.inv.dup[9] = 8; }); ok('反覆變動裡真的多出來的卡，仍然抓得到', /SSR 卡增加 8 張，查得到來源的只有 3 張/.test(row('oli').why.join()), row('oli')); ok('正常玩家沒有反覆變動的標示', !row('amy').flip && !row('kim').flip);
+user('pia'); up('pia', x => { x.items.evo_l = 15; }); up('pia', x => { x.items.evo_l = 0; }); up('pia', x => { x.items.evo_l = 15; }); ok('用掉再補滿：至少算到最高的那一次', row('pia').items.find(t => t.k === 'evo_l').n === 15 && row('pia').lv === 1, row('pia'));
 /* 權限、只看不改 */
 ok('玩家、沒有權限的管理員不能看', !rep({}, 'amy').success && !rep({}, 'art').success); const T = JSON.stringify(h.tabs); r = rep({ days: 30 }); ok('可疑的排前面；只看不改任何資料', r.rows[0].lv === 2 && r.rows[r.rows.length - 1].lv === 0 && JSON.stringify(h.tabs) === T);
 G('var __n = 0, __c = cfgPub; cfgPub = function () { __n++; return __c(); };'); G('MKT_RAR_MEMO = null'); rep(); ok('打開頁面只讀遊戲設定 1～2 次（不是每張卡一次）', G('__n') <= 2, G('__n')); G('__n = 0'); h.ctx.ledgDiff('amy', { zodiac_cg_cards_amy: '[]' }, { zodiac_cg_cards_amy: JSON.stringify(Array.from({ length: 60 }, (_, i) => card(i + 1, 1, 'q' + i))) }, 's'); ok('一次多 60 張新卡：存檔只讀設定 1 次', G('__n') === 1, G('__n'));
