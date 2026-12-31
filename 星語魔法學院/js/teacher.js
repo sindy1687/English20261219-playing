@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=127-src'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=128-bag'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -2904,8 +2904,8 @@
     k = String(k || '');
     if (REWARD[k]) return REWARD[k]; if (k === 'cards') return '卡牌（張）'; if (k === 'star') return '卡牌星數';
     var m = /^card:(\d+)$/.exec(k); if (m) { var c = ecCard(m[1]); return '卡牌：' + (c ? c.zh : '#' + m[1]); }
-    k = k.replace(/^item:/, ''); var x = /^(ex|dup):(\d+)$/.exec(k);
-    if (x) { var cc = ecCard(x[2]); return (x[1] === 'ex' ? '專屬素材：' : '重複卡：') + (cc ? cc.zh : '#' + x[2]); }
+    k = k.replace(/^item:/, ''); var x = /^(ex|dup|cf):(\d+)$/.exec(k);
+    if (x) { var cc = ecCard(x[2]); return ({ ex: '專屬素材：', dup: '重複卡：', cf: '角色碎片：' })[x[1]] + (cc ? cc.zh : '#' + x[2]); }
     return rwName(k);
   }
   function ecRwOptions(sel) {
@@ -3116,12 +3116,12 @@
 
   /* 來源檢查：玩家端自己回報的增加（只觀察） */
   function ecSrcHtml() {
-    var d = ec.srD = ec.srD || 7, j = ec.sr;
-    if (!j) call('adminSrc', { days: d }).then(function (r) { if (!r.stat) throw new Error('雲端後台還沒更新，暫時不能使用'); ec.sr = r; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); }).catch(function (e) { ec.sr = { err: /未知的動作/.test(e.message) ? '雲端後台還沒更新，暫時不能使用' : e.message }; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); });
-    var top = '<div class="tc-bar"><select class="gm-mq ec-sd">' + [1, 7, 14, 30].map(function (n) { return '<option value="' + n + '"' + (d === n ? ' selected' : '') + '>最近 ' + n + ' 天</option>'; }).join('') + '</select><label class="gm-ck"><input type="checkbox" class="ec-so"' + (ec.srOnly ? ' checked' : '') + '> 只看需要注意的</label><button class="tc-btn ghost gm-sm ec-scsv" style="margin-left:auto">⬇ 匯出 CSV</button></div>' +
-      '<p class="tc-tip">只列出由玩家的瀏覽器回報的增加，雲端發放的獎勵不算在內。這一頁<b>只觀察</b>，不會阻擋或扣除任何人的貨幣。「需要注意」不代表作弊，例如離線玩了很多天才上傳，會一次增加很多。</p>';
+    var d = ec.srD = ec.srD || 7, j = ec.sr, bag = ec.srK === 'bag', kd = ec.srK || '';
+    if (!j) call('adminSrc', { days: d, kind: kd }).then(function (r) { if ((ec.srK || '') !== kd || ec.srD !== d) return; if (bag ? r.kind !== 'bag' : !r.stat) throw new Error('雲端後台還沒更新，暫時不能使用'); ec.sr = r; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); }).catch(function (e) { ec.sr = { err: /未知的動作/.test(e.message) ? '雲端後台還沒更新，暫時不能使用' : e.message }; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); });
+    var top = '<div class="tc-bar">' + [['', '🪙 貨幣'], ['bag', '🃏 卡片與道具']].map(function (t) { return '<button type="button" class="tc-btn ' + (kd === t[0] ? '' : 'ghost ') + 'gm-sm" data-sk="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<select class="gm-mq ec-sd">' + [1, 7, 14, 30].map(function (n) { return '<option value="' + n + '"' + (d === n ? ' selected' : '') + '>最近 ' + n + ' 天</option>'; }).join('') + '</select><label class="gm-ck"><input type="checkbox" class="ec-so"' + (ec.srOnly ? ' checked' : '') + '> 只看需要注意的</label><button class="tc-btn ghost gm-sm ec-scsv" style="margin-left:auto">⬇ 匯出 CSV</button></div>' +
+      (bag ? '<p class="tc-tip">把玩家存檔裡增加的卡片和道具，和召喚、信件、試煉塔、商店的雲端紀錄比對。這一頁<b>只觀察</b>，不會收回任何東西。「需要注意」不代表作弊，例如選擇「保留這台裝置的進度」後，可能會一次多出很多。戰鬥掉落的道具雲端查不到來源，所以只看總量。</p>' : '<p class="tc-tip">只列出由玩家的瀏覽器回報的增加，雲端發放的獎勵不算在內。這一頁<b>只觀察</b>，不會阻擋或扣除任何人的貨幣。「需要注意」不代表作弊，例如離線玩了很多天才上傳，會一次增加很多。</p>');
     if (!j) return top + '<p class="tc-wait">讀取中…</p>'; if (j.err) return top + '<p class="tc-err">⚠️ ' + esc(j.err) + '</p>';
-    var L = ec.srOnly ? j.rows.filter(function (x) { return x.lv; }) : j.rows;
+    var L = ec.srOnly ? j.rows.filter(function (x) { return x.lv; }) : j.rows; if (bag) return top + ecBagHtml(j, L);
     return top + '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('📋', '人次（每人每天算 1）', j.total) + kpi('🗓️', '最早的紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
       '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>日期</th><th>玩家</th><th>狀態</th><th>增加</th><th>來源</th><th></th></tr></thead><tbody>' +
       (L.length ? L.map(function (x) {
@@ -3133,11 +3133,27 @@
       '<section class="tc-sec"><h5>📏 每人每天增加多少<small>之後訂上限用</small></h5><table class="tc-table"><thead><tr><th>資源</th><th>人次</th><th>中間值</th><th>95% 的人次在這以下</th><th>最高</th><th>目前參考值</th></tr></thead><tbody>' +
       j.stat.map(function (x) { return '<tr><td>' + ecName(x.k) + '</td>' + [x.n, x.mid, x.p95, x.max, x.ref].map(function (n) { return '<td class="ec-num">' + fmt(n) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></section>';
   }
+  function ecSrSt(x) { return x.lv ? (x.lv > 1 ? '🔴 ' : '🟡 ') + x.why.map(esc).join('<br>') : '🟢 正常'; }
+  function ecBagWhy(x) { return Object.assign({}, x, { why: x.why.map(function (t) { return t.replace(/卡片 (\d+)/g, function (a, i) { return '「' + ecName('card:' + i).replace('卡牌：', '') + '」'; }).replace(/^道具：(\S+) 一天/, function (a, k) { return '道具：' + ecName('item:' + k) + ' 一天'; }); }) }); }
+  function ecBagHtml(j, L) {
+    var some = function (A, f) { return A.slice(0, 6).map(f).join('<br>') + (A.length > 6 ? '<br>…還有 ' + (A.length - 6) + ' 種' : ''); };
+    return '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('👥', '有增加的玩家', j.total) + kpi('🗓️', '最早的卡片紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
+      '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>玩家</th><th>最近一次</th><th>狀態</th><th>卡片（增加／查得到來源）</th><th>道具和素材</th><th></th></tr></thead><tbody>' +
+      (L.length ? L.map(function (x) {
+        return '<tr><td>' + esc(x.name) + '</td><td>' + tstr(x.at) + '</td><td>' + ecSrSt(ecBagWhy(x)) + '</td><td>' + (x.cards.map(function (c) { return esc(c.r) + '：' + c.n + '／' + c.ok; }).join('<br>') || '—') + (x.ids.length ? '<br><small>新角色：' + some(x.ids, function (c) { return esc(ecName('card:' + c.id).replace('卡牌：', '')); }) + '</small>' : '') + '</td>' +
+          '<td><small>' + (some(x.items, function (t) { return esc(ecName('item:' + t.k)) + ' +' + fmt(t.n) + (t.ok ? '（查得到 ' + fmt(t.ok) + '）' : ''); }) || '—') + '</small></td><td><button class="tc-btn ghost gm-sm" data-sled="' + esc(x.name) + '">看紀錄</button></td></tr>';
+      }).join('') : '<tr><td colspan="6" class="tc-tip">' + (j.total ? '沒有需要注意的 👍' : '這段時間沒有增加的紀錄') + '</td></tr>') + '</tbody></table></div>' +
+      (j.total > j.rows.length ? '<p class="tc-tip">只顯示前 ' + j.rows.length + ' 人，共 ' + j.total + ' 人。</p>' : '');
+  }
   function ecSrcBind(b) {
+    b.querySelectorAll('[data-sk]').forEach(function (x) { x.onclick = function () { ec.srK = x.dataset.sk; ec.sr = null; paintEcon(); }; });
     b.querySelector('.ec-sd').onchange = function () { ec.srD = +this.value; ec.sr = null; paintEcon(); };
     b.querySelector('.ec-so').onchange = function () { ec.srOnly = this.checked; paintEcon(); };
-    b.querySelectorAll('[data-sled]').forEach(function (x) { x.onclick = function () { ec.ledName = x.dataset.sled; ec.ledK = ''; ec.led = null; ec.tab = 'ledger'; paintEcon(); }; });
+    b.querySelectorAll('[data-sled]').forEach(function (x) { x.onclick = function () { ec.ledName = x.dataset.sled; ec.ledK = ec.srK === 'bag' ? 'item' : ''; ec.led = null; ec.tab = 'ledger'; paintEcon(); }; });
     b.querySelector('.ec-scsv').onclick = function () {
+      if (ec.srK === 'bag') return csvDown('卡片與道具來源檢查', [['玩家', '最近一次', '狀態', '原因', '卡片（增加／查得到）', '新角色', '道具和素材']].concat(((ec.sr || {}).rows || []).map(ecBagWhy).map(function (x) {
+        return [x.name, tstr(x.at), ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.cards.map(function (c) { return c.r + '：' + c.n + '／' + c.ok; }).join('；'), x.ids.map(function (c) { return ecName('card:' + c.id); }).join('；'), x.items.map(function (t) { return ecName('item:' + t.k) + ' +' + t.n; }).join('；')];
+      })));
       csvDown('貨幣來源檢查', [['日期', '玩家', '狀態', '原因', '跨幾天'].concat(EC_KEYS.map(ecName), '來源')].concat(((ec.sr || {}).rows || []).map(function (x) {
         return [x.day, x.name, ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.span].concat(EC_KEYS.map(function (k) { return x.sum[k] || 0; }), x.src.map(function (s) { return s.src + '：' + ecName(s.k) + ' +' + s.d; }).join('；'));
       })));

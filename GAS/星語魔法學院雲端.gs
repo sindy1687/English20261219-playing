@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, src: typeof srcReport === 'function' ? 1 : 0, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, src: typeof bagReport === 'function' ? 2 : 1, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -1796,13 +1796,14 @@ var ACTIONS = {
   adminSrc: function (b) { // 貨幣來源檢查：玩家端回報的增加，每人每天加總（只看，不改任何資料）
     var S = scopeCtx(gm(b, 'players')), staff = {}; rows('user').forEach(function (r) { if (PERMS[r[4]]) staff[String(r[0])] = 1; });
     var days = Math.max(1, Math.min(30, Math.round(+b.days || 7)));
-    return Object.assign({ success: true, days: days }, srcReport(ledgRows(days), function (n) { return !staff[n] && (!S || S.has(n)); }));
+    var ok = function (n) { return !staff[n] && (!S || S.has(n)); };
+    return Object.assign({ success: true, days: days, kind: b.kind === 'bag' ? 'bag' : '' }, (b.kind === 'bag' ? bagReport(ledgRows(days), days, ok) : srcReport(ledgRows(days), ok)));
   },
   adminLedger: function (b) { // 一位玩家（或全部）的資源紀錄、交易和消費紀錄
     var S = scopeCtx(gm(b, 'players'));
     var name = String(b.name || ''), k = String(b.k || ''), days = Math.max(1, Math.min(LEDG_KEEP_DAYS, Math.round(+b.days || 30)));
     if (name) needIn(S, name);
-    var L = ledgRows(days).filter(function (x) { return (!name || x.name === name) && (!S || S.has(x.name)) && (!k || x.k === k || (k === 'item' && /^(item:|cards)/.test(x.k))); }).slice(0, 800);
+    var L = ledgRows(days).filter(function (x) { return (!name || x.name === name) && (!S || S.has(x.name)) && (!k || x.k === k || (k === 'item' && /^(item:|cards|card:|star$)/.test(x.k))); }).slice(0, 800);
     var out = { success: true, rows: L.map(function (x) { return { at: x.at, name: x.name, k: x.k, d: x.d, src: x.src, bal: x.bal, tx: x.tx, note: x.note, undo: /^GM調整/.test(x.src) && x.note.indexOf('（已撤銷）') < 0 && !!x.tx }; }) };
     if (name) {
       out.tx = txOf(name, 100);
@@ -2100,7 +2101,7 @@ var ACTIONS = {
       Object.keys(set).forEach(function (k) { if (set[k] === null) delete sv.data[k]; else sv.data[k] = set[k]; });
       sv.rev = (sv.rev || 0) + 1; writeSave(u.name, sv); rankSafe(u, sv.data, true); mktBagSafe(u, sv.data, true);
       if (d.after.wallet) putWallet(u.name, b.wallet, Math.max(Date.now(), (w0 || { at: 0 }).at + 1), w0, 'GM修改玩家・' + g.name, '', reason);
-      ledgSafe(function () { ledgItems(u.name, old0, sv.data, 'GM修改玩家・' + g.name); });
+      ledgSafe(function () { ledgItems(u.name, old0, sv.data, 'GM修改玩家・' + g.name, '', true); });
       gmLog(g, '修改玩家資料', u.name, reason, d.before, d.after);
       return { success: true, rev: sv.rev };
     });
@@ -4399,21 +4400,83 @@ function srcReport(L, ok) { // L：ledgRows() 的結果。每人每天一列，�
   var stat = Object.keys(RES_NAMES).map(function (k) { var v = (all[k] || []).sort(function (a, c) { return a - c; }), at = function (p) { return v.length ? v[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)] : 0; }; return { k: k, n: v.length, mid: at(.5), p95: at(.95), max: at(1), ref: WALLET_WARN[k] }; });
   return { rows: rowsOut.slice(0, 300), total: rowsOut.length, bad: rowsOut.filter(function (o) { return o.lv === 2; }).length, warn: rowsOut.filter(function (o) { return o.lv === 1; }).length, stat: stat, since: since };
 }
+/* 卡片、道具、星數來源檢查（只觀察）：存檔比較時記下多了哪張卡；GM 打開頁面時和召喚、信件、試煉塔、商店的雲端紀錄比對 */
+var LS_SRV = /^(GM|卡片升星|好友交易|交易所|賣給求購|交易信箱|郵件|從備份還原)/; // 雲端自己改存檔時寫的來源
+var LS_BAG = { value: 120000, count: 100, shop: { SR: 400, SSR: 1200 } }; // 參考值：一天增加的可交易物品價值（和背包審核的遊戲額度一樣）、不能交易的道具一天的數量；shop＝碎片商店的角色價格
+function cardList(data, name) { var a = parse((data || {})['zodiac_cg_cards_' + name] || ''); return Array.isArray(a) ? a.filter(function (c) { return c && /^\d{1,5}$/.test(String(c.cid)); }) : null; }
+function cardDiff(oldData, newData, name) { // → [[卡號, 增減張數]]
+  var a = cardList(oldData, name), b = cardList(newData, name), m = {}; if (!a || !b) return [];
+  b.forEach(function (c) { m[c.cid] = (m[c.cid] || 0) + 1; }); a.forEach(function (c) { m[c.cid] = (m[c.cid] || 0) - 1; });
+  return Object.keys(m).filter(function (k) { return m[k]; }).map(function (k) { return [k, m[k]]; });
+}
+function stNew(oldData, newData, name) { // 新卡的星數比初始高、同一張卡的卡號被換掉（升星一定走 cardStar，雲端會先存下初始星數）
+  var a = cardList(oldData, name), b = cardList(newData, name), m = {}, out = []; if (!a || !b) return out; a.forEach(function (c) { m[c.uid] = c; });
+  b.forEach(function (c) {
+    var o = m[c.uid], s = Math.round(+c.star) || 0, i; if (o) { if (String(o.cid) !== String(c.cid)) out.push({ d: 1, to: s, t: o.cid + ' 被換成卡片 ' + c.cid + '，沒有經過雲端驗證' }); return; }
+    try { i = ST_STAGE_MAX[stDef(c.cid).i] - 1; } catch (e) { return; } if (s > i) out.push({ d: s - i, to: s, t: c.cid + '：新卡直接是 ' + s + '★，初始應該是 ' + i + '★' });
+  }); return out;
+}
+function bagReport(L, days, ok) { // L：ledgRows() 的結果。每人一列
+  var P = {}, K = {}, since = 0, RN = ['N', 'R', 'SR', 'SSR'], rar = function (c) { try { return RN[stDef(c).i]; } catch (e) { return ''; } }, cfg = mktCfg(), from = Date.now() - (days + 3) * 864e5; // 來源多看 3 天：抽到的卡可能隔天才上傳
+  var who = function (n) { return P[n] = P[n] || { name: n, at: 0, ev: {}, star: [], item: {}, day: {}, shard: 0 }; }, src = function (n) { return K[n] = K[n] || { card: {}, sh: {}, cf: {}, item: {}, val: 0, lost: 0 }; }, plus = function (o, k, n) { o[k] = (o[k] || 0) + n; };
+  L.forEach(function (x) {
+    var c = /^(?:item:)?(card|dup|cf):(\d+)$/.exec(x.k), it = /^item:(.+)$/.exec(x.k); if (!ok(x.name)) return;
+    if (x.k === 'starShard' && x.d < 0 && x.note.indexOf(LS_TAG) === 0) { who(x.name).shard -= x.d; return; } // 用碎片在遊戲的商店換角色
+    if (LS_SRV.test(x.src) || !c && !it && x.k !== 'star') return; var p = who(x.name); p.at = Math.max(p.at, x.at);
+    if (c && c[1] === 'card' && (!since || x.at < since)) since = x.at;
+    if (x.k === 'star') return p.star.push(x.src.replace(/^[^（]*（|）$/g, ''));
+    if (c) { var e = p.ev[x.at + '|' + c[2]] = p.ev[x.at + '|' + c[2]] || { id: c[2], at: x.at, card: 0, dup: 0, cf: 0 }; e[c[1]] += x.d; return; }
+    if (x.d > 0) { plus(p.item, it[1], x.d); var d = ymd(new Date(x.at)); p.day[d] = p.day[d] || {}; plus(p.day[d], it[1], x.d); }
+  });
+  var mails = {}; readMails().forEach(function (m) { mails[m.id] = m; });
+  rows('claim').forEach(function (r) {
+    var n = String(r[0]); if (dmTime(r[2]) < from || !P[n]) return; var s = src(n), m = mails[String(r[1])]; if (!m) return s.lost++;
+    m.rewards.forEach(function (w) { var k = String(w.k || ''), q = Math.max(0, Math.round(+w.n || 0)), c = /^(card|cf):(\d+)$/.exec(k); if (c) return c[1] === 'card' ? plus(s.card, rar(c[2]), q) : plus(s.cf, c[2], q); if (WALLET_KEYS.indexOf(k) < 0) plus(s.item, k, q); });
+  });
+  rows('tx').forEach(function (r) {
+    var n = String(r[1]), kind = String(r[2]); if (!P[n] || ['summon', 'tower', 'buy', 'matst'].indexOf(kind) < 0 || dmTime(r[0]) < from) return; var s = src(n), o = parse(String(r[9])) || {};
+    if (kind === 'summon') (o.pulls || []).forEach(function (x) { if (x.item) s.val += MKT_ALLOW.pull[x.rar] || 0; else if (x.sh) plus(s.sh, x.rar, x.sh); else plus(s.card, x.rar, 1); });
+    else if (kind === 'tower') { if (+o.card) plus(s.card, rar(o.card), 1); }
+    else if (kind === 'buy') { if (!o.tix) plus(s.item, String(r[3]).split('｜')[1] || '', +o.got || 0); }
+    else (o.drops || []).forEach(function (x) { plus(s.item, x.k, +x.n || 0); });
+  });
+  var out = Object.keys(P).map(function (n) {
+    var p = P[n], s = src(n), F = p.star.map(function (t) { return [2, '星數：卡片 ' + t.replace(/^卡片 /, '')]; }), got = {}, cf = {}, ids = {}, shard = p.shard, unk = {};
+    Object.keys(p.ev).forEach(function (k) { var e = p.ev[k], r = rar(e.id), q = e.card + e.dup; if (e.cf > 0) plus(cf, r, Math.max(0, e.cf)); if (e.card > 0) plus(ids, e.id, e.card); if (q > 0 && !r) unk[e.id] = 1; if (q > 0 && e.cf >= 0) plus(got, r, q); }); // 碎片變少又多一張：集滿合成；重複卡變成角色卡：一加一減剛好抵銷
+    Object.keys(unk).forEach(function (i) { F.push([2, '卡片：雲端沒有編號 ' + i + ' 的資料']); });
+    var cards = RN.filter(function (r) { return got[r]; }).map(function (r) {
+      var kn = (s.card[r] || 0) + Math.ceil((s.sh[r] || 0) / SUMMON_SHARD.need[r]), left = got[r] - kn; while (left > 0 && shard >= LS_BAG.shop[r]) { shard -= LS_BAG.shop[r]; left--; kn++; }
+      if (left > 0) F.push([s.lost ? 1 : 2, r + ' 卡增加 ' + got[r] + ' 張，查得到來源的只有 ' + kn + ' 張' + (s.lost ? '（有信件已被刪除，可能查不到）' : '')]); return { r: r, n: got[r], ok: kn };
+    });
+    RN.forEach(function (r) { var kn = (s.sh[r] || 0) + Object.keys(s.cf).reduce(function (a, i) { return a + (rar(i) === r ? s.cf[i] : 0); }, 0); if ((cf[r] || 0) > kn) F.push([1, r + ' 角色碎片增加 ' + cf[r] + ' 片，查得到來源的只有 ' + kn + ' 片']); });
+    var ref = function (k) { return mktRule(cfg, k).ref || 0; }, known = s.val + Object.keys(s.item).reduce(function (a, k) { return a + s.item[k] * ref(k); }, 0), top = 0, much = {};
+    Object.keys(p.day).forEach(function (d) { var v = 0; Object.keys(p.day[d]).forEach(function (k) { var q = p.day[d][k], f = ref(k); v += q * f; if (!f) much[k] = Math.max(much[k] || 0, q - (s.item[k] || 0)); }); top = Math.max(top, v - known); });
+    if (top > LS_BAG.value) F.push([1, '道具：一天增加約 ' + top + ' 金幣的價值，超過參考值 ' + LS_BAG.value]);
+    Object.keys(much).forEach(function (k) { if (much[k] > LS_BAG.count) F.push([1, '道具：' + k + ' 一天增加 ' + much[k] + ' 個，超過參考值 ' + LS_BAG.count, k]); });
+    F.sort(function (a, c) { return c[0] - a[0]; }); var it = Object.keys(p.item).map(function (k) { return { k: k, n: p.item[k], ok: s.item[k] || 0 }; }).sort(function (a, c) { return c.n * (ref(c.k) || 1) - a.n * (ref(a.k) || 1); });
+    return { name: n, at: p.at, lv: F.length ? F[0][0] : 0, why: F.map(function (f) { return f[1]; }).slice(0, 20), cards: cards, ids: Object.keys(ids).map(function (i) { return { id: +i, n: ids[i] }; }).slice(0, 60), items: it.slice(0, 15), more: Math.max(0, it.length - 15) };
+  }).filter(function (o) { return o.at; }).sort(function (a, c) { return c.lv - a.lv || c.at - a.at; });
+  return { rows: out.slice(0, 300), total: out.length, bad: out.filter(function (o) { return o.lv === 2; }).length, warn: out.filter(function (o) { return o.lv === 1; }).length, since: since };
+}
 function resCounts(data, name) { // 存檔裡的道具、素材、卡牌數量
   var o = {}, it = mktObj(data, 'zodiac_items_' + name), inv = mktObj(data, 'zodiac_cg_inv_' + name);
   Object.keys(it).forEach(function (k) { var n = Math.floor(+it[k] || 0); if (n > 0 && /^[a-z0-9_]{1,30}$/.test(k)) o[k] = n; });
   Object.keys(MKT_MAT).forEach(function (k) { var n = mktGet(data, name, k); if (n) o[k] = n; });
   ['ex', 'dup'].forEach(function (f) { Object.keys(isObj(inv[f]) ? inv[f] : {}).forEach(function (id) { if (/^\d{1,5}$/.test(id)) { var n = mktGet(data, name, f + ':' + id); if (n) o[f + ':' + id] = n; } }); });
+  Object.keys(isObj(inv.cfrag) ? inv.cfrag : {}).forEach(function (id) { var n = Math.floor(+inv.cfrag[id] || 0); if (n > 0 && /^\d{1,5}$/.test(id)) o['cf:' + id] = n; }); // 角色卡片碎片
   var cards = parse(data['zodiac_cg_cards_' + name] || ''); if (Array.isArray(cards)) o.cards = cards.length;
   return o;
 }
-function ledgItems(name, oldData, newData, src, tx) { ledgAdd(ledgDiff(name, oldData, newData, src, tx)); } // 存檔前後比較：道具、素材、卡牌的增減
-function ledgDiff(name, oldData, newData, src, tx) {
+function ledgItems(name, oldData, newData, src, tx, own) { ledgAdd(ledgDiff(name, oldData, newData, src, tx, own)); } // 存檔前後比較：道具、素材、卡牌的增減
+function ledgDiff(name, oldData, newData, src, tx, own) { // own：雲端自己改的。玩家上傳的不能自稱是雲端或 GM
+  if (!own && LS_SRV.test(src)) src = '遊戲進度同步';
   if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return newData.hasOwnProperty(p + name); })) return [];
   if (!['zodiac_items_', 'zodiac_cg_inv_', 'zodiac_cg_cards_'].some(function (p) { return (oldData || {}).hasOwnProperty(p + name); })) return []; // 第一次上傳：沒有可以比較的
   var a = resCounts(oldData, name), b = resCounts(newData, name), L = [], seen = {};
   Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (seen[k]) return; seen[k] = 1; var d = (b[k] || 0) - (a[k] || 0); if (d) L.push({ name: name, k: k === 'cards' ? 'cards' : 'item:' + k, d: d, src: src, bal: b[k] || 0, tx: tx }); });
-  if (src.indexOf('GM') !== 0) stUp(oldData, newData, name).forEach(function (x) { L.unshift({ name: name, k: 'star', d: x.to - x.from, src: src + '（卡片 ' + x.cid + '：' + x.from + '★→' + x.to + '★，升星沒有經過雲端驗證）', bal: x.to, tx: tx }); });
+  cardDiff(oldData, newData, name).forEach(function (x) { L.push({ name: name, k: 'card:' + x[0], d: x[1], src: src, tx: tx }); });
+  if (!own) stNew(oldData, newData, name).forEach(function (x) { L.unshift({ name: name, k: 'star', d: x.d, src: src + '（卡片 ' + x.t + '）', bal: x.to, tx: tx }); });
+  if (!own) stUp(oldData, newData, name).forEach(function (x) { L.unshift({ name: name, k: 'star', d: x.to - x.from, src: src + '（卡片 ' + x.cid + '：' + x.from + '★→' + x.to + '★，升星沒有經過雲端驗證）', bal: x.to, tx: tx }); });
   return L.slice(0, 200);
 }
 function ledgSafe(fn) { try { fn(); } catch (e) { } }

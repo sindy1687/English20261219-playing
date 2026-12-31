@@ -30,5 +30,5 @@ ok('玩家不能看', !rep({}, 'amy').success); ok('沒有權限的管理員不�
 r = rep(); ok('可疑的排前面', r.rows[0].lv === 2 && r.rows[r.rows.length - 1].lv === 0 && r.bad === 2 && r.warn === 1 && r.total === 5, r.rows.map(x => [x.name, x.lv]));
 const st = r.stat.find(x => x.k === 'starCoin'); ok('統計：人次、中間值、最高', st.n === 4 && st.mid === 300 && st.max === 36000 && st.ref === 30000, st);
 const N = JSON.stringify(h.tabs); rep({ days: 999 }); ok('天數最多 30；只看不改任何資料', rep({ days: 999 }).days === 30 && JSON.stringify(h.tabs) === N);
-ok('版本號', JSON.parse(h.ctx.doGet({ parameter: { ver: '1' } })).src === 1);
+ok('版本號', JSON.parse(h.ctx.doGet({ parameter: { ver: '1' } })).src === 2);
 console.log(`\n${fail ? '❌' : '✅'} 貨幣來源檢查：通過 ${pass}，失敗 ${fail}`); process.exit(fail ? 1 : 0);
