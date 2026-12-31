@@ -467,12 +467,16 @@ function enemyTurn() {
   if (dmg) Sfx.play('hurt');
   return cast.concat(dmg ? ['敵人攻擊' + (aoe ? '（範圍）' : '') + ' −' + fmt(dmg) + ' HP'] : []).join('・');
 }
+function waitText(p) { // 角色卡上的等待提示；攻擊演出中（CD 剛重設、還沒 −1）不顯示
+  return !p || !p.hp || !p.acd || K.BT.phase === 'attack' ? '' : p.acd === 1 ? '下回合可攻擊' : p.acd + ' 回合後可攻擊';
+}
 function paintClocks() {
   var nearest=Infinity;
   K.BT.party.forEach(function(p,i){
     if (!p) return;
     var node=$('cgTeam').children[i];
     node.style.setProperty('--charge',p.hp ? (p.acd ? 1-p.acd/p.acd0 : 1)*360+'deg':'0deg');
+    node.setAttribute('data-wait', waitText(p));
     node.style.setProperty('--health',100*p.hp/p.max+'%');
     node.querySelector('.rt-hp').textContent=p.hp ? fmt(p.hp) : '倒下';
   });
@@ -519,6 +523,6 @@ return {
   mergeDrop: mergeDrop, skyAssistP: skyAssistP, skyFill: skyFill, GRADES: GRADES, weightedIndex: weightedIndex, dropRates: dropRates, countGroups: countGroups, matchGroups: matchGroups, ORB_CD: ORB_CD, heroRole: heroRole, foeType: foeType, enemyLevel: enemyLevel,
   enemyStats: enemyStats, enemyCdCut: enemyCdCut, staggerCd: staggerCd, prepareEnemy: prepareEnemy, foeCdText: foeCdText, enemies: enemies, prepareEnemies: prepareEnemies, foePhase: foePhase, enemyHeal: enemyHeal, enemyRecoveryTurn: enemyRecoveryTurn, ttAtkM: ttAtkM, initAttackClock: initAttackClock,
   abOn: abOn, starHealM: starHealM, starAtkM: starAtkM, starShield: starShield, starGuard: starGuard, starRain: starRain, starAfterFoe: starAfterFoe, starFollow: starFollow, live: live, healParty: healParty, hitParty: hitParty, foeNode: foeNode,
-  heroVolleys: heroVolleys, foeGuard: foeGuard, setPhase: setPhase, healFx: healFx, logStrike: logStrike, foeStrike: foeStrike, tickHeroes: tickHeroes, enemyTurn: enemyTurn, paintClocks: paintClocks, startClock: startClock, stopClock: stopClock
+  heroVolleys: heroVolleys, foeGuard: foeGuard, setPhase: setPhase, healFx: healFx, logStrike: logStrike, foeStrike: foeStrike, tickHeroes: tickHeroes, enemyTurn: enemyTurn, waitText: waitText, paintClocks: paintClocks, startClock: startClock, stopClock: stopClock
 };
 };

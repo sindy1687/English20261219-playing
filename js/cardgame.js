@@ -4659,7 +4659,7 @@ CG.battle = function (isle, idx) {
   }, next: function () { return idx < 9 && isleStage(isle, idx + 1, d).open ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
-/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '1')({
+/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '2')({
   CGD: CGD, cardDef: cardDef, BCFG: BCFG, Sfx: Sfx, diffIdx: diffIdx, ORBS: ORBS, instStats: instStats, leaderMatches: leaderMatches, starAb: starAb, STAR_AB: STAR_AB, fmt: fmt, livingFoes: livingFoes,
   pickFoe: pickFoe, elMult: elMult, foeHitPos: foeHitPos, hurtFoe: hurtFoe, dmgFloat: dmgFloat, hitFlash: hitFlash, syncFoeHp: syncFoeHp, updBars: updBars, bMs: bMs, $: $, centerOf: centerOf, drawTeam: drawTeam,
   drawSkills: drawSkills, bSpd: bSpd, foeHitFx: foeHitFx, SHIELDS: SHIELDS, bossMech: bossMech, mechActive: mechActive, msShieldOn: msShieldOn, msCut: msCut, ELEMENTS: ELEMENTS, esc: esc, orbAnimIn: orbAnimIn, msCast: msCast,
@@ -4669,7 +4669,7 @@ var BT = null;
 var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.skyFill, GRADES = RULES.GRADES, weightedIndex = RULES.weightedIndex, dropRates = RULES.dropRates, countGroups = RULES.countGroups, matchGroups = RULES.matchGroups, ORB_CD = RULES.ORB_CD, heroRole = RULES.heroRole, foeType = RULES.foeType, enemyLevel = RULES.enemyLevel,
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
-  heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
+  heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
 /* 戰鬥速度：1/2/3 倍速、4=簡易（只有光束＋數字）、0=關閉動畫（直接顯示結果） */
 var BSPD_LABEL = { 1: '×1', 2: '×2', 3: '×3', 4: '簡易', 0: '關閉' };
 var BSPD_CYCLE = [1, 2, 3, 4, 0];
@@ -5130,11 +5130,16 @@ function drawTeam() {
     var E = ELEMENTS[d.el] || { name: '?', color: '#777' };
     var badge = '';
     var role = i === 0 ? '<img class="crown" src="' + BA_DIR + 'badge-leader.png" alt="隊長">' : i === 5 ? '<span class="sup">支援</span>' : '';
-    return '<div class="bs-card' + teamSkillClass(i) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + skillCd(c) + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
+    return '<div class="bs-card' + teamSkillClass(i) + '" data-wait="' + waitText(BT.party[i]) + '" style="--ec:' + E.color + '" title="' + esc(d.zh + '｜' + E.name + '屬性｜技能 ' + d.skill.name + '（CD ' + skillCd(c) + ' 回合）：' + d.skill.desc) + '" onclick="CG.skillInfo(' + i + ')">' +
       '<i class="rt-ring"></i><span class="rt-hp">' + fmt(BT.party[i].hp) + '</span><div class="pic framed bsel-' + d.el + '"><div class="face">' + inner + '</div></div>' + badge + role +
       '<span class="cdc">' + teamSkillMark(i) + '</span><span class="role-tag" style="--ec:' + E.color + '"><b class="elc" style="--ec:' + E.color + '">' + E.name + '</b></span>' +
       '<div class="info"><div class="stars' + (s.stars > 6 ? ' n' : '') + '">' + (s.stars > 6 ? s.stars + '★' : '★'.repeat(s.stars)) + '</div><div class="lv">Lv.' + c.lv + '</div></div></div>';
   }).join('');
+}
+function waitFx(p) {
+  var t = $('cgTeam'), at = t && centerOf(t.children[p.slot]); if (!at) return;
+  var f = document.createElement('div'); f.className = 'cg-float wait-fx'; f.textContent = '還在等待';
+  f.style.left = at.x + 'px'; f.style.top = (at.y - 46) + 'px'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1100);
 }
 function drawBoard() {
   $('cgBoard').innerHTML = BT.board.map(function (o, i) {
@@ -5260,11 +5265,11 @@ async function resolve() {
   setPhase('attack');
   /* 攻擊：每一組消珠分開結算（3 顆 1.00、4 顆 1.25、5 顆 1.50…每多 1 顆 +0.25；5 顆以上打全體）。
      vols＝動畫批次：同屬性、同攻擊範圍的組一起出手，傷害仍然一組一組算。 */
-  var mult = COMBO_MULT(Math.max(1, combo)), attackers = [], vols = [], waiting = 0, sam = {}; // sam：每位角色這回合的星級攻擊加成
+  var mult = COMBO_MULT(Math.max(1, combo)), attackers = [], vols = [], waiting = [], sam = {}; // sam：每位角色這回合的星級攻擊加成
   groups.forEach(function (g) {
     BT.members.forEach(function (c, i) {
       if (!c || !live(i)) return; var d = cardDef(c.cid); if (d.el !== g.el) return;
-      var p = BT.party[i]; if (p.acd > 0) { waiting++; return; } // 攻擊 CD 中：這回合不攻擊，也不消耗 CD
+      var p = BT.party[i]; if (p.acd > 0) { if (waiting.indexOf(p) < 0) waiting.push(p); return; } // 攻擊 CD 中：這回合不攻擊，也不消耗 CD
       if (attackers.indexOf(p) < 0) attackers.push(p);
       var bondM = (d.race === '元素族' && BT.bond ? 1 + BT.bond.atk : 1) * ttAtkM(g.el, combo); // 元素族羈絆；稱號：全隊／屬性攻擊、Combo、BOSS 傷害
       var skillM = (BT.elBoost[g.el] || 1) * (BT.selfBoost[i] || 1) * (BT.allBoost || 1) * (BT.shapeBoost[g.shape] || 1); // 主動技能的本回合增益
@@ -5274,6 +5279,7 @@ async function resolve() {
       v.hits.push({ i: i, dmg: dmg, low: p.role === 'melee' && p.ab.p ? [p.kit.p.low, p.kit.p.up] : null }); // low：近戰 3★
     });
   });
+  waiting.forEach(waitFx); // 消到珠子但還在等待的角色：頭上說明為什麼沒出手
   var supHeal = 0;
   attackers.forEach(function (p) { p.acd = p.acd0; if (p.role === 'sup') supHeal += p.rec * ORB_CD.supHeal; });
   if (dmgBy.earth >= 3) BT.foe.stone = false; // 1-1：消 3 顆土珠解除石化護盾
@@ -5329,7 +5335,7 @@ async function resolve() {
   else if (!BT.opt.moss && combo) $('cgMsg').textContent = '拖曳魔法珠（限時 ' + moveSeconds() + ' 秒）';
   if (!advance && !BT.opt.moss && !BT.foe.english) {
     var note = [];
-    if (combo && !attackers.length && waiting) note.push('消到的屬性角色都在攻擊 CD 中');
+    if (waiting.length) note.push(waiting[0].name + (waiting.length > 1 ? ' 等 ' + waiting.length + ' 人' : '') + '還在等待，這回合沒有攻擊');
     if (BT.foe.note) { note.push(BT.foe.note); BT.foe.note = ''; }
     if (foeMsg) note.push(foeMsg);
     if (note.length) $('cgMsg').textContent = note.join(' · ');
