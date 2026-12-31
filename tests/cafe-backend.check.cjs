@@ -60,7 +60,7 @@ const ctx = vm.createContext({ console, Logger: { log() { } }, Date: D,
 const keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
 /* Realtime Database 模擬：只有雲端用密鑰讀寫 */
 const RT = {}; const rtFetch = (url, o) => { const u = new URL(url), P = u.pathname.replace(/^\/|\.json$/g, '').split('/').filter(Boolean); if (u.searchParams.get('auth') !== 'fbsecret') return [401, null]; const at = (p, mk) => p.reduce((a, k) => a == null ? a : (a[k] === undefined && mk ? a[k] = {} : a[k]), RT); if (o.method === 'get') return [200, at(P) ?? null]; Object.entries(JSON.parse(o.payload)).forEach(([k, v]) => { const q = P.concat(k.split('/')), l = q.pop(), t = at(q, 1); if (v === null) delete t[l]; else t[l] = JSON.parse(JSON.stringify(v), (k, x) => x === null ? undefined : x); }); return [200, {}]; };
-for (const f of ['星語魔法學院雲端.gs', '星語學習.gs', '星語社群交易.gs', '星語排行稱號.gs', '星語即時層.gs', '星語公會.gs', '星辰遊樂園.gs', '星辰多人遊戲.gs', '星語咖啡館.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'GAS', f), 'utf8'), ctx, { filename: f });
+for (const f of ['星語魔法學院雲端.gs', '星語學習.gs', '星語社群交易.gs', '星語排行稱號.gs', '星語即時層.gs', '星語公會.gs', '星辰遊樂園.gs', '星辰多人遊戲.gs', '星語咖啡館.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'GAS', f), 'utf8').replace('wc: { need: 1', 'wc: { need: ' + (globalThis.WC_NEED ? 1 : 0)), ctx, { filename: f });
 const SAVES = {}; ctx.__saves = SAVES; vm.runInContext('loadSave = function (n) { return { data: __saves[n] || {} }; };', ctx);
 const G = s => vm.runInContext(s, ctx);
 let sidN = 200000; const SID = {}, HEADu = G('HEAD.user');
@@ -71,6 +71,7 @@ const doc = p => { const d = FS.docs.get(p); if (!d) return null; ctx.__f = JSON
 
 
 for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'grid', 'econ', 'land', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(root, 'cafe/shared', f + '.js'), 'utf8'));
+globalThis.CAFE.cfg.wc.need = globalThis.WC_NEED ? 1 : 0; // 洗手間必備由 cafe-must.check.cjs 測；這裡測別的功能，先關掉
 const C = globalThis.CAFE, copy = x => JSON.parse(JSON.stringify(x));
 /* 模擬網頁：自己跑一份，記下動作 */
 class Page {

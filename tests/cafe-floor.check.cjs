@@ -1,6 +1,6 @@
 /* 星語魔法咖啡館：多樓層與大型超市的規則測試。不連網、不碰任何存檔。node tests/cafe-floor.check.cjs */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared');
-for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'land', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
+for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'land', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8')); globalThis.CAFE.cfg.wc.need = 0; // 洗手間必備由 cafe-must.check.cjs 測
 const C = globalThis.CAFE, F = C.cfg, E = C.econ, M = C.sim, G = C.grid, L = C.land, Q = F.floors; let ok = 0, bad = 0; const is = (v, t, x) => { if (v) ok++; else { bad++; console.log('❌ ' + t, x === undefined ? '' : JSON.stringify(x).slice(0, 900)); } };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), act = (S, ...a) => C.act(S, a), stairs = S => S.items.filter(i => C.fu[i.k].st), up = (S, f = 1) => act(S, 'floor', f, (L.upper(S, f) || {}).price | 0);
 const rich = (seed, n = 20, lv = 70) => { const S = C.save.fresh(seed); S.lv = lv; S.coin = 1e8; S.tot.rev = 1e9; S.tot.fame = 1e6; if (n) { S.W = S.H = n; S.lay++; } return S; };

@@ -1,4 +1,4 @@
-/* 把「物流-箱子貨堆」「物流-推車層架」「招牌-分區」「招牌-促銷告示」「施工-圍籬鷹架」「施工-材料工具」「超商-櫃台設備」「超商-排隊設備」「超商-收銀台」「廁所設備」切成遊戲用的圖，存到 cafe/img/（施工的檔名是 si-，不是家具）。
+/* 把「物流-箱子貨堆」「物流-推車層架」「招牌-分區」「招牌-促銷告示」「施工-圍籬鷹架」「施工-材料工具」「超商-櫃台設備」「超商-排隊設備」「超商-收銀台」「廁所設備」「設備-廚房」切成遊戲用的圖，存到 cafe/img/（施工的檔名是 si-，不是家具）。
  * 執行：NODE_PATH 指到有 sharp 的 node_modules，再 node tools/套用咖啡館物流圖.cjs [輸出資料夾]
  * 左右翻面做出另一個方向；倉庫層架前後都是通的，只用正面那張（背面那張頂板顏色不同，不使用）。 */
 const sharp = require('sharp'), path = require('path'), { clean, piece } = require('./套用咖啡館新家具料理.cjs'), ROOT = path.join(__dirname, '..'), RAW = path.join(ROOT, '_原始素材', '咖啡館家具料理'), OUT = process.argv[2] || path.join(ROOT, 'cafe', 'img');
@@ -14,6 +14,7 @@ const SHEETS = [
   , { f: '超商-排隊設備', cols: 3, split: 1, x: [0, 560, 920, 1344], L: [[0, 'sc-rope', 'se', 91, 27], [1, 'sc-arrow', 'se', 74, 11], [2, 'sc-arrow', 'ne', 74, 11]] } // 指示牌的背面畫成朝右上，翻面才是朝左上；紅龍的柱子間隔剛好一格，可以接成一排
   , { f: '超商-收銀台', cols: 4, split: .505, L: ['scan', 'crystal', 'wood', 'pumpkin'].flatMap((k, i) => [[i, 'register-' + k, 'se', 122, 31], [i + 4, 'register-' + k, 'nw', 122, 31]]) } // 上排是客人看到的那一面
   , { f: '廁所設備', cols: 3, split: .525, L: [[0, 'wc-wood', 'se', 124, 31], [1, 'wc-star', 'se', 124, 31], [2, 'wc-family', 'se', 164, 41, 1], [3, 'wc-basin', 'se', 112, 29], [4, 'wc-sign', 'se', 66, 12], [5, 'wc-rack', 'se', 88, 25]] } // 只有正面，放的時候只有朝左下、右下兩個方向
+  , { f: '設備-廚房', cols: 5, split: .5, on: { 0: .76, 1: .74, 2: .7, 5: .72, 8: .74 }, L: [[0, 'bar-purple', 'se', 122, 31], [1, 'bar-royal', 'se', 122, 31], [2, 'mill', 'se', 122, 31], [3, 'oven-stone', 'se', 124, 31], [4, 'oven-twin', 'se', 122, 31], [5, 'mixer', 'se', 122, 31], [6, 'table-dough', 'se', 174, 43, 1], [7, 'table-icing', 'se', 174, 43, 1], [8, 'bar-ice', 'se', 122, 31], [9, 'bar-mix', 'se', 124, 31]] } // on：沒有桌子的機器，縮小幾倍放到木櫃上
 ], FLIP = { se: 'sw', sw: 'se', nw: 'ne', ne: 'nw' };
 async function cell(f, i, cols, split, hard, cut) { // cut：每一欄的左右邊界（沒寫＝平均分）
   const { data: d, info: { width: w, height: h } } = await sharp(path.join(RAW, f + '.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), c = i % cols, r = i / cols | 0, s = Math.round(h * split), x0 = cut ? cut[c] : Math.round(c * w / cols), y0 = r ? s : 0, W = (cut ? cut[c + 1] : Math.round((c + 1) * w / cols)) - x0, H = (r ? h : s) - y0, b = Buffer.alloc(W * H * 4);
@@ -23,6 +24,15 @@ async function long(png, w, up) { // 占 1×2 格，長邊在右側
   const im = await sharp(png).resize({ width: w }).png().toBuffer({ resolveWithObject: true }), h = im.info.height, W = 232, H = Math.max(64 + h - up + 12, 128), cx = 116, cy = H - 64, p = (a, b) => (cx + (a - b) * 64) + ',' + (cy + (a + b) * 32);
   return sharp({ create: { width: W, height: H, channels: 4, background: '#0000' } }).composite([{ input: Buffer.from('<svg width="' + W + '" height="' + H + '"><filter id="b"><feGaussianBlur stdDeviation="7"/></filter><polygon filter="url(#b)" fill="#1a0a28" fill-opacity=".38" points="' + [p(-.4, -.9), p(.44, -.9), p(.44, .92), p(-.4, .92)].join(' ') + '"/></svg>') }, { input: im.data, left: Math.round(cx - w / 2), top: Math.round(cy + up - h) }]).png().toBuffer();
 }
+/* 木櫃：用「超商-收銀台」的木製收銀台，擦掉上面的收銀機、把檯面補滿，再把機器放在檯面正中間 */
+async function counter(png, k) {
+  const X0 = 690, W = 280, H = 382, Q = [[708, 163], [828, 103], [949, 162], [828, 219]].map(p => [p[0] - X0, p[1]]), d = await sharp(path.join(RAW, '超商-收銀台.webp')).ensureAlpha().extract({ left: X0, top: 0, width: W, height: H }).raw().toBuffer(), up = x => x < Q[1][0] ? Q[0][1] + (x - Q[0][0]) * (Q[1][1] - Q[0][1]) / (Q[1][0] - Q[0][0]) : Q[1][1] + (x - Q[1][0]) * (Q[2][1] - Q[1][1]) / (Q[2][0] - Q[1][0]), lo = x => x < Q[3][0] ? Q[0][1] + (x - Q[0][0]) * (Q[3][1] - Q[0][1]) / (Q[3][0] - Q[0][0]) : Q[3][1] + (x - Q[3][0]) * (Q[2][1] - Q[3][1]) / (Q[2][0] - Q[3][0]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y < Math.max(up(x), Math.min(lo(x), 163)) || y < lo(x)) d[(y * W + x) * 4 + 3] = 0;
+  const L = []; for (let i = 1; i < 6; i++) { const t = i / 6, a = [Q[0][0] + (Q[3][0] - Q[0][0]) * t, Q[0][1] + (Q[3][1] - Q[0][1]) * t], b = [Q[1][0] + (Q[2][0] - Q[1][0]) * t, Q[1][1] + (Q[2][1] - Q[1][1]) * t]; L.push('<path d="M' + a + ' L' + b + '" stroke="#5f3a27" stroke-opacity="' + (i === 3 ? .75 : .3) + '" stroke-width="1.4"/>'); }
+  const m = await sharp(png).resize({ width: Math.round((await sharp(png).metadata()).width * k) }).png().toBuffer({ resolveWithObject: true }), w = m.info.width, h = m.info.height, cx = 828 - X0, cy = 161, T = 160, bot = Math.round(cy + w * .235);
+  const top = Buffer.from('<svg width="' + W + '" height="' + (H + T) + '"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d5b40"/><stop offset="1" stop-color="#744630"/></linearGradient><filter id="b"><feGaussianBlur stdDeviation="5"/></filter></defs><g transform="translate(0 ' + T + ')"><polygon points="' + Q.join(' ') + '" fill="url(#g)" stroke="#3b2016" stroke-width="2.4" stroke-linejoin="round"/>' + L.join('') + '<polygon filter="url(#b)" fill="#2a1208" fill-opacity=".5" points="' + [[cx - w * .5, cy + 2], [cx, cy - w * .22], [cx + w * .52, cy + 4], [cx + 3, bot + 4]].join(' ') + '"/></g></svg>');
+  return sharp(await sharp({ create: { width: W, height: H + T, channels: 4, background: '#0000' } }).composite([{ input: await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(), left: 0, top: T }, { input: top }, { input: m.data, left: Math.round(cx - w / 2), top: T + bot - h }]).png().toBuffer()).trim({ background: '#0000', threshold: 1 }).png().toBuffer();
+}
 /* 圍籬：一段剛好接一格的邊（畫面上 64×32），拉成正確的斜度；兩根柱子的中心對齊格子的兩個角，占地中心在圖底往上 32 點 */
 async function fence(png) {
   const { data: d, info: { width: w, height: h } } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), low = x => { for (let y = h - 1; y >= 0; y--) if (d[(y * w + x) * 4 + 3] > 128) return y; return 0; }, a = Math.round(w * .08), z = Math.round(w * .92), k = 64 / (z - a), H = 124, ya = low(a), s = (ya - low(z)) / (z - a), N = 5, W = 84, o = Buffer.alloc(W * H * 4); // a、z：左右柱子的中心
@@ -31,6 +41,6 @@ async function fence(png) {
 }
 (async () => {
   const put = (s, n) => s.webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, n + '.webp')); let n = 0;
-  await Promise.all(SHEETS.flatMap(q => q.L.map(async ([i, id, d, w, up, lg, hard]) => { const g = await cell(q.f, i, q.cols, q.split, hard, q.x), b = !w ? await fence(g) : lg ? await long(g, w, up) : await piece(g, w / (await sharp(g).metadata()).width, up, 1); if (q.site) { await put(d === 'sw' ? sharp(b).flop() : sharp(b), 'si-' + id); n++; return; } await put(sharp(b), 'fu-' + id + '-' + d); await put(sharp(b).flop(), 'fu-' + id + '-' + FLIP[d]); n += 2; })));
+  await Promise.all(SHEETS.flatMap(q => q.L.map(async ([i, id, d, w, up, lg, hard]) => { let g = await cell(q.f, i, q.cols, q.split, hard, q.x); if (q.on && q.on[i]) g = await counter(g, q.on[i]); const b = !w ? await fence(g) : lg ? await long(g, w, up) : await piece(g, w / (await sharp(g).metadata()).width, up, 1); if (q.site) { await put(d === 'sw' ? sharp(b).flop() : sharp(b), 'si-' + id); n++; return; } await put(sharp(b), 'fu-' + id + '-' + d); await put(sharp(b).flop(), 'fu-' + id + '-' + FLIP[d]); n += 2; })));
   console.log('完成：物流設備、招牌和施工 ' + n + ' 張 → ' + OUT);
 })().catch(e => { console.error(e); process.exit(1); });

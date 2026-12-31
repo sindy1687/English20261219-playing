@@ -14,7 +14,7 @@
     var g = new Phaser.Game({ type: FILE ? Phaser.CANVAS : Phaser.AUTO, loader: FILE ? { imageLoadType: 'HTMLImageElement' } : {}, parent: 'view', transparent: true, width: innerWidth * dpr, height: innerHeight * dpr, scale: { mode: Phaser.Scale.NONE }, input: { mouse: { preventDefaultWheel: true } }, audio: { noAudio: true }, banner: false, audio: { noAudio: true }, render: { antialias: true, mipmapFilter: 'LINEAR_MIPMAP_LINEAR', powerPreference: 'high-performance' }, scene: {
       preload: function () {
         var L = this.load, one = function (k, u, n) { L.image(k, u + (FILE ? '' : '?v=' + (n || 2))); }; L.on('loaderror', function (f) { miss.push(f.key); });
-        Object.keys(C.fu).forEach(function (k) { for (var d = 0; d < C.fu[k].dirs; d++) one('fu-' + k + '-' + d, A.fu(k, d)); if (C.fu[k].live) one('fa-' + k, A.live(k)); if (C.fu[k].shelf) for (d = 0; d < 4; d++) one('fs-' + k + '-' + d, A.front(k, d)); }); Object.keys(C.goods).forEach(function (k) { if (!C.dish[k]) one('gd-' + k, A.goods(k)); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].part === 'floor') L.spritesheet(k, A.skin(k) + (FILE ? '' : '?v=2'), { frameWidth: 128, frameHeight: 64 }); else one(k, A.skin(k)); });
+        Object.keys(C.fu).forEach(function (k) { for (var d = 0; d < C.fu[k].dirs; d++) one('fu-' + k + '-' + d, A.fu(k, d)); if (C.fu[k].live) one('fa-' + k, A.live(k)); if (C.fu[k].shelf) for (d = 0; d < C.fu[k].dirs; d++) one('fs-' + k + '-' + d, A.front(k, d)); }); Object.keys(C.goods).forEach(function (k) { if (!C.dish[k]) one('gd-' + k, A.goods(k)); }); Object.keys(C.skin).forEach(function (k) { if (C.skin[k].part === 'floor') L.spritesheet(k, A.skin(k) + (FILE ? '' : '?v=2'), { frameWidth: 128, frameHeight: 64 }); else one(k, A.skin(k)); });
         Object.keys(A.dish).forEach(function (k) { one('di-' + k, A.dish[k]); }); ['door', 'plate', 'spot', 'tray', 'basket'].forEach(function (k) { one('mi-' + k, A.misc[k]); }); one('coin', A.ui.coin); Object.keys(A.who).forEach(function (k) { one('wh-' + k, A.who[k].img); }); one('me', A.me(meId)); [meId].concat(Object.keys(A.who).map(function (k) { return A.who[k].anim; })).forEach(function (k, i, L) { if (k && L.indexOf(k) === i) one('an-' + k, A.anim.img(k), 7); }); who = meId;
       },
       create: function () {
@@ -99,7 +99,7 @@
   function hot() { stat.forEach(function (o) { if (o.itemId || o.rackId) { o.setAlpha(sel === (o.itemId || o.rackId) ? .35 : 1); } }); }
   /* ---------- 貨架：本體 → 每一格的商品 → 前景和玻璃 ---------- */
   function gk(k) { return (C.dish[k] ? 'di-' : 'gd-') + k; }
-  function slotAt(r, i) { var a = A.rack[r.k], n = C.fu[r.k].shelf.per, bk = r.d > 1, m = r.d % 2, c = i % n, p; if (bk) c = n - 1 - c; if (m) c = n - 1 - c; p = (bk ? a.b : a.f)[i - i % n + c]; return [r.x + (m ? -p[0] : p[0]), r.y + p[1]]; } // 第一格永遠在客人的左手邊；sw、ne 是左右翻面
+  function slotAt(r, i) { var a = A.rack[r.k], f = C.fu[r.k].shelf, n = f.per, n0 = i - i % n, bk = r.d > 1, m = r.d % 2, c = i % n, p; n = Math.min(n, C.shop.size(f) - n0); if (bk) c = n - 1 - c; if (m) c = n - 1 - c; p = (bk ? a.b : a.f)[n0 + c]; return [r.x + (m ? -p[0] : p[0]), r.y + p[1]]; } // 第一格永遠在客人的左手邊；sw、ne 是左右翻面
   function shelves(dt) { // 每一格和資料比對：多了就放上去、少了就拿掉、換了就重畫
     racks.forEach(function (r) {
       var s = C.shop.sh(S, r.id), n = 0, i, o, q, p, first = !r.on; r.on = 1; if (!s) return; for (i = 0; i < s.on.length; i++) { o = s.on[i]; q = r.sp[i]; if (q && (!o || q.n !== o[2])) { q.o.destroy(); q = r.sp[i] = null; } if (!o) continue;

@@ -24,6 +24,10 @@
     /* 瓶裝飲料 */
     d_star: { name: '藍星汽水', type: 'drink', lv: 8, price: 105, cost: 63, nw: 6 }, d_petal: { name: '花瓣汽水', type: 'drink', lv: 11, price: 125, cost: 75, nw: 6 }, d_herb: { name: '青草茶', type: 'drink', lv: 14, price: 145, cost: 87, nw: 6 },
     d_orange: { name: '陽光柳橙汁', type: 'drink', lv: 18, price: 170, cost: 102, nw: 6 }, d_grape: { name: '夜空葡萄汁', type: 'drink', lv: 24, price: 210, cost: 126, nw: 6 }, d_milk: { name: '月光奶茶', type: 'drink', lv: 30, price: 250, cost: 150, nw: 6 },
+    /* 麵包、蛋糕、瓶裝飲料（進貨） */
+    b_loaf: { name: '鮮奶吐司條', type: 'bread', lv: 3, price: 52, cost: 31, nw: 11 }, b_bun: { name: '奶油餐包', type: 'bread', lv: 5, price: 70, cost: 42, nw: 11 }, b_baguette: { name: '法國長棍', type: 'bread', lv: 7, price: 92, cost: 55, nw: 11 }, b_donut: { name: '草莓甜甜圈', type: 'bread', lv: 9, price: 112, cost: 67, nw: 11 }, b_choco: { name: '巧克力甜甜圈', type: 'bread', lv: 11, price: 126, cost: 76, nw: 11 }, b_roll: { name: '肉桂捲', type: 'bread', lv: 14, price: 145, cost: 87, nw: 11 }, b_muffin: { name: '藍莓馬芬', type: 'bread', lv: 17, price: 162, cost: 97, nw: 11 }, b_pain: { name: '巧克力可頌', type: 'bread', lv: 20, price: 182, cost: 109, nw: 11 }, b_star: { name: '星星麵包', type: 'bread', lv: 26, price: 222, cost: 133, nw: 11 },
+    c_choco: { name: '巧克力蛋糕', type: 'cake', lv: 6, price: 105, cost: 63, nw: 11 }, c_matcha: { name: '抹茶栗子蛋糕', type: 'cake', lv: 10, price: 140, cost: 84, nw: 11 }, c_eclair: { name: '閃電泡芙', type: 'cake', lv: 13, price: 155, cost: 93, nw: 11 }, c_blue: { name: '藍莓起司蛋糕', type: 'cake', lv: 17, price: 185, cost: 111, nw: 11 }, c_crepe: { name: '彩虹千層', type: 'cake', lv: 23, price: 225, cost: 135, nw: 11 }, c_mousse: { name: '紫星慕斯', type: 'cake', lv: 31, price: 280, cost: 168, nw: 11 },
+    d_lemon: { name: '蜂蜜檸檬飲', type: 'drink', lv: 4, price: 60, cost: 36, nw: 11 }, d_berry: { name: '草莓牛奶', type: 'drink', lv: 7, price: 90, cost: 54, nw: 11 }, d_coffee: { name: '冰拿鐵', type: 'drink', lv: 13, price: 138, cost: 83, nw: 11 }, d_night: { name: '紫夜汽水', type: 'drink', lv: 20, price: 182, cost: 109, nw: 11 }, d_moon: { name: '月夜藍莓飲', type: 'drink', lv: 27, price: 230, cost: 138, nw: 11 }, d_angel: { name: '彩虹天使飲', type: 'drink', lv: 34, price: 275, cost: 165, nw: 11 },
     /* 食材雜貨 */
     g_rice: { name: '月光白米', type: 'snack', lv: 20, price: 190, cost: 114, nw: 6 }, g_tea: { name: '高山茶葉', type: 'snack', lv: 22, price: 210, cost: 126, nw: 6 }, g_honey: { name: '琥珀花蜜', type: 'snack', lv: 24, price: 230, cost: 138, nw: 6 },
     g_nut: { name: '森林栗子', type: 'snack', lv: 26, price: 250, cost: 150, nw: 6 }, g_cocoa: { name: '可可粉', type: 'snack', lv: 32, price: 290, cost: 174, nw: 6 }, g_coffee: { name: '莊園咖啡豆', type: 'snack', lv: 40, price: 360, cost: 216, nw: 6 },
@@ -52,7 +56,7 @@
   function conf(S, id) { return C.fu[item(S, id).k].shelf; }
   function list(S) { return R.role(S, 'shelf').filter(function (it) { return has(get(S).shelf, it.id); }); }
   function from(t) { return Math.min.apply(null, Object.keys(C.fu).filter(function (k) { return C.fu[k].shelf && C.fu[k].shelf.take.indexOf(t) >= 0; }).map(function (k) { return C.fu[k].lv; })); } // 幾級才有貨架可以放這一類商品
-  function size(f) { return f.rows * f.per; }                      // 這種貨架總共有幾格
+  function size(f) { return f.n || f.rows * f.per; }                    // 這種貨架總共有幾格
   function cap(S, id) { return conf(S, id).cap[sh(S, id).lv - 1]; }        // 目前等級開放幾格
   /* 格位在貨架上的位置：y 左右、z 高度（單位是一格）。從最上層開始編號，商品都站在貨架的中線上 */
 

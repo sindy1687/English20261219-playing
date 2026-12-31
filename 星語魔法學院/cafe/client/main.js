@@ -42,7 +42,7 @@
     L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); if (L.length) doIt(L[0][2]); else C.ui.tip('目前沒有需要處理的事');
   }
   function floor(sx, sy) { var c = C.view.cell(sx, sy), w = C.co.self(S); if (w && !w.job && C.grid.free(S, c[0], c[1])) act('go', c[0], c[1]); }
-  function start(sure) { C.build.stop(); if (sure !== true && C.staff.plan(S) > S.coin && C.grid.check(S).ok) return C.ui.warn(S); var e = act('open'); if (e) return C.ui.tip('還不能營業：' + e, 1); C.snd.music(true); uiT = 1; save(); }
+  function start(sure) { C.build.stop(); if (sure !== true && C.staff.plan(S) > S.coin && C.grid.check(S).ok) return C.ui.warn(S); var e = act('open'); if (e) { if (e === C.econ.wcNeed(S)) { C.build.cat('wc'); C.build.start(S); look(); } return C.ui.tip('還不能營業：' + e, 1); } C.snd.music(true); uiT = 1; save(); }
   function staff(a, v, k) { // 員工、背包、補助
     var W = C.staff, w = W.get(S, v), x = '', ok = ''; if (a === 'hire') { x = act('hire', v, k); ok = '歡迎 ' + k + ' 加入！'; } else if (a === 'ads') { x = act('ads'); ok = '換了一批應徵者'; } else if (a === 'fire') { var p = w && W.due(w) + w.owe; if (!w || !confirm('確定要解僱' + C.job[w.k].name + '「' + w.name + '」嗎？' + (p ? '要先付清薪水 ' + p + ' 咖啡幣。' : '') + '等級不會保留。')) return; x = act('fire', v); ok = w.name + '離開了'; }
     else if (a === 'duty') x = act('duty', v, w.duty ? 0 : 1); else if (a === 'task') x = act('task', v, k); else if (a === 'bonus') { x = act('bonus', v); ok = w.name + '很開心！'; } else if (a === 'owe') { x = act('owe', v); ok = '薪水補發了'; } else if (a === 'auto') { x = act('auto', S.auto.on ? 0 : 1); } else if (a === 'keep') x = act('keep', S.auto.keep + +k); else if (a === 'bagup') { x = act('bagup', +v); ok = '背包變大了'; } else if (a === 'aid') { x = act('aid'); ok = '領到學院補助'; }

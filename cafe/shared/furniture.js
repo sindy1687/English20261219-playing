@@ -164,13 +164,28 @@
     'register-scan': { name: '掃描收銀台', cat: 'kitchen', price: 1800, lv: 10, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 9, nw: 11 },
     'register-pumpkin': { name: '南瓜收銀台', cat: 'kitchen', price: 2200, lv: 12, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 11, nw: 11 },
     'register-crystal': { name: '水晶收銀台', cat: 'kitchen', price: 3000, lv: 18, size: [1, 1], dirs: 4, role: 'register', use: 'front', deco: 16, nw: 11 },
+    /* 廚房設備：速度和同類一樣，只是外觀；後面四件是裝飾 */
+    'oven-stone': { name: '石砌麵包窯', cat: 'kitchen', price: 2000, lv: 8, size: [1, 1], dirs: 2, role: 'oven', use: 'front', deco: 10, nw: 11 },
+    'oven-twin': { name: '雙層星月烤爐', cat: 'kitchen', price: 3200, lv: 15, size: [1, 1], dirs: 2, role: 'oven', use: 'front', deco: 16, nw: 11 },
+    'bar-purple': { name: '紫金咖啡機', cat: 'kitchen', price: 2100, lv: 9, size: [1, 1], dirs: 2, role: 'bar', use: 'front', deco: 10, nw: 11 },
+    'bar-mix': { name: '調飲吧台', cat: 'kitchen', price: 2600, lv: 12, size: [1, 1], dirs: 2, role: 'bar', use: 'front', deco: 13, nw: 11 },
+    'bar-ice': { name: '冰淇淋機', cat: 'kitchen', price: 2800, lv: 13, size: [1, 1], dirs: 2, role: 'bar', use: 'front', deco: 14, nw: 11 },
+    'bar-royal': { name: '皇家咖啡機', cat: 'kitchen', price: 3400, lv: 16, size: [1, 1], dirs: 2, role: 'bar', use: 'front', deco: 17, nw: 11 },
+    'mill': { name: '磨豆機', cat: 'kitchen', price: 700, lv: 6, size: [1, 1], dirs: 2, deco: 13, nw: 11 },
+    'mixer': { name: '攪拌機', cat: 'kitchen', price: 820, lv: 6, size: [1, 1], dirs: 2, deco: 15, nw: 11 },
+    'table-dough': { name: '麵團工作台', cat: 'kitchen', price: 1100, lv: 8, size: [1, 2], dirs: 2, deco: 20, nw: 11 },
+    'table-icing': { name: '蛋糕裝飾台', cat: 'kitchen', price: 1700, lv: 12, size: [1, 2], dirs: 2, deco: 30, nw: 11 },
+    /* 展示櫃：只有正面的圖 */
+    'sh-wglass': { name: '木框玻璃櫃', cat: 'shelf', price: 620, lv: 5, size: [1, 2], dirs: 2, role: 'shelf', use: 'front', deco: 5, nw: 11, shelf: { take: ['cake', 'bread'], rows: 1, per: 4, cap: [2, 3, 4], px: 18 } },
+    'sh-island': { name: '冷藏島櫃', cat: 'shelf', price: 1600, lv: 22, size: [1, 1], dirs: 2, role: 'shelf', use: 'front', deco: 9, nw: 11, shelf: { take: ['drink', 'cold'], rows: 2, per: 3, cap: [4, 5, 6], px: 13 } },
+    'sh-moon': { name: '月亮精品櫃', cat: 'shelf', price: 4600, lv: 36, size: [1, 2], dirs: 2, role: 'shelf', use: 'front', deco: 22, nw: 11, shelf: { take: ['gift', 'magic'], rows: 3, per: 4, n: 10, cap: [6, 8, 10], px: 14 } },
     /* 洗手間：客人付完錢後可能會去；沒有或客滿就直接離開，不影響收入和滿意度 */
-    'wc-wood': { name: '木製洗手間', cat: 'wc', price: 900, lv: 5, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 6, nw: 11 },
+    'wc-wood': { name: '木製洗手間', cat: 'wc', price: 900, lv: 1, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 6, nw: 11 },
     'wc-star': { name: '星月洗手間', cat: 'wc', price: 1800, lv: 12, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 14, nw: 11 },
     'wc-family': { name: '親子洗手間', cat: 'wc', price: 2600, lv: 16, size: [1, 2], dirs: 2, role: 'wc', use: 'front', deco: 18, nw: 11 },
-    'wc-basin': { name: '洗手台', cat: 'wc', price: 520, lv: 5, size: [1, 1], dirs: 2, role: 'basin', use: 'front', deco: 7, nw: 11 },
-    'wc-sign': { name: '洗手間指示牌', cat: 'wc', price: 240, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 },
-    'wc-rack': { name: '清潔用品架', cat: 'wc', price: 300, lv: 5, size: [1, 1], dirs: 2, deco: 4, nw: 11 }
+    'wc-basin': { name: '洗手台', cat: 'wc', price: 520, lv: 1, size: [1, 1], dirs: 2, role: 'basin', use: 'front', deco: 7, nw: 11 },
+    'wc-sign': { name: '洗手間指示牌', cat: 'wc', price: 240, lv: 1, size: [1, 1], dirs: 2, deco: 4, nw: 11 },
+    'wc-rack': { name: '清潔用品架', cat: 'wc', price: 300, lv: 1, size: [1, 1], dirs: 2, deco: 4, nw: 11 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
