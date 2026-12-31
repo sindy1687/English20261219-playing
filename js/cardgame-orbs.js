@@ -1,4 +1,4 @@
-/* ===== 星辰守護戰：盤面機關（冰凍、鎖鏈、區域封印、特殊爆炸珠、怪物干擾技能、防卡死、機關練習場） =====
+/* ===== 星辰守護戰：盤面機關（冰凍、鎖鏈、區域封印、特殊爆炸珠、怪物干擾技能、魔王護盾與多階段、防卡死、機關練習場） =====
    要在 js/cardgame.js 之前載入；由 cardgame.js 把共用工具（K）交進來後才開始執行。改了內容要把 index.html、gm.html 和 cardgame.js 裡的 ?v= 一起加 1。
 
    關卡有設定 opt.mech 才會啟動；沒有設定的舊關卡，這裡的函式都不做事，照原本的流程打。
@@ -104,7 +104,7 @@ function damage(cells, n) { // 每一格的最外層扣 n 層；扣不完的不�
   cells.forEach(function (i) {
     var k = outer(at(i)); if (!k) return;
     at(i)[k].hp -= n; hit.push(i);
-    var gone = at(i)[k].hp <= 0; if (gone) { drop(i, k); broke.push(i); }
+    var gone = at(i)[k].hp <= 0; if (gone) { drop(i, k); broke.push(i); if (k === 'seal') K.BT.obStat.seal++; }
     var g = k + (gone ? '-break' : '-hit'); (by[g] = by[g] || []).push(i);
   });
   Object.keys(by).forEach(function (g) { var p = g.split('-'); fx(by[g], p[0], p[1]); Sfx.play(g); });
@@ -155,6 +155,7 @@ function batch(keys, groups) {
     });
     damage(wall, S.hit);
   }
+  B.obStat.bomb += booms;
   return { keep: keep, extra: extra, booms: booms };
 }
 function spGain(cells) { var n = 0; if (on()) Object.keys(cells).forEach(function (c) { if (spAt(+c)) n++; }); return n; }
@@ -199,15 +200,22 @@ var CURSES = {
   stone: function (c) { var r = spawn({ t: 'stone', n: c.num, hp: c.hp }); return r.length ? '石化 ×' + r.length : '沒有效果'; },
   heal: function (c) { var n = 0; K.enemies().forEach(function (u) { n += K.enemyHeal(u, u.max * c.pct); }); return '敵人回復 ' + K.fmt(n); }
 };
+function initFoe(u) { // 第一次看到這隻怪物：階段、護盾、技能
+  if (u.obIn) return false; u.obIn = true; u.atk1 = u.atk;
+  if (u.bph) applyPhase(u, 0, true); else { u.obWall = newWall(u.bwall); initSkills(u); retag(u); }
+  return !!(u.bph || u.bsk || u.bwall);
+}
 function initSkills(u) { // 每隻怪物、每個技能各自倒數
   if (u.obSk || !u.bsk) return false;
   u.obSk = u.bsk.filter(function (r) { return SKILLS[r.k]; }).map(function (r) { return { r: r, left: Math.max(1, r.first || r.cd || 3) }; }); return true;
 }
 function retag(u) { // 顯示用：血條下方的預告、右側詳細資料
+  var w = u.obWall, info = (u.bph ? [(u.bph[u.phI].n || '第 ' + (u.phI + 1) + ' 階段') + '（' + (u.phI + 1) + '/' + u.bph.length + '）'] : []).concat(w ? [WALLS[w.k].n + '：' + (w.down ? w.down + ' 回合後恢復' : '要' + WALLS[w.k].need(w))] : []);
+  u.skInfo = info.join('<br>');
   if (!u.obSk || !u.obSk.length) return;
   var s = u.obSk.slice().sort(function (a, b) { return a.left - b.left; })[0];
   u.skNow = s.left <= 1; u.skTag = (u.skNow ? '下回合：' : s.left + ' 回合：') + SKILLS[s.r.k].n;
-  u.skInfo = u.obSk.map(function (x) { return SKILLS[x.r.k].n + ' 倒數 ' + x.left + '（每 ' + (x.r.cd || 3) + ' 回合' + (x.r.p != null && x.r.p < 1 ? '，機率 ' + Math.round(x.r.p * 100) + '%' : '') + '）'; }).join('<br>');
+  u.skInfo = info.concat(u.obSk.map(function (x) { return SKILLS[x.r.k].n + ' 倒數 ' + x.left + '（每 ' + (x.r.cd || 3) + ' 回合' + (x.r.p != null && x.r.p < 1 ? '，機率 ' + Math.round(x.r.p * 100) + '%' : '') + '）'; })).join('<br>');
 }
 function curseTick(msg) {
   var B = K.BT;
@@ -227,7 +235,8 @@ function foeTurn() { // 敵人攻擊之後：先倒數舊的狀態，再輪到�
   K.enemies().filter(function (u) { return u.hp > 0; }).forEach(function (u) {
     if (B.hp <= 0) return;
     if (u.obSh && --u.obSh.turns <= 0) u.obSh = null;
-    if (initSkills(u) || !u.obSk) return retag(u); // 這回合才登場的不倒數
+    if (initFoe(u)) return; // 這回合才登場的不倒數
+    wallTick(u); if (!u.obSk) return retag(u);
     u.obSk.forEach(function (s) { s.left--; });
     var s = u.obSk.filter(function (x) { return x.left <= 0; })[0];
     u.obSk.forEach(function (x) { if (x !== s && x.left <= 0) x.left = 1; }); // 同時好了：另一個留到下回合
@@ -238,7 +247,7 @@ function foeTurn() { // 敵人攻擊之後：先倒數舊的狀態，再輪到�
     }
     retag(u);
   });
-  B.obNote = (B.obNote || []).concat(msg);
+  B.obNote = msg.length ? B.obNote.concat(msg) : B.obNote;
 }
 function poisonHurt() { // 這回合消掉的毒珠一起結算，結算完就清空，不會重複扣
   if (!on() || !K.BT.obPoison.length) return 0;
@@ -272,10 +281,127 @@ function castFx(u, text, cls) { // 怪物頭上跳出技能名稱
   document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1200);
 }
 function paintFoe(n, u) { // 敵人身上的護盾標示
-  if (!on()) return; var b = n.querySelector('.ob-shield');
+  if (!on()) return; paintWall(n, u); var b = n.querySelector('.ob-shield');
   if (!u || !u.obSh) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('i'); b.className = 'ob-shield'; b.innerHTML = '<b></b>'; n.appendChild(b); }
   b.firstChild.textContent = K.fmt(u.obSh.hp); b.title = '魔法護盾：還能擋 ' + u.obSh.hp + ' 傷害，剩 ' + u.obSh.turns + ' 回合';
+}
+
+/* ---------- 魔王護盾與多階段 ----------
+   護盾 bwall（或階段裡的 wall）：
+     { k: 'el', el: ['fire'] }   屬性護盾：這回合要消到指定屬性才打得到
+     { k: 'combo', need: 4 }     Combo 護盾：這回合要達到 need Combo
+     { k: 'aoe' }                群攻護盾：只有一組 5 顆以上的全體攻擊有效
+     { k: 'seal', need: 4 }      封印護盾：累計破解 need 格封印就消失
+     { k: 'bomb', need: 2 }      爆炸護盾：累計引爆 need 顆特殊珠就消失
+     { k: 'five' }               五屬性護盾：累計消過火水木光暗就消失
+     共用：cut 沒達成時的傷害倍率（預設 0）；times 前三種達成幾次後永久破解（不填就每回合都要達成）；back 破解後幾回合再張開（不填就不再出現）。
+   階段 bph：[{ n: '第一階段', bsk: [...], wall: {...}, atk: 1, cd: 3 }, { at: .66, once: { k: 'ice', n: 3 }, bgm: 'battle-rage', fx: 'fire', ... }]
+     at 剩多少生命進入；once 進入時只放一次的技能；bgm 音效配置表裡的場景；fx 外觀 fire、dark、star；aoe: true 改成全體攻擊；gate: false 表示可以一擊跳過（預設會先停在階段的血量）。
+   階段只會往前，補血回去也不會重複觸發。主動技能的直接傷害不受護盾影響（和原本的護盾一樣），但仍會停在階段的血量。 */
+var FIVE = ['fire', 'water', 'wood', 'light', 'dark'];
+var WALLS = {
+  el:    { n: '屬性護盾', icon: 0, turn: true, need: function (w) { return '消除' + els(w).map(function (e) { return K.ELEMENTS[e].name; }).join('、') + '珠'; }, ok: function (w, T) { return els(w).every(function (e) { return T.by[e] >= 1; }); } },
+  combo: { n: 'Combo 護盾', icon: 2, turn: true, need: function (w) { return w.need + ' Combo 以上'; }, ok: function (w, T) { return T.combo >= w.need; } },
+  aoe:   { n: '群攻護盾', icon: 1, turn: true, need: function () { return '一組消 5 顆以上'; }, ok: function (w, T) { return T.groups.some(function (g) { return g.aoe; }); } },
+  seal:  { n: '封印護盾', icon: 4, need: function (w) { return '破封印 ' + Math.min(w.got, w.need) + '/' + w.need; }, add: function (w, T) { w.got += T.stat.seal; } },
+  bomb:  { n: '爆炸護盾', icon: 5, need: function (w) { return '引爆 ' + Math.min(w.got, w.need) + '/' + w.need; }, add: function (w, T) { w.got += T.stat.bomb; } },
+  five:  { n: '五屬性護盾', icon: 9, need: function (w) { var m = FIVE.filter(function (e) { return !w.have[e]; }); return '還缺 ' + m.map(function (e) { return K.ELEMENTS[e].name; }).join('') + '珠'; }, add: function (w, T) { FIVE.forEach(function (e) { if (T.by[e]) w.have[e] = 1; }); w.got = Object.keys(w.have).length; } }
+};
+function els(w) { return [].concat(w.el || 'fire'); }
+function newWall(r) { return r && WALLS[r.k] ? { k: r.k, el: r.el, cut: r.cut || 0, times: r.times || 0, back: r.back || 0, need: r.k === 'five' ? 5 : r.need || (r.k === 'combo' ? 4 : 2), got: 0, have: {}, down: 0 } : null; }
+function wallUp(u) { return on() && u.hp > 0 && u.obWall && !u.obWall.down ? u.obWall : null; }
+function wallTurn(U, G, T) { // 攻擊前結算這回合有沒有達成條件。U 存活的敵人、G 每隻敵人的減傷、T { combo, by, groups }
+  if (!on()) return; var B = K.BT, hitAny = T.groups.some(function (g) { return g.el !== 'heal'; }); T.stat = B.obStat; B.obStat = { seal: 0, bomb: 0 };
+  U.forEach(function (u) {
+    var w = wallUp(u), D = w && WALLS[w.k], g = G[u.id]; if (!w) return;
+    if (D.turn) {
+      if (D.ok(w, T)) { w.got++; if (w.k === 'aoe') g.aoeOnly = true; if (w.times && w.got >= w.times) breakWall(u); return; }
+    } else { D.add(w, T); if (w.got >= w.need) return breakWall(u); }
+    g.cut *= w.cut; g.wall = true;
+    if (hitAny) { castFx(u, D.n + '：' + D.need(w), 'wall'); B.obNote.push(u.name + '的' + D.n + '擋住攻擊，要' + D.need(w)); }
+  });
+}
+function breakWall(u) { var w = u.obWall; castFx(u, WALLS[w.k].n + '破解！', 'cast'); Sfx.play('shield-break'); K.BT.obNote.push(u.name + '的' + WALLS[w.k].n + '破解了'); if (w.back) w.down = w.back; else u.obWall = null; }
+function wallTick(u) { var w = u.obWall; if (w && w.down && --w.down <= 0) { w.got = 0; w.have = {}; K.BT.obNote.push(u.name + '重新張開' + WALLS[w.k].n); Sfx.play('foe-shield'); } }
+function wallHelp() { // 護盾要靠封印或特殊珠破解時，盤面上一定要有，否則玩家沒有辦法達成
+  K.enemies().forEach(function (u) {
+    var w = wallUp(u); if (!w) return;
+    if (w.k === 'seal' && !count('seal') && !spawn({ t: 'seal', shape: '2x2', n: 1, hp: [1, 1] }).length) spawn({ t: 'seal', shape: '1', n: 1, hp: [1, 1] });
+    if (w.k === 'bomb' && !countSp()) give('bomb', 1);
+  });
+}
+function applyPhase(u, i, first) {
+  var p = u.bph[i], msg = [];
+  u.phI = i; u.atk = Math.round(u.atk1 * (p.atk || 1)); u.fixCd = true; if (p.aoe) u.aoe = true;
+  if (p.cd) { u.cd0 = p.cd; u.cd = first ? p.cd : Math.min(u.cd, p.cd); }
+  u.bsk = p.bsk || []; u.obSk = null; u.skTag = ''; u.skNow = false; initSkills(u); u.obWall = newWall(p.wall);
+  if (!first) {
+    msg.push(u.name + '進入' + (p.n || '第 ' + (i + 1) + ' 階段'));
+    [].concat(p.once || []).forEach(function (r) { var t = SKILLS[r.k] ? SKILLS[r.k].cast(u, r) : ''; if (t) msg.push(t); });
+    if (p.bgm) Sfx.phase(p.bgm); Sfx.play('foe-phase'); banner(p.n || '第 ' + (i + 1) + ' 階段');
+  }
+  retag(u); return msg;
+}
+function phaseCheck() { // 攻擊結束後、敵人行動前：生命降到門檻就換階段。每個階段只會進入一次
+  if (!on()) return false; var ch = false;
+  K.enemies().forEach(function (u) {
+    if (!u.bph || u.hp <= 0) return; var i = u.phI;
+    while (u.bph[i + 1] && u.hp <= Math.ceil(u.max * u.bph[i + 1].at)) i++;
+    if (i !== u.phI) { ch = true; K.BT.obNote = K.BT.obNote.concat(applyPhase(u, i, false)); }
+  });
+  if (ch) K.drawBoard(); return ch;
+}
+function phaseCap(u, n) { // 不會一擊跳過階段：先停在門檻的生命
+  var p = u.bph && u.bph[u.phI + 1]; if (!on() || !p || p.gate === false) return n;
+  return Math.min(n, Math.max(0, u.hp - Math.ceil(u.max * p.at)));
+}
+function banner(t) {
+  var st = $('cgStage'); if (!st || Sfx.get('calm') || bSpd() === 0) return;
+  var f = document.createElement('div'); f.className = 'ob-phase'; f.innerHTML = '<b></b>'; f.firstChild.textContent = t; st.appendChild(f); setTimeout(function () { f.remove(); }, 1600);
+}
+/* 自動戰鬥遇到護盾時：找一條多步的拖曳路線（最多 9 步），優先達成護盾條件 */
+function wantPlan() { return on() && K.enemies().some(wallUp); }
+function plan() {
+  var B = K.BT, b0 = B.board, o0 = B.orbs, W0 = K.enemies().map(wallUp).filter(Boolean), beam = [], best = null, bs = 0;
+  function score() {
+    var h = K.findMatches(), k = Object.keys(h); if (!k.length) return 0;
+    var g = K.matchGroups(h), by = {}, n = g.length * 31 + k.length + gain(h) * 12 + spGain(h) * 40 + orbGain(h); g.forEach(function (x) { by[x.el] = 1; });
+    W0.forEach(function (w) {
+      if (w.k === 'el') els(w).forEach(function (e) { if (by[e]) n += 90; });
+      if (w.k === 'combo') n += Math.min(g.length, w.need) * 60;
+      if (w.k === 'aoe' && g.some(function (x) { return x.aoe; })) n += 160;
+      if (w.k === 'five') FIVE.forEach(function (e) { if (by[e] && !w.have[e]) n += 60; });
+      if (w.k === 'seal') { var s = {}; k.forEach(function (c) { near(+c).forEach(function (i) { if (at(i) && at(i).seal) s[i] = 1; }); }); n += Object.keys(s).length * 45; }
+      if (w.k === 'bomb') n += spGain(h) * 90;
+    });
+    return Math.max(1, n);
+  }
+  for (var i = 0; i < N; i++) if (K.canMoveOrb(i)) beam.push({ b: b0, o: o0, i: i, from: -1, p: [], s: 0 });
+  for (var d = 0; d < 9; d++) {
+    var next = [];
+    beam.forEach(function (x) { near(x.i).forEach(function (j) {
+      if (j === x.from || !K.canMoveOrb(j)) return;
+      var b = x.b.slice(), o = x.o.slice(), t = b[x.i]; b[x.i] = b[j]; b[j] = t; t = o[x.i]; o[x.i] = o[j]; o[j] = t;
+      B.board = b; B.orbs = o; var y = { b: b, o: o, i: j, from: x.i, p: x.p.concat([[x.i, j]]), s: score() };
+      if (y.s - y.p.length > bs) { bs = y.s - y.p.length; best = y.p; } next.push(y);
+    }); });
+    next.sort(function (a, c) { return c.s - a.s; }); beam = next.slice(0, 40);
+  }
+  B.board = b0; B.orbs = o0; return best;
+}
+function paintWall(n, u) { // 魔王護盾圖示＋條件文字、階段刻度
+  var w = u && wallUp(u), b = n.querySelector('.ob-wall'), bar = n.querySelector('.moss-hp');
+  if (!w) { if (b) b.remove(); } else {
+    if (!b) { b = document.createElement('div'); b.className = 'ob-wall'; b.innerHTML = '<i></i><b></b>'; n.appendChild(b); }
+    b.firstChild.style.backgroundPosition = WALLS[w.k].icon % 5 * 25 + '% ' + (WALLS[w.k].icon > 4 ? 100 : 0) + '%';
+    b.lastChild.innerHTML = w.k === 'five' ? FIVE.map(function (e) { return '<em class="w-' + e + (w.have[e] ? ' got' : '') + '">' + K.ELEMENTS[e].name + '</em>'; }).join('') : esc(WALLS[w.k].need(w));
+    b.title = WALLS[w.k].n + '：要' + WALLS[w.k].need(w) + '，才能造成傷害';
+  }
+  if (!u || !u.bph) return;
+  n.dataset.ph = u.bph[u.phI].fx || ''; var t = n.querySelector('.ob-ph'); if (!t) { t = document.createElement('div'); t.className = 'ob-ph'; n.appendChild(t); }
+  t.textContent = '階段 ' + (u.phI + 1) + '/' + u.bph.length;
+  if (bar && !bar.querySelector('.ph-tick')) u.bph.slice(1).forEach(function (p) { var k = document.createElement('s'); k.className = 'ph-tick'; k.style.left = p.at * 100 + '%'; bar.insertBefore(k, bar.lastChild); });
 }
 
 /* ---------- 防卡死 ----------
@@ -338,16 +464,18 @@ function ensure() { // 回傳提示文字；盤面本來就能消則回傳空字
 /* ---------- 戰鬥流程的接點 ---------- */
 function enter(wave) { // 進入每一波：第一波建立資料並放開場機關；之後的波次保留還沒破的障礙
   var B = K.BT; if (!B.opt.mech) return;
-  if (wave === 0) { ['cells', 'break'].concat(B.opt.mech.bombs || B.opt.mech.orbs ? ['orbs', 'boom'] : [], JSON.stringify(B.opt.mech).indexOf('seal') > 0 ? ['seal', 'seal-2x2', 'seal-3x3', 'seal-row', 'seal-col', 'seal-cross'] : [], B.opt.waves && JSON.stringify(B.opt.waves).indexOf('"bsk"') > 0 ? ['stone', 'vine', 'break2', 'status', 'shields'] : []).forEach(function (n) { new Image().src = 'assets/battle/ob-' + n + '.webp'; }); // 先載入圖片，障礙出現時才不會慢一拍
-    B.obs = {}; B.orbId = 0; B.sealId = 0; B.lastOrb = -1; B.obPoison = []; B.obTime = null; B.obNote = []; B.orbs = B.board.map(newOrb); (B.opt.mech.start || []).forEach(spawn); (B.opt.mech.orbs || []).forEach(function (r) { give(r.sp, r.n); }); }
-  B.foe.units && B.foe.units.forEach(function (u) { initSkills(u); retag(u); });
+  if (wave === 0) { ['cells', 'break'].concat(B.opt.mech.bombs || B.opt.mech.orbs ? ['orbs', 'boom'] : [], JSON.stringify(B.opt.mech).indexOf('seal') > 0 ? ['seal', 'seal-2x2', 'seal-3x3', 'seal-row', 'seal-col', 'seal-cross'] : [], B.opt.waves && JSON.stringify(B.opt.waves).search(/"(bsk|bph|bwall)"/) > 0 ? ['stone', 'vine', 'break2', 'status', 'shields'] : []).forEach(function (n) { new Image().src = 'assets/battle/ob-' + n + '.webp'; }); // 先載入圖片，障礙出現時才不會慢一拍
+    B.obs = {}; B.orbId = 0; B.sealId = 0; B.lastOrb = -1; B.obPoison = []; B.obTime = null; B.obNote = []; B.obStat = { seal: 0, bomb: 0 }; B.orbs = B.board.map(newOrb); (B.opt.mech.start || []).forEach(spawn); (B.opt.mech.orbs || []).forEach(function (r) { give(r.sp, r.n); }); }
+  B.foe.units && B.foe.units.forEach(initFoe);
+  wallHelp();
   ensure();
 }
 function turnEnd() { // 敵人行動之後、玩家可以操作之前
   if (!on()) return '';
-  var B = K.BT, msg = B.obNote || []; B.obNote = [];
+  var B = K.BT, msg = B.obNote; B.obNote = [];
   if (spread()) msg.push('藤蔓蔓延了');
   (B.opt.mech.add || []).forEach(function (r) { if (B.turn % (r.every || 1) === 0) { var c = spawn(r); if (c.length) msg.push('新的' + NAME[r.t] + ' ×' + c.length); } });
+  wallHelp(); K.enemies().forEach(retag);
   var e = ensure(); if (e) msg.push(e);
   K.drawBoard(); return msg.join('・');
 }
@@ -414,17 +542,29 @@ var DRILLS = [
     foes: [[{ k: 'poison', cd: 2, first: 1, n: 3, pct: .03 }], [{ k: 'fog', cd: 2, first: 1, n: 5, turns: 3 }], [{ k: 'poison', cd: 3, first: 1, n: 4, pct: .03 }]] },
   { n: '石化與藤蔓', d: '怪物技能', tip: '石化的珠子要從旁邊敲開。藤蔓會慢慢長到隔壁，越早消掉越好！', how: ['消旁邊的珠子來破解', '藤蔓每 2 回合長 1 格', '石化有 1～3 層'], x: 5, mech: { vine: { every: 2, n: 1 }, max: { stone: 6, vine: 7, all: 12 } },
     foes: [[{ k: 'vine', cd: 3, first: 1, n: 2, hp: [1, 1] }], [{ k: 'stone', cd: 3, first: 1, n: 2, hp: [1, 3] }], [{ k: 'vine', cd: 3, first: 1, n: 3, hp: [1, 2] }]] },
-  { n: '詛咒倒數', d: '怪物技能', tip: '紫黑色的詛咒會倒數。在歸零之前把那顆珠子消掉，詛咒就不會發動！', how: ['詛咒數字每回合少 1', '歸零前消掉就沒事', '歸零會受傷或結冰'], x: 5, mech: { max: { curse: 5, ice: 6, all: 8 } },
-    foes: [[{ k: 'curse', cd: 3, first: 1, n: 2, turns: 3, act: 'dmg', pct: .06 }], [{ k: 'curse', cd: 4, first: 2, n: 1, turns: 3, act: 'ice', num: 3, hp: [1, 2] }], [{ k: 'curse', cd: 3, first: 1, n: 2, turns: 2, act: 'dmg', pct: .06 }]] },
+  { n: '詛咒倒數', d: '怪物技能', tip: '紫黑色的詛咒會倒數。在歸零之前把那顆珠子消掉，詛咒就不會發動！', how: ['詛咒數字每回合少 1', '歸零前消掉就沒事', '歸零會受傷或結冰'], x: 4, mech: { max: { curse: 5, ice: 6, all: 8 } },
+    foes: [[{ k: 'curse', cd: 3, first: 1, n: 2, turns: 3, act: 'dmg', pct: .04 }], [{ k: 'curse', cd: 4, first: 2, n: 1, turns: 3, act: 'ice', num: 3, hp: [1, 2] }], [{ k: 'curse', cd: 3, first: 1, n: 2, turns: 2, act: 'dmg', pct: .04 }]] },
   { n: '怪物技能大集合', d: '補血、護盾、縮短時間、冰、封印', tip: '有的怪物會補血、開護盾、縮短轉珠時間。看牠下方的倒數，先決定要打誰！', how: ST_HOW, x: 6, mech: { bombs: true, max: { ice: 5, seal: 5, all: 9, orbs: 5 } },
-    foes: [[{ k: 'time', cd: 3, first: 1, sec: 3, turns: 1 }, { k: 'ice', cd: 3, first: 2, n: 2, hp: [1, 2] }], [{ k: 'shield', cd: 4, first: 1, pct: .15, turns: 2 }, { k: 'heal', cd: 3, first: 2, pct: .15 }], [{ k: 'seal', cd: 4, first: 1, shape: '2x2', n: 1, hp: [1, 2] }]] }
+    foes: [[{ k: 'time', cd: 3, first: 1, sec: 3, turns: 1 }, { k: 'ice', cd: 3, first: 2, n: 2, hp: [1, 2] }], [{ k: 'shield', cd: 4, first: 1, pct: .15, turns: 2 }, { k: 'heal', cd: 3, first: 2, pct: .15 }], [{ k: 'seal', cd: 4, first: 1, shape: '2x2', n: 1, hp: [1, 2] }]] },
+  { n: '屬性與 Combo 護盾', d: '魔王護盾', tip: '怪物旁邊的盾牌寫著條件，那一回合做到才打得到牠！', how: ['屬性護盾：消指定的珠', 'Combo 護盾：多排幾組', '每回合都要做到'], x: 4, mech: {},
+    walls: [{ k: 'el', el: ['water'] }, { k: 'combo', need: 3 }, { k: 'el', el: ['fire'], times: 2 }] },
+  { n: '群攻與五屬性護盾', d: '魔王護盾', tip: '群攻護盾要一組消 5 顆以上。五屬性護盾只要慢慢把五種顏色都消過一次就會破！', how: ['一組 5 顆：打穿群攻護盾', '五色可以分幾回合收集', '亮起來的字就是收集到了'], x: 4, mech: {},
+    walls: [{ k: 'aoe', times: 2 }, { k: 'five' }, { k: 'five', back: 4 }] },
+  { n: '封印與爆炸護盾', d: '魔王護盾', tip: '破解封印、引爆特殊珠，就能慢慢打掉護盾。沒有封印或特殊珠時，盤面會自動補上。', how: ['破封印累積次數', '引爆特殊珠累積次數', '次數夠了護盾就消失'], x: 4, mech: { bombs: true, max: { seal: 6, orbs: 5, all: 8 }, start: [{ t: 'seal', shape: '2x2', n: 1, hp: [1, 1] }], orbs: [{ sp: 'bomb', n: 1 }] },
+    walls: [{ k: 'seal', need: 4 }, { k: 'bomb', need: 2 }, { k: 'bomb', need: 2 }] },
+  { n: '三階段魔王', d: '完整魔王戰', tip: '魔王血條上有兩條刻度，打到刻度就會變身！每個階段的護盾和技能都不一樣。', how: ['血條刻度＝換階段', '換階段會放一次大招', '看盾牌上寫的條件'], mech: { bombs: true, max: { ice: 5, seal: 5, curse: 3, poison: 4, orbs: 5, all: 8 } },
+    boss: { name: '暗月魔導師', el: 'dark', hp: 7, atk: 1.6, bph: [
+      { n: '第一階段・試探', cd: 3, wall: { k: 'el', el: ['light'], times: 2 }, bsk: [{ k: 'ice', cd: 3, first: 2, n: 2, hp: [1, 1] }] },
+      { at: .66, n: '第二階段・封印', cd: 3, atk: 1.2, fx: 'fire', bgm: 'battle-dark', once: { k: 'seal', shape: '2x2', n: 1, hp: [1, 1] }, wall: { k: 'seal', need: 3 }, bsk: [{ k: 'curse', cd: 4, first: 2, n: 1, turns: 3, act: 'dmg', pct: .06 }] },
+      { at: .33, n: '最終階段・狂暴', cd: 2, atk: 1.3, fx: 'dark', bgm: 'battle-rage', once: [{ k: 'poison', n: 2, pct: .03 }, { k: 'shield', pct: .05, turns: 3 }], wall: { k: 'five' }, bsk: [{ k: 'time', cd: 4, first: 2, sec: 2, turns: 1 }, { k: 'heal', cd: 5, first: 5, pct: .05 }] }
+    ] } }
 ];
 function drillOpt(i) {
   var d = DRILLS[i], t = activeTeam(), s = teamStats(t), hp = Math.max(500, Math.round(s.atk * 4)), atk = Math.max(1, Math.round(s.hp * .05));
   if (d.x) hp = Math.round(hp * d.x / 4); // 怪物技能的練習打久一點，才看得到技能
-  var k = 0, foe = function (n, el) { var o = { hp: hp, atk: atk, el: el }; if (d.foes) o.bsk = d.foes[k++ % d.foes.length]; return [n, 0, [], 1, 'mob', o]; };
-  return { name: '機關練習場・' + d.n, el: 'wood', lv: 1, diff: 1, practice: true, drill: true, mech: d.mech, tip: d.tip, guide: d.how || ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
-    waves: [[foe('森林狼', 'wood'), foe('水晶蛙', 'water')], [foe('樹精', 'wood'), foe('森林狼', 'fire'), foe('水晶蛙', 'water')]] };
+  var k = 0, foe = function (n, el) { var o = { hp: hp, atk: atk, el: el }; if (d.foes) o.bsk = d.foes[k % d.foes.length]; if (d.walls) o.bwall = d.walls[k % d.walls.length]; k++; return [n, 0, [], 1, 'mob', o]; };
+  return { name: '機關練習場・' + d.n, el: d.boss ? d.boss.el : 'wood', lv: 1, diff: 1, practice: true, drill: true, mech: d.mech, tip: d.tip, guide: d.how || ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
+    waves: d.boss ? [[[d.boss.name, 4, [], 1, 'boss', { hp: Math.round(s.atk * d.boss.hp), atk: Math.round(atk * d.boss.atk), el: d.boss.el, bph: d.boss.bph }]]] : [[foe('森林狼', 'wood'), foe('水晶蛙', 'water')], [foe('樹精', 'wood'), foe('森林狼', 'fire'), foe('水晶蛙', 'water')]] };
 }
 function drillMenu() {
   if (!activeTeam()) { A.toast('請先到「隊伍編成」安排隊伍'); return; }
@@ -433,5 +573,5 @@ function drillMenu() {
   }).join('') + '<button type="button" class="x">關閉</button></div>');
   m.addEventListener('click', function (e) { var b = e.target.closest('.ob-drill button'); if (!b) return; m.remove(); if (b.dataset.i) K.startBattle(drillOpt(+b.dataset.i)); });
 }
-return { SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
+return { WALLS: WALLS, newWall: newWall, wallTurn: wallTurn, wallHelp: wallHelp, phaseCheck: phaseCheck, phaseCap: phaseCap, wantPlan: wantPlan, plan: plan, SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
 };

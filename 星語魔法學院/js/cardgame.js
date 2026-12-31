@@ -2215,6 +2215,7 @@ var Sfx = (function () {
       AM.battle(special || attr, special ? '' : variant, true); if (!special && !opt.waves) api.wave(opt.boss ? 'boss' : opt.elite ? 'elite' : 'mob');
     },
     wave: function (kind) { if (!special) AM.phase(kind === 'boss' ? 'battle-boss' : kind === 'elite' ? 'battle-elite' : null); }, // 換波：精英、魔王波換成專屬音樂
+    phase: function (id) { if (!special) AM.phase(id); }, // 多階段魔王換音樂（同一個播放器）
     rage: function () { if (special !== 'battle-world-boss') AM.phase(special ? 'battle-guild-rage' : 'battle-rage'); AM.fx('foe-rage'); },
     pause: function (on) { AM.hold('battle-pause', !!on); },
     end: function (win) { api.battle(false); AM.sting(win ? 'victory' : 'loss', 3); },
@@ -2276,6 +2277,7 @@ var Sfx = (function () {
         case 'time-cut': [84, 80, 76, 72].forEach(function (n, i) { bell(n, i * .09, .12, .05); }); break;
         case 'foe-heal': bell(72, 0, .4, .045); bell(76, .08, .4, .045); bell(79, .16, .5, .04); break;
         case 'foe-shield': bell(62, 0, .6, .06); bell(69, .06, .7, .05); break;
+        case 'foe-phase': air(0, .9, 200, 2600, .2); bell(36, 0, 1.2, .14); bell(43, .12, 1.2, .1); bell(48, .28, 1.4, .1); break;
         case 'shield-break': air(0, .25, 3200, 500, .18); bell(81, .02, .3, .05); break;
         case 'orb-make': bell(84, 0, .25, .045); bell(91, .07, .35, .045); break;
         case 'bomb': air(0, .32, 1500, 80, .28); bell(33, .02, .4, .14); break;
@@ -3661,6 +3663,8 @@ function enemyUnit(spec) {
   u.cdInit = u.cd; u.cdLock = rank >= 3 || !!(ov && ov.cd && !ov.cdAuto); // 頭目與關卡指定的 CD 不參與錯開
   if (ov && ov.fix) u.fixCd = true;
   if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
+  if (ov && ov.bph) u.bph = ov.bph; // 魔王階段
+  if (ov && ov.bwall) u.bwall = ov.bwall; // 魔王護盾
   if (ov && ov.bsk) u.bsk = ov.bsk; // 盤面干擾技能（cardgame-orbs.js 的 SKILLS）
   if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
   if (ov && ov.max) u.max = Math.max(u.hp, ov.max); // 公會魔王：血條用全公會共同的總血量
@@ -3855,6 +3859,7 @@ function showWave() {
 function syncFoeHp() { var f = BT.foe; if (!f.units) return; f.units = f.units.filter(function (u) { return u.hp > 0; }); f.hp = f.units.reduce(function (n, u) { return n + u.hp; }, 0); }
 function hurtFoe(u, amount) { // 一隻敵人受到一次傷害：回傳實際扣掉的生命；處理變身、復活、擊破。擊破後 u.hp 為 0，由 syncFoeHp 移出隊伍
   if (u.obSh) amount = OB.soak(u, amount); // 魔法護盾先吸收
+  if (u.bph) amount = OB.phaseCap(u, amount); // 多階段魔王：先停在下一階段的門檻
   var f = BT.foe, sk = u.skills || [], dealt = Math.max(0, Math.min(u.hp, Math.round(amount)));
   if (!dealt) return 0;
   u.hp -= dealt; if (u.hp > 0) return dealt;
@@ -4690,7 +4695,7 @@ CG.battle = function (isle, idx) {
   }, next: function () { return idx < 9 && isleStage(isle, idx + 1, d).open ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
-/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '4')({
+/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '5')({
   CGD: CGD, cardDef: cardDef, BCFG: BCFG, Sfx: Sfx, diffIdx: diffIdx, ORBS: ORBS, instStats: instStats, leaderMatches: leaderMatches, starAb: starAb, STAR_AB: STAR_AB, fmt: fmt, livingFoes: livingFoes,
   pickFoe: pickFoe, elMult: elMult, foeHitPos: foeHitPos, hurtFoe: hurtFoe, dmgFloat: dmgFloat, hitFlash: hitFlash, syncFoeHp: syncFoeHp, updBars: updBars, bMs: bMs, $: $, centerOf: centerOf, drawTeam: drawTeam,
   drawSkills: drawSkills, bSpd: bSpd, foeHitFx: foeHitFx, SHIELDS: SHIELDS, bossMech: bossMech, mechActive: mechActive, msShieldOn: msShieldOn, msCut: msCut, ELEMENTS: ELEMENTS, esc: esc, orbAnimIn: orbAnimIn, msCast: msCast,
@@ -4701,8 +4706,8 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
-/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '3')({
-  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode,
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '4')({
+  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode, ELEMENTS: ELEMENTS, findMatches: findMatches, matchGroups: matchGroups,
   get BT() { return BT; }
 });
 CG.drill = OB.drillMenu; // 機關練習場
@@ -5121,6 +5126,10 @@ function autoStep() {
     if (drag) return autoStep();
     BT.members.forEach(function (c, i) { if (c && live(i) && BT.cds[i] <= 0) CG.skill(i); });
     if (BT !== battle || BT.moving) return; // 技能清光整波，正在轉場
+    if (OB.wantPlan()) { // 有魔王護盾：找多步路線來達成條件
+      var pl = OB.plan();
+      if (pl) { pl.forEach(function (p) { var t = BT.board[p[0]]; BT.board[p[0]] = BT.board[p[1]]; BT.board[p[1]] = t; OB.swap(p[0], p[1]); }); drawBoard(); return resolve(); }
+    }
     var best = null, bs = 0;
     for (var i = 0; i < 30; i++) [i + 1, i + 6].forEach(function (j) {
       if (j > 29 || !canMoveOrb(i) || !canMoveOrb(j) || (j === i + 1 && i % 6 === 5)) return;
@@ -5329,6 +5338,7 @@ async function resolve() {
   if (dmgBy.earth >= 3) BT.foe.stone = false; // 1-1：消 3 顆土珠解除石化護盾
   var guards = {}, need = 0;
   livingFoes().forEach(function (u) { var g = guards[u.id] = foeGuard(u, { combo: combo, by: dmgBy, heal: heal }); need = Math.max(need, g.need); });
+  OB.wallTurn(livingFoes(), guards, { combo: combo, by: dmgBy, groups: groups }); // 魔王護盾條件
   var atk = await heroVolleys(vols, guards, waitForBattle); if (!atk) return;
   if (!await starFollow(attackers, guards, waitForBattle, atk)) return;
   var total = atk.total, killed = atk.killed;
@@ -5363,6 +5373,7 @@ async function resolve() {
     if (!await nextWave(battle)) return;
   } else {
     setPhase('enemy');
+    if (OB.phaseCheck()) { updBars(); if (!await waitForBattle(bMs(900))) return; } // 魔王換階段，只會觸發一次
     if (BT.opt.moss) mossTurn();
     else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); if (BT.hp > 0) OB.foeTurn(); }
     if (!BT.doomed) { var sa = starAfterFoe(); if (sa.length) foeMsg = [foeMsg].concat(sa).filter(Boolean).join(' · '); }
@@ -5439,6 +5450,7 @@ function activateSkill(i) {
   if (fx && fx.cleanse) { BT.hazards = {}; OB.cleanse(); if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
   if (fx && fx.orb) { var made = OB.give(fx.orb[0], fx.orb[1] || 1); if (made.length) msgs.push('生成' + OB.SPS[fx.orb[0]].n + ' ×' + made.length); } // 例：orb: ['bomb', 2]
+  OB.phaseCheck(); // 技能把魔王打到下一階段
   var obFix = OB.ensure(); if (obFix) msgs.push(obFix); // 技能改變盤面後也不能卡死
   Sfx.skill(d.el, changed.length); BT.cds[i] = skillCd(c);
   drawBoard(); drawTeam(); drawSkills();

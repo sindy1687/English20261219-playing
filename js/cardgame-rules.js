@@ -276,7 +276,7 @@ async function starFollow(who, guards, wfb, atk) { // 攻擊／近戰 6★：消
     starFx(p, p.kit.s.n);
     T.forEach(function (u) {
       var g = guards[u.id], m = elMult(p.el, g ? g.el : u.el || K.BT.foe.el), node = foeNode(u), pos = foeHitPos(node);
-      var n = hurtFoe(u, p.atk * p.kit.s.v[lv - 1] * m * (g ? g.cut * (p.el === 'fire' ? g.fire : 1) : 1));
+      var n = g && g.aoeOnly && !p.kit.s.aoe ? 0 : hurtFoe(u, p.atk * p.kit.s.v[lv - 1] * m * (g ? g.cut * (p.el === 'fire' ? g.fire : 1) : 1));
       dmgFloat(pos, n, p.el, m); if (n) hitFlash(node); sum += n; atk.reflect += n * (g ? g.reflect : 0); if (u.hp <= 0) atk.killed = true; if (atk.hit.indexOf(u) < 0) atk.hit.push(u);
     });
     atk.total += sum; if (sum) logStrike(p.name + '・' + p.kit.s.n, false, T.length > 1 ? '敵方 ' + T.length + ' 隻' : T[0].name, sum);
@@ -351,7 +351,7 @@ async function heroVolleys(vols, G, wfb) { // 回傳 { total 實際總傷害, ki
         if (!u || u.hp <= 0) return;
         var g = G[u.id], m = elMult(v.el, g.el), r = R.filter(function (x) { return x.u === u; })[0];
         if (!r) { var node = foeNode(u); R.push(r = { u: u, node: node, pos: foeHitPos(node), n: 0, m: m }); }
-        var n = hurtFoe(u, h.dmg * (h.low && u.hp < (u.max || u.hpM) * h.low[0] ? 1 + h.low[1] : 1) * m * g.cut * (v.el === 'fire' ? g.fire : 1));
+        var n = g.aoeOnly && !v.aoe ? 0 : hurtFoe(u, h.dmg * (h.low && u.hp < (u.max || u.hpM) * h.low[0] ? 1 + h.low[1] : 1) * m * g.cut * (v.el === 'fire' ? g.fire : 1));
         r.n += n; out.total += n; out.reflect += n * g.reflect; if (u.hp <= 0) out.killed = true;
       });
     });

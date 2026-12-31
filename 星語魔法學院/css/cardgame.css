@@ -5761,6 +5761,27 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .ob-fx.curse:is(.make,.go)::before { content:''; position:absolute; width:var(--s); height:var(--s); margin:calc(var(--s) / -2); border:3px solid #ff7fa3; border-radius:50%; box-shadow:0 0 20px #ff2f5e, inset 0 0 20px #7a0f35; animation:obMake .5s ease-out both; }
 .ob-fx.curse i { background:linear-gradient(135deg,#ffb3c8,#8a1238); }
 @media (min-width:700px) { .cg-modal .box:has(.ob-drill) { max-width:760px; } .ob-drill { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; } .ob-drill :is(h3,p,.x) { grid-column:1/-1; } }
+/* 第 4 階段：魔王護盾與多階段 */
+#cgStage .ob-wall { position:absolute; left:0; top:12px; z-index:4; display:flex; flex-direction:column; align-items:center; pointer-events:none; filter:drop-shadow(0 0 6px #c58bff); }
+#cgStage .ob-wall i { width:70px; height:70px; background:url(../assets/battle/ob-shields.webp) 0 0/500% 200% no-repeat; }
+#cgStage .ob-wall b { margin-top:-8px; padding:1px 9px; border:1px solid #ffdf94; border-radius:11px; background:#3a1766f0; color:#fff; font:800 17px/23px sans-serif; white-space:nowrap; }
+#cgStage .ob-wall em { display:inline-block; margin:0 1px; font-style:normal; color:#a79fc0; opacity:.75; }
+#cgStage .ob-wall em.got { opacity:1; color:#fff; text-shadow:0 0 6px #fff; }
+#cgStage .ob-wall em.got.w-fire { color:#ff9a66; } #cgStage .ob-wall em.got.w-water { color:#7cc8ff; } #cgStage .ob-wall em.got.w-wood { color:#8df08f; } #cgStage .ob-wall em.got.w-light { color:#ffe36b; } #cgStage .ob-wall em.got.w-dark { color:#d9a8ff; }
+#cgStage .moss-hp b { z-index:2; }
+#cgStage .ob-ph { position:absolute; right:0; top:26px; z-index:4; padding:0 10px; border:1px solid #ffdf94; border-radius:12px; background:#7a1436f0; color:#fff; font:800 16px/25px sans-serif; white-space:nowrap; pointer-events:none; }
+#cgStage .wave-unit:has(.ob-ph) .ob-shield { top:58px; }
+#cgStage.boss-wave .ob-wall { left:-46px; }
+#cgStage.boss-wave .ob-ph, #cgStage.boss-wave .ob-shield { right:-40px; }
+#cgStage .ph-tick { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:#fff; box-shadow:0 0 4px #000; z-index:1; }
+#cgStage .wave-unit[data-ph="fire"] img { filter:drop-shadow(0 0 12px #ff6a2b); }
+#cgStage .wave-unit[data-ph="dark"] img { filter:drop-shadow(0 0 14px #c02bff) saturate(1.25); }
+#cgStage .wave-unit[data-ph="star"] img { filter:drop-shadow(0 0 14px #ffe27a); }
+.cg-float.ob-cast.wall { background:#2b2f6ef0; border-color:#ffdf94; }
+#cgStage .ob-phase { position:absolute; inset:210px 0 auto; z-index:30; display:grid; place-items:center; height:96px; pointer-events:none; background:linear-gradient(90deg,transparent,#5a0f2ee0 25%,#5a0f2ee0 75%,transparent); animation:obPhase 1.6s ease both; }
+#cgStage .ob-phase b { color:#ffe7a8; font:900 42px/1 sans-serif; text-shadow:0 0 14px #ff5a7d,0 2px 3px #000; }
+@keyframes obPhase { from { opacity:0; transform:scaleX(.6); } 18%,75% { opacity:1; transform:none; } to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { #cgStage .ob-phase { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .ob-fx, .ob-boom { display:none; } #cgStage :is(.sp,.st-curse.now) { animation:none; } }
 .cg-modal .box:has(.ob-drill) { background:linear-gradient(180deg,#fdf5e2,#efdcb0); max-width:520px; }
 .ob-drill p { margin:0 0 12px; font-size:15px; line-height:1.6; }
