@@ -3,7 +3,7 @@
  * 共用功能：載入、開始、暫停、重新開始、音量、說明、退出、結算、錯誤處理、鍵盤／滑鼠／觸控、角色動畫、音效。開發方式見 文件/星辰遊樂園開發說明.md */
 (function () {
   'use strict';
-  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 14, LB = IMG + 'lobby/';
+  var D = document, W = window, BASE = 'games/', IMG = 'games/shared/img/', LISTV = 15, LB = IMG + 'lobby/';
   var DEF = {}, SC = {}, IMGS = {}, ov = null, run = null, R = null, cat = 'all', q = '', info = null, noCloud = '', sess = null, busy = 0;
   function A() { return W.ASTRA || {}; }
   function user() { return A().user ? A().user() : null; }

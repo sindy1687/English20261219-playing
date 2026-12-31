@@ -65,8 +65,8 @@ window.PARK_MULTI = [
 window.PARK_WORLD = { v: 1, name: '星語大陸', tag: '多人冒險　測試中', desc: '和同學一起走進星光森林，打怪、升級、撿寶物！' };
 /* 星語魔法咖啡館：獨立的經營遊戲（cafe/）。staff: 1＝還在測試，只有管理員看得到 */
 window.PARK_CAFE = { v: 1, name: '星語魔法咖啡館', tag: '模擬經營', desc: '經營自己的魔法咖啡館：佈置店面、做料理、招待客人！' };
-/* 星光農場物語：獨立的種田遊戲（farm/）。staff: 1＝還在測試，只有管理員看得到；學生看到的是上面 PARK_SOON 的「製作中」 */
-window.PARK_FARM = { v: 1, soon: 's-farm', name: '星光農場物語', tag: '種田經營', staff: 1, desc: '選種子、澆水、收成，把小小的田變成星光農場！' };
+/* 星光農場物語：獨立的種田遊戲（farm/）。能不能進入由 GM 管理中心「星光農場」決定（測試／正式開放／暫停）。要暫時收起入口：加上 staff: 1，學生就會看到 PARK_SOON 的「製作中」 */
+window.PARK_FARM = { v: 1, soon: 's-farm', name: '星光農場物語', tag: '種田經營', desc: '選種子、澆水、收成，把小小的田變成星光農場！' };
 window.PARK_PARTY = { v: 1, name: '星語同樂會', tag: '主持人帶玩　2～50 人', desc: '主持人出題，全班一起搶答，還能分隊比賽！' };
 /* 其他學習網站：只開新分頁過去，不搬移程式和圖片，也不會帶帳號密碼 */
 window.PARK_LINKS = [
