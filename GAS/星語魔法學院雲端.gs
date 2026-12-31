@@ -24,7 +24,7 @@ var PERMS = {   // 每種管理員身分可以用的功能（後端檢查，前�
 
 var SH = { user: '帳號', item: '商品', mail: '訊息', news: '公告', wallet: '錢包', claim: '領取紀錄', log: '操作紀錄', setting: '系統設定', tx: '交易紀錄', txa: '交易封存', rank: '排行資料', rwd: '獎勵發放', friend: '好友', block: '封鎖名單', dm: '密語', dma: '密語封存', report: '社交檢舉', mkt: '交易上架', mbox: '交易信箱', mtx: '交易成交', bagw: '背包紀錄', want: '交易求購', bc: '世界廣播', onl: '在線紀錄', ledg: '資源紀錄', ledga: '資源紀錄封存', tk: '客服回報', tkm: '客服訊息', mdel: '信件刪除', tw: '試煉塔紀錄', tdef: '稱號設定', pt: '玩家稱號', tlog: '稱號紀錄', teq: '稱號佩戴', ld: '每日學習', rd: '閱讀紀錄', rdm: '閱讀星數獎勵', rart: '閱讀文章', rlog: '閱讀作答紀錄', rnote: '讀後心得', rch: '班級閱讀挑戰', ral: '課文朗讀', rps: '閱讀護照', rcl: '共讀喜歡', rev: '主題閱讀活動', revc: '閱讀活動領取', rrv: '智慧複習', rwl: '分享牆喜歡', rdq: '閱讀闖關紀錄', qa: '正式測驗', lp: '課程成績', asg: '班級任務', asr: '任務成績', cmt: '學習評語', tcls: '教師班級', ms: '素材關卡首通' };
 var HEAD = {
-  user: ['帳號', 'salt', 'hash', 'token', '身分', '建立時間', '最後登入', '角色名稱', '等級', '存檔時間', '存檔版本', '星語ID'],
+  user: ['帳號', 'salt', 'hash', 'token', '身分', '建立時間', '最後登入', '角色名稱', '等級', '存檔時間', '存檔版本', '星語ID', '登入裝置'],
   item: ['分頁', '道具', '數量', '價格', '貨幣', '原價', '限購', '上限', '標籤', '開始', '結束', '上架'],
   mail: ['id', '收件人', '標題', '內容', '獎勵', '期限', '寄出時間', '寄件人'],
   news: ['id', '標題', '內容', '開始', '結束', '登入跳出', '發布時間', '對象', '發布者'],
@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? 1 : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -2098,9 +2098,16 @@ var ACTIONS = {
     var pw = String(b.password || ''); if (pw.length < 6) throw new Error('密碼至少需要 6 個字元');
     var salt = Utilities.getUuid();
     sheet('user').getRange(u.row, 2, 1, 3).setValues([[salt, hash(salt, pw), '']]); // 清掉登入：玩家要用新密碼重新登入
-    try { txCache().remove('au_' + u.name); } catch (e) { }
+    try { txCache().remove('au_' + u.name); } catch (e) { } lgClear(u);
     gmLog(g, '重設密碼', u.name, b.reason, '', '已設定新密碼（紀錄不保存密碼）');
     return { success: true };
+  },
+  adminLoginUnlock: function (b) { // 玩家連續輸錯密碼被暫停：GM 直接解除（不改密碼）
+    var g = gm(b, 'players'), u = findUser(b.name); if (!u) throw new Error('找不到這個玩家');
+    if (PERMS[u.role] && g.role !== 'super') throw new Error('只有超級GM 可以解除管理員的登入限制');
+    if (!PERMS[u.role]) needIn(scopeCtx(g), u.name);
+    var was = lgClear(u); if (was) gmLog(g, '解除登入限制', u.name, b.reason, '', '');
+    return { success: true, was: was };
   },
   adminDeletePlayer: function (b) { // 不直接刪掉：先把帳號、錢包、存檔封存到「備份/已刪除玩家」
     var g = gm(b, 'playerDelete'), u = findUser(b.name); if (!u) throw new Error('找不到這個玩家');
@@ -2319,8 +2326,46 @@ function validName(u) { return /^[A-Za-z0-9_一-鿿]{2,16}$/.test(String(u || ''
 function hash(salt, pw) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pw, Utilities.Charset.UTF_8).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
 function findUser(name) {
   var v = sheet('user').getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, name: String(v[i][0]), salt: v[i][1], hash: v[i][2], token: v[i][3], role: v[i][4], sid: String(v[i][11] || '') };
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(name)) return { row: i + 1, name: String(v[i][0]), salt: v[i][1], hash: v[i][2], token: v[i][3], role: v[i][4], sid: String(v[i][11] || ''), dev: String(v[i][12] || '').split(' ').filter(String) };
   return null;
+}
+/* ---------- 限制猜密碼（2026/12/31） ----------
+   同一個帳號連續輸錯 LG_MAX 次要等 1 分鐘；之後每再錯 LG_MORE 次，延長成 5 分鐘、15 分鐘（最多 15 分鐘）。登入成功就重新計算，6 小時沒有再輸錯也會歸零。
+   登入成功過的裝置各自計算，其他裝置合在一起算：同學在別台電腦故意輸錯，不會鎖住玩家平常用的裝置。
+   次數只放在快取，不改玩家的存檔、錢包和密碼。登入和跨站綁定（星語跨站世界.gs）都用 lgAuth */
+var LG_MAX = 5, LG_MORE = 3, LG_WAIT = [60, 300, 900], LG_KEEP = 21600, LG_DEV = 8, LG_COL = 13;
+function lgKey(name, dv) { return 'lg_' + (dv || 'x') + '_' + String(name).slice(0, 60); }
+function lgDv(b) { var d = String(b.dv || ''); return /^[a-z0-9]{6,24}$/.test(d) ? d : ''; }
+function lgGet(k) { var c = txCache(), h = c && c.get(k); return h ? parse(h) : null; }
+function lgLeft(k) { var o = lgGet(k); return o ? Math.max(0, (+o.u || 0) - Date.now()) : 0; }
+function lgMsg(ms) { return '密碼輸入錯誤太多次，請等 ' + (ms > 60000 ? Math.ceil(ms / 60000) + ' 分鐘' : Math.ceil(ms / 1000) + ' 秒') + '後再試。忘記密碼請告訴老師'; }
+function lgFail(name, k, real) { // 記一次輸錯，回傳 { n：連續幾次, ms：要等多久 }
+  var c = txCache(), l = null, ok = false, o = { n: 0, u: 0 }; if (!c) return { n: 0, ms: 0 };
+  try { l = LockService.getUserLock(); ok = l.tryLock(1500); } catch (e) { } // 同時送很多次也要一次一次算；不用全站鎖，不會擋到別人存檔
+  try {
+    o = lgGet(k) || o; o.n = (+o.n || 0) + 1; var over = o.n - LG_MAX;
+    if (over >= 0 && over % LG_MORE === 0) o.u = Date.now() + LG_WAIT[Math.min(LG_WAIT.length - 1, over / LG_MORE)] * 1000;
+    c.put(k, JSON.stringify(o), LG_KEEP);
+  } catch (e) { } finally { if (ok) l.releaseLock(); }
+  if (real && o.n === LG_MAX + LG_MORE * (LG_WAIT.length - 1)) try { gmLog({ name: '系統', role: '' }, '登入連續失敗', name, '連續輸錯 ' + o.n + ' 次密碼，暫停 15 分鐘', '', ''); } catch (e) { }
+  return { n: o.n, ms: Math.max(0, o.u - Date.now()) };
+}
+/** 檢查帳號密碼：正確回傳帳號，錯誤就丟錯。帳號不存在也一樣計算，不讓人用這個分辨帳號存不存在 */
+function lgAuth(b, msg) {
+  var name = String(b.username || '').trim(), u = findUser(name), d = lgDv(b), k = lgKey(name, u && u.dev.indexOf(d) >= 0 ? d : ''), left = lgLeft(k);
+  if (left > 0) throw new Error(lgMsg(left));
+  if (u && hash(u.salt, String(b.password || '')) === u.hash) { try { txCache().remove(k); } catch (e) { } return u; }
+  var f = lgFail(name, k, !!u); if (f.ms > 0) throw new Error(lgMsg(f.ms));
+  throw new Error(msg + (f.n >= LG_MAX - 2 && f.n < LG_MAX ? '（再錯 ' + (LG_MAX - f.n) + ' 次就要等 1 分鐘）' : ''));
+}
+function lgLearn(u, b) { // 登入成功：記住這台裝置（隨機編號，不含個資），最多 LG_DEV 台
+  var d = lgDv(b); if (!d || u.dev.indexOf(d) >= 0) return; var sh = sheet('user');
+  if (sh.getMaxColumns && sh.getMaxColumns() < LG_COL) sh.insertColumnsAfter(sh.getMaxColumns(), LG_COL - sh.getMaxColumns());
+  if (!sh.getRange(1, LG_COL).getValue()) sh.getRange(1, LG_COL).setValue(HEAD.user[LG_COL - 1]);
+  sh.getRange(u.row, LG_COL).setValue([d].concat(u.dev).slice(0, LG_DEV).join(' '));
+}
+function lgClear(u) { // 解除限制；回傳原本有沒有被限制
+  var ks = [''].concat(u.dev).map(function (d) { return lgKey(u.name, d); }), was = ks.some(function (k) { return lgLeft(k) > 0; }); try { txCache().removeAll(ks); } catch (e) { } return was;
 }
 function register(b) {
   var u = String(b.username || '').trim(), pw = String(b.password || '');
@@ -2339,12 +2384,12 @@ function register(b) {
 }
 function login(b) {
   var t0 = Date.now();
-  var u = findUser(String(b.username || '').trim());
-  if (!u || hash(u.salt, String(b.password || '')) !== u.hash) throw new Error('帳號或密碼錯誤');
+  var u = lgAuth(b, '帳號或密碼錯誤');
   if (!PERMS[u.role]) { var st = readSettings(); if (st.maint) throw new Error('🛠 ' + st.msg); }
   var token = Utilities.getUuid(), list = String(u.token || '').split(' ').filter(String);
   sheet('user').getRange(u.row, 4).setValue([token].concat(list).slice(0, 5).join(' ')); // 最多 5 台裝置同時登入
   sheet('user').getRange(u.row, 7).setValue(new Date());
+  try { lgLearn(u, b); } catch (e) { } // 記不住也不能影響登入
   try { txCache().remove('au_' + u.name); } catch (e) { }
   var title = ''; try { title = (rankFind(u.name) || {}).title || ''; } catch (e) { }
   var out = { success: true, username: u.name, token: token, role: u.role || 'player', perms: PERMS[u.role] || [], title: title };

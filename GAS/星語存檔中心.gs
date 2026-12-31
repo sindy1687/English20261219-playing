@@ -77,12 +77,21 @@ function svLoad(name) { // fire 模式的讀取。還沒轉換的玩家（fm 不
 }
 function svSlot(at) { return 'd' + new Date(Date.parse(at) + 8 * 3600e3).getUTCDay(); }
 function svDayOf(at) { return new Date((typeof at === 'number' ? at : Date.parse(at) || 0) + 8 * 3600e3).toISOString().slice(0, 10); }
+/** 復原、強制覆蓋前的保留份要放哪一格（r0～r4）：先用空的，都滿了才換掉最早留下的那一份。讀不到就用原本的算法，不影響備份 */
+function svKeepSlot(sid, sq) {
+  try {
+    var base = gdDocName('players/' + sid + '/hist/'), ids = ['r0', 'r1', 'r2', 'r3', 'r4'], T = {}, got = 0;
+    (gdCall(':batchGet', { documents: ids.map(function (i) { return base + i; }), mask: { fieldPaths: ['at'] } }) || []).forEach(function (y) { var n = y.found ? y.found.name : y.missing; if (!n) return; got++; T[String(n).split('/').pop()] = y.found ? Date.parse(y.found.updateTime) || 0 : -1; });
+    if (got === ids.length) return ids.sort(function (a, b) { return T[a] - T[b] || (a < b ? -1 : 1); })[0];
+  } catch (e) { }
+  return 'r' + (sq % 5);
+}
 /** 存一份到 Firestore。o.keep＝先把目前的版本留在 r0～r4（復原、強制覆蓋前用） */
 function svWrite(name, sv, o, again) {
   name = String(name); var sid = svSid(name), cur = SV_SEEN[name] || svLoad(name), k, w;
   sv.fm = svEpoch(); k = svPack(name, sv); w = svWrites(sid, k, cur.pn); if (cur.ut) w[0].currentDocument = { updateTime: cur.ut }; else if (cur.ut === '') w[0].currentDocument = { exists: false }; // 讀完之後別人先存了：Firestore 會整筆拒絕，不會互相覆蓋
   if (cur.at && Object.keys(cur.data).length) {
-    var slot = o && o.keep ? 'r' + ((cur.sq || 0) % 5) : svDayOf(cur.at) !== svDayOf(sv.at) ? svSlot(cur.at) : '';
+    var slot = o && o.keep ? svKeepSlot(sid, cur.sq || 0) : svDayOf(cur.at) !== svDayOf(sv.at) ? svSlot(cur.at) : '';
     if (slot) { try { var h = svPack(name, cur); if (!h.parts.length) w.push(svW('players/' + sid + '/hist/' + slot, Object.assign(h.doc, { why: o && o.keep || '每日保留' }))); else if (o && o.keep) subFolder(backupFolder(), '復原前保留').createFile(name + '_' + stamp() + '.json', JSON.stringify(cur), MimeType.PLAIN_TEXT); } catch (e) { if (o && o.keep) throw e; } }
   }
   if (o && o.more) w = w.concat(o.more); var rs; try { rs = gdCall(':commit', { writes: w }); } catch (e) {

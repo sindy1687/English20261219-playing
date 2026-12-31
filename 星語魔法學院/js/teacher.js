@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=123-mech'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=124-lock'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -23,7 +23,7 @@
   var CFGP = ['content', 'study', 'images', 'layout'];
   var SEC_PERM = { cards: 'content', added: 'content', items: 'content', summon: 'content', battle: 'content', stages: 'content', monsters: 'content', tower: 'content', matst: 'content', words: 'study', quiz: 'study', images: 'images', layout: 'layout' };
   var ACT_PERM = { adminTitles: ['players', 'content'], adminTitleSave: 'content', adminTitleGrant: ['players', 'content'], adminTitleRevoke: ['players', 'content'], adminTitleHolders: ['players', 'content'], adminTower: ['content', 'players'], adminTowerSet: ['content', 'players'], exchangeAdmin:'shop', exchangePublish:'shop', adminList: ['shop', 'mail', 'news'], adminSaveItems: 'shop', adminSendMail: 'mail', adminSaveNews: 'news', adminStats: 'dash',
-    adminPlayers: 'players', adminPlayer: 'players', adminSavePlayer: 'players', adminResetPassword: 'players', adminDeletePlayer: 'playerDelete',
+    adminPlayers: 'players', adminPlayer: 'players', adminSavePlayer: 'players', adminResetPassword: 'players', adminLoginUnlock: 'players', adminDeletePlayer: 'playerDelete',
     adminStaff: 'staff', adminSetRole: 'staff', adminCreateStaff: 'staff', adminLogs: 'logs',
     adminBackup: 'backup', adminBackups: 'backup', adminDs: 'backup', adminBackupInfo: 'backup', adminRestore: 'backup', adminSettings: 'settings', adminSaveSettings: 'settings',
     adminCfgGet: CFGP, adminCfgSave: CFGP, adminCfgPublish: CFGP, adminCfgHist: CFGP, adminLearn: 'learn', adminImgList: 'images', adminImgUpload: 'images', adminImgDelete: 'images',
@@ -144,6 +144,7 @@
           us[b.name].salt = salt; us[b.name].hash = h; localStorage.setItem('zodiac_users_preview', JSON.stringify(us));
           pvLog(d, b, '重設密碼', b.name, b.reason, '', '已設定新密碼（紀錄不保存密碼）'); pvSave(d); return { success: true };
         });
+      case 'adminLoginUnlock': return { success: true, was: false };
       case 'adminDeletePlayer':
         us = pvUsers(); if (!us[b.name] || PERMS[pvRole(b.name)]) return fail('不能刪除這個帳號');
         var arc = { 封存時間: new Date().toISOString(), 操作: b.username, account: { name: b.name }, wallet: lj(localStorage.getItem('zodiac_wallet_' + b.name)), save: { data: pvData(b.name) } };
@@ -4553,7 +4554,7 @@
     var W = [['starCoin', '金幣'], ['starGem', '星鑽'], ['wishTicket', '星願券'], ['starShard', '星辰碎片']];
     tcBody('<div class="tc-bar"><button class="tc-btn ghost back">← 返回玩家列表</button>' +
       '<h4 class="tc-pname">👤 ' + esc(u) + '<small>' + esc(e.char.name || '（還沒建立角色）') + '・Lv ' + esc(e.stats.lv || 1) + '</small></h4>' +
-      '<button class="tc-btn ghost pw">🔑 重設密碼</button>' + (can('mail') ? '<button class="tc-btn ghost gift">✉️ 寄禮物</button>' : '') +
+      '<button class="tc-btn ghost pw">🔑 重設密碼</button><button class="tc-btn ghost unlk" title="玩家連續輸錯密碼被暫停登入時使用，不會改密碼">🔓 解除登入限制</button>' + (can('mail') ? '<button class="tc-btn ghost gift">✉️ 寄禮物</button>' : '') +
       (can('logs') ? '<button class="tc-btn ghost hist">📜 修改紀錄</button>' : '') + (can('playerDelete') ? '<button class="tc-btn ghost danger del">🗑 刪除帳號</button>' : '') +
       '<input class="tc-reason" maxlength="100" placeholder="修改原因（必填）" value="' + esc(e.why || '') + '"><button class="tc-btn save">💾 儲存變更</button></div>' +
       '<p class="tc-tip">最後存檔 ' + tstr(j.at) + '・已領取信件 ' + (j.claims || 0) + ' 封' + (j.folder ? '・<a href="' + esc(j.folder) + '" target="_blank" rel="noopener">開啟雲端資料夾</a>' : '') +
@@ -4602,6 +4603,11 @@
       if (pw.length < 6) return toast('密碼至少需要 6 個字元');
       call('adminResetPassword', { name: u, password: pw }).then(function () { alert('已重設！\n帳號：' + u + '\n新密碼：' + pw + '\n請告訴玩家，並提醒他記好。'); })
         .catch(function (er) { toast('⚠️ ' + er.message); });
+    };
+    body.querySelector('.unlk').onclick = function () {
+      var b = this; b.disabled = true;
+      call('adminLoginUnlock', { name: u }).then(function (j) { toast(j.was ? '已解除，「' + u + '」現在可以重新登入' : '「' + u + '」目前沒有被限制登入'); })
+        .catch(function (er) { toast('⚠️ ' + er.message); }).then(function () { b.disabled = false; });
     };
     (body.querySelector('.gift') || {}).onclick = function () { if (e.dirty && !confirm('還沒儲存，確定要離開嗎？')) return; e.dirty = false; tc.prefill = u; go('mail'); };
     (body.querySelector('.del') || {}).onclick = function () {
@@ -4657,8 +4663,9 @@
     };
     setTimeout(function () { f.u.focus(); }, 0);
   }
+  function devId() { try { var d = localStorage.getItem('zsv_dev'); if (!/^[a-z0-9]{6,24}$/.test(d || '')) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('zsv_dev', d); } return d; } catch (e) { return ''; } } // 和 cloud-save.js 同一個裝置編號
   function gmAuth(u, p) {
-    if (url()) return fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', username: u, password: p }) })
+    if (url()) return fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', username: u, password: p, dv: devId() }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j || !j.success) throw new Error((j && j.message) || '登入失敗');
         if (!PERMS[j.role]) throw new Error('這個帳號沒有管理權限');

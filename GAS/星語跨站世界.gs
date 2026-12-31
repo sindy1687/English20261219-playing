@@ -38,7 +38,7 @@ var XW_KEEP = 300, XW_OPS = 50;
 var XW_DAY_CAP = { type: 5000 }; // 每個學生每天從這個世界最多增加多少金幣（台灣時間每天 0 點重算）；沒寫的世界不限
 var XW_MULTI = { type: 5 };      // 這個世界一個綁定最多同時有幾台裝置的憑證有效（沒寫＝1，新的憑證會取代舊的）
 
-var XW_FIXED = false;
+var XW_FIXED = false, XW_LOCK = 1; // XW_LOCK：確認帳號密碼時有限制猜密碼的次數（主程式的 lgAuth）
 function xwInit() { if (!SH.xw) { SH.xw = '跨站綁定'; HEAD.xw = XW_HEAD; SH.xwb = '跨站週基準'; HEAD.xwb = XQ_HEAD_B; SH.xwq = '跨站任務'; HEAD.xwq = XQ_HEAD_C; } if (!XW_FIXED) { XW_FIXED = true; mktHeadFix('xw'); } } // 不在檔案載入時改，避免檔案載入順序不同時出錯；舊的工作表補上「世界摘要」欄
 /** 數學世界送來的學習摘要：只留認得的欄位、都是 0 以上的整數 */
 function xwSum(s) {
@@ -60,7 +60,8 @@ function xwRows() {
 function xwOn(L) { return L.filter(function (x) { return !x.off; }); }
 /** 確認星語帳號密碼（和登入一樣；維護中一般玩家不能用） */
 function xwPw(b) {
-  var u = findUser(String(b.username || '').trim());
+  var u; if (typeof lgAuth === 'function') { try { u = lgAuth(b, '星語帳號或密碼錯誤'); } catch (e) { Utilities.sleep(600); throw e; } }
+  else u = findUser(String(b.username || '').trim()); // 主程式還是舊版
   if (!u || hash(u.salt, String(b.password || '')) !== u.hash) { Utilities.sleep(600); throw new Error('星語帳號或密碼錯誤'); }
   if (!PERMS[u.role]) { var st = readSettings(); if (st.maint) throw new Error('🛠 ' + st.msg); }
   return u;
