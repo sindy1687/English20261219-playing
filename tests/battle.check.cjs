@@ -2,7 +2,7 @@
 // 測試伺服器送出 cardgame.js 時才加上觀察用的 window.__B；正式檔案沒有這個入口，也不會連到任何正式資料。
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), pics = process.argv[3], PART = process.env.PART || '1', T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', mp3: 'audio/mpeg', wav: 'audio/wav' };
-const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,startBattle,resolve,findMatches,matchGroups,drawBoard,updBars,pickFoe,livingFoes,staggerCd,elMult,COMBO_MULT,BCFG,enemyTurn,win,nextWave,instStats,Sfx,setPhase,lose,hurtFoe,foeGuard,autoStep,heroRole,cardDef,hitParty,healParty,activateSkill,teamPower,teamStats,cardPower};\n";
+const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,startBattle,resolve:FLOW.resolve,findMatches,matchGroups,drawBoard,updBars,pickFoe,livingFoes,staggerCd,elMult,COMBO_MULT,BCFG,enemyTurn,win:FLOW.win,nextWave:FLOW.nextWave,instStats,Sfx,setPhase,lose:FLOW.lose,hurtFoe,foeGuard,autoStep:FLOW.autoStep,heroRole,cardDef,hitParty,healParty,activateSkill:FLOW.activateSkill,teamPower,teamStats,cardPower};\n";
 let noAudio = false; const srv = http.createServer((q, r) => {
   const u = decodeURI(q.url.split('?')[0]), f = path.join(root, u); if (u === '/blank') { r.setHeader('content-type', 'text/html'); return r.end('<!doctype html>'); }
   if (noAudio && /\.(mp3|wav|ogg)$|audio-manifest/.test(u) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }

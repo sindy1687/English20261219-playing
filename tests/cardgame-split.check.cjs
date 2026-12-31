@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), full = require('./cg-src.cjs');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, ''), game = rd('js/cardgame.js');
 const parts = [...game.matchAll(/cgPart\('(CG_\w+)', '(cardgame-\w+)', '([\w-]+)'\)/g)].map(m => ({ g: m[1], f: 'js/' + m[2] + '.js', v: m[3] }));
-assert.deepEqual(parts.map(p => p.f).sort(), ['data', 'orbs', 'rules', 'shop', 'summon', 'wq'].map(n => 'js/cardgame-' + n + '.js'));
+assert.deepEqual(parts.map(p => p.f).sort(), ['battle', 'data', 'orbs', 'rules', 'shop', 'summon', 'wq'].map(n => 'js/cardgame-' + n + '.js'));
 new vm.Script(full(path.join(root, 'js/cardgame.js'))); new vm.Script(game);
 for (const f of ['index.html', 'gm.html']) { const h = rd(f), b = h.indexOf('js/cardgame.js?v='); for (const p of parts) { const a = h.indexOf(p.f + '?v=' + p.v + '"'); assert(a > 0 && a < b, f + '：' + p.f + ' 要先載入，版本號要和 cardgame.js 裡一致'); } }
 const L = game.slice(game.indexOf('function cgPart('), game.indexOf('var CGD ='));
@@ -16,4 +16,4 @@ for (const p of parts) for (const have of [true, false]) { // 有先載入：直
   }
 }
 for (const f of ['js/cardgame.js', ...parts.map(p => p.f), 'index.html', 'gm.html']) assert.equal(rd('星語魔法學院/' + f), rd(f), f + ' 兩份不同步');
-console.log('PASS: 6 個拆分檔的載入順序、版本號、共用工具、舊網頁補載入、兩份同步');
+console.log('PASS: 7 個拆分檔的載入順序、版本號、共用工具、舊網頁補載入、兩份同步');

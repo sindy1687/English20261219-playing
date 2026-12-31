@@ -1,4 +1,4 @@
-// 測試共用：把拆出去的 cardgame-data／wq／shop／summon／rules／orbs 代回 js/cardgame.js，還原成單一檔案的內容（和拆分前逐字相同）。
+// 測試共用：把拆出去的 cardgame-data／wq／shop／summon／battle／rules／orbs 代回 js/cardgame.js，還原成單一檔案的內容（和拆分前逐字相同）。
 const fs = require('fs'), path = require('path');
 module.exports = file => {
   const rd = n => fs.readFileSync(n ? path.join(path.dirname(file), 'cardgame-' + n + '.js') : file, 'utf8').replace(/\r/g, ''), blk = {}, used = new Set();
@@ -6,6 +6,10 @@ module.exports = file => {
   for (const n of ['wq', 'shop', 'summon']) { // 程式：取 @body～@end，K.名稱 換回原本的名稱
     const m = /\/\*@body\*\/\n([\s\S]*)\n\/\*@end\*\//.exec(rd(n)), re = new RegExp('/\\*@' + n + '\\*/ var \\w+ = cgPart\\([^\\n]*\\n[\\s\\S]*?\\n\\}\\);'); if (!m || !re.test(src)) throw Error('找不到拆分記號：' + n);
     src = src.replace(re, () => m[1].replace(/\bK\.(\w+)/g, '$1'));
+  }
+  { // 轉珠戰鬥流程：分成五段，各自放回原位
+    const t = rd('battle'), re = /\/\*@battle\*\/ var FLOW = cgPart\([\s\S]*?\/\*@battle-out\*\/\n/; if (!re.test(src)) throw Error('找不到拆分記號：battle'); src = src.replace(re, '');
+    for (let n = 1; n <= 5; n++) { const m = new RegExp('/\\*@body' + n + '\\*/\n([\\s\\S]*?)/\\*@end' + n + '\\*/').exec(t), at = new RegExp('/\\*@battle' + n + '\\*/[^\\n]*\\n'); if (!m || !at.test(src)) throw Error('找不到拆分記號：battle' + n); src = src.replace(at, () => m[1].replace(/\bK\.(\w+)/g, '$1')); }
   }
   { // 轉珠戰鬥規則：分成兩段，各自放回原位
     const t = rd('rules'), b = n => { const m = new RegExp('/\\*@body' + n + '\\*/\n([\\s\\S]*?)\n/\\*@end' + n + '\\*/').exec(t); if (!m) throw Error('找不到拆分記號：rules' + n); return m[1].replace(/\bK\.(\w+)/g, '$1'); };

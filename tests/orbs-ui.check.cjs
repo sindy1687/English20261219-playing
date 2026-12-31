@@ -2,7 +2,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), root = path.join(__dirname, '..'), pics = process.argv[2], PART = process.env.PART || '1', sleep = t => new Promise(r => setTimeout(r, t));
 let pass = 0, fail = 0, ch; const ok = (n, c, x) => { c ? pass++ : (fail++, console.log('✗ ' + n, x === undefined ? '' : JSON.stringify(x).slice(0, 500))); }, errs = [], done = c => { try { ch.kill(); } catch (e) { } process.exit(c); };
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
-const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,Sfx,OB,resolve,findMatches,drawBoard,canMoveOrb,BCFG,cardDef,enterWave};\n";
+const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,Sfx,OB,resolve:FLOW.resolve,findMatches,drawBoard,canMoveOrb,BCFG,cardDef,enterWave:FLOW.enterWave};\n";
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blank') { r.setHeader('content-type', 'text/html'); return r.end('<!doctype html>'); } if (u === '/js/cloud-config.js') { r.setHeader('content-type', 'text/javascript'); return r.end("window.ZODIAC_CLOUD={url:'',rtdb:'',firebase:null}"); }
   if (u === '/js/cardgame.js') { const s = fs.readFileSync(path.join(root, u), 'utf8'), i = s.lastIndexOf('})('); r.setHeader('content-type', 'text/javascript'); return r.end(s.slice(0, i) + HOOK + s.slice(i)); }
   fs.readFile(path.join(root, u), (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': MT[path.extname(u)] || 'application/octet-stream' }); r.end(e ? '' : b); }); });
