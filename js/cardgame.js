@@ -7,7 +7,7 @@ function cgPart(name, file, ver) {
   if (!window[name]) { var x = new XMLHttpRequest(); x.open('GET', 'js/' + file + '.js?v=' + ver, false); x.send(); (0, eval)(x.responseText); }
   var p = window[name]; delete window[name]; return p;
 }
-var CGD = cgPart('CG_DATA', 'cardgame-data', '2');
+var CGD = cgPart('CG_DATA', 'cardgame-data', '3');
 var $ = function (id) { return document.getElementById(id); };
 var A = window.ASTRA || (function () { var w = { wishTicket: 3, starShard: 0, starCoin: 0, starGem: 0, pityCount: 0 };
   return { user: function () { return 'guest'; }, toast: function (t) { alert(t); }, coin: { get: function () { return w.starCoin; }, add: function (n) { w.starCoin = Math.max(0, w.starCoin + n); } },
@@ -41,7 +41,8 @@ var BCFG = { combo: .25, advUp: 1.5, advDown: .75, mobHp: [330, 95], mobAtk: [28
   lvHpCal: 1, lvAtkCal: 1, // diff*：六難度倍率；lv*Cal：怪物等級成長曲線的全域校準（GM 調難度不必改表）
   pwrW: [.2, 2, 1.5], pwrK: [1, 1.1, 1.25, 1.5], // 戰力公式：HP・攻擊・回復權重 + 各階段（N/R/SR/SSR）技能係數
   // 元素族試煉的開放日改在 GM「星辰素材關卡管理」設定（c.matst）
-  pwrGate: [1.6, 60, 350], pwrRec: 1.3, dmgScale: 3 }; // 關卡最低戰力 = a*Lv²+b*Lv+c（推薦=最低×pwrRec）；dmgScale：消珠組數倍率換算成傷害的校準係數
+  pwrGate: [1.6, 60, 350], pwrRec: 1.3, dmgScale: 3,
+  storyMech: 1 }; // storyMech：主線困難以上的盤面機關（1 開、0 關，GM 可以改）；其他： // 關卡最低戰力 = a*Lv²+b*Lv+c（推薦=最低×pwrRec）；dmgScale：消珠組數倍率換算成傷害的校準係數
 var DIFFS = ['新手', '普通', '困難', '地獄', '夢魘', '星空傳說'];
 // 怪物等級成長曲線（高等等級依規格表的「形狀」疊加在線性公式上，低等維持原平衡；lvHpCal/lvAtkCal 為全域校準）
 var LV_GROWTH_HP = [[1, 1], [20, 1], [30, 1.15], [40, 1.3], [50, 1.5], [60, 1.8], [70, 2.1], [80, 2.4], [90, 2.8], [100, 3.2], [120, 4], [150, 5.5]];
@@ -3397,6 +3398,8 @@ var WAVE_ART = CGD.WAVE_ART;
    [關卡名, 建議Lv, 建議Lv上限, [首通獎勵,數量], 層數, [小怪名], 頭目名, 屬性, [頭目技能]]
    怪物名要存在 WAVE_ART、頭目技能要存在 FOREST_SKILLS；GM 後台可以逐關覆寫（stages.story.<key>） */
 var STORY = [];
+var STORY_MECH = CGD.STORY_MECH;
+var MECH_TIER = CGD.MECH_TIER;
 (function () {
   var MID_SKILLS = [['回血'], ['燃燒'], ['冰凍'], ['鎖定'], ['狂暴'], ['召喚'], ['魔法封印'], ['連擊盾']];
   function ch(key, name, el, bg, lv, step, mobs, bosses, names, fl, gifts) {
@@ -3590,11 +3593,11 @@ function pgAdv() {
   var stages = !unlocked ? '<p class="story-lock">🔒 破完前一章最後一關即可解鎖本章。</p>' : '<div class="st-list">' + chap.stages.map(function (stage, i) {
     var locked = (i > 0 && !scores[i - 1] && !(ch === 0 && i === 1 && S.prog.mossClear)) || !diffOpen(ch, i, advDiff),
       rank = advDiff === 1 ? (scores[i] || 0) : storyDGet(ch, i, advDiff),
-      isBoss = i === chap.stages.length - 1, gate = stageGate(stage, advDiff), weak = !locked && teamPwr < gate.min;
+      mk = ch ? OB.mechNames(STORY[ch - 1].key, i, advDiff) : [], isBoss = i === chap.stages.length - 1, gate = stageGate(stage, advDiff), weak = !locked && teamPwr < gate.min;
     var cleared = '<small class="dc">' + DIFFS[advDiff] + ' ' + (rank ? '★'.repeat(rank) + '☆'.repeat(3 - rank) : '未通關') + '</small>'; // 只顯示目前分頁難度的成績
     return '<button class="story-stage' + (isBoss ? ' boss' : '') + (advDiff >= 2 ? ' hd' : '') + (weak ? ' weak' : '') + '" ' + (locked ? 'disabled' : 'onclick="CG.story(' + ch + ',' + i + ')"') +
       '><img class="st-thumb" src="' + stageThumb(ch, i, stage) + '" alt=""><span class="st-main"><b>' + (ch + 1) + '-' + (i + 1) + '　' + esc(stage[0]) + (advDiff !== 1 ? '［' + DIFFS[advDiff] + (advPractice ? '・練習' : '') + '］' : advPractice ? '［練習］' : '') + '</b>' + cleared +
-      '<span class="st-meta"><i class="pill">' + stage[4] + ' 層</i><i>建議 Lv.' + stage[1] + '～' + stage[2] + '</i><i class="pw' + (weak ? ' low' : '') + '">戰力 ≥' + fmt(gate.min) + '</i><i>' + (advDiff !== 1 ? (rank ? '已領取' : DIFFS[advDiff] + '首通') + '　' + (DIFF_GIFT[advDiff] || [stage[3]]).map(function (g) { return giftText.apply(null, g); }).join('、') : ch || i ? (rank ? '已領取' : '首通') + '　' + giftText.apply(null, stage[3]) : rank || S.prog.mossClear ? '重玩 200 幣、經驗書（小）' : '首通 500 幣、中經驗書、強化素材 ×2') + '</i></span></span>' +
+      '<span class="st-meta"><i class="pill">' + stage[4] + ' 層</i>' + (mk.length ? '<i class="mk">機關：' + mk.join('、') + '</i>' : '') + '<i>建議 Lv.' + stage[1] + '～' + stage[2] + '</i><i class="pw' + (weak ? ' low' : '') + '">戰力 ≥' + fmt(gate.min) + '</i><i>' + (advDiff !== 1 ? (rank ? '已領取' : DIFFS[advDiff] + '首通') + '　' + (DIFF_GIFT[advDiff] || [stage[3]]).map(function (g) { return giftText.apply(null, g); }).join('、') : ch || i ? (rank ? '已領取' : '首通') + '　' + giftText.apply(null, stage[3]) : rank || S.prog.mossClear ? '重玩 200 幣、經驗書（小）' : '首通 500 幣、中經驗書、強化素材 ×2') + '</i></span></span>' +
       '<strong class="' + (locked || rank || (ch === 0 && !i && S.prog.mossClear && advDiff === 1) ? '' : 'go') + '">' + (locked ? (diffOpen(ch, i, advDiff) ? '尚未解鎖' : '需通過' + DIFFS[advDiff - 1]) : rank || (ch === 0 && !i && S.prog.mossClear && advDiff === 1) ? '★'.repeat(rank) + '☆'.repeat(3 - rank) : weak ? '戰力不足' : '挑戰 ›') + '</strong></button>';
   }).join('') + '</div>';
   return head('星辰守護戰') + '<div class="cg-body"><section class="story-map two-col"><aside class="story-left">' + tabs + '</aside>' +
@@ -3637,9 +3640,10 @@ CG.story = function (ch, i) {
   var tp = teamPower(activeTeam()), gate = stageGate(stage, advDiff);
   if (tp < gate.min && !(ch === 0 && i === 0 && advDiff <= 1)) return powerGate(gate, tp); // 1-1 新手教學關在新手／普通不設戰力門檻
   var chap = storyChapters()[ch], moss = ch === 0 && i === 0, diff = advDiff; // 1-1 也照選擇的難度打（敵人數值由 diffIdx 依難度放大）
+  var tier = CD_TIER.story[diff] != null ? CD_TIER.story[diff] : 1, waves = moss ? storyWaves(ch, i) : cdTierWaves(storyWaves(ch, i), tier, stage[7], stage[1]), me = ch ? OB.stageMech(STORY[ch - 1].key, i, diff, waves) : null; // me：困難以上的盤面機關
   startBattle({ name: (ch + 1) + '-' + (i + 1) + ' ' + stage[0] + (diff !== 1 ? '・' + DIFFS[diff] : '') + (advPractice ? '・練習' : ''),
     bg: ch ? STORY[ch - 1].bg : 'bt-story-forest', el: stage[7], lv: stage[1], diff: diff, practice: advPractice,
-    moss: moss, cdTier: CD_TIER.story[diff] != null ? CD_TIER.story[diff] : 1, squad: chap.name + '小隊', waves: moss ? storyWaves(ch, i) : cdTierWaves(storyWaves(ch, i), CD_TIER.story[diff] != null ? CD_TIER.story[diff] : 1, stage[7], stage[1]), onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
+    moss: moss, cdTier: tier, squad: chap.name + '小隊', waves: me ? me.waves : waves, mech: me ? me.mech : undefined, tip: me ? me.tip : undefined, onWin: function (res) { storyWin(ch, i, res, diff, advPractice); },
     next: function () { return storyNext(ch, i); } });
 };
 CG.forest = function (i) { CG.story(0, i); };
@@ -4708,8 +4712,8 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
-/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '5')({
-  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode, ELEMENTS: ELEMENTS, findMatches: findMatches, matchGroups: matchGroups,
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '6')({
+  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode, ELEMENTS: ELEMENTS, STORY_MECH: STORY_MECH, MECH_TIER: MECH_TIER, BCFG: BCFG, findMatches: findMatches, matchGroups: matchGroups,
   get unsealers() { return CARDS.filter(function (d) { return d.unseal; }).map(function (d) { return [d.zh, d.unseal.k]; }); },
   get BT() { return BT; }
 });

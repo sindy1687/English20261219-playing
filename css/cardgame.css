@@ -5793,3 +5793,4 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .ob-drill .who { margin:6px 0 10px; font-size:14px; color:#5a3a1c; }
 .ob-drill .who b { color:#5a359f; }
 @media (min-width:700px) { .cg-modal .box:has(.ob-drill) { max-width:800px; width:92vw; } .ob-drill button:not(.x) b { white-space:nowrap; } .ob-drill button:not(.x) small { text-align:right; } }
+.story-map.two-col .story-stage .st-meta .mk { color:#9ff0ff; font-weight:700; }

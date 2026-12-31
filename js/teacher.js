@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=122-key'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=123-mech'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -2146,6 +2146,7 @@
       '<label>敵人攻擊倍率' + bIn('orb', 'diffAtk', 0, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffAtk', 1, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffAtk', 2, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffAtk', 3, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffAtk', 4, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffAtk', 5, undefined, { step: .1, max: 100 }) + '</label>' +
       '<label>天降輔助倍率' + bIn('orb', 'diffSky', 0, undefined, { step: .1, max: 10 }) + '　' + bIn('orb', 'diffSky', 1, undefined, { step: .1, max: 10 }) + '　' + bIn('orb', 'diffSky', 2, undefined, { step: .1, max: 10 }) + '　' + bIn('orb', 'diffSky', 3, undefined, { step: .1, max: 10 }) + '　' + bIn('orb', 'diffSky', 4, undefined, { step: .1, max: 10 }) + '　' + bIn('orb', 'diffSky', 5, undefined, { step: .1, max: 10 }) + '</label>' +
       '<label>轉珠秒數' + bIn('orb', 'diffTime', 0, undefined, { min: 1, max: 60 }) + '　' + bIn('orb', 'diffTime', 1, undefined, { min: 1, max: 60 }) + '　' + bIn('orb', 'diffTime', 2, undefined, { min: 1, max: 60 }) + '　' + bIn('orb', 'diffTime', 3, undefined, { min: 1, max: 60 }) + '　' + bIn('orb', 'diffTime', 4, undefined, { min: 1, max: 60 }) + '　' + bIn('orb', 'diffTime', 5, undefined, { min: 1, max: 60 }) + '</label>' +
+      '<label>盤面機關（主線第 2 章起，困難以上）' + bIn('orb', 'storyMech', undefined, undefined, { max: 1, step: 1 }) + '（1 開啟、0 關閉）</label>' +
       '<label>金幣獎勵倍率' + bIn('orb', 'diffCoin', 0, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffCoin', 1, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffCoin', 2, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffCoin', 3, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffCoin', 4, undefined, { step: .1, max: 100 }) + '　' + bIn('orb', 'diffCoin', 5, undefined, { step: .1, max: 100 }) + '</label>' +
       '<label>等級成長校準　生命 ×' + bIn('orb', 'lvHpCal', undefined, undefined, { step: .05, max: 100 }) + '　攻擊 ×' + bIn('orb', 'lvAtkCal', undefined, undefined, { step: .05, max: 100 }) + '（整體調整高等怪強度）</label></div>' +
       '<h6>怪物階級倍率（森林主線）</h6><table class="tc-table gm-btab"><thead><tr><th>階級</th><th>生命 ×</th><th>攻擊 ×</th><th>Lv.10 的樣子</th><th>Lv.30 的樣子</th></tr></thead><tbody>' +

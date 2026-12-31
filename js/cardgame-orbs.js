@@ -494,13 +494,14 @@ function enter(wave) { // 進入每一波：第一波建立資料並放開場機
   var B = K.BT; if (!B.opt.mech) return;
   if (wave === 0) { ['cells', 'break'].concat(B.opt.mech.bombs || B.opt.mech.orbs ? ['orbs', 'boom'] : [], JSON.stringify(B.opt.mech).indexOf('seal') > 0 ? ['seal', 'seal-2x2', 'seal-3x3', 'seal-row', 'seal-col', 'seal-cross'] : [], B.opt.waves && JSON.stringify(B.opt.waves).search(/"(bsk|bph|bwall)"/) > 0 ? ['stone', 'vine', 'break2', 'status', 'shields'] : []).forEach(function (n) { new Image().src = 'assets/battle/ob-' + n + '.webp'; }); // 先載入圖片，障礙出現時才不會慢一拍
     B.obs = {}; B.orbId = 0; B.sealId = 0; B.lastOrb = -1; B.obPoison = []; B.obTime = null; B.obNote = []; B.obStat = { seal: 0, bomb: 0 }; B.orbs = B.board.map(newOrb); (B.opt.mech.start || []).forEach(spawn); (B.opt.mech.orbs || []).forEach(function (r) { give(r.sp, r.n); }); }
-  B.foe.units && B.foe.units.forEach(initFoe);
+  clash(); B.foe.units && B.foe.units.forEach(initFoe);
   wallHelp();
   ensure();
 }
+function clash() { var h = K.BT.hazards; Object.keys(h || {}).forEach(function (i) { if (fixed(+i)) delete h[i]; }); } // 原本的異常珠（冰、火、暗）和障礙不疊在同一格
 function turnEnd() { // 敵人行動之後、玩家可以操作之前
   if (!on()) return '';
-  var B = K.BT, msg = B.obNote; B.obNote = [];
+  var B = K.BT, msg = B.obNote; B.obNote = []; clash();
   if (spread()) msg.push('藤蔓蔓延了');
   (B.opt.mech.add || []).forEach(function (r) { if (B.turn % (r.every || 1) === 0) { var c = spawn(r); if (c.length) msg.push('新的' + NAME[r.t] + ' ×' + c.length); } });
   wallHelp(); K.enemies().forEach(retag);
@@ -555,6 +556,60 @@ function fx(cells, kind, what) {
   }, 0);
 }
 
+/* ---------- 主線關卡的機關 ----------
+   資料在 cardgame-data.js 的 STORY_MECH（每關放什麼）和 MECH_TIER（每個難度多強）。
+   stageMech(章節代號, 第幾關, 難度, waves)：這一關、這個難度沒有機關就回傳 null，照原本的流程打；有的話回傳 { mech, waves, tip, names }。
+   只加機關，不改敵人的生命、攻擊、CD，也不改獎勵。 */
+var SKN = { // 主線怪物技能的份量，依序是困難、地獄、夢魘、星空傳說
+  ice: { n: [1, 2, 2, 2] }, lock: { n: [1, 2, 2, 2] }, stone: { n: [1, 1, 2, 2] }, vine: { n: [1, 1, 1, 2] }, seal: { n: [1, 1, 1, 1], shape: ['1', 'row', 'row', '2x2'] },
+  poison: { n: [2, 2, 3, 3], pct: [.02, .02, .025, .03], max: [3, 3, 4, 5] }, fog: { n: [3, 4, 5, 6], turns: [2, 2, 3, 3], max: [5, 6, 8, 9] },
+  curse: { n: [1, 1, 1, 2], turns: [4, 4, 3, 3], pct: [.03, .04, .04, .05], max: [2, 2, 3, 3] }, time: { sec: [1, 1, 1, 1] }, heal: { pct: [.06, .06, .08, .08] }, shield: { pct: [.05, .06, .08, .08] }
+};
+var TIPS = {
+  ice: '結冰的珠子不能動！消掉它上下左右旁邊的珠子，冰就會變薄。', lock: '鎖鏈會把珠子固定住！消旁邊的珠子就能打斷。', seal: '一整塊被封印了！從外圍的珠子開始消。', stone: '石化的珠子要從旁邊敲開，爆炸也有用。', vine: '藤蔓會慢慢長到隔壁，越早消掉越好！',
+  fog: '黑暗珠看不到屬性，但還是可以拖、可以消。', curse: '紫黑色的詛咒會倒數，歸零之前先消掉那顆珠子！', poison: '綠色骷髏是毒珠，消掉會受傷，先消別的珠子。', time: '怪物會縮短轉珠時間，看牠下方的倒數！', heal: '怪物會幫同伴補血，先看清楚要打誰！', shield: '怪物會開護盾，先把護盾打掉！',
+  boss: '血條上有刻度，打到刻度魔王就會變身！盾牌上寫著破解的方法。'
+};
+function mechOf(key, i, diff) { var s = K.STORY_MECH[key], T = K.BCFG.storyMech ? K.MECH_TIER[diff] : null; return T && s && s[i] ? { s: s[i], T: T, t: Math.max(0, Math.min(3, diff - 2)) } : null; }
+function mechNames(key, i, diff) { // 關卡列表顯示用：這一關有哪些機關
+  var m = mechOf(key, i, diff), r = []; if (!m) return r;
+  var add = function (k) { var n = NAME[k] || SKILLS[k] && SKILLS[k].n; if (n && r.indexOf(n) < 0) r.push(n); };
+  Object.keys(m.s.s || {}).forEach(add); (m.s.k || []).forEach(add); (m.s.boss ? phasesOf(m) : []).forEach(function (p) { p.k.forEach(add); [].concat(p.o || []).forEach(add); });
+  if (m.s.b) r.push('爆炸珠'); if (m.s.boss) r.push(phasesOf(m).length + ' 階段魔王'); return r;
+}
+function phasesOf(m) { var b = m.s.boss; return b.length > m.T.ph ? b.slice(0, m.T.ph - 1).concat(b[b.length - 1]) : b; }
+function skillOf(k, m, j) { // 怪物技能：j 是同一隻的第幾招，錯開第一次施放的時間
+  var T = m.T, r = { k: k, cd: T.cd + j, first: 2 + j, p: T.p, hp: [1, Math.min(T.hp, m.s.hp || 3)] }, d = SKN[k]; Object.keys(d).forEach(function (x) { r[x] = d[x][m.t]; }); return r;
+}
+function wallOf(p, m, once) { // 正式關卡的護盾只減傷，達成條件就永久破解；有回合限制的魔王達成一次就好
+  if (!p.w) return null; var T = m.T, w = { k: p.w, cut: T.cut, need: p.w === 'combo' ? T.combo : T.need }; if (WALLS[p.w].turn) w.times = once ? 1 : 2; if (p.el) w.el = [p.el]; return w;
+}
+function stageMech(key, i, diff, waves) {
+  var m = mechOf(key, i, diff); if (!m) return null;
+  var s = m.s, T = m.T, hp = [1, Math.min(T.hp, s.hp || 3)], start = [], add = [], max = { all: T.all, orbs: T.orbs };
+  Object.keys(s.s || {}).forEach(function (t) {
+    if (t === 'seal') { start.push({ t: 'seal', shape: s.s.seal, n: 1, hp: hp }); add.push({ t: 'seal', shape: '1', n: 1, hp: hp, every: T.every }); return; }
+    start.push({ t: t, n: Math.round(s.s[t] * T.x), hp: hp }); if (t !== 'vine') add.push({ t: t, n: 1, hp: hp, every: T.every });
+  });
+  var mech = { start: start, add: add, max: max }, all = JSON.stringify(s);
+  if (s.b) { mech.bombs = true; mech.orbs = [{ sp: 'bomb', n: s.b }]; }
+  if (all.indexOf('"vine"') > 0) { mech.vine = { every: m.t > 1 ? 2 : 3, n: 1 }; max.vine = Math.min(6, T.all - 2); }
+  var out = waves.map(function (w, wi) {
+    var last = wi === waves.length - 1, top = 0; w.forEach(function (u, j) { if (u[1] >= w[top][1]) top = j; });
+    return w.map(function (u, j) {
+      if (j !== top) return u;
+      var x = u.slice(), ov = {}; while (x.length < 5) x.push(null); Object.keys(x[5] || {}).forEach(function (k) { ov[k] = x[5][k]; });
+      if (last && s.boss) {
+        var P = phasesOf(m), once = (u[2] || []).indexOf('死限') >= 0;
+        ov.bph = P.map(function (p, n) { var r = { n: p.n, wall: wallOf(p, m, once), bsk: p.k.map(function (k, q) { return skillOf(k, m, q); }) }; if (n) { r.at = (P.length - n) / P.length; r.fx = n === P.length - 1 ? 'dark' : 'fire'; r.once = [].concat(p.o || []).map(function (k) { return skillOf(k, m, 0); }); } return r; });
+        ov.bph[ov.bph.length - 1].bgm = 'battle-rage';
+      } else if (s.k && s.k.length) ov.bsk = (last ? s.k.slice(0, 2) : [s.k[wi % s.k.length]]).map(function (k, q) { return skillOf(k, m, q); });
+      x[5] = ov; return x;
+    });
+  });
+  return { mech: mech, waves: out, tip: s.boss ? TIPS.boss : TIPS[Object.keys(s.s || {})[0] || s.k[0]] };
+}
+
 /* ---------- 機關練習場：沒有獎勵、不計任何紀錄；敵人強度跟著自己的隊伍 ---------- */
 var HOW = { seal: ['先消封印外圍的珠子', '外圈破了才打得到裡面', '每一格的數字分開算'], bomb: ['4 顆一排：整排爆破', 'L、T 形：3×3 炸彈', '5 顆一線：彩虹符文'] };
 var ST_HOW = ['每隻怪物都會放技能', '看怪物下方的技能倒數', '倒數 1 就是下回合施放'];
@@ -603,5 +658,5 @@ function drillMenu() {
   }).join('') + '<p class="who"><b>會解封的角色</b>　' + Object.keys(UNSEAL).map(function (k) { var L = K.unsealers.filter(function (x) { return x[1] === k; }); return L.length ? UNSEAL[k].n + '：' + L.map(function (x) { return esc(x[0]); }).join('、') : ''; }).filter(Boolean).join('　') + '</p><button type="button" class="x">關閉</button></div>');
   m.addEventListener('click', function (e) { var b = e.target.closest('.ob-drill button'); if (!b) return; m.remove(); if (b.dataset.i) K.startBattle(drillOpt(+b.dataset.i)); });
 }
-return { UNSEAL: UNSEAL, unseal: unseal, unsealText: unsealText, WALLS: WALLS, newWall: newWall, wallTurn: wallTurn, wallHelp: wallHelp, phaseCheck: phaseCheck, phaseCap: phaseCap, wantPlan: wantPlan, plan: plan, SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
+return { stageMech: stageMech, mechNames: mechNames, SKN: SKN, UNSEAL: UNSEAL, unseal: unseal, unsealText: unsealText, WALLS: WALLS, newWall: newWall, wallTurn: wallTurn, wallHelp: wallHelp, phaseCheck: phaseCheck, phaseCap: phaseCap, wantPlan: wantPlan, plan: plan, SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
 };

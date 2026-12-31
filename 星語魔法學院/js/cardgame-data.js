@@ -247,6 +247,49 @@ var WB_CARD_TABLE = [
   [906, 'five', '五行元素帝王', 'Emperor of the Five Elements', 'light', '元素族', '帝王', '🌈', '五行共鳴', 'element', 'Fire and water are two different elements.'],
   [907, 'chaos', '混沌星神・創世之龍', 'Chaos, Dragon of Creation', 'dark', '神族', '星神', '🌌', '創世星界', 'galaxy', 'Our planet is in a very big galaxy.']
 ];
+/*@STORY_MECH*/
+/* 主線的盤面機關（只有「困難」以上，新手、普通完全不變）。產生方式見 cardgame-orbs.js 的 stageMech。
+   每章一個陣列，一格是一關：
+     s    開場與定期新增的障礙：ice 冰凍、lock 鎖鏈、stone 石化、vine 藤蔓的格數；seal 寫形狀（1、row、col、2x2、cross、3x3）
+     k    怪物技能（每一波由最強的那隻輪流帶一種；頭目最多帶兩種）
+     b    開場有幾顆炸彈，而且一次消 4 顆以上會做出特殊珠
+     hp   這一關的耐久上限（不填就照難度）
+     boss 最後一關的魔王：每個階段 { n 名稱, w 護盾, k 技能, o 進場時放一次的技能, el 屬性護盾要消的珠 }；困難、地獄用第一和最後一個階段，夢魘以上全部用
+   把某一格改成 null，那一關就恢復成沒有機關。 */
+var STORY_MECH = {
+  cave: [{ s: { ice: 2 }, hp: 1 }, { s: { ice: 3 }, hp: 1 }, { s: { ice: 2 }, k: ['ice'], hp: 1 }, { s: { ice: 3 }, k: ['ice'] }, { s: { ice: 4 }, k: ['ice'], b: 1 },
+    { s: { ice: 3 }, b: 1, boss: [{ n: '第一階段・冰封', w: 'combo', k: ['ice'] }, { n: '第二階段・寒潮', w: 'el', el: 'fire', k: ['ice'], o: 'ice' }, { n: '最終階段・猛獁怒吼', w: 'aoe', k: ['ice', 'time'], o: 'ice' }] }],
+  volcano: [{ s: { stone: 1 }, b: 2, hp: 1 }, { s: { stone: 2 }, b: 1, hp: 1 }, { s: { stone: 1 }, k: ['stone'], b: 1 }, { s: { stone: 2 }, k: ['stone'], b: 1 }, { s: { stone: 2 }, k: ['stone', 'time'], b: 1 },
+    { s: { stone: 2 }, b: 1, boss: [{ n: '第一階段・熔岩外殼', w: 'bomb', k: ['stone'] }, { n: '第二階段・烈焰', w: 'el', el: 'water', k: ['stone'], o: 'stone' }, { n: '最終階段・噴發', w: 'combo', k: ['stone', 'time'], o: 'stone' }] }],
+  valley: [{ k: ['fog'] }, { k: ['fog'], b: 1 }, { k: ['curse'], b: 1 }, { k: ['fog', 'curse'], b: 1 }, { s: { stone: 1 }, k: ['curse'], b: 1 }, { k: ['curse', 'fog'], b: 1 },
+    { b: 1, boss: [{ n: '第一階段・月影', w: 'el', el: 'light', k: ['fog'] }, { n: '第二階段・咒印', w: 'combo', k: ['curse'], o: 'fog' }, { n: '最終階段・暗月', w: 'five', k: ['curse', 'fog'], o: 'curse' }] }],
+  sky: [{ s: { lock: 2 }, hp: 1 }, { s: { lock: 3 }, b: 1 }, { s: { seal: 'row' }, b: 1, hp: 1 }, { s: { seal: 'col' }, k: ['lock'], b: 1 }, { s: { lock: 2 }, k: ['lock'], b: 1 }, { s: { seal: '2x2' }, k: ['lock'], b: 1 }, { s: { lock: 2 }, k: ['seal', 'lock'], b: 1 },
+    { s: { lock: 2 }, b: 1, boss: [{ n: '第一階段・聖城之鎖', w: 'combo', k: ['lock'] }, { n: '第二階段・聖印', w: 'seal', k: ['seal'], o: 'seal' }, { n: '最終階段・女王威光', w: 'el', el: 'dark', k: ['lock', 'shield'], o: 'lock' }] }],
+  mage: [{ s: { seal: 'row' }, b: 1 }, { s: { seal: '2x2' }, b: 1, hp: 1 }, { s: { seal: 'col' }, k: ['time'], b: 1 }, { s: { seal: 'cross' }, b: 1, hp: 1 }, { s: { lock: 2 }, k: ['seal'], b: 1 }, { s: { seal: '2x2' }, k: ['shield', 'time'], b: 1 }, { s: { seal: 'row' }, k: ['seal', 'fog'], b: 1 },
+    { s: { seal: '2x2' }, b: 1, boss: [{ n: '第一階段・魔法陣', w: 'seal', k: ['seal'] }, { n: '第二階段・魔力爆發', w: 'bomb', k: ['lock'], o: 'seal' }, { n: '最終階段・星辰魔導', w: 'five', k: ['seal', 'time'], o: 'seal' }] }],
+  dragon: [{ s: { vine: 1 }, hp: 1, b: 1 }, { s: { vine: 2 }, b: 1 }, { s: { stone: 2 }, k: ['vine'], b: 1 }, { k: ['poison'], b: 1 }, { s: { vine: 1 }, k: ['poison'], b: 1 }, { s: { stone: 1 }, k: ['vine', 'shield'], b: 1 }, { s: { lock: 2 }, k: ['stone'], b: 1 }, { s: { vine: 2 }, k: ['heal', 'stone'], b: 1 }, { s: { stone: 2 }, k: ['poison', 'vine'], b: 1 },
+    { s: { vine: 2 }, b: 1, boss: [{ n: '第一階段・龍鱗', w: 'bomb', k: ['stone'] }, { n: '第二階段・龍息', w: 'aoe', k: ['poison'], o: 'vine' }, { n: '最終階段・遠古龍威', w: 'combo', k: ['vine', 'poison'], o: 'stone' }] }],
+  chaos: [{ k: ['fog', 'poison'], b: 1 }, { s: { ice: 2 }, k: ['curse'], b: 1 }, { s: { lock: 2 }, k: ['fog'], b: 1 }, { s: { seal: 'row' }, k: ['curse'], b: 1 }, { s: { stone: 2 }, k: ['time', 'fog'], b: 1 }, { s: { ice: 2 }, k: ['ice', 'curse'], b: 1 }, { s: { seal: '2x2' }, k: ['poison'], b: 1 }, { s: { lock: 2 }, k: ['curse', 'shield'], b: 1 }, { s: { ice: 2, stone: 1 }, k: ['fog', 'curse'], b: 1 },
+    { s: { ice: 2 }, b: 2, boss: [{ n: '第一階段・混沌', w: 'el', el: 'light', k: ['fog'] }, { n: '第二階段・裂界', w: 'bomb', k: ['curse'], o: 'ice' }, { n: '最終階段・星龍降臨', w: 'combo', k: ['curse', 'fog'], o: 'fog' }] }],
+  ruins: [{ s: { vine: 2 }, k: ['vine'], b: 1 }, { s: { vine: 2, stone: 1 }, k: ['vine'], b: 1 }, { s: { stone: 2 }, k: ['stone', 'poison'], b: 1 }, { s: { lock: 2 }, k: ['stone'], b: 1 }, { s: { seal: 'cross' }, k: ['vine'], b: 1 }, { s: { stone: 2 }, k: ['shield', 'vine'], b: 1 },
+    { s: { vine: 2 }, b: 1, boss: [{ n: '第一階段・翡翠鱗甲', w: 'bomb', k: ['vine'] }, { n: '第二階段・古林', w: 'aoe', k: ['stone'], o: 'vine' }, { n: '最終階段・古龍覺醒', w: 'el', el: 'fire', k: ['vine', 'stone'], o: 'stone' }] }],
+  temple: [{ s: { lock: 2 }, k: ['lock'], b: 1 }, { s: { seal: 'row' }, k: ['lock'], b: 1 }, { s: { lock: 2 }, k: ['heal', 'seal'], b: 1 }, { s: { seal: '2x2' }, k: ['shield'], b: 1 }, { s: { lock: 2, ice: 1 }, k: ['time', 'lock'], b: 1 }, { s: { seal: 'cross' }, k: ['curse', 'lock'], b: 1 },
+    { s: { lock: 2 }, b: 1, boss: [{ n: '第一階段・神殿結界', w: 'seal', k: ['seal'] }, { n: '第二階段・審判', w: 'combo', k: ['lock'], o: 'lock' }, { n: '最終階段・神光', w: 'five', k: ['seal', 'lock'], o: 'seal' }] }],
+  abyss: [{ k: ['curse', 'poison'], b: 1 }, { s: { stone: 2 }, k: ['fog', 'curse'], b: 1 }, { s: { lock: 2 }, k: ['curse'], b: 1 }, { s: { stone: 2 }, k: ['stone', 'poison'], b: 1 }, { s: { seal: '2x2' }, k: ['fog', 'poison'], b: 1 }, { s: { lock: 2 }, k: ['curse', 'seal'], b: 1 }, { s: { ice: 2, lock: 1 }, k: ['curse', 'time'], b: 1 },
+    { s: { stone: 2 }, b: 2, boss: [{ n: '第一階段・深淵', w: 'el', el: 'light', k: ['poison'] }, { n: '第二階段・沉眠破碎', w: 'aoe', k: ['curse'], o: 'poison' }, { n: '最終階段・星龍怒焰', w: 'bomb', k: ['curse', 'poison'], o: 'stone' }] }],
+  sanctum: [{ s: { ice: 2 }, k: ['ice', 'lock'], b: 1 }, { s: { lock: 2 }, k: ['seal'], b: 1 }, { s: { seal: 'cross' }, k: ['fog'], b: 1 }, { s: { stone: 2, vine: 1 }, k: ['poison', 'vine'], b: 1 }, { s: { ice: 2, lock: 1 }, k: ['time', 'ice'], b: 1 }, { s: { seal: '2x2' }, k: ['curse', 'shield'], b: 1 }, { s: { lock: 2 }, k: ['heal', 'seal'], b: 1 }, { s: { ice: 2, stone: 1 }, k: ['curse', 'fog'], b: 1 },
+    { s: { seal: '2x2' }, b: 2, boss: [{ n: '第一階段・星界結界', w: 'seal', k: ['ice'] }, { n: '第二階段・星塵洗禮', w: 'bomb', k: ['seal'], o: 'lock' }, { n: '最終階段・終極星神', w: 'five', k: ['curse', 'ice'], o: 'ice' }] }]
+};
+/*@MECH_TIER*/
+/* 各難度的機關強度（鍵是難度編號：2 困難、3 地獄、4 夢魘、5 星空傳說；沒有寫的難度就沒有機關）。操作時間用原本的 BCFG.diffTime。
+   x 格數倍率、hp 耐久上限、all 盤面障礙總上限、orbs 特殊珠上限、every 每幾回合補一次障礙、cd 怪物技能間隔、p 技能成功率、
+   cut 護盾還在時的傷害倍率（不會完全打不到）、combo Combo 護盾要幾組、need 封印與爆炸護盾要累計幾次、ph 魔王最多幾個階段 */
+var MECH_TIER = {
+  2: { x: 1, hp: 2, all: 6, orbs: 5, every: 5, cd: 4, p: .8, cut: .6, combo: 3, need: 2, ph: 2 },
+  3: { x: 1.25, hp: 2, all: 7, orbs: 5, every: 4, cd: 4, p: .9, cut: .5, combo: 3, need: 2, ph: 2 },
+  4: { x: 1.5, hp: 3, all: 9, orbs: 5, every: 4, cd: 3, p: 1, cut: .45, combo: 4, need: 3, ph: 3 },
+  5: { x: 1.75, hp: 3, all: 10, orbs: 6, every: 3, cd: 3, p: 1, cut: .4, combo: 4, need: 3, ph: 3 }
+};
 /*@CARD_UNSEAL*/
 /* 解封效果：加在角色原本的主動技能上，只有盤面有機關時才發動，原本的效果與數值不變。
    k 種類（說明見 cardgame-orbs.js 的 UNSEAL）、n 最多幾格、hp 每格少幾層、p 成功機率（不填就是一定成功）。每一種都有 N 卡。 */
@@ -646,7 +689,7 @@ var LESSONS = {
 };
 /*@end*/
 return {
-  ELEMENTS: ELEMENTS, EKEYS: EKEYS, RARITY: RARITY, STAR_AB: STAR_AB, EVO_CAP: EVO_CAP, EX_SPEC: EX_SPEC, EX_JOB: EX_JOB, CARD_TABLE: CARD_TABLE, VOCAB: VOCAB, STORIES: STORIES, VOCAB_SKILLS: VOCAB_SKILLS, ZODIAC_TABLE: ZODIAC_TABLE, ZSIDE_TABLE: ZSIDE_TABLE, NEWYEAR_TABLE: NEWYEAR_TABLE, NEWYEAR_LEADS: NEWYEAR_LEADS, NEWYEAR_COMPANION_ART: NEWYEAR_COMPANION_ART, WB_CARD_TABLE: WB_CARD_TABLE, CARD_SKILLS: CARD_SKILLS, CARD_UNSEAL: CARD_UNSEAL, STAR_PET: STAR_PET, ELE_BOND: ELE_BOND,
+  ELEMENTS: ELEMENTS, EKEYS: EKEYS, RARITY: RARITY, STAR_AB: STAR_AB, EVO_CAP: EVO_CAP, EX_SPEC: EX_SPEC, EX_JOB: EX_JOB, CARD_TABLE: CARD_TABLE, VOCAB: VOCAB, STORIES: STORIES, VOCAB_SKILLS: VOCAB_SKILLS, ZODIAC_TABLE: ZODIAC_TABLE, ZSIDE_TABLE: ZSIDE_TABLE, NEWYEAR_TABLE: NEWYEAR_TABLE, NEWYEAR_LEADS: NEWYEAR_LEADS, NEWYEAR_COMPANION_ART: NEWYEAR_COMPANION_ART, WB_CARD_TABLE: WB_CARD_TABLE, CARD_SKILLS: CARD_SKILLS, CARD_UNSEAL: CARD_UNSEAL, STORY_MECH: STORY_MECH, MECH_TIER: MECH_TIER, STAR_PET: STAR_PET, ELE_BOND: ELE_BOND,
   CRYSTALS: CRYSTALS, MATS: MATS, ITEMS: ITEMS, ITEM_BG: ITEM_BG, RECYCLE_REWARDS: RECYCLE_REWARDS,
   ISLES: ISLES, ISLE_BG: ISLE_BG, CHAPTERS: CHAPTERS, FOREST: FOREST, WAVE_ART: WAVE_ART, BOSS_EXTRA: BOSS_EXTRA, ENEMY_DROPS: ENEMY_DROPS, DIFF_GIFT: DIFF_GIFT, CH_IMG: CH_IMG, CH_BAN: CH_BAN, ST_TH: ST_TH, ISLE_STAGES: ISLE_STAGES, ISLE_NAMES: ISLE_NAMES, ISLE_BOSS: ISLE_BOSS, ISLE_BOSS_SK: ISLE_BOSS_SK, ISLE_MECH: ISLE_MECH, ISLE_DIFF: ISLE_DIFF, ISLE_MOBS: ISLE_MOBS, ISLE_MOBS_BY: ISLE_MOBS_BY, ISLE_BOX: ISLE_BOX, ISLE_PADS: ISLE_PADS, ISLE_ART: ISLE_ART, TW_TH: TW_TH, TW_KIND: TW_KIND, TW_MECH: TW_MECH, TW_RW: TW_RW, TW_REP: TW_REP, TW_RWK: TW_RWK, MS_DIFF: MS_DIFF, MS_BOSS: MS_BOSS, MS_BNAME: MS_BNAME, MS_ESK: MS_ESK, MS_TRAIT: MS_TRAIT, CHAR_DROP: CHAR_DROP, QUIZ: QUIZ, LESSONS: LESSONS
 };
