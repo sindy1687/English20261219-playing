@@ -7,7 +7,7 @@ function cgPart(name, file, ver) {
   if (!window[name]) { var x = new XMLHttpRequest(); x.open('GET', 'js/' + file + '.js?v=' + ver, false); x.send(); (0, eval)(x.responseText); }
   var p = window[name]; delete window[name]; return p;
 }
-var CGD = cgPart('CG_DATA', 'cardgame-data', '1');
+var CGD = cgPart('CG_DATA', 'cardgame-data', '2');
 var $ = function (id) { return document.getElementById(id); };
 var A = window.ASTRA || (function () { var w = { wishTicket: 3, starShard: 0, starCoin: 0, starGem: 0, pityCount: 0 };
   return { user: function () { return 'guest'; }, toast: function (t) { alert(t); }, coin: { get: function () { return w.starCoin; }, add: function (n) { w.starCoin = Math.max(0, w.starCoin + n); } },
@@ -454,6 +454,7 @@ WB_CARD_TABLE.forEach(function (z) {
    selfMult/elMult/allMult 攻擊加倍、cleanse 解除異常 */
 var CARD_SKILLS = CGD.CARD_SKILLS;
 CARDS.forEach(function (d) { var sk = CARD_SKILLS[d.zh]; if (sk) d.skill = sk; });
+var CARD_UNSEAL = CGD.CARD_UNSEAL; CARDS.forEach(function (d) { if (CARD_UNSEAL[d.zh]) d.unseal = CARD_UNSEAL[d.zh]; }); // 解封效果：和原本的技能效果分開存
 /* 星座階段立繪：assets/cg/zodiac-<英文>-n/r/sr/ssr.png，到一隻接一隻 */
 function setZodiacTiers(en) {
   var d = CARDS.find(function (c) { return c.en === en; }), base = 'assets/cg/zodiac-' + en.toLowerCase() + '-';
@@ -1551,7 +1552,7 @@ CG.cardInfo = function (cid, uid) {
       '<img class="cv-el" src="assets/battle/badge-' + d.el + '.png" alt="' + ELEMENTS[d.el].name + '屬性">' +
       '<div class="cv-name"><i>✦</i><span><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small></span><i>✦</i></div>' +
       '<div class="cv-skills">' +
-        '<div class="row"><em class="tag a">主動</em><span class="cd">' + (inst ? skillCd(inst) : d.cd) + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + (skMaxOf(d) ? '<br><small>技能 Lv.' + (inst ? skillLv(inst) : 1) + '／' + skMaxOf(d) + '：每完成一次昇華技能 +1 級、CD −1（CD ' + d.cd + ' → ' + cdMinOf(d) + '），技能效果也會變強' + (inst && skillLvTxt(d, skillLv(inst)) ? '<br>目前加成：' + skillLvTxt(d, skillLv(inst)) : '<br>Lv.5 時：' + skillLvTxt(d, 5)) + '</small>' : '') + '</p></div>' +
+        '<div class="row"><em class="tag a">主動</em><span class="cd">' + (inst ? skillCd(inst) : d.cd) + '</span><b>' + d.skill.name + '</b><p>' + d.skill.desc + (d.unseal ? '<br>' + esc(OB.unsealText(d.unseal)) : '') + (skMaxOf(d) ? '<br><small>技能 Lv.' + (inst ? skillLv(inst) : 1) + '／' + skMaxOf(d) + '：每完成一次昇華技能 +1 級、CD −1（CD ' + d.cd + ' → ' + cdMinOf(d) + '），技能效果也會變強' + (inst && skillLvTxt(d, skillLv(inst)) ? '<br>目前加成：' + skillLvTxt(d, skillLv(inst)) : '<br>Lv.5 時：' + skillLvTxt(d, 5)) + '</small>' : '') + '</p></div>' +
         (d.vocab ? '<div class="row"><em class="tag v">單字</em><span class="cd">' + d.vocab.uses + '</span><b>' + esc(d.vocab.name) + '</b><p>' + esc(vocabDesc(d.vocab)) + '（單字冒險每場 ' + d.vocab.uses + ' 次）</p></div>' : '') +
         '<div class="row"><em class="tag l">隊長</em><span class="ic">★</span><b>' + d.lead.name + '</b><p>' + d.lead.desc + '</p></div>' +
         '<div class="row"><em class="tag e">英文</em><button class="ic cv-say" onclick="CG.speak(\'' + q(d.word) + '\')" aria-label="唸單字">🔊</button><b class="en">' + esc(d.word) + '</b>' +
@@ -3707,6 +3708,7 @@ function mossFace(u) {
   return /^[a-z]/.test(u.art) ? '<img src="assets/cg/' + u.art + '.png" alt="">' : '<span class="em">' + u.art + '</span>';
 }
 function showMoss() {
+  if (!BT.foe.units.length) return; // 技能把整波清光：等換波後再畫
   var f = BT.foe, stage = $('cgStage'), current = f.units[0], focus = f.boss ? f.units[f.units.length-1] : current;
   f.name = focus.name; f.el = focus.el;
   f.hp = f.units.reduce(function (a,u) { return a+u.hp; },0);
@@ -4706,8 +4708,9 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
-/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '4')({
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '5')({
   $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode, ELEMENTS: ELEMENTS, findMatches: findMatches, matchGroups: matchGroups,
+  get unsealers() { return CARDS.filter(function (d) { return d.unseal; }).map(function (d) { return [d.zh, d.unseal.k]; }); },
   get BT() { return BT; }
 });
 CG.drill = OB.drillMenu; // 機關練習場
@@ -4940,7 +4943,7 @@ function orbBattle(opt) {
   var foeStats = enemyStats(opt.lv, opt.boss ? 'boss' : opt.elite ? 'elite' : 'mob', dif);
   Object.assign(foe, {lv:enemyLevel(opt.lv), hp:foeStats.hp, hpM:foeStats.hp, atk:foeStats.atk, rec:foeStats.rec});
   var leadD = members[0] ? cardDef(members[0].cid).lead : {};
-  BT = { opt: opt, members: members, foe: foe, hp: st.hp, hpM: st.hp, rec: st.rec, turn: 0, cds: members.map(function (c) { return c ? skillCd(c) : 0; }),
+  BT = { opt: opt, members: members, foe: foe, hp: st.hp, hpM: st.hp, rec: st.rec, turn: 0, cds: members.map(function (c) { return c && !opt.ready ? skillCd(c) : 0; }),
     leadMult: leadD.mult || 1, leadEl: members[0] ? cardDef(members[0].cid).el : null,
     leadAll: leadD.all || 1, leadTime: leadD.time || 0, leadHp: leadD.hp || 1, leadRec: leadD.rec || 1,
     newYearMult:newYearSet(t), leadRace:leadD.race || null, leadReduction:leadD.reduction || 0,
@@ -5418,7 +5421,7 @@ CG.skillInfo = function (i) {
   var ov = document.createElement('div'); ov.className = 'ci-ov sk-ov';
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
-    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (skMaxOf(d) ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + (skillLvTxt(d, skillLv(c)) ? '<br><small>技能 Lv.' + skillLv(c) + ' 加成：' + esc(skillLvTxt(d, skillLv(c))) + '</small>' : '') + '</p></div>' +
+    '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (skMaxOf(d) ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + (d.unseal ? '<br><b class="unseal">' + esc(OB.unsealText(d.unseal)) + '</b>' : '') + (skillLvTxt(d, skillLv(c)) ? '<br><small>技能 Lv.' + skillLv(c) + ' 加成：' + esc(skillLvTxt(d, skillLv(c))) + '</small>' : '') + '</p></div>' +
     starAbHtml(c, s.stars) + '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + (p.acd0 ? '・攻擊 CD ' + p.acd0 + ' 回合' : '・消到自己屬性的珠就會攻擊')) + '</div>' +
     '<div class="sk-state' + (canCast ? ' ok' : '') + '">' + esc(stat) + '</div>' +
     '<button type="button" class="sk-cast"' + (canCast ? '' : ' disabled') + '>發動技能</button></div>';
@@ -5430,7 +5433,7 @@ CG.skillInfo = function (i) {
 function activateSkill(i) {
   BT.usedSkill = true;
   var c = BT.members[i], d = cardDef(c.cid), fx = skillFx(d, skillLv(c)); // 套用技能等級（昇華）加成
-  var msgs = [];
+  var msgs = [], un = OB.unseal(d.unseal); if (un) msgs.push(un); // 解封效果先發動，解開的珠子接著就能被技能轉換
   var fromSet = fx && fx.from ? (Array.isArray(fx.from) ? fx.from : [fx.from]) : null; // from:只轉指定屬性的珠（可含 heal）；未指定→隨機非自身非回復珠
   var conv = fx && fx.all ? 30 : fromSet ? (fx.fromN || 30) : fx ? (fx.orbs || 0) : 10;
   var others = BT.board.map(function (o, idx) { return { o: o, i: idx }; }).filter(function (x) { return fx && fx.all ? x.o !== d.el : canMoveOrb(x.i) && x.o !== 'earth' && x.o !== d.el && (fromSet ? fromSet.indexOf(x.o) >= 0 : x.o !== 'heal'); });

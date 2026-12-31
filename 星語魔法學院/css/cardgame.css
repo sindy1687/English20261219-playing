@@ -5788,3 +5788,8 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .ob-drill button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; padding:12px 16px; border:2px solid #c9a24b; border-radius:14px; background:linear-gradient(180deg,#6b46b8,#3c2277); color:#fff; font:inherit; font-size:17px; text-align:left; cursor:pointer; }
 .ob-drill button small { color:#ffe9b0; font-size:14px; }
 .ob-drill button.x { justify-content:center; margin:4px 0 0; background:#fff8e6; color:#5a359f; }
+/* 第 5 階段：解封技能說明 */
+.sk-pop .unseal { color:#9ff0ff; font-size:.95em; }
+.ob-drill .who { margin:6px 0 10px; font-size:14px; color:#5a3a1c; }
+.ob-drill .who b { color:#5a359f; }
+@media (min-width:700px) { .cg-modal .box:has(.ob-drill) { max-width:800px; width:92vw; } .ob-drill button:not(.x) b { white-space:nowrap; } .ob-drill button:not(.x) small { text-align:right; } }

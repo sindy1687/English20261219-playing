@@ -247,6 +247,18 @@ var WB_CARD_TABLE = [
   [906, 'five', '五行元素帝王', 'Emperor of the Five Elements', 'light', '元素族', '帝王', '🌈', '五行共鳴', 'element', 'Fire and water are two different elements.'],
   [907, 'chaos', '混沌星神・創世之龍', 'Chaos, Dragon of Creation', 'dark', '神族', '星神', '🌌', '創世星界', 'galaxy', 'Our planet is in a very big galaxy.']
 ];
+/*@CARD_UNSEAL*/
+/* 解封效果：加在角色原本的主動技能上，只有盤面有機關時才發動，原本的效果與數值不變。
+   k 種類（說明見 cardgame-orbs.js 的 UNSEAL）、n 最多幾格、hp 每格少幾層、p 成功機率（不填就是一定成功）。每一種都有 N 卡。 */
+var CARD_UNSEAL = {
+  火焰小精靈: { k: 'ice', n: 3, hp: 2 }, 烈焰法師: { k: 'ice', n: 3, hp: 2 },
+  星岩小怪: { k: 'lock', n: 3, hp: 2 }, 森林騎士: { k: 'lock', n: 3, hp: 2 },
+  水滴精靈: { k: 'pure' }, 花語仙子: { k: 'pure' },
+  星光精靈: { k: 'fog' }, 星宮燈使: { k: 'fog' },
+  赤焰狐狸: { k: 'bomb', n: 1 }, 火山巨獸: { k: 'bomb', n: 1 },
+  幻影狐狸: { k: 'shuffle' }, 星塵小狐: { k: 'shuffle' },
+  森林小鹿: { k: 'all', hp: 1 }, 深海巨獸: { k: 'all', hp: 1 }
+};
 /*@CARD_SKILLS*/
 var CARD_SKILLS = {
   /* ── 火系 ── */
@@ -634,7 +646,7 @@ var LESSONS = {
 };
 /*@end*/
 return {
-  ELEMENTS: ELEMENTS, EKEYS: EKEYS, RARITY: RARITY, STAR_AB: STAR_AB, EVO_CAP: EVO_CAP, EX_SPEC: EX_SPEC, EX_JOB: EX_JOB, CARD_TABLE: CARD_TABLE, VOCAB: VOCAB, STORIES: STORIES, VOCAB_SKILLS: VOCAB_SKILLS, ZODIAC_TABLE: ZODIAC_TABLE, ZSIDE_TABLE: ZSIDE_TABLE, NEWYEAR_TABLE: NEWYEAR_TABLE, NEWYEAR_LEADS: NEWYEAR_LEADS, NEWYEAR_COMPANION_ART: NEWYEAR_COMPANION_ART, WB_CARD_TABLE: WB_CARD_TABLE, CARD_SKILLS: CARD_SKILLS, STAR_PET: STAR_PET, ELE_BOND: ELE_BOND,
+  ELEMENTS: ELEMENTS, EKEYS: EKEYS, RARITY: RARITY, STAR_AB: STAR_AB, EVO_CAP: EVO_CAP, EX_SPEC: EX_SPEC, EX_JOB: EX_JOB, CARD_TABLE: CARD_TABLE, VOCAB: VOCAB, STORIES: STORIES, VOCAB_SKILLS: VOCAB_SKILLS, ZODIAC_TABLE: ZODIAC_TABLE, ZSIDE_TABLE: ZSIDE_TABLE, NEWYEAR_TABLE: NEWYEAR_TABLE, NEWYEAR_LEADS: NEWYEAR_LEADS, NEWYEAR_COMPANION_ART: NEWYEAR_COMPANION_ART, WB_CARD_TABLE: WB_CARD_TABLE, CARD_SKILLS: CARD_SKILLS, CARD_UNSEAL: CARD_UNSEAL, STAR_PET: STAR_PET, ELE_BOND: ELE_BOND,
   CRYSTALS: CRYSTALS, MATS: MATS, ITEMS: ITEMS, ITEM_BG: ITEM_BG, RECYCLE_REWARDS: RECYCLE_REWARDS,
   ISLES: ISLES, ISLE_BG: ISLE_BG, CHAPTERS: CHAPTERS, FOREST: FOREST, WAVE_ART: WAVE_ART, BOSS_EXTRA: BOSS_EXTRA, ENEMY_DROPS: ENEMY_DROPS, DIFF_GIFT: DIFF_GIFT, CH_IMG: CH_IMG, CH_BAN: CH_BAN, ST_TH: ST_TH, ISLE_STAGES: ISLE_STAGES, ISLE_NAMES: ISLE_NAMES, ISLE_BOSS: ISLE_BOSS, ISLE_BOSS_SK: ISLE_BOSS_SK, ISLE_MECH: ISLE_MECH, ISLE_DIFF: ISLE_DIFF, ISLE_MOBS: ISLE_MOBS, ISLE_MOBS_BY: ISLE_MOBS_BY, ISLE_BOX: ISLE_BOX, ISLE_PADS: ISLE_PADS, ISLE_ART: ISLE_ART, TW_TH: TW_TH, TW_KIND: TW_KIND, TW_MECH: TW_MECH, TW_RW: TW_RW, TW_REP: TW_REP, TW_RWK: TW_RWK, MS_DIFF: MS_DIFF, MS_BOSS: MS_BOSS, MS_BNAME: MS_BNAME, MS_ESK: MS_ESK, MS_TRAIT: MS_TRAIT, CHAR_DROP: CHAR_DROP, QUIZ: QUIZ, LESSONS: LESSONS
 };

@@ -1,4 +1,4 @@
-/* ===== 星辰守護戰：盤面機關（冰凍、鎖鏈、區域封印、特殊爆炸珠、怪物干擾技能、魔王護盾與多階段、防卡死、機關練習場） =====
+/* ===== 星辰守護戰：盤面機關（冰凍、鎖鏈、區域封印、特殊爆炸珠、怪物干擾技能、魔王護盾與多階段、角色解封技能、防卡死、機關練習場） =====
    要在 js/cardgame.js 之前載入；由 cardgame.js 把共用工具（K）交進來後才開始執行。改了內容要把 index.html、gm.html 和 cardgame.js 裡的 ?v= 一起加 1。
 
    關卡有設定 opt.mech 才會啟動；沒有設定的舊關卡，這裡的函式都不做事，照原本的流程打。
@@ -404,6 +404,34 @@ function paintWall(n, u) { // 魔王護盾圖示＋條件文字、階段刻度
   if (bar && !bar.querySelector('.ph-tick')) u.bph.slice(1).forEach(function (p) { var k = document.createElement('s'); k.className = 'ph-tick'; k.style.left = p.at * 100 + '%'; bar.insertBefore(k, bar.lastChild); });
 }
 
+/* ---------- 角色解封技能 ----------
+   設定在 cardgame-data.js 的 CARD_UNSEAL。t 說明文字；go(設定) 回傳做了什麼，盤面上沒有對象就回傳空字串。 */
+var UNSEAL = {
+  ice:     { n: '融冰', t: function (r) { return '最多 ' + r.n + ' 格冰凍各少 ' + r.hp + ' 層'; }, go: function (r) { return peel('ice', r); } },
+  lock:    { n: '碎鎖', t: function (r) { return '最多 ' + r.n + ' 格鎖鏈各少 ' + r.hp + ' 層'; }, go: function (r) { return peel('lock', r); } },
+  pure:    { n: '淨化', t: function () { return '清除所有毒珠和詛咒'; }, go: function () { var a = wipe('poison'), b = wipe('curse'); return a + b ? '毒與詛咒 −' + (a + b) : ''; } },
+  fog:     { n: '驅霧', t: function () { return '清除所有黑暗珠'; }, go: function () { var a = wipe('fog'); return a ? '黑暗珠 −' + a : ''; } },
+  bomb:    { n: '爆破', t: function (r) { return '做出 ' + r.n + ' 顆炸彈'; }, go: function (r) { var c = give('bomb', r.n); return c.length ? '炸彈 ×' + c.length : ''; } },
+  shuffle: { n: '重整', t: function () { return '重新排列可以動的珠子'; }, go: function () { if (!shuffle()) return ''; Sfx.play('reshuffle'); return '盤面重新排列'; } },
+  all:     { n: '破障', t: function (r) { return '所有障礙各少 ' + r.hp + ' 層'; }, go: function (r) { var c = Object.keys(K.BT.obs).map(Number); if (!c.length) return ''; damage(c, r.hp); return c.length + ' 格障礙各少 ' + r.hp + ' 層'; } }
+};
+function peel(k, r) { // 指定的障礙各少幾層：最厚的優先。就算外面還有鎖鏈或封印，也能直接削弱裡面的冰
+  var c = Object.keys(K.BT.obs).map(Number).filter(function (i) { return K.BT.obs[i][k]; }).sort(function (a, b) { return K.BT.obs[b][k].hp - K.BT.obs[a][k].hp || a - b; }).slice(0, r.n), gone = [];
+  if (!c.length) return '';
+  c.forEach(function (i) { var o = K.BT.obs[i][k]; o.hp -= r.hp; if (o.hp <= 0) { drop(i, k); gone.push(i); } });
+  var hit = c.filter(function (i) { return gone.indexOf(i) < 0; });
+  if (gone.length) { fx(gone, k, 'break'); Sfx.play(k + '-break'); } if (hit.length) { fx(hit, k, 'hit'); Sfx.play(k + '-hit'); }
+  return NAME[k] + ' ' + c.length + ' 格' + (gone.length ? '（解開 ' + gone.length + ' 格）' : '');
+}
+function wipe(k) { var c = has(k); c.forEach(function (i) { delete K.BT.orbs[i][k]; }); if (c.length) { fx(c, 'orb', 'make'); Sfx.play('orb-make'); } return c.length; }
+function has(k) { var r = []; K.BT.orbs.forEach(function (o, i) { if (o && o[k]) r.push(i); }); return r; }
+function unseal(r) { // 角色放技能時呼叫；沒有機關的關卡什麼都不做
+  if (!on() || !r || !UNSEAL[r.k]) return '';
+  if (r.p != null && Math.random() >= r.p) return UNSEAL[r.k].n + '沒有成功';
+  var t = UNSEAL[r.k].go(r); return t ? UNSEAL[r.k].n + '：' + t : '';
+}
+function unsealText(r) { return r && UNSEAL[r.k] ? '解封・' + UNSEAL[r.k].n + '：盤面有機關時，' + UNSEAL[r.k].t(r) + (r.p != null && r.p < 1 ? '（成功率 ' + Math.round(r.p * 100) + '%）' : '') : ''; }
+
 /* ---------- 防卡死 ----------
    找一條「拖一顆珠子就能消除」的路線（最多 7 步）；找不到就重整可以動的珠子，還不行才解開最少的障礙。
    只整理盤面，不扣回合、生命、金幣，也不會判輸。 */
@@ -557,21 +585,23 @@ var DRILLS = [
       { n: '第一階段・試探', cd: 3, wall: { k: 'el', el: ['light'], times: 2 }, bsk: [{ k: 'ice', cd: 3, first: 2, n: 2, hp: [1, 1] }] },
       { at: .66, n: '第二階段・封印', cd: 3, atk: 1.2, fx: 'fire', bgm: 'battle-dark', once: { k: 'seal', shape: '2x2', n: 1, hp: [1, 1] }, wall: { k: 'seal', need: 3 }, bsk: [{ k: 'curse', cd: 4, first: 2, n: 1, turns: 3, act: 'dmg', pct: .06 }] },
       { at: .33, n: '最終階段・狂暴', cd: 2, atk: 1.3, fx: 'dark', bgm: 'battle-rage', once: [{ k: 'poison', n: 2, pct: .03 }, { k: 'shield', pct: .05, turns: 3 }], wall: { k: 'five' }, bsk: [{ k: 'time', cd: 4, first: 2, sec: 2, turns: 1 }, { k: 'heal', cd: 5, first: 5, pct: .05 }] }
-    ] } }
+    ] } },
+  { n: '解封技能', d: '角色技能一開始就能用', tip: '這場的角色技能一開始就準備好了！帶會解封的角色來，一招就能清掉一大片。', how: ['點左邊的主動技能', '說明寫「解封」的有效', '名單在練習場選單下面'], x: 6, ready: true, mech: { bombs: true, start: [{ t: 'ice', n: 4, hp: [2, 3] }, { t: 'lock', n: 3, hp: [1, 2] }], max: { ice: 5, lock: 4, poison: 3, curse: 2, fog: 4, all: 9, orbs: 5 } },
+    foes: [[{ k: 'poison', cd: 3, first: 1, n: 2, pct: .03 }, { k: 'ice', cd: 3, first: 2, n: 1, hp: [2, 3] }], [{ k: 'fog', cd: 3, first: 1, n: 3, turns: 3 }, { k: 'curse', cd: 4, first: 2, n: 1, turns: 4, act: 'dmg', pct: .04 }]] }
 ];
 function drillOpt(i) {
   var d = DRILLS[i], t = activeTeam(), s = teamStats(t), hp = Math.max(500, Math.round(s.atk * 4)), atk = Math.max(1, Math.round(s.hp * .05));
   if (d.x) hp = Math.round(hp * d.x / 4); // 怪物技能的練習打久一點，才看得到技能
   var k = 0, foe = function (n, el) { var o = { hp: hp, atk: atk, el: el }; if (d.foes) o.bsk = d.foes[k % d.foes.length]; if (d.walls) o.bwall = d.walls[k % d.walls.length]; k++; return [n, 0, [], 1, 'mob', o]; };
-  return { name: '機關練習場・' + d.n, el: d.boss ? d.boss.el : 'wood', lv: 1, diff: 1, practice: true, drill: true, mech: d.mech, tip: d.tip, guide: d.how || ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
+  return { name: '機關練習場・' + d.n, el: d.boss ? d.boss.el : 'wood', lv: 1, diff: 1, practice: true, drill: true, ready: !!d.ready, mech: d.mech, tip: d.tip, guide: d.how || ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
     waves: d.boss ? [[[d.boss.name, 4, [], 1, 'boss', { hp: Math.round(s.atk * d.boss.hp), atk: Math.round(atk * d.boss.atk), el: d.boss.el, bph: d.boss.bph }]]] : [[foe('森林狼', 'wood'), foe('水晶蛙', 'water')], [foe('樹精', 'wood'), foe('森林狼', 'fire'), foe('水晶蛙', 'water')]] };
 }
 function drillMenu() {
   if (!activeTeam()) { A.toast('請先到「隊伍編成」安排隊伍'); return; }
   var m = modal('<div class="ob-drill"><h3>機關練習場</h3><p>先在這裡熟悉盤面機關。沒有獎勵，也不會計入任何紀錄；敵人強度會配合你的隊伍。</p>' + DRILLS.map(function (d, i) {
     return '<button type="button" data-i="' + i + '"><b>' + esc(d.n) + '</b><small>' + esc(d.d) + '</small></button>';
-  }).join('') + '<button type="button" class="x">關閉</button></div>');
+  }).join('') + '<p class="who"><b>會解封的角色</b>　' + Object.keys(UNSEAL).map(function (k) { var L = K.unsealers.filter(function (x) { return x[1] === k; }); return L.length ? UNSEAL[k].n + '：' + L.map(function (x) { return esc(x[0]); }).join('、') : ''; }).filter(Boolean).join('　') + '</p><button type="button" class="x">關閉</button></div>');
   m.addEventListener('click', function (e) { var b = e.target.closest('.ob-drill button'); if (!b) return; m.remove(); if (b.dataset.i) K.startBattle(drillOpt(+b.dataset.i)); });
 }
-return { WALLS: WALLS, newWall: newWall, wallTurn: wallTurn, wallHelp: wallHelp, phaseCheck: phaseCheck, phaseCap: phaseCap, wantPlan: wantPlan, plan: plan, SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
+return { UNSEAL: UNSEAL, unseal: unseal, unsealText: unsealText, WALLS: WALLS, newWall: newWall, wallTurn: wallTurn, wallHelp: wallHelp, phaseCheck: phaseCheck, phaseCap: phaseCap, wantPlan: wantPlan, plan: plan, SKILLS: SKILLS, initSkills: initSkills, foeTurn: foeTurn, poisonHurt: poisonHurt, timeCut: timeCut, soak: soak, paintFoe: paintFoe, orbGain: orbGain, afflict: afflict, spread: spread, SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
 };
