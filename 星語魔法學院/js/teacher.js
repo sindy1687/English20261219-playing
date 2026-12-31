@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=126-pw'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=127-src'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -2925,14 +2925,14 @@
       if (!ec.err) ecLoad().then(function () { if (tc.tab === 'econ') paintEcon(); });
       return;
     }
-    var tabs = [['players', '👛 玩家資源'], ['grant', '🎁 批量發放'], ['ledger', '📜 資源紀錄'], ['dash', '📊 經濟儀表板']];
+    var tabs = [['players', '👛 玩家資源'], ['grant', '🎁 批量發放'], ['ledger', '📜 資源紀錄'], ['src', '🔎 來源檢查'], ['dash', '📊 經濟儀表板']];
     var top = '<div class="tc-bar ec-tabs">' + tabs.map(function (t) { return '<button type="button" class="tc-btn ' + (ec.tab === t[0] ? '' : 'ghost ') + 'gm-sm" data-ectab="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
       '<button class="tc-btn ghost gm-sm ec-re" style="margin-left:auto">↻ 重新讀取</button></div>';
-    tcBody(top + { players: ecPlayersHtml, grant: ecGrantHtml, ledger: ecLedgerHtml, dash: ecDashHtml }[ec.tab]());
+    tcBody(top + { players: ecPlayersHtml, grant: ecGrantHtml, ledger: ecLedgerHtml, src: ecSrcHtml, dash: ecDashHtml }[ec.tab]());
     var b = el('tcOv').querySelector('.tc-body');
     b.querySelectorAll('[data-ectab]').forEach(function (x) { x.onclick = function () { ec.tab = x.dataset.ectab; paintEcon(); }; });
-    b.querySelector('.ec-re').onclick = function () { ec.j = null; ec.err = ''; ec.led = null; ec.grants = null; paintEcon(); };
-    ({ players: ecPlayersBind, grant: ecGrantBind, ledger: ecLedgerBind, dash: function () { } })[ec.tab](b);
+    b.querySelector('.ec-re').onclick = function () { ec.j = null; ec.err = ''; ec.led = null; ec.grants = null; ec.sr = null; paintEcon(); };
+    ({ players: ecPlayersBind, grant: ecGrantBind, ledger: ecLedgerBind, src: ecSrcBind, dash: function () { } })[ec.tab](b);
   }
 
   /* 玩家資源列表 */
@@ -3111,6 +3111,36 @@
     b.querySelectorAll('[data-undo]').forEach(function (x) { x.onclick = function () { ecUndo(x.dataset.undo, paintEcon); }; });
     b.querySelector('.ec-lcsv').onclick = function () {
       csvDown('資源紀錄', [['時間', '玩家', '資源', '變動', '來源', '變動後餘額', '交易編號', '備註']].concat((ec.led || []).map(function (x) { return [tstr(x.at), x.name, ecName(x.k), x.d, x.src, x.bal, x.tx, x.note]; })));
+    };
+  }
+
+  /* 來源檢查：玩家端自己回報的增加（只觀察） */
+  function ecSrcHtml() {
+    var d = ec.srD = ec.srD || 7, j = ec.sr;
+    if (!j) call('adminSrc', { days: d }).then(function (r) { if (!r.stat) throw new Error('雲端後台還沒更新，暫時不能使用'); ec.sr = r; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); }).catch(function (e) { ec.sr = { err: /未知的動作/.test(e.message) ? '雲端後台還沒更新，暫時不能使用' : e.message }; if (tc.tab === 'econ' && ec.tab === 'src') paintEcon(); });
+    var top = '<div class="tc-bar"><select class="gm-mq ec-sd">' + [1, 7, 14, 30].map(function (n) { return '<option value="' + n + '"' + (d === n ? ' selected' : '') + '>最近 ' + n + ' 天</option>'; }).join('') + '</select><label class="gm-ck"><input type="checkbox" class="ec-so"' + (ec.srOnly ? ' checked' : '') + '> 只看需要注意的</label><button class="tc-btn ghost gm-sm ec-scsv" style="margin-left:auto">⬇ 匯出 CSV</button></div>' +
+      '<p class="tc-tip">只列出由玩家的瀏覽器回報的增加，雲端發放的獎勵不算在內。這一頁<b>只觀察</b>，不會阻擋或扣除任何人的貨幣。「需要注意」不代表作弊，例如離線玩了很多天才上傳，會一次增加很多。</p>';
+    if (!j) return top + '<p class="tc-wait">讀取中…</p>'; if (j.err) return top + '<p class="tc-err">⚠️ ' + esc(j.err) + '</p>';
+    var L = ec.srOnly ? j.rows.filter(function (x) { return x.lv; }) : j.rows;
+    return top + '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('📋', '人次（每人每天算 1）', j.total) + kpi('🗓️', '最早的紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
+      '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>日期</th><th>玩家</th><th>狀態</th><th>增加</th><th>來源</th><th></th></tr></thead><tbody>' +
+      (L.length ? L.map(function (x) {
+        return '<tr><td>' + esc(x.day) + '</td><td>' + esc(x.name) + '</td><td>' + (x.lv ? (x.lv > 1 ? '🔴 ' : '🟡 ') + x.why.map(esc).join('<br>') : '🟢 正常') + (x.span > 1 ? '<br><small>包含 ' + x.span + ' 天的離線紀錄</small>' : '') + '</td>' +
+          '<td class="ec-num ec-up">' + EC_KEYS.filter(function (k) { return x.sum[k]; }).map(function (k) { return ecName(k) + ' +' + fmt(x.sum[k]); }).join('<br>') + '</td>' +
+          '<td><small>' + x.src.map(function (s) { return esc(s.src) + '：' + esc(ecName(s.k)) + ' +' + fmt(s.d); }).join('<br>') + '</small></td><td><button class="tc-btn ghost gm-sm" data-sled="' + esc(x.name) + '">看紀錄</button></td></tr>';
+      }).join('') : '<tr><td colspan="6" class="tc-tip">' + (j.total ? '沒有需要注意的 👍' : '還沒有紀錄。更新後的新紀錄才會出現在這裡') + '</td></tr>') + '</tbody></table></div>' +
+      (j.total > j.rows.length ? '<p class="tc-tip">只顯示前 ' + j.rows.length + ' 筆，共 ' + j.total + ' 筆。</p>' : '') +
+      '<section class="tc-sec"><h5>📏 每人每天增加多少<small>之後訂上限用</small></h5><table class="tc-table"><thead><tr><th>資源</th><th>人次</th><th>中間值</th><th>95% 的人次在這以下</th><th>最高</th><th>目前參考值</th></tr></thead><tbody>' +
+      j.stat.map(function (x) { return '<tr><td>' + ecName(x.k) + '</td>' + [x.n, x.mid, x.p95, x.max, x.ref].map(function (n) { return '<td class="ec-num">' + fmt(n) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></section>';
+  }
+  function ecSrcBind(b) {
+    b.querySelector('.ec-sd').onchange = function () { ec.srD = +this.value; ec.sr = null; paintEcon(); };
+    b.querySelector('.ec-so').onchange = function () { ec.srOnly = this.checked; paintEcon(); };
+    b.querySelectorAll('[data-sled]').forEach(function (x) { x.onclick = function () { ec.ledName = x.dataset.sled; ec.ledK = ''; ec.led = null; ec.tab = 'ledger'; paintEcon(); }; });
+    b.querySelector('.ec-scsv').onclick = function () {
+      csvDown('貨幣來源檢查', [['日期', '玩家', '狀態', '原因', '跨幾天'].concat(EC_KEYS.map(ecName), '來源')].concat(((ec.sr || {}).rows || []).map(function (x) {
+        return [x.day, x.name, ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.span].concat(EC_KEYS.map(function (k) { return x.sum[k] || 0; }), x.src.map(function (s) { return s.src + '：' + ecName(s.k) + ' +' + s.d; }).join('；'));
+      })));
     };
   }
 

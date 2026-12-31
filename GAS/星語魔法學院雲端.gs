@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, src: typeof srcReport === 'function' ? 1 : 0, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -1792,6 +1792,11 @@ var ACTIONS = {
     return { success: true, names: RES_NAMES, players: players, totals: tot, today: Object.keys(today).map(function (k) { return today[k]; }), sources: sort(src).slice(0, 40), sourcesToday: sort(srcT).slice(0, 40),
       shop: Object.keys(shop).map(function (k) { return shop[k]; }).sort(function (a, c) { return c.q - a.q; }).slice(0, 20), market: mk, odd: odd.sort(function (a, c) { return c.at - a.at; }).slice(0, 60), cards: cards,
       classes: Object.keys(players.reduce(function (m, p) { if (p.cls) m[p.cls] = 1; return m; }, {})).sort(), online: prSummary().on.filter(function (x) { return ok(x.n); }).length, scoped: !!S };
+  },
+  adminSrc: function (b) { // 貨幣來源檢查：玩家端回報的增加，每人每天加總（只看，不改任何資料）
+    var S = scopeCtx(gm(b, 'players')), staff = {}; rows('user').forEach(function (r) { if (PERMS[r[4]]) staff[String(r[0])] = 1; });
+    var days = Math.max(1, Math.min(30, Math.round(+b.days || 7)));
+    return Object.assign({ success: true, days: days }, srcReport(ledgRows(days), function (n) { return !staff[n] && (!S || S.has(n)); }));
   },
   adminLedger: function (b) { // 一位玩家（或全部）的資源紀錄、交易和消費紀錄
     var S = scopeCtx(gm(b, 'players'));
@@ -4353,12 +4358,14 @@ function ledgWallet(name, old, nw, src, tx, note) { // old：getWallet() 的結�
   ledgAdd(L);
 }
 function ledgPush(name, old, nw, log) { // 玩家上傳錢包：依玩家端標的來源分開記，對不上的差額記成「未標示來源」
-  if (!old) return ledgWallet(name, {}, nw, '開始使用雲端錢包（原有餘額）');
-  var by = {}, L = [];
+  if (!old) return ledgWallet(name, {}, nw, '開始使用雲端錢包（原有餘額）', '', LS_TAG);
+  var by = {}, L = [], tm = {}; // tm：每個來源有幾筆、分布在哪幾天（離線很多天再上傳看得出來）
   [].concat(log || []).slice(0, 500).forEach(function (x) {
     if (!x || !RES_NAMES[x.k]) return; var d = Math.round(+x.d || 0); if (!d) return;
     var src = cleanTxt(x.src, 30).trim() || '遊戲內', g = by[x.k] = by[x.k] || {}; g[src] = (g[src] || 0) + d;
+    var t = tm[x.k + '|' + src] = tm[x.k + '|' + src] || { n: 0, d: {} }; t.n++; if (+x.at > 0) t.d[Math.floor((+x.at + 288e5) / 864e5)] = 1;
   });
+  var tag = function (k, s) { var t = tm[k + '|' + s], c = t ? Object.keys(t.d).length : 0; return LS_TAG + (t ? '・' + t.n + ' 筆' + (c > 1 ? '・跨 ' + c + ' 天' : '') : ''); };
   Object.keys(RES_NAMES).forEach(function (k) {
     var cur = Math.round(+old[k] || 0), end = Math.max(0, Math.round(+nw[k] || 0)), diff = end - cur, g = by[k] || {}, sum = 0;
     Object.keys(g).forEach(function (s) { sum += g[s]; });
@@ -4367,10 +4374,30 @@ function ledgPush(name, old, nw, log) { // 玩家上傳錢包：依玩家端標�
       if (Math.sign(sum) !== Math.sign(diff) || Math.abs(sum) > Math.abs(diff)) g = {};
     }
     sum = 0;
-    Object.keys(g).forEach(function (s) { if (!g[s]) return; cur += g[s]; sum += g[s]; L.push({ name: name, k: k, d: g[s], src: s, bal: cur }); });
-    if (diff - sum) L.push({ name: name, k: k, d: diff - sum, src: '未標示來源', bal: end });
+    Object.keys(g).forEach(function (s) { if (!g[s]) return; cur += g[s]; sum += g[s]; L.push({ name: name, k: k, d: g[s], src: s, bal: cur, note: tag(k, s) }); });
+    if (diff - sum) L.push({ name: name, k: k, d: diff - sum, src: '未標示來源', bal: end, note: LS_TAG });
   });
   ledgAdd(L);
+}
+/* 貨幣來源檢查（只觀察，不阻擋、不扣錢）：玩家端回報的紀錄在備註寫「玩家端」，雲端自己發放的沒有；GM 打開頁面時才加總，不影響存檔和登出 */
+var LS_TAG = '玩家端';
+var LS_CLOUD = /^(郵件獎勵|每日學習計畫|閱讀探索|閱讀闖關|閱讀星數獎勵|閱讀護照|主題閱讀活動|課程正式測驗|班級任務|有聲書圖書館|星座試煉塔|星辰素材關卡|商店購買|星願召喚|卡片升星|交易所|交易信箱|排行榜獎勵|建立公會|星辰公會|星辰貨幣兌換所|數學世界|英打世界|GM|從備份還原)/; // 這些獎勵由雲端發放，玩家端不應該自己回報增加
+var LS_GAME = /^(卡牌遊戲：|星辰守護戰|星辰交易所|單字|第 \d+ 關|星辰迷宮|遊戲內|每日簽到|重複卡分解|開始使用雲端錢包)/; // 目前遊戲裡由玩家端回報的來源
+function srcReport(L, ok) { // L：ledgRows() 的結果。每人每天一列，可疑的排前面
+  var by = {}, since = 0, all = {};
+  L.forEach(function (x) {
+    if (!RES_NAMES[x.k] || !(x.d > 0) || x.note.indexOf(LS_TAG) !== 0) return; if (x.at && (!since || x.at < since)) since = x.at; if (!ok(x.name)) return;
+    var day = ymd(new Date(x.at)), o = by[day + '|' + x.name] = by[day + '|' + x.name] || { day: day, name: x.name, sum: {}, src: {}, span: 1, up: 0 }, s = o.src[x.k + '|' + x.src] = o.src[x.k + '|' + x.src] || { k: x.k, src: x.src, d: 0, n: 0 }, m = /跨 (\d+) 天/.exec(x.note);
+    o.sum[x.k] = (o.sum[x.k] || 0) + x.d; s.d += x.d; s.n++; o.up++; if (m) o.span = Math.max(o.span, +m[1]);
+  });
+  var rowsOut = Object.keys(by).map(function (id) {
+    var o = by[id], F = []; o.src = Object.keys(o.src).map(function (k) { return o.src[k]; }).sort(function (a, c) { return c.d - a.d; });
+    Object.keys(o.sum).forEach(function (k) { (all[k] = all[k] || []).push(o.sum[k]); if (o.sum[k] > WALLET_WARN[k]) F.push([2, RES_NAMES[k] + '一天增加 ' + o.sum[k] + '，超過參考值 ' + WALLET_WARN[k]]); });
+    o.src.forEach(function (s) { var t = RES_NAMES[s.k] + ' +' + s.d; if (s.src === '未標示來源') F.push([1, t + ' 沒有標示來源']); else if (LS_CLOUD.test(s.src)) F.push([2, t + ' 自稱「' + s.src + '」，但不是雲端發放的']); else if (!LS_GAME.test(s.src)) F.push([1, t + ' 的來源「' + s.src + '」不在名單裡']); });
+    o.lv = F.reduce(function (a, f) { return Math.max(a, f[0]); }, 0); o.why = F.sort(function (a, c) { return c[0] - a[0]; }).map(function (f) { return f[1]; }); return o;
+  }).sort(function (a, c) { return c.lv - a.lv || (c.day > a.day ? 1 : c.day < a.day ? -1 : 0) || (c.sum.starCoin || 0) - (a.sum.starCoin || 0); });
+  var stat = Object.keys(RES_NAMES).map(function (k) { var v = (all[k] || []).sort(function (a, c) { return a - c; }), at = function (p) { return v.length ? v[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)] : 0; }; return { k: k, n: v.length, mid: at(.5), p95: at(.95), max: at(1), ref: WALLET_WARN[k] }; });
+  return { rows: rowsOut.slice(0, 300), total: rowsOut.length, bad: rowsOut.filter(function (o) { return o.lv === 2; }).length, warn: rowsOut.filter(function (o) { return o.lv === 1; }).length, stat: stat, since: since };
 }
 function resCounts(data, name) { // 存檔裡的道具、素材、卡牌數量
   var o = {}, it = mktObj(data, 'zodiac_items_' + name), inv = mktObj(data, 'zodiac_cg_inv_' + name);
