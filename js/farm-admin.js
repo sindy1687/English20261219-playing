@@ -1,0 +1,39 @@
+/* GM 管理中心：星光農場（gm.html）。權限與檢查都在 GAS/星語農場.gs 的 farmAdmin，這裡只是畫面。 */
+(function () {
+  'use strict';
+  var B, call, toast, C = null, s = { j: null, look: null, q: '', busy: false };
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function n(x) { return Math.round(+x || 0).toLocaleString('zh-TW'); } function when(t) { return t ? new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }) : '—'; }
+  function btn(a, v, t) { return '<button type="button" class="tc-btn ghost" data-a="' + a + '" data-v="' + esc(v) + '">' + t + '</button>'; }
+  function table(H, R, none) { return '<div class="tc-table-wrap"><table class="tc-table"><thead><tr>' + H.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + (R.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') || '<tr><td colspan="' + H.length + '">' + none + '</td></tr>') + '</tbody></table></div>'; }
+  function data() { return C ? Promise.resolve() : ['config', 'rules'].reduce(function (p, f) { return p.then(function () { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = 'farm/shared/' + f + '.js?v=1'; e.onload = ok; e.onerror = function () { no(new Error('農場資料下載失敗')); }; document.head.appendChild(e); }); }); }, Promise.resolve()).then(function () { C = window.FARM; }); }
+  function paint(body, api, tip) { body.innerHTML = '<div class="fa-root"></div>'; B = body.firstChild; call = api; toast = tip; s.look = null; B.onclick = click; B.onsubmit = submit; B.oninput = function (e) { if (e.target.name === 'q') { s.q = e.target.value; B.querySelector('.fa-list').innerHTML = list(); } }; load(); }
+  function load() { if (!s.j) B.innerHTML = '<p class="tc-wait">讀取農場資料中…</p>'; return data().then(function () { return call('farmAdmin', { op: 'get' }); }).then(function (j) { s.j = j; draw(); }).catch(function (e) { s.j = null; B.innerHTML = '<p class="tc-err">⚠️ ' + esc(/未知的動作/.test(e.message) ? 'Apps Script 還沒有「星語農場」：請貼上 GAS/星語農場.gs，再部署新版本' : e.message) + '</p>' + btn('re', '', '↻ 重新整理'); }); }
+  function list() {
+    var q = s.q.toLowerCase(), L = s.j.list.filter(function (x) { return !q || (x.n + x.a + x.cls).toLowerCase().indexOf(q) >= 0; });
+    return table(['玩家', '等級', '農場幣', '田地', '收成次數', '最後存檔', '狀態', '管理'], L.map(function (x) { return ['<b>' + esc(x.n) + '</b>' + (x.a ? ' <small>' + esc(x.a) + (x.cls ? '・' + esc(x.cls) : '') + '</small>' : ''), 'Lv.' + x.lv, n(x.coin), x.plots + ' 塊', n(x.harvest), '<small>' + when(x.at) + '</small>', (x.stop ? '⛔ 暫停：' + esc(x.stop) : '正常') + (x.bad ? '<br><small>沒有採用的動作 ' + n(x.bad) + ' 個</small>' : ''), btn('look', x.uid, '查看')]; }), '還沒有人玩農場');
+  }
+  function draw() {
+    if (!B.isConnected) return; var j = s.j, c = j.cfg;
+    B.innerHTML = '<section class="tc-sec"><h5>🌾 ' + (c.live ? '正式開放' : '測試模式') + (c.open ? '' : '（暫停開放中）') + '</h5><p>農場 <b>' + j.list.length + '</b> 座（最多列出最近 300 座）。' + (c.live ? '' : '測試資料和正式資料分開存。') + '農場幣和學院錢包無關。</p>' + btn('re', '', '↻ 重新整理') + '</section>' +
+      (j.sup ? '<form class="tc-sec"><h5>⚙️ 開放設定</h5><div class="tc-bar" style="flex-wrap:wrap"><label>模式 <select class="gm-mq" name="live"><option value="">測試（老師和測試名單）</option><option value="1"' + (c.live ? ' selected' : '') + '>正式開放</option></select></label><label class="gm-ck"><input type="checkbox" name="open"' + (c.open ? ' checked' : '') + '> 開放進入（取消＝暫停，進度會保留）</label></div><div class="tc-bar" style="flex-wrap:wrap"><label>測試名單 <input class="gm-mq" name="testers" value="' + esc(c.testers.join('、')) + '" placeholder="學生帳號，用逗號分開"></label><button class="tc-btn">儲存設定</button></div><p class="tc-tip">測試名單的學生用網址 farm/index.html 進入；遊樂園裡的入口目前只有管理員看得到。</p></form>' : '') +
+      '<section class="tc-sec fa-look">' + (s.look ? look(s.look) : '<h5>🔍 查看農場</h5><p class="tc-tip">按下面列表的「查看」。</p>') + '</section><section class="tc-sec"><h5>🏡 農場列表</h5><div class="tc-bar"><input class="gm-mq" name="q" value="' + esc(s.q) + '" placeholder="搜尋學生或班級" aria-label="搜尋"></div><div class="fa-list">' + list() + '</div></section>';
+  }
+  function look(x) {
+    var d = x.d, S, R = C.R, crop = function (k) { return C.crop[k] ? C.crop[k].zh : esc(k); }; if (!d) return '<h5>🔍 ' + esc(x.a) + '</h5><p>還沒有農場。</p>'; S = d.s; var ST = { empty: '空的', dry: '等澆水', grow: '成長中', ripe: '可以收成' };
+    return '<h5>🔍 ' + esc(d.n) + ' <small>' + esc(x.a || '老師') + '</small></h5><p>Lv.' + d.lv + '　農場幣 <b>' + n(d.coin) + '</b>　建立 ' + when(d.made) + '　最後存檔 ' + when(d.at) + '</p>' + (d.stop ? '<p class="tc-err">⛔ 已暫停：' + esc(d.stop) + '</p>' : '') + (d.bad ? '<p class="tc-err">雲端沒有採用的動作 ' + n(d.bad) + ' 個，最近一次 ' + when(d.badAt) + '（連線不穩也會發生）</p>' : '') +
+      (S ? '<p>倉庫：' + (Object.keys(S.bag).map(function (k) { return crop(k) + '×' + n(S.bag[k]); }).join('、') || '空的') + '</p><p>種植 ' + n(S.tot.plant) + '・澆水 ' + n(S.tot.water) + '・收成 ' + n(S.tot.harvest) + '・賣出 ' + n(S.tot.earn) + ' 農場幣</p><details><summary>田地（' + S.plots.length + ' 塊）</summary>' + table(['田', '作物', '狀況', '進度'], S.plots.map(function (p, i) { var v = R.look(S, i, x.now); return [i + 1, p ? crop(p.c) : '—', ST[v.st], Math.floor(v.f * 100) + '%']; }), '') + '</details>' : '<p class="tc-err">存檔讀不出來，請還原備份</p>') +
+      (s.j.sup ? '<div class="tc-bar" style="flex-wrap:wrap">' + btn('coin', x.uid, '調整農場幣') + (d.stop ? btn('go', x.uid, '恢復農場') : btn('stop', x.uid, '暫停這座農場')) + btn('reset', x.uid, '重設成新農場') + '</div><p class="tc-tip">修改前會先備份。正在玩的那一頁會停下來，重新進入就是新的資料。</p>' : '') +
+      '<details open><summary>備份（' + x.back.length + ' 份）</summary>' + table(['時間', '內容', '原因', '管理'], x.back.map(function (b) { return [when(b.at), 'Lv.' + b.lv + '・' + n(b.coin) + ' 農場幣', esc(b.why), s.j.sup ? btn('restore', b.k, '還原') : '']; }), '還沒有備份') + '</details>';
+  }
+  function run(o, msg, uid) { if (s.busy) return Promise.resolve(false); s.busy = true; var ok = false; return call('farmAdmin', o).then(function () { ok = true; toast(msg); if (uid) return open(uid); }).then(load).catch(function (e) { toast('沒有完成：' + e.message); }).then(function () { s.busy = false; return ok; }); }
+  function open(uid) { return call('farmAdmin', { op: 'look', name: uid }).then(function (j) { s.look = j; draw(); var e = B.querySelector('.fa-look'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }); }
+  function why(t) { var x = prompt(t + '\n請填寫原因（會寫進操作紀錄）：'); return x && x.trim() ? x.trim() : ''; }
+  function submit(e) { e.preventDefault(); var f = e.target, live = !!f.live.value; if (live && !s.j.cfg.live && !confirm('切換為正式開放？所有學生都可以進入，並從新的農場開始。測試資料會保留，但不會帶過去。')) return; if (!live && s.j.cfg.live && !confirm('切回測試模式？學生會暫時不能進入，正式的進度會保留。')) return; run({ op: 'cfg', cfg: { live: live, open: f.open.checked, testers: f.testers.value.split(/[、,，\s]+/).filter(Boolean) } }, '設定已儲存'); }
+  function click(e) {
+    var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, v = b.dataset.v, w, m, u = s.look && s.look.uid; if (a === 're') return load(); if (a === 'look') return open(v).catch(function (x) { toast(x.message); });
+    if (a === 'coin') { m = Math.floor(+prompt('要增加多少農場幣？扣除請輸入負數。')); if (m && (w = why('調整 ' + m + ' 農場幣'))) run({ op: 'coin', uid: v, amt: m, why: w }, '已調整', v); } if (a === 'stop' && (w = why('暫停後玩家不能進入，資料會保留。'))) run({ op: 'stop', uid: v, on: true, why: w }, '已暫停', v); if (a === 'go') run({ op: 'stop', uid: v, on: false, why: '恢復' }, '已恢復', v);
+    if (a === 'reset' && (w = why('重設成全新的農場。目前的資料會先備份。'))) run({ op: 'reset', uid: v, why: w }, '已重設', v); if (a === 'restore' && (w = why('還原這份備份。目前的資料會先備份。'))) run({ op: 'restore', uid: u, k: v, why: w }, '已還原', u);
+  }
+  window.FarmAdmin = { paint: paint };
+})();
