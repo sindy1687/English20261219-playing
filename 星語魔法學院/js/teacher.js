@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=124-lock'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=125-acc'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -306,10 +306,11 @@
     var d = document.createElement('div'); d.id = 'tcOv'; d.className = 'tc-ov gm'; d.hidden = true;
     d.innerHTML = '<aside class="gm-side"><div class="gm-brand"><img src="assets/cg/top-logo-emblem.png" alt=""><div><b>星語魔法學院</b><small>GM 管理中心</small></div></div><nav class="gm-nav"></nav></aside>' +
       '<main class="gm-main"><header class="gm-top"><h2 class="gm-title"></h2><span class="tc-mode"></span><span class="gm-who"></span><button class="gm-stpill" type="button" hidden title="切換 GM 狀態"></button>' +
-      '<a class="gm-link" href="index.html" target="_blank" rel="noopener">🌐 預覽網站</a><button class="gm-out" type="button">登出</button></header><div class="tc-body"></div></main>';
+      '<a class="gm-link" href="index.html" target="_blank" rel="noopener">🌐 預覽網站</a><button class="gm-out gm-pw" type="button">🔑 改密碼</button><button class="gm-out gm-bye" type="button">登出</button></header><div class="tc-body"></div></main>';
     document.body.appendChild(d);
     d.querySelector('.gm-stpill').addEventListener('click', function () { var me = this._me; if (me) gmStPicker(me, function (m) { gmPill(m); if (tc.tab === 'broadcast') { bcs.j = null; tcPaint(); } }); });
-    d.querySelector('.gm-out').addEventListener('click', function () { if ((tc.dirty || (pl.cur && pl.e && pl.e.dirty)) && !confirm('還沒儲存，確定要登出嗎？')) return; localStorage.removeItem(GKEY); d.remove(); gmLogin('已登出'); });
+    d.querySelector('.gm-pw').addEventListener('click', gmPwBox);
+    d.querySelector('.gm-bye').addEventListener('click', function () { if ((tc.dirty || (pl.cur && pl.e && pl.e.dirty)) && !confirm('還沒儲存，確定要登出嗎？')) return; var s = session(); if (url() && s.token) try { navigator.sendBeacon(url(), new Blob([JSON.stringify({ action: 'logout', username: s.username, token: s.token })], { type: 'text/plain;charset=utf-8' })); } catch (e) { } localStorage.removeItem(GKEY); d.remove(); gmLogin('已登出'); });
     d.querySelector('.gm-nav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]'); if (!b) return;
       if (b.dataset.stage) return toast('「' + b.dataset.name + '」會在第 ' + b.dataset.stage + ' 階段加入');
@@ -4662,6 +4663,20 @@
         .catch(function (er) { m.textContent = er.message; b.disabled = false; });
     };
     setTimeout(function () { f.u.focus(); }, 0);
+  }
+  function gmPwBox() { // 管理員改自己的密碼
+    if (!url()) return toast('本機預覽模式不能更改管理員密碼'); var s = session(), tx = '', d = document.createElement('div'); d.id = 'gmPw'; d.className = 'gm-login'; d.style.zIndex = 100000;
+    d.innerHTML = '<form class="gm-lcard" autocomplete="on"><h1>更改密碼</h1><p>' + esc(s.username) + '</p><input name="u" autocomplete="username" value="' + esc(s.username) + '" hidden>' +
+      '<input name="o" type="password" maxlength="64" placeholder="目前的密碼" autocomplete="current-password"><input name="n" type="password" maxlength="64" placeholder="新密碼（至少 8 個字）" autocomplete="new-password"><input name="n2" type="password" maxlength="64" placeholder="再輸入一次新密碼" autocomplete="new-password">' +
+      '<button class="tc-btn">確定更改</button><div class="gm-lmsg" role="status"></div><button type="button" class="tc-btn ghost no">取消</button></form>';
+    document.body.appendChild(d); var f = d.querySelector('form'), m = f.querySelector('.gm-lmsg'), b = f.querySelector('button'), no = f.querySelector('.no'); f.o.focus(); f.oninput = function () { tx = ''; };
+    no.onclick = function () { d.remove(); };
+    f.onsubmit = function (e) {
+      e.preventDefault(); var o = f.o.value, n = f.n.value; if (!o || !n) return (m.textContent = '請填寫目前的密碼和新密碼'); if (n.length < 8) return (m.textContent = '新密碼至少需要 8 個字元'); if (n !== f.n2.value) return (m.textContent = '兩次輸入的新密碼不一樣');
+      tx = tx || 'pw' + uid(); b.disabled = no.disabled = true; m.textContent = '正在更改…';
+      call('changePassword', { old: o, password: n, txid: tx, dv: devId() }).then(function () { d.remove(); toast('密碼已更改，請記住新密碼。其他裝置要重新登入'); })
+        .catch(function (er) { if (/登入已過期/.test(er.message)) return d.remove(); m.textContent = /未知的動作/.test(er.message) ? '雲端後台還沒更新，暫時不能更改密碼' : er instanceof TypeError || er instanceof SyntaxError ? '沒有收到雲端的回覆，請直接再按一次「確定更改」' : er.message; b.disabled = no.disabled = false; });
+    };
   }
   function devId() { try { var d = localStorage.getItem('zsv_dev'); if (!/^[a-z0-9]{6,24}$/.test(d || '')) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('zsv_dev', d); } return d; } catch (e) { return ''; } } // 和 cloud-save.js 同一個裝置編號
   function gmAuth(u, p) {

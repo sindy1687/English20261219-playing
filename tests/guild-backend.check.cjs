@@ -65,7 +65,8 @@ const SAVES = {}; ctx.__saves = SAVES; vm.runInContext('loadSave = function (n) 
 const G = s => vm.runInContext(s, ctx);
 let sidN = 200000; const SID = {}, HEADu = G('HEAD.user');
 function user(n, lv, coin, pw, role) { const s = SID[n] = String(++sidN); G("sheet('user')"); const r = HEADu.map(() => ''); r[0] = n; r[3] = 'tok-' + n; r[4] = role || 'player'; r[6] = new D(); r[7] = '角色' + n; r[8] = lv; r[11] = s; tabs[G('SH.user')].push(r); ctx.__a = [n, coin]; G("sheet('wallet').appendRow(walletRow(__a[0], { starCoin: __a[1] }, Date.now()))"); SAVES[n] = { ['zodiac_cg_prog_' + n]: JSON.stringify({ ts: { pw: pw || 0 } }) }; }
-const call = (n, op, d) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'guild', op, username: n, token: 'tok-' + n }, d)) } }));
+const relog = n => { const r = tabs[G('SH.user')].find(x => x[0] === n); if (r && String(r[3]).startsWith('#')) r[3] = 'tok-' + n; cache.delete('au_' + n); }; // 測試會快轉好幾個月：憑證太久沒用會過期，等於重新登入
+const call = (n, op, d) => (relog(n), JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'guild', op, username: n, token: 'tok-' + n }, d)) } })));
 const no = (r, re) => r.success === false && re.test(r.message), coin = n => { ctx.__a = n; return G('getWallet(__a).wallet.starCoin'); };
 const doc = p => { const d = FS.docs.get(p); if (!d) return null; ctx.__f = JSON.stringify(d.f); return JSON.parse(G('JSON.stringify(gdObj(JSON.parse(__f)))')); };
 const create = (n, name, tx, g) => call(n, 'create', { txid: tx, g: Object.assign({ name, join: 'free' }, g) });
@@ -148,7 +149,7 @@ const cf0 = FS.conflicts; for (let i = 0; i < 1200; i++) step(); FS.hook = null;
 ok('1200 次插隊操作：沒有異常錯誤，且真的發生過衝突', crash === 0 && FS.conflicts > cf0 + 20, FS.conflicts - cf0);
 for (const g of gs) { const d = doc('guilds/' + g), ms = [...FS.docs.keys()].filter(k => k.startsWith('guilds/' + g + '/members/')); ok('人數與名單一致、不超過上限 ' + g, d.n === ms.length && d.n <= 20 && ms.every(k => doc('guildMemberships/' + k.split('/')[3]).gid === g), [d.n, ms.length]); }
 /* ---- 7. GM 公會管理 ---- */
-user('tea', 1, 0, 0, 'teacher'); const adm = (n, op, d) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', op, username: n, token: 'tok-' + n }, d)) } })), W = { reason: '測試' }, eg = call('eve', 'me').guild.gid, fg = call('fay', 'me').guild.gid;
+user('tea', 1, 0, 0, 'teacher'); const adm = (n, op, d) => (relog(n), JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', op, username: n, token: 'tok-' + n }, d)) } }))), W = { reason: '測試' }, eg = call('eve', 'me').guild.gid, fg = call('fay', 'me').guild.gid;
 ok('GM：玩家與教師不能使用', ['get', 'set', 'mode', 'cool'].every(o => no(adm('amy', o, W), /管理員/) && !adm('tea', o, W).success));
 ok('GM：列表與成員帳號', adm('boss', 'get').list.some(g => g.gid === eg) && adm('boss', 'info', { gid: eg }).mem[0].name === 'eve');
 G("sheet('log')"); const logN = () => tabs[G('SH.log')].length, l0 = logN(), ch = { name: '新名字', lv: 5, exp: 99999999, fund: 777, desc: '', notice: 'GM公告' };
@@ -281,7 +282,7 @@ ok('GM：強制解散', adm('boss', 'dissolve', { gid: fg, ...W }).success && !c
   // 離開後交卷、解散
   cache.clear(); call('ka', 'bossOpen', { diff: 0 }); s = start('ke'); call('ke', 'leave'); now += 9e4; ok('離開公會後不能結算', no(end('ke', s.id, 1e5), /沒有加入/) && B().hp === 5e6);
   // GM
-  const adm = (n, d) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', username: n, token: 'tok-' + n }, d)) } })); const cfg = adm('boss', { op: 'get' }).boss; ok('GM：讀得到魔王數值，玩家不行', cfg.diff.length === 5 && cfg.cd.water === 4 && adm('ka', { op: 'get' }).success === false && adm('ka', { op: 'bossCfg', reason: 'x', cfg }).success === false);
+  const adm = (n, d) => (relog(n), JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', username: n, token: 'tok-' + n }, d)) } }))); const cfg = adm('boss', { op: 'get' }).boss; ok('GM：讀得到魔王數值，玩家不行', cfg.diff.length === 5 && cfg.cd.water === 4 && adm('ka', { op: 'get' }).success === false && adm('ka', { op: 'bossCfg', reason: 'x', cfg }).success === false);
   cfg.diff[0].hp = 8000000; cfg.diff[1].hp = -5; cfg.cd.fire = 99; cfg.tries = 2; ok('GM：修改後對下次開啟的魔王生效，已開啟的不變', !adm('boss', { op: 'bossCfg', cfg }).success && adm('boss', { op: 'bossCfg', cfg, reason: '調整' }).success && B().hp === 5e6 && (v = view('ka')).diffs[0].hp === 8e6 && v.diffs[1].hp === 1000 && v.tries === 2 && call('ka', 'bossOpen', { diff: 1 }).success === false); ok('GM：看得到這週的戰鬥紀錄', Array.isArray(adm('boss', { op: 'info', gid: g }).boss.recs)); FS.docs.delete('guildConfig/boss'); cache.clear();
   // 50 人同時挑戰
   setG({ lv: 20 }); const N = []; for (let i = 0; i < 48; i++) { user('v' + i, 10, 0, 30000); call('v' + i, 'join', { gid: g }); if (call('v' + i, 'me').guild) N.push('v' + i); } now += 7 * 864e5; cache.clear(); call('ka', 'bossOpen', { diff: 2 }); fl('guilds/' + g + '/bosses/' + wk(), Object.assign(B(), { hp: 2e7, hp0: 2e7 }));
@@ -352,7 +353,7 @@ ok('GM：強制解散', adm('boss', 'dissolve', { gid: fg, ...W }).success && !c
 {
   props.GUILD_MODE = 'live'; cache.clear(); FS.hook = null; FS.lostAck = 0; const toDay = (d, h) => { do now += 36e5; while (new Date(now + 288e5).getUTCDay() !== d || new Date(now + 288e5).getUTCHours() !== h); cache.clear(); };
   const fl = (n, o) => { ctx.__p = JSON.stringify(o); put(n, JSON.parse(G('JSON.stringify(gdFields(JSON.parse(__p)))'))); }, day = () => G('gdDay()'), wk = () => G('gdWeek()'), wal = n => { ctx.__a = n; return JSON.parse(G('JSON.stringify(walletOf(getWallet(__a)))')); }, P = n => doc('guildPlayers/' + SID[n]) || {}, setP = (n, o) => fl('guildPlayers/' + SID[n], Object.assign(P(n), o));
-  const adm = (n, op, d) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', op, username: n, token: 'tok-' + n, reason: '測試' }, d)) } })), own = n => tabs[G('SH.pt')].filter(x => x[0] === n).map(x => x[1]);
+  const adm = (n, op, d) => (relog(n), JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ action: 'adminGuild', op, username: n, token: 'tok-' + n, reason: '測試' }, d)) } }))), own = n => tabs[G('SH.pt')].filter(x => x[0] === n).map(x => x[1]);
   let k = 0; const tx = () => 'p5-tx-' + String(++k).padStart(5, '0'), gs = {}, who = (g, n, o) => fl('guilds/' + gs[g] + '/quests/' + wk() + '/who/' + SID[n], Object.assign({ cn: n, login: 5 }, o)), mk = (g, ns) => { user(ns[0], 30, 90000, 60000); create(ns[0], g, 'tx-' + ns[0] + '-00001'); gs[g] = call(ns[0], 'me').guild.gid; ns.slice(1).forEach(n => { user(n, 30, 0, 60000); call(n, 'join', { gid: gs[g] }); }); };
   toDay(2, 10); mk('甲公會', ['ra', 'rb', 'rc']); mk('乙公會', ['rd', 're', 'rf', 'rg', 'rh', 'ri', 'rj', 'rk1']); mk('丙公會', ['rl', 'rm']); for (const g in gs) fl('guilds/' + gs[g], Object.assign(doc('guilds/' + gs[g]), { lv: 5, exp: 0 })); for (const n of ['ra', 'rd', 'rl']) call(n, 'quests');
   // 計分

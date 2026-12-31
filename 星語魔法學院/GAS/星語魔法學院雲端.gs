@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? 1 : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 1, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? 1 : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -139,6 +139,16 @@ var ACTIONS = {
   },
   register: register,
   login: login,
+  logout: function (b) { var u = findUser(b.username); if (u && hasToken(u, b.token)) lkBye(u, b.token); return { success: true }; }, // 登出：這台裝置的登入憑證幾分鐘後失效
+  changePassword: function (b) { // 玩家、管理員改自己的密碼：要先輸入目前的密碼（和登入共用猜錯次數的限制）
+    var u = auth(b), pw = String(b.password || ''), c = txCache(), k = 'pwtx_' + u.name, tx = /^pw[a-z0-9]{8,30}$/.test(String(b.txid || '')) ? String(b.txid) : '';
+    if (tx && c && c.get(k) === tx) return { success: true, dup: true }; // 上次已經改好，只是回覆沒有送到
+    lgAuth({ username: u.name, password: b.old, dv: b.dv }, '目前的密碼不正確');
+    var bad = pwBad(u, pw); if (bad) throw new Error(bad); if (pw === String(b.old)) throw new Error('新密碼和目前的密碼一樣');
+    lkSetPw(u, pw, b.token); if (tx && c) try { c.put(k, tx, 900); } catch (e) { }
+    try { gmLog({ name: u.name, role: u.role || 'player' }, '自己修改密碼', u.name, '', '', '已設定新密碼（紀錄不保存密碼）'); } catch (e) { }
+    return { success: true };
+  },
   upload: function (b) { // 存檔版本比玩家手上的新（老師改過）：不覆蓋，回傳雲端版本給玩家
     var q = typeof svFast === 'function' ? svFast(b, false) : null; if (q) return q; // Firestore 為主：快速存檔（排行榜、稱號、備份之後再做）
     var u = auth(b);
@@ -2092,13 +2102,11 @@ var ACTIONS = {
   },
   adminResetPassword: function (b) {
     var g = gm(b, 'players'), u = findUser(b.name); if (!u) throw new Error('找不到這個玩家');
-    if (u.name === g.name) throw new Error('自己的密碼請在 GAS 程式裡修改後重新執行 setup');
+    if (u.name === g.name) throw new Error('自己的密碼請按右上角的「改密碼」');
     if (PERMS[u.role] && g.role !== 'super') throw new Error('只有超級GM 可以重設管理員的密碼');
     if (!PERMS[u.role]) needIn(scopeCtx(g), u.name);
     var pw = String(b.password || ''); if (pw.length < 6) throw new Error('密碼至少需要 6 個字元');
-    var salt = Utilities.getUuid();
-    sheet('user').getRange(u.row, 2, 1, 3).setValues([[salt, hash(salt, pw), '']]); // 清掉登入：玩家要用新密碼重新登入
-    try { txCache().remove('au_' + u.name); } catch (e) { } lgClear(u);
+    lkSetPw(u, pw, ''); lgClear(u); // 清掉登入：玩家要用新密碼重新登入
     gmLog(g, '重設密碼', u.name, b.reason, '', '已設定新密碼（紀錄不保存密碼）');
     return { success: true };
   },
@@ -2376,7 +2384,7 @@ function register(b) {
   return withLock(function () {
     if (findUser(u)) throw new Error('此帳號已被使用');
     var salt = Utilities.getUuid(), token = Utilities.getUuid();
-    sheet('user').appendRow([u, salt, hash(salt, pw), token, 'player', new Date(), new Date()]);
+    sheet('user').appendRow([u, salt, hash(salt, pw), lkNew(token), 'player', new Date(), new Date()]);
     try { socUsers(); } catch (e) { } // 發星語 ID
     try { txCache().removeAll(['pr_dir', 'pr_sum']); } catch (e) { } // 註冊人數馬上更新
     return { success: true, username: u, token: token };
@@ -2386,11 +2394,9 @@ function login(b) {
   var t0 = Date.now();
   var u = lgAuth(b, '帳號或密碼錯誤');
   if (!PERMS[u.role]) { var st = readSettings(); if (st.maint) throw new Error('🛠 ' + st.msg); }
-  var token = Utilities.getUuid(), list = String(u.token || '').split(' ').filter(String);
-  sheet('user').getRange(u.row, 4).setValue([token].concat(list).slice(0, 5).join(' ')); // 最多 5 台裝置同時登入
-  sheet('user').getRange(u.row, 7).setValue(new Date());
+  var token = Utilities.getUuid();
+  lkEdit(u, 400, false, function (L, row, sh) { sh.getRange(row, 7).setValue(new Date()); return [lkNew(token)].concat(lkNorm(L, u.role)).slice(0, LK_MAX); }); // 最多 5 台裝置同時登入
   try { lgLearn(u, b); } catch (e) { } // 記不住也不能影響登入
-  try { txCache().remove('au_' + u.name); } catch (e) { }
   var title = ''; try { title = (rankFind(u.name) || {}).title || ''; } catch (e) { }
   var out = { success: true, username: u.name, token: token, role: u.role || 'player', perms: PERMS[u.role] || [], title: title };
   if (b.pack === 1 && !PERMS[u.role]) loginPack(u, out, b.bg === 1); // 新版網頁：錢包和 Firebase 憑證一起帶回去，少跑兩趟
@@ -2408,8 +2414,55 @@ function loginPack(u, out, bg) { // bg：網頁會在進入遊戲後自己呼叫
     if (done || bg) { var f = fbAuthOut(u, true); if (!done && f.claims.soc) f.sync = 1; out.fb = f; }
   } catch (e) { }
 }
-function hasToken(u, t) { return !!t && String(u.token || '').split(' ').indexOf(String(t)) >= 0; }
-function auth(b) { var u = findUser(b.username); if (!u || !hasToken(u, b.token)) throw new Error('登入已過期，請重新登入'); return u; }
+/* ---------- 登入憑證（2026/12/31） ----------
+   「帳號」分頁第 4 欄：每台裝置一筆，用空格隔開。只存雜湊碼，看得到試算表也不能拿去登入。
+     #雜湊碼~d天數    使用中；天數＝最後使用日（1970 年起算的第幾天，台北時間），一天最多改一次。太久沒用就失效：玩家 LK_DAYS 天、管理員 LK_STAFF 天
+     #雜湊碼~x分鐘    已經登出；過了這個時間才失效（LK_BYE 分鐘），讓登出前還在路上的存檔送得完
+     沒有 # 的        更新前留下的憑證：照樣可以用，下次使用時換成新格式 */
+var LK_DAYS = 30, LK_STAFF = 7, LK_BYE = 10, LK_MAX = 5;
+function lkHash(t) { return '#' + hash('tok', t).slice(0, 32); }
+function lkDay() { return Math.floor((Date.now() + 288e5) / 864e5); }
+function lkNew(t) { return lkHash(t) + '~d' + lkDay(); }
+function lkLive(e, role) { // 這筆憑證還有沒有效
+  if (e.charAt(0) !== '#') return true; var m = /~([dx])(\d+)$/.exec(e); if (!m) return false;
+  return m[1] === 'x' ? Date.now() / 60000 < +m[2] : lkDay() - +m[2] <= (role && PERMS[role] ? LK_STAFF : LK_DAYS);
+}
+function lkFind(u, t) { // 找出這個憑證在表上的那一筆；沒有或失效就回傳 ''
+  t = String(t || ''); if (!t || t.charAt(0) === '#') return ''; // 不能直接拿表上的雜湊碼當憑證
+  var L = String(u.token || '').split(' ').filter(String), h = ''; if (L.indexOf(t) >= 0) return t;
+  for (var i = 0; i < L.length; i++) if (L[i].charAt(0) === '#') { h = h || lkHash(t); if (L[i].split('~')[0] === h) return lkLive(L[i], u.role) ? L[i] : ''; }
+  return '';
+}
+function lkNorm(L, role) { // 丟掉失效的、舊格式換新；使用中的排前面
+  L = L.filter(function (e) { return lkLive(e, role); }).map(function (e) { return e.charAt(0) === '#' ? e : lkNew(e); });
+  var bye = function (e) { return /~x\d+$/.test(e); }; return L.filter(function (e) { return !bye(e); }).concat(L.filter(bye));
+}
+/** 改第 4 欄：拿一把小鎖（不占全站鎖），重讀最新的內容再改，兩台裝置同時登入不會互相蓋掉。need：拿不到鎖就不改 */
+function lkEdit(u, ms, need, fn) {
+  var l = null, ok = false; try { l = LockService.getUserLock(); ok = l.tryLock(ms); } catch (e) { } if (need && !ok) return false;
+  try {
+    var sh = sheet('user'), row = u.row, r = sh.getRange(row, 1, 1, 4).getValues()[0];
+    if (String(r[0]) !== u.name) { var v = findUser(u.name); if (!v) return false; row = v.row; r = [v.name, v.salt, v.hash, v.token]; } // 前面有帳號被刪除，列數變了
+    var L = fn(String(r[3] || '').split(' ').filter(String), row, sh); if (L) sh.getRange(row, 4).setValue(L.join(' '));
+    SpreadsheetApp.flush(); try { txCache().remove('au_' + u.name); } catch (e) { } return true;
+  } finally { if (ok) l.releaseLock(); }
+}
+function lkMark(u, t, ms, need, to) { var h = lkHash(t); return lkEdit(u, ms, need, function (L) { return L.map(function (e) { return (e === t || e.split('~')[0] === h) && !/~x\d+$/.test(e) ? to : e; }); }); }
+function lkBye(u, t) { t = String(t); return lkMark(u, t, 3000, false, lkHash(t) + '~x' + (Math.floor(Date.now() / 60000) + LK_BYE)); }
+function lkSetPw(u, pw, keep) { // 換密碼：只留 keep 這台裝置的登入，其他裝置都要重新登入
+  var salt = Utilities.getUuid(); if (!lkEdit(u, 3000, false, function (L, row, sh) { sh.getRange(row, 2, 1, 3).setValues([[salt, hash(salt, pw), keep ? lkNew(keep) : '']]); })) throw new Error('找不到這個帳號');
+}
+var PW_COMMON = ['123456', '1234567', '12345678', '123456789', '1234567890', '654321', '123123', '123321', '112233', 'password', 'password1', 'qwerty', 'qwerty123', 'abc123', 'abcdef', 'abc12345', 'a123456', 'a12345678', 'iloveyou', '1qaz2wsx'];
+function pwBad(u, pw) { // 新密碼的規則；可以用就回傳 ''
+  var n = PERMS[u.role] ? 8 : 6; if (pw.length < n) return '新密碼至少需要 ' + n + ' 個字元'; if (pw.length > 64) return '新密碼最多 64 個字元'; if (pw !== pw.trim()) return '新密碼的開頭和結尾不能有空格';
+  if (pw.toLowerCase() === u.name.toLowerCase()) return '新密碼不能和帳號一樣'; if (PW_COMMON.indexOf(pw.toLowerCase()) >= 0 || /^(.)\1+$/.test(pw)) return '這個密碼太常見，很容易被猜到，請換一個'; return '';
+}
+function hasToken(u, t) { return !!lkFind(u, t); }
+function auth(b) {
+  var u = findUser(b.username), e = u ? lkFind(u, b.token) : ''; if (!e) throw new Error('登入已過期，請重新登入');
+  if (e.charAt(0) !== '#' || /~d\d+$/.test(e) && +e.split('~d')[1] !== lkDay()) try { lkMark(u, String(b.token), 200, true, lkNew(String(b.token))); } catch (x) { } // 今天第一次使用：記下日期（忙碌就下次再記）
+  return u;
+}
 function gm(b, perm) { // 檢查管理權限：perm 可以是一個或一組（任一符合即可）
   var u = auth(b), have = PERMS[u.role];
   if (!have) throw new Error('只有管理員帳號可以使用');
@@ -4139,7 +4192,7 @@ var PR_RANK = { battle: 5, study: 4, shop: 3, guild: 2, on: 1, away: 0 };
 var PR_OFF_MS = 60000, PR_MAX_DT = 30000, PR_SUM_SEC = 10;
 function prAuth(b) { // 心跳很頻繁：登入檢查先看快取（5 分鐘）
   var c = txCache(), k = 'au_' + b.username, h = c && c.get(k), o = h ? parse(h) : null;
-  if (o && b.token && String(o.t).split(' ').indexOf(String(b.token)) >= 0) return { name: o.n, role: o.r, sid: o.s || '' };
+  if (o && b.token && lkFind({ token: o.t, role: o.r }, b.token)) return { name: o.n, role: o.r, sid: o.s || '' };
   var u = auth(b); if (c) try { c.put(k, JSON.stringify({ n: u.name, r: u.role, t: String(u.token || ''), s: u.sid }), 300); } catch (e) { }
   return u;
 }

@@ -614,6 +614,11 @@
   #setPanel #cloudSaveBtn { background:#f4edff; border-color:#9a79ca; }
   #setPanel .backup-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   #setPanel .settings-note, #setPanel #cloudSaveStatus { margin:10px 0 0; font-size:16px; font-weight:400; line-height:1.65; color:#6b583a; overflow-wrap:anywhere; }
+  #pwForm { margin-top:12px; } #pwForm[hidden] { display:none; }
+  #pwForm label { display:block; margin-bottom:10px; font-size:17px; font-weight:700; }
+  #pwForm input[type=password], #pwForm input[type=text] { display:block; box-sizing:border-box; width:100%; margin-top:5px; padding:9px 12px; font-size:19px; font-family:inherit; color:#3b2a14; background:#fffaf0; border:2px solid #c9a24b; border-radius:10px; }
+  #pwForm .pw-show { display:flex; align-items:center; gap:8px; } #pwForm .pw-show input { width:22px; height:22px; accent-color:#7a52d0; }
+  #pwForm #pwMsg { margin:4px 0 12px; } #pwForm #pwMsg:empty { display:none; } #pwForm #pwMsg.bad { color:#b3261e; font-weight:700; } #pwForm #pwMsg.ok { color:#1f7a3d; font-weight:700; }
   #setPanel .settings-footer { margin-top:18px; padding-top:16px; border-top:1px solid rgba(161,119,36,.35); }
   #setPanel .settings-footer .settings-note { text-align:center; margin-top:8px; font-size:15px; }
   #setPanel button:hover:not(:disabled) { filter:brightness(1.04); }
@@ -784,6 +789,18 @@
           </div>
           <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
           <p id="backupStatus" class="settings-note" role="status" aria-live="polite">備份包含卡片、背包及遊戲進度。<br>雲端錢包以伺服器資料為準。</p>
+        </div>
+        <div class="ssec">
+          <h4>帳號安全</h4>
+          <button id="pwOpenBtn" class="settings-action" type="button" aria-expanded="false" aria-controls="pwForm">🔑 更改密碼</button>
+          <form id="pwForm" hidden autocomplete="on">
+            <label>目前的密碼<input id="pwOld" type="password" autocomplete="current-password" maxlength="64" required></label>
+            <label>新密碼（至少 6 個字）<input id="pwNew" type="password" autocomplete="new-password" minlength="6" maxlength="64" required></label>
+            <label>再輸入一次新密碼<input id="pwNew2" type="password" autocomplete="new-password" minlength="6" maxlength="64" required></label>
+            <label class="pw-show"><input id="pwShow" type="checkbox"> 顯示密碼</label>
+            <p id="pwMsg" class="settings-note" role="status" aria-live="polite"></p>
+            <div class="backup-actions"><button id="pwCancel" class="settings-action" type="button">取消</button><button id="pwOk" class="settings-action" type="submit">確定更改</button></div>
+          </form>
         </div>
         <div class="settings-footer">
           <button id="logoutBtn" type="button">登出</button>
@@ -1125,6 +1142,7 @@
   }
   function expired(j) { // 雲端說登入過期：請玩家重新登入，避免本機和雲端越差越多
     if (!j || j.success || !/登入已過期/.test(j.message || '')) return false;
+    const s = readSession(), u = s && s.username; try { if (u && currentUser === u && (saveDirty(u) || walletPending(u))) localStorage.setItem('zodiac_unsynced_' + u, String(Date.now())); } catch (e) { /* ignore */ } // 還有沒上傳的進度：重新登入後先補傳，再讀雲端
     try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     toast('登入已過期，請重新登入'); showAuth(); return true;
   }
@@ -2225,6 +2243,7 @@
       left = true; $('setPanel').hidden = true; clearTimeout(wPushT); wPushT = 0;
       if (session && !kept) try { localStorage.removeItem('zodiac_unsynced_' + u); } catch (_) {}
       if (session && Z && Z.report) { Z.count('lo', Date.now() - t0); Z.report(API_URL, session, kept ? Math.max(1, Z.pending()) : 0); } // 只送統計，不等回覆
+      if (session) try { navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ action: 'logout', username: u, token: session.token })], { type: 'text/plain;charset=utf-8' })); } catch (_) {} // 讓這台裝置的登入憑證失效，也不等回覆
       try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
       $('username').value = ''; $('password').value = ''; $('password2').value = '';
       lastUp = ''; if (Z && Z.set) Z.set('idle'); showAuth();
@@ -2235,6 +2254,28 @@
   if (!PREVIEW) setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('zsv_logout') || 0; sessionStorage.removeItem('zsv_logout'); } catch (_) {} if (t && Date.now() - t < 60000 && currentUser && cloudSession() && !saveBusy) logoutFlow(); }, 1800); // 登出途中因為合併而重新整理：接著登出
   $('cloudSaveBtn').addEventListener('click', () => saveOrLogout(false));
   $('logoutBtn').addEventListener('click', () => saveOrLogout(true));
+  /* ----- 更改密碼（設定面板）：改完後這台裝置維持登入，其他裝置要重新登入 ----- */
+  { let tx = '', busy = false; const F = ['pwOld', 'pwNew', 'pwNew2'], say = (t, c) => { const m = $('pwMsg'); m.textContent = t || ''; m.className = 'settings-note' + (c ? ' ' + c : ''); };
+    const show = (on) => { $('pwForm').hidden = !on; $('pwOpenBtn').setAttribute('aria-expanded', String(on)); F.forEach((k) => { $(k).value = ''; $(k).type = 'password'; }); $('pwShow').checked = false; tx = ''; if (on) { say(''); $('pwOld').focus(); $('pwForm').scrollIntoView({ block: 'nearest' }); } };
+    $('pwOpenBtn').addEventListener('click', () => { if (!busy) show($('pwForm').hidden); }); $('pwCancel').addEventListener('click', () => { if (!busy) show(false); });
+    $('pwShow').addEventListener('change', () => F.forEach((k) => { $(k).type = $('pwShow').checked ? 'text' : 'password'; }));
+    F.forEach((k) => $(k).addEventListener('input', () => { tx = ''; }));
+    new MutationObserver(() => { if ($('setPanel').hidden && !busy) show(false); }).observe($('setPanel'), { attributes: true, attributeFilter: ['hidden'] }); // 關掉設定：清掉已經輸入的密碼
+    $('pwForm').addEventListener('submit', async (e) => {
+      e.preventDefault(); if (busy) return; const o = $('pwOld').value, n = $('pwNew').value, s = readSession();
+      if (n.length < 6) return say('新密碼至少需要 6 個字元', 'bad'); if (n !== $('pwNew2').value) return say('兩次輸入的新密碼不一樣', 'bad'); if (n === o) return say('新密碼和目前的密碼一樣', 'bad'); if (!s || !s.username) return say('請先登入', 'bad');
+      busy = true; $('pwOk').disabled = $('pwCancel').disabled = true; say('正在更改，請稍候…');
+      try {
+        if (PREVIEW) { const us = readUsers(), u = us[s.username]; if (!u || (await sha256(u.salt + ':' + o)) !== u.hash) throw new Error('目前的密碼不正確'); u.salt = saltNew(); u.hash = await sha256(u.salt + ':' + n); writeUsers(us); }
+        else {
+          tx = tx || 'pw' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); let j; // 沒收到回覆時再按一次：同一個編號，不會重複更改
+          try { j = await callApi({ action: 'changePassword', username: s.username, token: s.token, old: o, password: n, txid: tx }, 40000); } catch (err) { throw new Error('沒有收到雲端的回覆，還不確定有沒有改好。請直接再按一次「確定更改」'); }
+          if (expired(j)) { busy = false; show(false); return; } if (!j || !j.success) throw new Error(/未知的動作/.test(j && j.message || '') ? '雲端後台還沒更新，暫時不能更改密碼' : j && j.message || '更改失敗，請稍後再試');
+        }
+        busy = false; show(false); $('pwForm').hidden = true; toast('密碼已更改，請記住新密碼。其他裝置要重新登入');
+      } catch (err) { say(err.message, 'bad'); } finally { busy = false; $('pwOk').disabled = $('pwCancel').disabled = false; }
+    });
+  }
   { const ib = $('cloudInfoBtn'); if (ib) ib.addEventListener('click', () => { if (window.ZSave && cloudSession()) ZSave.open(); else saveStatus(); }); }
 
   // 導覽功能入口：背包使用既有道具背包
