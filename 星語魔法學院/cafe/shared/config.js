@@ -4,7 +4,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 9,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 10,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -12,8 +12,8 @@
     /* 店鋪發展階段：等級、建議的累積面積、開放的部門，fu＝這個部門的設備（家具在這一級才買得到；以前已經買的不受影響） */
     stages: [
       { lv: 1, key: 'cafe', name: '星語魔法咖啡館', size: [8, 8], dept: '內用咖啡館', tip: '桌椅、飲料和現做餐點', fu: [] },
-      { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread'] },
-      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink'] },
+      { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread', 'sh-arc'] },
+      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: [] },
       { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }

@@ -34,7 +34,7 @@
   function spots(S, it) { return memo(S, 's' + it.id + it.x + ',' + it.y + ',' + it.d, function () { return spots_(S, it); }); }
   function spots_(S, it) {
     var f = C.fu[it.k], o = [], v = V[it.d];
-    if (f.use === 'front') { cells(it).forEach(function (c) { if (free(S, c[0] + v[0], c[1] + v[1])) o.push([c[0] + v[0], c[1] + v[1]]); }); return o; }
+    if (f.use === 'front' || f.use === 'both') { (f.use === 'both' ? [v, V[(it.d + 2) % 4]] : [v]).forEach(function (v) { cells(it).forEach(function (c) { if (free(S, c[0] + v[0], c[1] + v[1])) o.push([c[0] + v[0], c[1] + v[1]]); }); }); return o; }
     cells(it).forEach(function (c) { V.forEach(function (w) { var x = c[0] + w[0], y = c[1] + w[1]; if (free(S, x, y) && !o.some(function (p) { return p[0] === x && p[1] === y; })) o.push([x, y]); }); }); return o;
   }
   function staffSpots(S, it) { // 收銀員站的位置：背面優先，其次兩側，最後才是正面
@@ -67,7 +67,7 @@
     });
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
-    role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人拿不到商品', ids: [it.id] }); });
+    role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }

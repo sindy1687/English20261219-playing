@@ -397,7 +397,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 9,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 10,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -405,8 +405,8 @@ function cfRules() {
     /* 店鋪發展階段：等級、建議的累積面積、開放的部門，fu＝這個部門的設備（家具在這一級才買得到；以前已經買的不受影響） */
     stages: [
       { lv: 1, key: 'cafe', name: '星語魔法咖啡館', size: [8, 8], dept: '內用咖啡館', tip: '桌椅、飲料和現做餐點', fu: [] },
-      { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread'] },
-      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink'] },
+      { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread', 'sh-arc'] },
+      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: [] },
       { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }
@@ -707,7 +707,23 @@ function cfRules() {
     'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
     'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } },
     'sh-flower': { name: '花藝展示架', cat: 'shelf', price: 4200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 7, shelf: { take: ['flower'], rows: 3, per: 4, cap: [8, 10, 12], px: 16 } },
-    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } }
+    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } },
+    /* 賣場擴充：雙面貨架 use: 'both'＝前後兩面都能站人；兩面看到的是同一批商品 */
+    'sh-low': { name: '單層矮架', cat: 'shelf', price: 420, lv: 10, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 2, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 1, per: 4, cap: [2, 3, 4], px: 19 } },
+    'sh-two': { name: '雙層木架', cat: 'shelf', price: 820, lv: 10, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } },
+    'sh-corner': { name: '轉角架', cat: 'shelf', price: 900, lv: 11, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 5, nw: 10, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 2, cap: [4, 5, 6], px: 13 } },
+    'sh-press': { name: '書報架', cat: 'shelf', price: 1500, lv: 12, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 9, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 3, per: 4, cap: [8, 10, 12], px: 13 } },
+    'sh-tall': { name: '四層高架', cat: 'shelf', price: 2400, lv: 14, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 13, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-double': { name: '雙面貨架', cat: 'shelf', price: 2800, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'both', deco: 12, nw: 10, note: '前後兩面都能拿商品，兩邊的黃色格子至少留一邊', shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-crystal': { name: '水晶層架', cat: 'shelf', price: 3000, lv: 18, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 3, per: 4, cap: [8, 10, 12], px: 13 } },
+    'sh-star': { name: '星空貨架', cat: 'shelf', price: 3600, lv: 24, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-fmini': { name: '桌上小冰箱', cat: 'shelf', price: 1150, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 6, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [2, 4, 6], px: 9 } },
+    'sh-fone': { name: '單門冷藏櫃', cat: 'shelf', price: 1800, lv: 12, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 10, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 11 } },
+    'sh-arc': { name: '圓弧蛋糕櫃', cat: 'shelf', price: 3400, lv: 12, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 23, nw: 10, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-ftwo': { name: '雙門冷藏櫃', cat: 'shelf', price: 3000, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 16, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 4, cap: [8, 12, 16], px: 11 } },
+    'sh-fopen': { name: '開放式冷藏架', cat: 'shelf', price: 3200, lv: 20, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['drink', 'cold', 'fresh'], rows: 4, per: 4, cap: [8, 12, 16], px: 12 } },
+    'sh-fcrys': { name: '水晶冰櫃', cat: 'shelf', price: 2400, lv: 22, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 17, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [4, 5, 6], px: 12 } },
+    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
@@ -785,7 +801,7 @@ function cfRules() {
   function spots(S, it) { return memo(S, 's' + it.id + it.x + ',' + it.y + ',' + it.d, function () { return spots_(S, it); }); }
   function spots_(S, it) {
     var f = C.fu[it.k], o = [], v = V[it.d];
-    if (f.use === 'front') { cells(it).forEach(function (c) { if (free(S, c[0] + v[0], c[1] + v[1])) o.push([c[0] + v[0], c[1] + v[1]]); }); return o; }
+    if (f.use === 'front' || f.use === 'both') { (f.use === 'both' ? [v, V[(it.d + 2) % 4]] : [v]).forEach(function (v) { cells(it).forEach(function (c) { if (free(S, c[0] + v[0], c[1] + v[1])) o.push([c[0] + v[0], c[1] + v[1]]); }); }); return o; }
     cells(it).forEach(function (c) { V.forEach(function (w) { var x = c[0] + w[0], y = c[1] + w[1]; if (free(S, x, y) && !o.some(function (p) { return p[0] === x && p[1] === y; })) o.push([x, y]); }); }); return o;
   }
   function staffSpots(S, it) { // 收銀員站的位置：背面優先，其次兩側，最後才是正面
@@ -818,7 +834,7 @@ function cfRules() {
     });
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
-    role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人拿不到商品', ids: [it.id] }); });
+    role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }

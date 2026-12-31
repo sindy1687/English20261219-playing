@@ -123,7 +123,23 @@
     'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
     'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } },
     'sh-flower': { name: '花藝展示架', cat: 'shelf', price: 4200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 7, shelf: { take: ['flower'], rows: 3, per: 4, cap: [8, 10, 12], px: 16 } },
-    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } }
+    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } },
+    /* 賣場擴充：雙面貨架 use: 'both'＝前後兩面都能站人；兩面看到的是同一批商品 */
+    'sh-low': { name: '單層矮架', cat: 'shelf', price: 420, lv: 10, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 2, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 1, per: 4, cap: [2, 3, 4], px: 19 } },
+    'sh-two': { name: '雙層木架', cat: 'shelf', price: 820, lv: 10, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 4, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } },
+    'sh-corner': { name: '轉角架', cat: 'shelf', price: 900, lv: 11, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 5, nw: 10, shelf: { take: ['snack', 'bread', 'gift'], rows: 3, per: 2, cap: [4, 5, 6], px: 13 } },
+    'sh-press': { name: '書報架', cat: 'shelf', price: 1500, lv: 12, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 9, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 3, per: 4, cap: [8, 10, 12], px: 13 } },
+    'sh-tall': { name: '四層高架', cat: 'shelf', price: 2400, lv: 14, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 13, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-double': { name: '雙面貨架', cat: 'shelf', price: 2800, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'both', deco: 12, nw: 10, note: '前後兩面都能拿商品，兩邊的黃色格子至少留一邊', shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-crystal': { name: '水晶層架', cat: 'shelf', price: 3000, lv: 18, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 3, per: 4, cap: [8, 10, 12], px: 13 } },
+    'sh-star': { name: '星空貨架', cat: 'shelf', price: 3600, lv: 24, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 10, shelf: { take: ['snack', 'bread', 'gift', 'fresh'], rows: 4, per: 4, cap: [12, 14, 16], px: 13 } },
+    'sh-fmini': { name: '桌上小冰箱', cat: 'shelf', price: 1150, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 6, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [2, 4, 6], px: 9 } },
+    'sh-fone': { name: '單門冷藏櫃', cat: 'shelf', price: 1800, lv: 12, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 10, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 11 } },
+    'sh-arc': { name: '圓弧蛋糕櫃', cat: 'shelf', price: 3400, lv: 12, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 23, nw: 10, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
+    'sh-ftwo': { name: '雙門冷藏櫃', cat: 'shelf', price: 3000, lv: 15, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 16, nw: 10, shelf: { take: ['drink', 'cold'], rows: 4, per: 4, cap: [8, 12, 16], px: 11 } },
+    'sh-fopen': { name: '開放式冷藏架', cat: 'shelf', price: 3200, lv: 20, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['drink', 'cold', 'fresh'], rows: 4, per: 4, cap: [8, 12, 16], px: 12 } },
+    'sh-fcrys': { name: '水晶冰櫃', cat: 'shelf', price: 2400, lv: 22, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 17, nw: 10, shelf: { take: ['drink', 'cold'], rows: 3, per: 2, cap: [4, 5, 6], px: 12 } },
+    'sh-fish': { name: '鮮魚冰台', cat: 'shelf', price: 2200, lv: 25, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 10, shelf: { take: ['cold'], rows: 2, per: 4, cap: [4, 6, 8], px: 14 } }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
