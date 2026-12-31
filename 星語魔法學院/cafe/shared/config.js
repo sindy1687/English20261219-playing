@@ -4,7 +4,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 11,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 12,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -52,6 +52,7 @@
     clean: { table: 12, spot: 10, trash: 0.22 }, // 每張髒桌、每處髒汙扣幾分；客人離開留下髒汙的機率
     traffic: { perSeat: 0.72, lv: 0.01, lvMax: 1.6, rateMin: 0.6, rateMax: 1.4, maxPerMin: 40, wait: 4 }, // 每個座位每分鐘幾位客人；wait：最多幾位在店裡等座位
     guest: { speed: 2.3, think: [1.6, 3.2], eat: [11, 17], review: 1.4, patience: 75, seatPat: 0.6, payPat: 0.8 }, // 耐心秒數、等座位和等結帳的耐心比例
+    tidy: 1, // 一鍵分區佈置（規則 12）
     zoneMax: 8, // 分區地板最多鋪幾塊
     wc: { need: 1, free: 'wc-wood', rate: 0.25, use: [4, 7], wash: [1.4, 2.2] }, // 洗手間：need＝1 時沒有擺就不能開始營業（改成 0 就取消這個規定）、free＝每間店送一座的款式；付完錢的客人幾成會去、待幾秒、洗手幾秒；不影響收入和滿意度
     worker: { speed: 3.1, cook: 0.9, take: 0.35, give: 0.4, pay: 0.9, clean: 1.3, sweep: 1.0, queue: 8 },

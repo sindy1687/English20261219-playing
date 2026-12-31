@@ -138,3 +138,11 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 /* 缺貨時的進貨／製作提示 */
 #modal .pay.rf { justify-content: space-between; } #modal .pay.rf small { flex: 1 1 260px; } #modal .pay.rf b { flex: 1 1 100%; } #modal .pay.rf .b b { flex: none; }
 #build nav{display:contents}@media (max-width:700px),(max-height:440px){#build nav{display:flex;gap:6px;flex:1 0 100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003);padding-right:22px}#build nav::-webkit-scrollbar{display:none}#build nav button{flex:none}}
+
+/* 一鍵佈置 */
+#build header .tg { background: linear-gradient(180deg, #c79bff, #7a4ab0); border-color: #ffe9a8; }
+#build .ls .ti { width: min(420px, 82vw); font-size: 15px; line-height: 1.6; }
+#build .ls .tb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#build .ls .tb button { flex: none; height: auto; min-height: 46px; flex-direction: row; justify-content: center; font: 700 16px var(--f); }
+#build .ls .tb .go { background: linear-gradient(180deg, #a4e08c, #4f9a4a); color: #12351a !important; border-color: #e6ffd2 !important; }
+@media (max-width: 700px) { #build header .fin { order: 1; } #build header span { order: 2; flex: 1 0 100%; } #build .ls:has(.ti) { flex-direction: column; align-items: stretch; } #build .ls .ti { width: auto; padding: 0 4px; } #build .ls .tb { justify-content: center; } }

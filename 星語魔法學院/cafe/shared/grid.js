@@ -79,5 +79,5 @@
     k = Object.keys(b).filter(function (i) { return i !== it.id && !(i in a); }); return k.length ? '會擋住通往' + C.fu[b[k[0]]].name + '的路' : '';
   }
   function seats(S) { var g = grid(S); if (!g.seats) g.seats = check(S).seats; return g.seats; }
-  C.grid = { floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
+  C.grid = { stuck: stuck, floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,7 +2,7 @@
  * 前後順序：每樣東西的深度＝占地中心的 (x+y)×10，人物再加一點。地板 → 牆 → 地毯 → 髒汙 → 家具與人物 → 泡泡。 */
 (function () {
   'use strict';
-  var C = window.CAFE, A = C.assets, R = C.grid, TW = 32, TH = 16, ZP = Math.SQRT2 * 32 * Math.sqrt(.75), sc = null, cam = null, S = null, dpr = 1, V = {}, stat = [], lay = -1, skinK = '', ghost = null, racks = [], sel = '', gridG = null, zoom = 1, T = 0, lots = [], lotK = '', site = null, FX = [], miss = [], glow = [], mk = null, live = [], tall = [], boxes = [], boxAt = [], who = '', fl = 0;
+  var C = window.CAFE, A = C.assets, R = C.grid, TW = 32, TH = 16, ZP = Math.SQRT2 * 32 * Math.sqrt(.75), sc = null, cam = null, S = null, dpr = 1, V = {}, stat = [], lay = -1, skinK = '', ghost = null, racks = [], sel = '', gridG = null, zoom = 1, T = 0, lots = [], lotK = '', site = null, FX = [], miss = [], glow = [], mk = null, live = [], tall = [], boxes = [], boxAt = [], wayG = null, who = '', fl = 0;
   var FILE = location.protocol === 'file:'; // 直接從資料夾點開網頁：瀏覽器不准讀圖片的像素，要改用一般圖片載入和 2D 畫布
   function X(x, y) { return (x - y) * TW; } function Yy(x, y) { return (x + y) * TH; }
   /* 一次只畫一層樓；fl＝正在看的那一層（0＝一樓）。樓上的格子 x 從 fl×gap 開始，所以點選、擺放、鏡頭都不用換算 */
@@ -228,5 +228,7 @@
     R.cells(g).forEach(function (c) { tile(mk, c[0], c[1], g.ok ? 0x6fe08a : 0xff4a5e, .5); }); var f = C.fu[g.k]; if (f.use === 'front' || f.use === 'both' || f.role === 'chair') { var me = R.cells(g); (f.use === 'both' ? [R.V[g.d], R.V[(g.d + 2) % 4]] : [R.V[g.d]]).forEach(function (v) { me.forEach(function (c) { var x = c[0] + v[0], y = c[1] + v[1]; if (!me.some(function (q) { return q[0] === x && q[1] === y; })) tile(mk, x, y, 0xffd95e, .45); }); }); } // 黃色：正面，要留空或朝向桌子
   }
   function area(r, old) { mk.clear(); if (r) for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) if (R.inside(S, x, y)) tile(mk, x, y, old ? 0xffd95e : 0x6fe08a, .5); } // 分區地板框選的範圍
-  C.view = { area: area, floor: function () { return fl; }, toFloor: toFloor, frame: function () { return fr(); }, ghostH: function () { return ghost ? ghost.height * ghost.originY / 2 : 0; }, boot: boot, draw: draw, event: event, fit: fit, pan: pan, zoomTo: zoomTo, zoom: function () { return zoom; }, cell: cell, wallCell: wallCell, screen: screen, pick: pick, itemAt: itemAt, lotAt: lotAt, overlay: overlay, ghost: setGhost, select: function (id) { sel = id; hot(); }, say: say, X: X, Y: Yy, ready: function () { return !!cam; } };
+  /* 動線箭頭：L＝[[x, y, dx, dy, 種類]…] */
+  function ways(L) { if (!wayG) { if (!L.length) return; wayG = sc.add.graphics().setDepth(7000); } wayG.clear(); L.forEach(function (a) { var t = function (f, s) { var x = a[0] + a[2] * f - a[3] * s, y = a[1] + a[3] * f + a[2] * s; return { x: X(x, y), y: Yy(x, y) }; }, p = [t(.36, 0), t(-.02, .26), t(-.02, .09), t(-.36, .09), t(-.36, -.09), t(-.02, -.09), t(-.02, -.26)]; wayG.fillStyle([0xffd95e, 0x8ff0b0, 0x9fd4ff][a[4]], .92); wayG.fillPoints(p, true); wayG.lineStyle(1.4, 0x3a1d5c, .9); wayG.strokePoints(p, true, true); }); }
+  C.view = { ways: ways, area: area, floor: function () { return fl; }, toFloor: toFloor, frame: function () { return fr(); }, ghostH: function () { return ghost ? ghost.height * ghost.originY / 2 : 0; }, boot: boot, draw: draw, event: event, fit: fit, pan: pan, zoomTo: zoomTo, zoom: function () { return zoom; }, cell: cell, wallCell: wallCell, screen: screen, pick: pick, itemAt: itemAt, lotAt: lotAt, overlay: overlay, ghost: setGhost, select: function (id) { sel = id; hot(); }, say: say, X: X, Y: Yy, ready: function () { return !!cam; } };
 })();
