@@ -1,17 +1,19 @@
-/* 星語魔法咖啡館：物流設備 10 款（擺飾）。node tests/cafe-depot.check.cjs。不連網、不碰任何存檔。 */
+/* 星語魔法咖啡館：物流設備、招牌各 10 款（擺飾）。node tests/cafe-depot.check.cjs。不連網、不碰任何存檔。 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', 'cafe', 'shared');
 for (const f of ['config', 'ingredients', 'dishes', 'furniture', 'people', 'assets', 'grid', 'econ', 'land', 'staff', 'sim', 'shop', 'offline', 'save', 'act', 'street', 'race', 'coop']) (0, eval)(fs.readFileSync(path.join(R, f + '.js'), 'utf8'));
 const C = globalThis.CAFE, M = C.sim, E = C.econ; let ok = 0, no = 0; const is = (v, t, x) => { v ? ok++ : (no++, console.log('❌ ' + t + (x === undefined ? '' : '　' + JSON.stringify(x)))); };
 const A = (S, ...a) => C.act(S, a), shop = (seed, lv) => { const S = C.save.fresh(seed); S.lv = lv; S.coin = 1e6; S.W = S.H = 20; S.lay++; return S; };
 /* 老師確認過的等級、價格、裝飾值 */
 const WANT = { 'box-small': [3, 100, 2], 'box-large': [3, 160, 3], crate: [4, 240, 5], 'box-pile': [5, 260, 5], sacks: [5, 280, 6], flatcart: [8, 420, 9], handtruck: [8, 480, 10], pallet: [10, 640, 13], coolbox: [12, 780, 16], 'depot-rack': [10, 900, 18] }, K = Object.keys(WANT);
-is(Object.keys(C.fu).filter(k => C.fu[k].cat === 'depot').sort().join() === K.slice().sort().join() && C.fuCat.depot, '分類裡剛好 10 款'); is(K.every(k => [C.fu[k].lv, C.fu[k].price, C.fu[k].deco].join() === WANT[k].join()), '等級、價格、裝飾值和確認的表一樣');
-is(K.every(k => C.fu[k].nw === 8 && !C.fu[k].role && !C.fu[k].shelf), '標了版本 8，只是擺飾'); is(K.every(k => ['se', 'sw', 'nw', 'ne'].slice(0, C.fu[k].dirs).every(d => fs.existsSync(path.join(R, '../img/fu-' + k + '-' + d + '.webp')))), '每個方向都有圖');
-const old = Object.keys(C.fu).filter(k => ['deco', 'live', 'wall'].includes(C.fu[k].cat)).map(k => C.fu[k].deco / C.fu[k].price); is(K.every(k => C.fu[k].deco / C.fu[k].price < Math.max(...old) * .8), '沒有比現有擺飾更划算');
-for (const k of K) { // 每一款：等級不夠不能買、扣款正確、每個方向都能擺、收回、賣半價、存檔讀檔相同
+const SIGN = { 'sign-kitchen': [3, 240, 5], 'sign-dine': [3, 240, 5], 'sign-open': [4, 300, 6], 'sign-shop': [5, 240, 5], 'sign-sale': [5, 320, 7], 'sign-depot': [8, 240, 5], 'sign-pair': [8, 420, 9], 'sign-daily': [10, 520, 11], 'sign-hello': [12, 800, 17], 'sign-flower': [35, 240, 5] }, G = Object.keys(SIGN); Object.assign(WANT, SIGN);
+is(Object.keys(C.fu).filter(k => C.fu[k].cat === 'sign').sort().join() === G.slice().sort().join() && C.fuCat.sign, '招牌剛好 10 款'); is(G.every(k => C.fu[k].nw === 9 && C.fu[k].dirs === 4), '招牌標了版本 9、四個方向'); is(['sign-sale', 'sign-pair', 'sign-daily'].every(k => /不會真的打折/.test(C.fu[k].note)), '促銷牌有說明目前不會打折');
+is(Object.keys(C.fu).filter(k => C.fu[k].cat === 'depot').sort().join() === K.slice().sort().join() && C.fuCat.depot, '分類裡剛好 10 款'); is([...K, ...G].every(k => [C.fu[k].lv, C.fu[k].price, C.fu[k].deco].join() === WANT[k].join()), '等級、價格、裝飾值和確認的表一樣');
+is(K.every(k => C.fu[k].nw === 8 && !C.fu[k].role && !C.fu[k].shelf), '標了版本 8，只是擺飾'); is([...K, ...G].every(k => !C.fu[k].role && !C.fu[k].shelf && ['se', 'sw', 'nw', 'ne'].slice(0, C.fu[k].dirs).every(d => fs.existsSync(path.join(R, '../img/fu-' + k + '-' + d + '.webp')))), '每個方向都有圖');
+const old = Object.keys(C.fu).filter(k => ['deco', 'live', 'wall'].includes(C.fu[k].cat)).map(k => C.fu[k].deco / C.fu[k].price); is([...K, ...G].every(k => C.fu[k].deco / C.fu[k].price < Math.max(...old) * .8), '沒有比現有擺飾更划算');
+for (const k of [...K, ...G]) { // 每一款：等級不夠不能買、扣款正確、每個方向都能擺、收回、賣半價、存檔讀檔相同
   const f = C.fu[k], L = shop(1, f.lv - 1), c0 = L.coin; is(A(L, 'place', k, 12, 12, 0).includes(f.lv + ' 級') && L.coin === c0, f.name + '：等級不夠不能買'); const S = shop(2, f.lv), c = S.coin, d0 = E.deco(S); is(A(S, 'place', k, 12, 12, 0) === '' && c - S.coin === f.price && E.deco(S) === d0 + f.deco, f.name + '：扣款和裝飾值');
   const id = S.items[S.items.length - 1].id; for (let d = 1; d < 4; d++) is((A(S, 'move', id, 12, 12, d) === '') === (d < f.dirs), f.name + '：方向 ' + d); is(C.save.dump(C.save.load(C.save.dump(S))) === C.save.dump(S), f.name + '：存檔讀檔相同'); const m = S.coin; is(A(S, 'sell', id) === '' && S.coin - m === f.price / 2 && E.deco(S) === d0, f.name + '：賣半價');
 }
 { const run = extra => { const S = shop(7, 12); S.items.forEach(() => 0); if (extra) K.forEach((k, i) => { const e = A(S, 'place', k, 10 + i % 4 * 2, 9 + (i / 4 | 0) * 3, 0); if (e) throw Error(k + e); }); is(C.grid.check(S).ok, '擺滿 10 款還能營業'); is(M.open(S) === '', '開店'); for (let i = 0; i < 6000; i++) { S.guests.forEach(g => { if (g.st === 'pay' && g.ready) M.addJob(S, 'pay', g.id, 'me'); }); M.step(S); if (i % 100 === 0) C.events(); } return S; }, a = run(0), b = run(1); is(M.perMin(a) > 0 && Math.abs(M.perMin(b) / M.perMin(a) - 1) < .1 && a.day.s.inc >= 0, '擺了之後客流沒有明顯改變', [M.perMin(a), M.perMin(b)]); }
 { const S = shop(9, 12); is(/門口/.test(A(S, 'place', 'crate', 0, S.door, 0)), '不能擋住門口'); is(A(S, 'place', 'depot-rack', 19, 19, 0) !== '' && A(S, 'place', 'depot-rack', 18, 19, 1) === '', '層架占 1×2 格'); }
-console.log((no ? '❌' : '✅') + ' 物流設備：通過 ' + ok + '，失敗 ' + no); process.exit(no ? 1 : 0);
+console.log((no ? '❌' : '✅') + ' 物流設備和招牌：通過 ' + ok + '，失敗 ' + no); process.exit(no ? 1 : 0);
