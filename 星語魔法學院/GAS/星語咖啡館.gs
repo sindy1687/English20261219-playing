@@ -103,6 +103,7 @@ function cfReset(b) { // 測試模式：玩家自己重新開店
   var me = cfMe(b), C = cfRules(), P = cfP(me.c, me.uid); if (me.c.live) throw new Error('正式開放後不能重新開店'); gdRun(function (T) { var now = Date.now(), d = T.get([P])[0], x; if (d && d.stop) throw new Error('這間咖啡館目前被暫停'); if (d) T.set(P + '/backup/r', { state: d.state, at: now, lv: d.lv, coin: d.coin, why: '玩家重新開店' }); x = cfNew(C, me, now); x.d.rev = d ? d.rev + 1 : 1; T.set(P, cfPack(x.d, x.S)); }); return { success: true };
 }
 function cafeAct(b) {
+  if (b && b.op === 'ver') return { success: true, ver: cfRules().cfg.rules }; // 版本查詢：不用登入，只回規則版本
   if (typeof gdSa !== 'function' || !gdSa()) return cfFail('setup', '咖啡館的雲端還沒有設定完成'); var op = String(b.op || '');
   try { if (op === 'open') return cfOpen(b); if (op === 'sync') return cfSync(b); if (op === 'reset') return cfReset(b); if (Object.prototype.hasOwnProperty.call(CF_ST, op)) { var me = cfMe(b); if (!me.c.street) throw new Error('商業街目前關閉中'); return CF_ST[op](b, me); } if (Object.prototype.hasOwnProperty.call(CF_RACE, op)) return CF_RACE[op](b, cfMe(b)); if (Object.prototype.hasOwnProperty.call(CF_COOP, op)) return CF_COOP[op](b, cfMe(b)); } catch (e) { if (e.gdRetry) return cfFail('busy', '現在比較多人使用，請再試一次。'); throw e; } throw new Error('沒有這個功能');
 }
@@ -396,7 +397,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 7,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 8,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -671,6 +672,17 @@ function cfRules() {
     'window-drape': { name: '紫簾窗', cat: 'wall', price: 480, lv: 4, size: [1, 1], dirs: 2, wall: 1, deco: 11, nw: 3 },
     'star-chart': { name: '星座盤', cat: 'wall', price: 620, lv: 5, size: [1, 1], dirs: 2, wall: 1, deco: 13, nw: 3 },
     'sconce': { name: '星光壁燈', cat: 'wall', price: 200, lv: 1, size: [1, 1], dirs: 2, wall: 1, deco: 6, light: 1 },
+    /* 物流設備：目前都是擺飾（圖由 tools/套用咖啡館物流圖.cjs 產生） */
+    'box-small': { name: '小紙箱', cat: 'depot', price: 100, lv: 3, size: [1, 1], dirs: 2, deco: 2, nw: 8 },
+    'box-large': { name: '大紙箱', cat: 'depot', price: 160, lv: 3, size: [1, 1], dirs: 2, deco: 3, nw: 8 },
+    'crate': { name: '木箱', cat: 'depot', price: 240, lv: 4, size: [1, 1], dirs: 2, deco: 5, nw: 8 },
+    'box-pile': { name: '紙箱堆', cat: 'depot', price: 260, lv: 5, size: [1, 1], dirs: 2, deco: 5, nw: 8 },
+    'sacks': { name: '麻布袋堆', cat: 'depot', price: 280, lv: 5, size: [1, 1], dirs: 2, deco: 6, nw: 8 },
+    'flatcart': { name: '平板車', cat: 'depot', price: 420, lv: 8, size: [1, 1], dirs: 4, deco: 9, nw: 8 },
+    'handtruck': { name: '進貨推車', cat: 'depot', price: 480, lv: 8, size: [1, 1], dirs: 4, deco: 10, nw: 8 },
+    'pallet': { name: '棧板貨堆', cat: 'depot', price: 640, lv: 10, size: [1, 1], dirs: 2, deco: 13, nw: 8 },
+    'coolbox': { name: '冷藏保溫箱', cat: 'depot', price: 780, lv: 12, size: [1, 1], dirs: 4, deco: 16, nw: 8 },
+    'depot-rack': { name: '倉庫層架', cat: 'depot', price: 900, lv: 10, size: [1, 2], dirs: 2, deco: 18, nw: 8 },
     /* 樓梯：蓋樓上時自動擺好，只能移動。st＝1 往上、-1 往下；上下兩座依樓層配對（grid.js 的 port） */
     'stair-up': { name: '往上的樓梯', cat: 'fix', price: 0, lv: 50, size: [2, 1], dirs: 2, role: 'stair', st: 1, use: 'front', deco: 0, nw: 6 },
     'stair-down': { name: '往下的樓梯', cat: 'fix', price: 0, lv: 50, size: [2, 1], dirs: 2, role: 'stair', st: -1, use: 'front', deco: 0, nw: 6 },
@@ -687,7 +699,7 @@ function cfRules() {
     'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
-  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
+  C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
   /* 地板與牆面：整間店一起換 */
   C.skin = {
     'fl-oak': { part: 'floor', name: '橡木地板', price: 0, lv: 1, deco: 0 }, 'fl-violet': { part: 'floor', name: '紫晶磚', price: 800, lv: 2, deco: 10 }, 'fl-marble': { part: 'floor', name: '星紋大理石', price: 1800, lv: 4, deco: 20 },

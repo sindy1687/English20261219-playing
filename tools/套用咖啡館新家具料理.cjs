@@ -43,7 +43,7 @@ async function piece(png, k, up, cell) {
   const im = await sharp(png).resize({ width: Math.round((await sharp(png).metadata()).width * k) }).png().toBuffer({ resolveWithObject: true }), w = im.info.width, h = im.info.height, below = cell * 32 + 16, CW = Math.max(cell * 128 + 40, w + 8), H = Math.max(below + h - up + 4, below + 20), rx = cell * 128 * .5 * (up < 24 ? .72 : .98);
   return sharp({ create: { width: CW, height: H, channels: 4, background: '#0000' } }).composite([{ input: Buffer.from(`<svg width="${CW}" height="${H}"><defs><radialGradient id="g"><stop offset=".45" stop-color="#1a0a28" stop-opacity=".34"/><stop offset="1" stop-color="#1a0a28" stop-opacity="0"/></radialGradient></defs><ellipse cx="${CW / 2}" cy="${H - below}" rx="${rx}" ry="${rx / 2}" fill="url(#g)"/></svg>`) }, { input: im.data, left: Math.round((CW - w) / 2), top: Math.round(H - below + up - h) }]).png().toBuffer();
 }
-module.exports = { clean };
+module.exports = { clean, piece };
 if (require.main === module) (async () => {
   const find = n => path.join(RAW, n + '.webp'), put = (s, n) => s.webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, n + '.webp')); let n = 0;
   const D = await grid(find('料理-2026-12'), 1, 360); for (let i = 0; i < 10; i++) await put(sharp(D[i]).resize(128, 128, { fit: 'contain', background: '#0000' }), 'di-' + DI[i]);
