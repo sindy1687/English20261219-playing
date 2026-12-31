@@ -60,7 +60,7 @@ const ctx = vm.createContext({ console, Logger: { log() { } }, Date: D,
   UrlFetchApp: { fetch: (url, o) => { let r; if (/oauth2/.test(url)) { const [h, p, s] = o.payload.assertion.split('.'); r = crypto.createVerify('RSA-SHA256').update(h + '.' + p).verify(keys.publicKey, Buffer.from(s, 'base64url')) ? [200, { access_token: 'tok' }] : [400, {}]; } else { if (o.headers.Authorization !== 'Bearer tok') r = [401, {}]; else r = fsCall(url, JSON.parse(o.payload)); } return { getResponseCode: () => r[0], getContentText: () => JSON.stringify(r[1]) }; } },
   ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 1 } }, DriveApp: {}, ScriptApp: {}, MailApp: {}, HtmlService: {} });
 const keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
-for (const f of ['星語魔法學院雲端.gs', '星語學習.gs', '星語公會.gs', '星語公會魔王.gs', '星語公會養成.gs', '星語公會排行.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'GAS', f), 'utf8'), ctx, { filename: f });
+for (const f of ['星語魔法學院雲端.gs', '星語學習.gs', '星語社群交易.gs', '星語公會.gs', '星語公會魔王.gs', '星語公會養成.gs', '星語公會排行.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'GAS', f), 'utf8'), ctx, { filename: f });
 const SAVES = {}; ctx.__saves = SAVES; vm.runInContext('loadSave = function (n) { return { data: __saves[n] || {} }; };', ctx);
 const G = s => vm.runInContext(s, ctx);
 let sidN = 200000; const SID = {}, HEADu = G('HEAD.user');

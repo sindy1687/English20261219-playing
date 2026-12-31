@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
 const root=path.resolve(__dirname,'..');const ctx={console,Date,Math,JSON,Number,Array,Object,String,Error,RegExp};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(root,'GAS/星語魔法學院雲端.gs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'GAS/星語學習.gs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'GAS/currency-exchange.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'GAS/星語魔法學院雲端.gs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'GAS/星語學習.gs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'GAS/星語社群交易.gs'),'utf8')+'\n'+fs.readFileSync(path.join(root,'GAS/currency-exchange.gs'),'utf8'),ctx);
 let tables={},nextId=1,fail=false,atomicCalls=0,locked=false;
 function tab(n){if(!tables[n])tables[n]={id:nextId++,data:[['header']]};return {getSheetId:()=>tables[n].id,getDataRange:()=>({getValues:()=>structuredClone(tables[n].data)}),getRange:(r,c,nr,nc)=>({getValues:()=>Array.from({length:nr},(_,i)=>Array.from({length:nc},(_,j)=>tables[n].data[r-1+i]?.[c-1+j]??'')),setValues:vs=>{vs.forEach((a,i)=>{tables[n].data[r-1+i]||=[];a.forEach((v,j)=>tables[n].data[r-1+i][c-1+j]=v);});}})};}
 ctx.sheet=tab;ctx.exTable=(n)=>tab(n);ctx.book=()=>({getId:()=> 'test'});ctx.SpreadsheetApp={flush(){}};ctx.txCache=()=>null;
