@@ -490,7 +490,8 @@ function paintClocks() {
     var meter=node.querySelector('.foe-cd'), lv=Math.max(1,Math.min(4,u.cd)); // CD 1 紅、2 橘、3 藍、4 以上綠
     if (!meter) {meter=document.createElement('div'); node.appendChild(meter);}
     meter.className='foe-cd c'+lv; meter.style.setProperty('--cc', CD_COLOR[lv]);
-    var tag=(u.aoe?'範圍':'')+(u.msb&&u.msb.scd0?(u.aoe?'・':'')+'技能 '+u.msb.scd:'');
+    var tag=(u.aoe?'範圍':'')+(u.msb&&u.msb.scd0?(u.aoe?'・':'')+'技能 '+u.msb.scd:'')+(u.skTag?(u.aoe?'・':'')+u.skTag:''); // skTag：盤面干擾技能的預告
+    if (u.skTag) meter.className += u.skNow ? ' sk sk1' : ' sk';
     meter.innerHTML='<b>'+u.cd+'</b><span>'+(u.cd<=1?'下回合攻擊':'回合後攻擊')+(tag?'<em>'+tag+'</em>':'')+'</span>';
     meter.title = 'L' + u.lv + '｜攻擊 ' + u.atk + '｜回復 ' + u.rec + '｜治療倒數 ' + u.healCd;
   });
@@ -505,6 +506,7 @@ function paintClocks() {
       '<br>攻擊 ' + (u.skills ? unitAttack(u) : u.atk) + ' · 回復 ' + u.rec +
       '<br>攻擊倒數 ' + u.cd + ' · 週期 ' + u.cd0 + ' 回合 · 初始 ' + (u.cdInit || u.cd0) +
       (u.msb && u.msb.scd0 ? '<br>技能倒數 ' + u.msb.scd + ' · 週期 ' + u.msb.scd0 + ' 回合' : '') +
+      (u.skInfo ? '<br>' + u.skInfo : '') +
       (healing ? '<br>治療倒數 ' + u.healCd + ' · CD ' + u.healCd0 + ' 回合' : '') +
       (ORB_CD.foes[u.ftype].phases.length ? '<br>半血後加速，最低 CD 1' : '') + '</p>';
   }).join('');

@@ -7,7 +7,12 @@ const JOBS = [ // out 檔名、src 原圖開頭、cells 要取的格子（0～9�
   { out: 'ob-boom.webp', src: '529a0995', cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], cols: 5, size: 200, crop: 318 }, // 上排火焰爆炸、下排星辰爆炸
   { out: 'ob-seal.webp', src: 'c7d7ce9f', cells: [9], cols: 1, size: 160, crop: 280 },                       // 封印：單一格
   { out: 'ob-seal-2x2.webp', src: 'b2a98ad8', cells: [3], trim: 260 }, { out: 'ob-seal-3x3.webp', src: 'b2a98ad8', cells: [9], trim: 260 }, // 封印外框（trim：去掉透明邊，長邊縮到這個像素）
-  { out: 'ob-seal-row.webp', src: 'b2a98ad8', cells: [4], trim: 300 }, { out: 'ob-seal-col.webp', src: 'b2a98ad8', cells: [5], trim: 260 }, { out: 'ob-seal-cross.webp', src: 'b2a98ad8', cells: [6], trim: 300 }
+  { out: 'ob-seal-row.webp', src: 'b2a98ad8', cells: [4], trim: 300 }, { out: 'ob-seal-col.webp', src: 'b2a98ad8', cells: [5], trim: 260 }, { out: 'ob-seal-cross.webp', src: 'b2a98ad8', cells: [6], trim: 300 },
+  { out: 'ob-stone.webp', src: 'c7d7ce9f', cells: [6, 7], cols: 2, size: 160, crop: 280 },                 // 石化：1 層、2～3 層
+  { out: 'ob-vine.webp', src: 'd1737734', cells: [5], cols: 1, size: 160, crop: 290 },                      // 藤蔓
+  { out: 'ob-break2.webp', src: 'd1737734', cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], cols: 5, size: 160, crop: 316 }, // 上排石化碎裂、下排藤蔓消散
+  { out: 'ob-status.webp', src: '29e18609', cells: [5, 6, 7], cols: 3, size: 128, crop: 252 },              // 毒珠、詛咒、黑暗珠
+  { out: 'ob-shields.webp', src: '84ea22de', cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], cols: 5, size: 96, crop: 270 } // 敵人護盾與技能圖示
 ];
 (async () => {
   const k = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'zcut-')), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });

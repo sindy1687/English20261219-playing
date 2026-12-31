@@ -2262,6 +2262,21 @@ var Sfx = (function () {
         case 'seal-make': bell(50, 0, .5, .06); bell(57, .1, .6, .045); bell(69, .2, .7, .03); break;
         case 'seal-hit': bell(64, 0, .16, .05); bell(76, .04, .2, .035); break;
         case 'seal-break': [69, 76, 81, 88].forEach(function (n, i) { bell(n, i * .04, .4, .04); }); air(0, .22, 900, 4000, .08); break;
+        case 'stone-make': air(0, .2, 500, 90, .16); bell(40, .02, .3, .08); break;
+        case 'stone-hit': air(0, .08, 1400, 300, .12); bell(52, 0, .1, .05); break;
+        case 'stone-break': air(0, .3, 1800, 120, .22); bell(45, .02, .3, .07); break;
+        case 'vine-make': gliss(0, 0, 4, .07, .035, 60); air(0, .3, 700, 1600, .05); break;
+        case 'vine-hit': air(0, .1, 2400, 900, .08); break;
+        case 'vine-break': air(0, .22, 3000, 700, .12); bell(76, .05, .25, .04); break;
+        case 'poison-make': bell(58, 0, .3, .05); bell(64, .08, .3, .04); bell(57, .16, .4, .04); break;
+        case 'poison': air(0, .3, 900, 200, .14); bell(46, .04, .5, .08); break;
+        case 'fog-make': air(0, .6, 500, 120, .12); bell(43, .05, .7, .05); break;
+        case 'curse-make': bell(49, 0, .6, .07); bell(55, .12, .6, .05); break;
+        case 'curse-go': air(0, .45, 1600, 60, .24); bell(37, .02, .7, .12); break;
+        case 'time-cut': [84, 80, 76, 72].forEach(function (n, i) { bell(n, i * .09, .12, .05); }); break;
+        case 'foe-heal': bell(72, 0, .4, .045); bell(76, .08, .4, .045); bell(79, .16, .5, .04); break;
+        case 'foe-shield': bell(62, 0, .6, .06); bell(69, .06, .7, .05); break;
+        case 'shield-break': air(0, .25, 3200, 500, .18); bell(81, .02, .3, .05); break;
         case 'orb-make': bell(84, 0, .25, .045); bell(91, .07, .35, .045); break;
         case 'bomb': air(0, .32, 1500, 80, .28); bell(33, .02, .4, .14); break;
         case 'bomb-star': air(0, .5, 2600, 90, .26); bell(31, .02, .6, .13); [79, 86, 91].forEach(function (n, i) { bell(n, .08 + i * .06, .6, .035); }); break;
@@ -3646,6 +3661,7 @@ function enemyUnit(spec) {
   u.cdInit = u.cd; u.cdLock = rank >= 3 || !!(ov && ov.cd && !ov.cdAuto); // 頭目與關卡指定的 CD 不參與錯開
   if (ov && ov.fix) u.fixCd = true;
   if (ov && ov.name) { u.base = u.name; u.name = ov.name; }
+  if (ov && ov.bsk) u.bsk = ov.bsk; // 盤面干擾技能（cardgame-orbs.js 的 SKILLS）
   if (ov && ov.msb) u.msb = JSON.parse(JSON.stringify(ov.msb));
   if (ov && ov.max) u.max = Math.max(u.hp, ov.max); // 公會魔王：血條用全公會共同的總血量
   if (ov && ov.gbo) u.gbo = JSON.parse(JSON.stringify(ov.gbo));
@@ -3838,6 +3854,7 @@ function showWave() {
 }
 function syncFoeHp() { var f = BT.foe; if (!f.units) return; f.units = f.units.filter(function (u) { return u.hp > 0; }); f.hp = f.units.reduce(function (n, u) { return n + u.hp; }, 0); }
 function hurtFoe(u, amount) { // 一隻敵人受到一次傷害：回傳實際扣掉的生命；處理變身、復活、擊破。擊破後 u.hp 為 0，由 syncFoeHp 移出隊伍
+  if (u.obSh) amount = OB.soak(u, amount); // 魔法護盾先吸收
   var f = BT.foe, sk = u.skills || [], dealt = Math.max(0, Math.min(u.hp, Math.round(amount)));
   if (!dealt) return 0;
   u.hp -= dealt; if (u.hp > 0) return dealt;
@@ -3901,7 +3918,7 @@ function paintFoeHp() { // 只更新血條，不重畫敵人（動畫不會中�
   if (!BT.foe.units) return;
   document.querySelectorAll('#cgStage .wave-unit').forEach(function (n) {
     var u = BT.foe.units.filter(function (x) { return x.id === n.dataset.id; })[0], hp = u ? u.hp : 0, bar = n.querySelector('.moss-hp'); if (!bar) return;
-    bar.firstChild.style.width = (u ? 100 * hp / u.max : 0) + '%'; bar.lastChild.textContent = u ? fmt(hp) + ' / ' + fmt(u.max) : '0';
+    bar.firstChild.style.width = (u ? 100 * hp / u.max : 0) + '%'; bar.lastChild.textContent = u ? fmt(hp) + ' / ' + fmt(u.max) : '0'; OB.paintFoe(n, u);
   });
 }
 function enemyEffects() {
@@ -4673,7 +4690,7 @@ CG.battle = function (isle, idx) {
   }, next: function () { return idx < 9 && isleStage(isle, idx + 1, d).open ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
-/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '3')({
+/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '4')({
   CGD: CGD, cardDef: cardDef, BCFG: BCFG, Sfx: Sfx, diffIdx: diffIdx, ORBS: ORBS, instStats: instStats, leaderMatches: leaderMatches, starAb: starAb, STAR_AB: STAR_AB, fmt: fmt, livingFoes: livingFoes,
   pickFoe: pickFoe, elMult: elMult, foeHitPos: foeHitPos, hurtFoe: hurtFoe, dmgFloat: dmgFloat, hitFlash: hitFlash, syncFoeHp: syncFoeHp, updBars: updBars, bMs: bMs, $: $, centerOf: centerOf, drawTeam: drawTeam,
   drawSkills: drawSkills, bSpd: bSpd, foeHitFx: foeHitFx, SHIELDS: SHIELDS, bossMech: bossMech, mechActive: mechActive, msShieldOn: msShieldOn, msCut: msCut, ELEMENTS: ELEMENTS, esc: esc, orbAnimIn: orbAnimIn, msCast: msCast,
@@ -4684,8 +4701,8 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
-/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '2')({
-  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle,
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '3')({
+  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle, fmt: fmt, centerOf: centerOf, enemies: enemies, enemyHeal: enemyHeal, hitParty: hitParty, foeNode: foeNode,
   get BT() { return BT; }
 });
 CG.drill = OB.drillMenu; // 機關練習場
@@ -4765,6 +4782,7 @@ function moveSeconds() {
   if (BT.foe && hasPower('縮時')) s -= 3;
   if (BT.foe && BT.foe.units) mechVal('time').forEach(function (t) { s -= t; }); // 星座守護魔王縮短轉珠時間
   if (BT.foe && hasPower('時空逆流') && BT.foe.units[0] && BT.foe.units[0].hp <= BT.foe.units[0].max * .7) s -= 2; // 水瓶座魔王第二階段起
+  s -= OB.timeCut(); // 怪物技能：縮短轉珠時間
   return Math.max(3, s);
 }
 function showCombo(n, extra, study) {
@@ -5107,7 +5125,7 @@ function autoStep() {
     for (var i = 0; i < 30; i++) [i + 1, i + 6].forEach(function (j) {
       if (j > 29 || !canMoveOrb(i) || !canMoveOrb(j) || (j === i + 1 && i % 6 === 5)) return;
       var tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
-      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length; if (n && OB.on()) n += OB.gain(hits) * 12 + OB.spGain(hits) * 40; // 有障礙時優先破解、優先引爆特殊珠
+      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length; if (n && OB.on()) n = Math.max(1, n + OB.gain(hits) * 12 + OB.spGain(hits) * 40 + OB.orbGain(hits)); // 有障礙時優先破解、優先引爆特殊珠
       tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
       if (n > bs) { bs = n; best = [i, j]; }
     });
@@ -5334,6 +5352,7 @@ async function resolve() {
   syncFoeHp();
   var healSum = Math.round(heal * (1 + BT.rec / 5000) * mult) + Math.round(supHeal) + Math.round(starRain()); // 回復珠＋支援型角色回復，攻擊結算後補血
   if (healSum) { Sfx.play('reveal-n'); healParty(healSum); healFx(Math.round(healSum * starHealM())); }
+  if (OB.poisonHurt()) { updBars(); drawTeam(); if (BT.hp <= 0) return lose(); } // 毒珠：補血之後、敵人行動之前，一回合只結算一次
   if (BT.turn % STAR_AB.tank.s.every === 0) starGuard();
   showCombo(combo, extra, BT.studyCombo);
   updBars(); drawTeam();
@@ -5345,7 +5364,7 @@ async function resolve() {
   } else {
     setPhase('enemy');
     if (BT.opt.moss) mossTurn();
-    else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); }
+    else { if (BT.opt.waves) enemyEffects(); foeMsg = enemyTurn(); if (BT.hp > 0) OB.foeTurn(); }
     if (!BT.doomed) { var sa = starAfterFoe(); if (sa.length) foeMsg = [foeMsg].concat(sa).filter(Boolean).join(' · '); }
     if (BT.opt.wb && BT.hp > 0 && !BT.party.some(function (p) { return p && p.hp > 0; })) BT.hp = 0; // 世界王：隊員全部倒下＝結算
     if (BT.hp <= 0 || BT.doomed) { if (BT.doomed) $('cgMsg').textContent = '死亡倒數歸零…'; updBars(); drawTeam(); if (BT.opt.wb) $('cgMsg').textContent = '隊伍全部倒下，結算傷害…'; return lose(); }
@@ -5366,7 +5385,7 @@ async function resolve() {
     if (foeMsg) note.push(foeMsg);
     if (note.length) $('cgMsg').textContent = note.join(' · ');
   }
-  var obMsg = OB.turnEnd(); if (obMsg) $('cgMsg').textContent = obMsg;
+  var obMsg = OB.turnEnd(); if (obMsg) $('cgMsg').textContent = [foeMsg, obMsg].filter(Boolean).join('・');
   setPhase('input');
   newQuiz(); drawSkills(); autoStep();
 }
