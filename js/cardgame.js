@@ -4659,7 +4659,7 @@ CG.battle = function (isle, idx) {
   }, next: function () { return idx < 9 && isleStage(isle, idx + 1, d).open ? { label: '下一關', go: function () { CG.battle(isle, idx + 1); } } : null; } });
 };
 var BT = null;
-/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '2')({
+/*@rules*/ var RULES = cgPart('CG_RULES', 'cardgame-rules', '3')({
   CGD: CGD, cardDef: cardDef, BCFG: BCFG, Sfx: Sfx, diffIdx: diffIdx, ORBS: ORBS, instStats: instStats, leaderMatches: leaderMatches, starAb: starAb, STAR_AB: STAR_AB, fmt: fmt, livingFoes: livingFoes,
   pickFoe: pickFoe, elMult: elMult, foeHitPos: foeHitPos, hurtFoe: hurtFoe, dmgFloat: dmgFloat, hitFlash: hitFlash, syncFoeHp: syncFoeHp, updBars: updBars, bMs: bMs, $: $, centerOf: centerOf, drawTeam: drawTeam,
   drawSkills: drawSkills, bSpd: bSpd, foeHitFx: foeHitFx, SHIELDS: SHIELDS, bossMech: bossMech, mechActive: mechActive, msShieldOn: msShieldOn, msCut: msCut, ELEMENTS: ELEMENTS, esc: esc, orbAnimIn: orbAnimIn, msCast: msCast,
@@ -5362,7 +5362,7 @@ CG.skillInfo = function (i) {
   ov.innerHTML = '<div class="pb sk-pop" role="dialog"><button class="ci-x" aria-label="關閉">✕</button>' +
     '<div class="sk-head"><div class="sk-face">' + teamPortrait(d, c.stage) + '</div><div><b>' + esc(d.zh) + '</b><small>' + esc(d.en) + '</small><span>' + esc(d.job + '・' + ELEMENTS[d.el].name + '屬性') + '</span></div></div>' +
     '<div class="sk-box"><div class="sk-tit"><em class="tag a">主動</em><b>' + esc(d.skill.name) + '</b><span class="cdr">' + (skMaxOf(d) ? '技能 Lv.' + skillLv(c) + '・' : '') + 'CD ' + skillCd(c) + '</span></div><p>' + esc(d.skill.desc) + (skillLvTxt(d, skillLv(c)) ? '<br><small>技能 Lv.' + skillLv(c) + ' 加成：' + esc(skillLvTxt(d, skillLv(c))) + '</small>' : '') + '</p></div>' +
-    starAbHtml(c, s.stars) + '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + '・攻擊 CD ' + p.acd0 + ' 回合') + '</div>' +
+    starAbHtml(c, s.stars) + '<div class="sk-stat">' + esc(ORB_CD.roles[p.role].name + '・攻擊 ' + fmt(s.atk) + (p.acd0 ? '・攻擊 CD ' + p.acd0 + ' 回合' : '・消到自己屬性的珠就會攻擊')) + '</div>' +
     '<div class="sk-state' + (canCast ? ' ok' : '') + '">' + esc(stat) + '</div>' +
     '<button type="button" class="sk-cast"' + (canCast ? '' : ' disabled') + '>發動技能</button></div>';
   ov.querySelector('.sk-cast').onclick = function () { ov.remove(); CG.skill(i); };

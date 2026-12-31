@@ -102,6 +102,7 @@ function groupShape(cells) {
 /*@body2*/
 /* ======================================================================
    轉珠戰鬥 CD 規則（回合制）：每移動一次珠子算一回合
+   - 2026-12-31 起 heroWait 關閉：角色消到自己屬性的珠子就一定攻擊，下面兩條的等待規則不生效；改回 true 就恢復
    - 攻擊 CD：角色攻擊後要等幾回合才能再攻擊；CD 0 = 就緒。與技能 CD 分開計算。
    - 就緒角色只有在自己屬性的珠子被消除時才攻擊；沒消到就保持就緒，不消耗 CD。
    - 攻擊目標：一組 3～4 顆打單體（鎖定的敵人優先，其次 CD 最短、再其次生命最少）；同一組 5 顆以上打全體，每隻都受完整傷害
@@ -110,6 +111,7 @@ function groupShape(cells) {
    ====================================================================== */
 // 可調參數：之後調整數值只要改這張表
 var ORB_CD = {
+  heroWait: false, // 角色攻擊後要不要等待：false＝消到珠就攻擊
   roles: { // 角色定位：基礎攻擊 CD（回合）、傷害倍率
     atk:   { name: '攻擊型', cd: 2, mult: 1.0, note: '攻擊頻率高，傷害較低' },
     melee: { name: '近戰型', cd: 3, mult: 1.4, note: '攻擊頻率低，單次傷害高' },
@@ -136,6 +138,7 @@ function heroRole(c) {
   return ORB_CD.jobs[cardDef(c.cid).job] || 'atk';
 }
 function heroCd(c, role) {
+  if (!ORB_CD.heroWait) return 0;
   var star = instStats(c).stars, r = ORB_CD.star, cut = Math.max(0, star - r.from) * r.per;
   return Math.max(r.min, ORB_CD.roles[role].cd - cut);
 }
