@@ -1,10 +1,10 @@
 // 遊樂園後端測試：真正的主程式＋「星辰遊樂園.gs」，試算表用記憶體模擬。執行：node tests/park.check.cjs [專案資料夾]　不會連線到正式資料。
 const fs = require('fs'), path = require('path'), root = process.argv[2] || path.join(__dirname, '..'), cp = require('child_process');
 const src = fs.readFileSync(path.join(__dirname, 'guild-backend.check.cjs'), 'utf8').split('/* ---- 1. ')[0].replace("process.argv[2] || path.join(__dirname, '..')", JSON.stringify(root));
-const { user, ctx, tabs, vm, tick, ok, res } = new Function('require', '__dirname', 'process', src + ';return {user,ctx,tabs,vm,ok,tick:ms=>{now+=ms},res:()=>[pass,fail]}')(require, __dirname, process);
+const { user, ctx, tabs, vm, tick, ok, res, relog } = new Function('require', '__dirname', 'process', src + ';return {relog,user,ctx,tabs,vm,ok,tick:ms=>{now+=ms},res:()=>[pass,fail]}')(require, __dirname, process);
 vm.runInContext(fs.readFileSync(path.join(root, 'GAS/星辰遊樂園.gs'), 'utf8'), ctx);
 let sync = 1; try { cp.execFileSync(process.execPath, [path.join(__dirname, '../tools/同步遊樂園規則.cjs'), root, '--check']); } catch (e) { sync = 0; } ok('遊戲和雲端的規則一模一樣', sync);
-const post = (u, action, o = {}) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action, username: u, token: 'tok-' + u, ...o }) } })), R = ctx.PK_R, G = ctx.PK_GAMES, rows = n => (tabs[n] || []).slice(1);
+const post = (u, action, o = {}) => (relog(u), JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action, username: u, token: 'tok-' + u, ...o }) } }))), R = ctx.PK_R, G = ctx.PK_GAMES, rows = n => (tabs[n] || []).slice(1);
 /* 自動玩家：用規則產生一份合理的操作紀錄 */
 const bot = {
   merge(seed, m, max = 9999) { const S = R.merge.init(seed, m); let l = ''; while (l.length < max && !R.merge.stuck(S)) { const c = 'LDRU'.split('').map(k => [k, R.merge.slide(S.b, k, S.n)]).filter(x => x[1].ch).sort((a, b) => b[1].sc - a[1].sc)[0][0]; R.merge.step(S, c); l += c; } return [l, S]; },
