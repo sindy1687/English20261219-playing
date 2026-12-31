@@ -5673,3 +5673,34 @@ svg.wq-links circle { fill: #fff; stroke: #a855f7; stroke-width: 3; }
 .sk-pop .sab { font-size:14px; }
 .cg-float.star-ab { color:#fff3c4; font-size:15px; font-weight:800; white-space:nowrap; text-shadow:0 0 6px #6a35a8,0 1px 3px #000; }
 .bs-card .stars.n { letter-spacing:0; font-weight:800; }
+
+/* ===== 盤面機關：障礙圖層（透明圖，蓋在珠子上，不換掉原本的珠子） ===== */
+#cgStage .ob { position:absolute; top:1%; bottom:1%; left:50%; aspect-ratio:1; transform:translateX(-50%); z-index:1; pointer-events:none; background:url(../assets/battle/ob-cells.webp) 0 0/600% 100% no-repeat; }
+#cgStage .ob b { position:absolute; right:-7px; bottom:-2px; min-width:26px; height:26px; padding:0 4px; box-sizing:border-box; border-radius:13px; border:2px solid #fff; font:900 17px/22px sans-serif; text-align:center; color:#fff; text-shadow:0 1px 2px #0008; }
+#cgStage .ob-ice.h2 { background-position:20% 0; }
+#cgStage .ob-ice.h3 { background-position:40% 0; }
+#cgStage .ob-ice b { background:#2b7fd6; }
+#cgStage .ob-lock { background-position:60% 0; }
+#cgStage .ob-lock.h2 { background-position:80% 0; }
+#cgStage .ob-lock.h3 { background-position:100% 0; }
+#cgStage .ob-lock b { background:#7a3fc0; border-color:#f3d27a; }
+#cgStage .ob-ice:has(+ .ob-lock) b { right:auto; left:-18px; }
+.ob-fx { position:fixed; z-index:82; width:0; height:0; pointer-events:none; }
+.ob-fx.make::before { content:''; position:absolute; width:var(--s); height:var(--s); margin:calc(var(--s) / -2); border-radius:22%; border:3px solid #cdefff; box-shadow:0 0 16px #8fdcff, inset 0 0 16px #8fdcff; animation:obMake .5s ease-out both; }
+.ob-fx.lock.make::before { border-color:#ffe08a; box-shadow:0 0 16px #ffc84a, inset 0 0 16px #a56bff; }
+.ob-fx.break::before { content:''; position:absolute; width:calc(var(--s) * 1.15); height:calc(var(--s) * 1.15); margin:calc(var(--s) * -.575); background:url(../assets/battle/ob-break.webp) 0 0/500% 200% no-repeat; animation:obBreak .55s steps(1) both; }
+.ob-fx.lock.break::before { background-position-y:100%; }
+.ob-fx.break i { display:none; }
+@keyframes obBreak { 0% { background-position-x:0; } 15% { background-position-x:25%; } 35% { background-position-x:50%; } 55% { background-position-x:75%; } 80% { background-position-x:100%; } 100% { background-position-x:100%; opacity:0; } }
+.ob-fx i { position:absolute; width:calc(var(--s) * .2); height:calc(var(--s) * .2); margin:calc(var(--s) * -.1); background:linear-gradient(135deg,#fff,#6fc3ff); clip-path:polygon(50% 0,100% 60%,35% 100%,0 35%); animation:obShard .6s cubic-bezier(.1,.7,.5,1) both; }
+.ob-fx.lock i { background:linear-gradient(135deg,#fff3c0,#b8862b); border-radius:50%; clip-path:none; }
+.ob-fx.hit i { width:calc(var(--s) * .11); height:calc(var(--s) * .11); }
+.ob-fx i:nth-child(1) { --x:-.6; --y:-.5; } .ob-fx i:nth-child(2) { --x:.6; --y:-.55; } .ob-fx i:nth-child(3) { --x:-.7; --y:.25; } .ob-fx i:nth-child(4) { --x:.7; --y:.2; } .ob-fx i:nth-child(5) { --x:-.2; --y:.65; } .ob-fx i:nth-child(6) { --x:.25; --y:.7; }
+@keyframes obShard { to { transform:translate(calc(var(--s) * var(--x)),calc(var(--s) * var(--y))) rotate(200deg) scale(.5); opacity:0; } }
+@keyframes obMake { from { transform:scale(1.5); opacity:0; } 60% { opacity:1; } to { transform:scale(1); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .ob-fx { display:none; } }
+.cg-modal .box:has(.ob-drill) { background:linear-gradient(180deg,#fdf5e2,#efdcb0); max-width:520px; }
+.ob-drill p { margin:0 0 12px; font-size:15px; line-height:1.6; }
+.ob-drill button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; padding:12px 16px; border:2px solid #c9a24b; border-radius:14px; background:linear-gradient(180deg,#6b46b8,#3c2277); color:#fff; font:inherit; font-size:17px; text-align:left; cursor:pointer; }
+.ob-drill button small { color:#ffe9b0; font-size:14px; }
+.ob-drill button.x { justify-content:center; margin:4px 0 0; background:#fff8e6; color:#5a359f; }

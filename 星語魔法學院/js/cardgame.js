@@ -2253,6 +2253,13 @@ var Sfx = (function () {
         case 'aoe': air(0, .5, 420, 5200, .12); [55, 62, 67].forEach(function (m, i) { bell(m, .05 + i * .05, .6, .05); }); break;
         case 'aim': bell(88, 0, .16, .05); bell(95, .07, .3, .05); break;
         case 'aim-off': bell(83, 0, .18, .035); break;
+        case 'ice-make': bell(91, 0, .35, .03); bell(98, .06, .5, .025); break; // 盤面機關
+        case 'ice-hit': bell(96, 0, .14, .04); air(0, .08, 5000, 3000, .05); break;
+        case 'ice-break': [96, 100, 103, 91].forEach(function (n, i) { bell(n, i * .035, .3, .035); }); air(0, .2, 6000, 2000, .08); break;
+        case 'lock-make': bell(55, 0, .2, .05); bell(62, .07, .2, .045); break;
+        case 'lock-hit': bell(67, 0, .1, .05); bell(74, .03, .1, .04); break;
+        case 'lock-break': air(0, .16, 2600, 300, .14); bell(71, .02, .22, .06); bell(59, .08, .3, .05); break;
+        case 'reshuffle': gliss(0, 0, 6, .05, .045, 72); break;
         case 'hurt': air(0, .4, 680, 90, .25); bell(35, .08, .7, .14); break;
         case 'miss': bell(62, 0, .4, .065); bell(57, .14, .46, .06); break;
         case 'loss': [64,60,57,52].forEach(function (n,i) { bell(n,i*.22,1.6,.09); }); break;
@@ -3546,7 +3553,7 @@ function pgAdv() {
     unlocked = storyUnlocked(ch);
   var diffRow = '<div class="story-diffs">' + DIFFS.map(function (n, di) {
     return '<button class="diff d' + di + (advDiff === di ? ' on' : '') + '" onclick="CG.advDiff(' + di + ')">' + n + '</button>';
-  }).join('') + '<button class="diff prac' + (advPractice ? ' on' : '') + '" title="轉珠時間 +5 秒，通關不計入紀錄" onclick="CG.advPractice()">練習</button></div>' +
+  }).join('') + '<button class="diff prac' + (advPractice ? ' on' : '') + '" title="轉珠時間 +5 秒，通關不計入紀錄" onclick="CG.advPractice()">練習</button><button class="diff prac" title="練習破解冰凍和鎖鏈，沒有獎勵" onclick="CG.drill()">機關練習場</button></div>' +
     '<p class="diff-info d' + advDiff + '"><b>' + DIFFS[advDiff] + '</b>敵人生命 ×' + (BCFG.diffHp[advDiff] || 1) + '、攻擊 ×' + (BCFG.diffAtk[advDiff] || 1) + '　轉珠 ' + (BCFG.diffTime[advDiff] || 8) + ' 秒　金幣 ×' + (BCFG.diffCoin[advDiff] || 1) + '　戰力門檻 ×' + diffGateMult(advDiff).toFixed(1) + (advPractice ? '　｜　練習：轉珠 +5 秒，不計紀錄' : '') + '</p>';
   var tabs = '<div class="story-chs">' + chaps.map(function (c, i) {
     var ok = storyUnlocked(i), s = storyStars(i);
@@ -3765,6 +3772,7 @@ function enterWave(index) {
   if (hasPower('鎖定')) Object.assign(BT.hazards, {9:'lock',19:'lock'});
   if (hasPower('暗盤')) { for (var dc = 0, tries = 0; dc < 8 && tries < 200; tries++) { var di = Math.floor(Math.random() * 30); if (!BT.hazards[di]) { BT.hazards[di] = 'dark'; dc++; } } }
   BT.foe.dead = hasPower('死限') ? 15 : 0;
+  OB.enter(index); // 盤面機關（關卡有設定才會啟動）
   showWave(); drawBoard();
 }
 /* 星辰守護戰的 4 格動畫頭目：有影格的圖檔名放這裡（檔案為 名稱-1.png～名稱-4.png） */
@@ -3819,7 +3827,7 @@ function showWave() {
   stage.querySelector('.enemy .row1 > div:last-child > span:last-child').textContent = '類型：' + RANKS[first.rank][0];
   stage.querySelector('.enemy .sk div').innerHTML = '<b>獨立普攻與回復</b><small>每隻敵人獨立計算等級、攻擊倒數及治療倒數</small>';
   stage.querySelector('.wave-shield').textContent = wavePowers();
-  stage.querySelector('.cond').innerHTML = BT.opt.wb ? '<h4>' + (BT.opt.wb.title || '世界王討伐') + '</h4><p><i>⚔</i>' + BT.opt.wb.turns + ' 回合內造成最多傷害</p><p><i>⚔</i>隊伍倒下或回合用完都會結算傷害</p><p><i>⚔</i>不能使用復活道具</p>' : BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
+  stage.querySelector('.cond').innerHTML = BT.opt.guide ? '<h4>破解方法</h4>' + BT.opt.guide.map(function (t) { return '<p><i>◆</i>' + esc(t) + '</p>'; }).join('') : BT.opt.wb ? '<h4>' + (BT.opt.wb.title || '世界王討伐') + '</h4><p><i>⚔</i>' + BT.opt.wb.turns + ' 回合內造成最多傷害</p><p><i>⚔</i>隊伍倒下或回合用完都會結算傷害</p><p><i>⚔</i>不能使用復活道具</p>' : BT.opt.goals ? '<h4>三星條件</h4>' + isleGoalTxt(BT.opt.goals).map(function (t) { return '<p><i>★</i>' + t + '</p>'; }).join('') :
     '<h4>關卡條件</h4><p><i>★</i>擊敗最終頭目</p><p><i>★</i>答對 1 題英文' + (BT.answers ? ' ✓' : '') + '</p><p><i>★</i>12 回合內或 3 Combo</p>';
 }
 function syncFoeHp() { var f = BT.foe; if (!f.units) return; f.units = f.units.filter(function (u) { return u.hp > 0; }); f.hp = f.units.reduce(function (n, u) { return n + u.hp; }, 0); }
@@ -3947,7 +3955,7 @@ function enemyEffects() {
 function bossIntro() { // 頭目登場說明（動畫由 waveIntro 統一播放）
   return ELEMENTS[BT.foe.el].name + '屬性　' + wavePowers();
 }
-function canMoveOrb(i) { return !BT.hazards || !['ice','lock'].includes(BT.hazards[i]); }
+function canMoveOrb(i) { return (!BT.hazards || !['ice','lock'].includes(BT.hazards[i])) && !OB.fixed(i); }
 function touchOrb(i) {
   if (!BT.hazards || BT.hazards[i] !== 'burn' || hasPower('燃燒珠') || hasPower('烈日灼燒') || hasPower('流星箭雨')) return; // 燃燒珠改在消除時才灼傷
   delete BT.hazards[i]; hitParty(Math.ceil(BT.hpM*.03));
@@ -4670,6 +4678,11 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '1')({
+  $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle,
+  get BT() { return BT; }
+});
+CG.drill = OB.drillMenu; // 機關練習場
 /* 戰鬥速度：1/2/3 倍速、4=簡易（只有光束＋數字）、0=關閉動畫（直接顯示結果） */
 var BSPD_LABEL = { 1: '×1', 2: '×2', 3: '×3', 4: '簡易', 0: '關閉' };
 var BSPD_CYCLE = [1, 2, 3, 4, 0];
@@ -4970,7 +4983,7 @@ function orbBattle(opt) {
     b.querySelector('.enemy').insertAdjacentHTML('beforeend','<div class="wave-shield"></div>');
     enterWave(0);
   } else { $('cgEnAtk').textContent = fmt(foe.atk); setTimeout(function () { if (BT) orbAnimIn(document.querySelector('#cgStage .bs-boss')); }, 1500); }
-  drawTeam(); drawBoard(); drawSkills(); updBars(); newQuiz();
+  drawTeam(); drawBoard(); drawSkills(); updBars(); newQuiz(); if (opt.tip) $('cgTip').textContent = opt.tip;
   b.addEventListener('pointerdown', orbDown);
   var aimAt = function (e) { var n = e.target.closest('.wave-unit'); if (n && (e.type === 'click' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); CG.aim(n.dataset.id); } };
   b.addEventListener('click', aimAt); b.addEventListener('keydown', aimAt);
@@ -5088,14 +5101,18 @@ function autoStep() {
     for (var i = 0; i < 30; i++) [i + 1, i + 6].forEach(function (j) {
       if (j > 29 || !canMoveOrb(i) || !canMoveOrb(j) || (j === i + 1 && i % 6 === 5)) return;
       var tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
-      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length;
+      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length; if (n && OB.on()) n += OB.gain(hits) * 12; // 有障礙時優先破解
       tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
       if (n > bs) { bs = n; best = [i, j]; }
     });
+    if (!best && OB.on()) { // 換一步消不到：照防卡死找到的路線拖過去
+      (OB.path() || []).forEach(function (p) { var t = BT.board[p[0]]; BT.board[p[0]] = BT.board[p[1]]; BT.board[p[1]] = t; OB.swap(p[0], p[1]); });
+      drawBoard(); return resolve();
+    }
     if (!best) return resolve();
     touchOrb(best[0]); touchOrb(best[1]);
     if (BT.hp <= 0) return lose();
-    var x = BT.board[best[0]]; BT.board[best[0]] = BT.board[best[1]]; BT.board[best[1]] = x;
+    var x = BT.board[best[0]]; BT.board[best[0]] = BT.board[best[1]]; BT.board[best[1]] = x; OB.swap(best[0], best[1]);
     drawBoard(); resolve();
   }, 900);
 }
@@ -5144,7 +5161,7 @@ function waitFx(p) {
 function drawBoard() {
   $('cgBoard').innerHTML = BT.board.map(function (o, i) {
     if (o==='earth') return '<div class="cg-orb earth" data-i="' + i + '"><b>土</b></div>';
-    return '<div class="cg-orb el-' + o + ' ' + (BT.hazards[i] || '') + '" data-i="' + i + '"><img src="' + orbSrc(o) + '" draggable="false" alt=""></div>';
+    return '<div class="cg-orb el-' + o + ' ' + (BT.hazards[i] || '') + '" data-i="' + i + '"><img src="' + orbSrc(o) + '" draggable="false" alt="">' + OB.layer(i) + '</div>';
   }).join('');
 }
 function updBars() {
@@ -5182,7 +5199,7 @@ function orbDown(e) {
       if (!canMoveOrb(nx)) break;
       touchOrb(drag.i); touchOrb(nx);
       if (BT.hp <= 0) { drag.moved = false; endDrag(); return lose(); }
-      var tmp = BT.board[drag.i]; BT.board[drag.i] = BT.board[nx]; BT.board[nx] = tmp;
+      var tmp = BT.board[drag.i]; BT.board[drag.i] = BT.board[nx]; BT.board[nx] = tmp; OB.swap(drag.i, nx);
       drag.i = nx; drag.moved = true; changed = true;
     }
     if (!changed) return;
@@ -5207,14 +5224,14 @@ function endDrag(e) {
   if (moved) resolve();
 }
 function findMatches() {
-  var hit = {};
+  var hit = {}, off = function (i) { return BT.hazards[i] === 'lock' || OB.fixed(i); };
   for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) {
     var i = r * 6 + c;
-    if (BT.hazards[i] !== 'lock' && BT.hazards[i+1] !== 'lock' && BT.hazards[i+2] !== 'lock' && BT.board[i] && BT.board[i] === BT.board[i + 1] && BT.board[i] === BT.board[i + 2]) { hit[i] = hit[i + 1] = hit[i + 2] = BT.board[i]; }
+    if (!off(i) && !off(i + 1) && !off(i + 2) && BT.board[i] && BT.board[i] === BT.board[i + 1] && BT.board[i] === BT.board[i + 2]) { hit[i] = hit[i + 1] = hit[i + 2] = BT.board[i]; }
   }
   for (c = 0; c < 6; c++) for (r = 0; r < 3; r++) {
     i = r * 6 + c;
-    if (BT.hazards[i] !== 'lock' && BT.hazards[i+6] !== 'lock' && BT.hazards[i+12] !== 'lock' && BT.board[i] && BT.board[i] === BT.board[i + 6] && BT.board[i] === BT.board[i + 12]) { hit[i] = hit[i + 6] = hit[i + 12] = BT.board[i]; }
+    if (!off(i) && !off(i + 6) && !off(i + 12) && BT.board[i] && BT.board[i] === BT.board[i + 6] && BT.board[i] === BT.board[i + 12]) { hit[i] = hit[i + 6] = hit[i + 12] = BT.board[i]; }
   }
   if (BT.foe.web) Object.keys(hit).forEach(function(k){if (hit[k]==='wood') delete hit[k];});
   return hit;
@@ -5241,20 +5258,22 @@ async function resolve() {
     keys.forEach(function (k) { var o = hit[k]; if (o === 'heal') heal += 300; else dmgBy[o] = (dmgBy[o] || 0) + 1; });
     if (hasPower('燃燒珠') || hasPower('烈日灼燒') || hasPower('流星箭雨')) keys.forEach(function (k) { if (BT.hazards[k] === 'burn') { delete BT.hazards[k]; burnN++; } });
     groups = groups.concat(matchGroups(hit)); // 每次消除的每一組各自記錄（屬性、顆數、形狀、是否群攻），包含掉落連鎖
-    keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; });
+    keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; OB.clear(k); });
+    OB.crack(keys); // 相鄰的障礙扣一層耐久
     if (!await waitForBattle(bMs(320))) return;
     setPhase('cascade');
     for (var c = 0; c < 6; c++) {
       var write = 4;
       for (var r = 4; r >= 0; r--) {
         var pos = r * 6 + c;
-        if (BT.hazards[pos] === 'lock') {
+        if (BT.hazards[pos] === 'lock' || OB.fixed(pos)) { // 固定格：上面的珠子停在它上方，下方的空格直接補珠
           while (write > r) BT.board[write * 6 + c] = skyFill(write-- * 6 + c, rates, assist);
           write = r - 1;
-        } else if (BT.board[pos]) BT.board[write-- * 6 + c] = BT.board[pos];
+        } else if (BT.board[pos]) { OB.move(pos, write * 6 + c); BT.board[write-- * 6 + c] = BT.board[pos]; }
       }
       while (write >= 0) BT.board[write * 6 + c] = skyFill(write-- * 6 + c, rates, assist);
     }
+    OB.refill();
     drawBoard(); if (!await waitForBattle(bMs(160))) return;
   }
   if (burnN) { var bdm = hitParty(Math.ceil(BT.hpM * .02 * burnN)); Sfx.play('hurt'); updBars(); drawTeam(); $('cgMsg').textContent = '燃燒珠灼傷 ×' + burnN + ' −' + fmt(bdm) + ' HP'; }
@@ -5340,6 +5359,7 @@ async function resolve() {
     if (foeMsg) note.push(foeMsg);
     if (note.length) $('cgMsg').textContent = note.join(' · ');
   }
+  var obMsg = OB.turnEnd(); if (obMsg) $('cgMsg').textContent = obMsg;
   setPhase('input');
   newQuiz(); drawSkills(); autoStep();
 }
@@ -5390,8 +5410,9 @@ function activateSkill(i) {
   if (fx && fx.elMult) { BT.elBoost[d.el] = Math.max(BT.elBoost[d.el] || 1, fx.elMult); msgs.push(ELEMENTS[d.el].name + '屬性攻擊 ×' + fx.elMult); }
   if (fx && fx.allMult) { BT.allBoost = Math.max(BT.allBoost || 1, fx.allMult); msgs.push('全隊攻擊 ×' + fx.allMult); }
   if (fx && fx.shape) { Object.assign(BT.shapeBoost, fx.shape); msgs.push('特殊形狀消珠強化'); } // 例：shape: { cross: 1.5 } ＝ 這回合十字消珠傷害 ×1.5
-  if (fx && fx.cleanse) { BT.hazards = {}; if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
+  if (fx && fx.cleanse) { BT.hazards = {}; OB.cleanse(); if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
+  var obFix = OB.ensure(); if (obFix) msgs.push(obFix); // 技能改變盤面後也不能卡死
   Sfx.skill(d.el, changed.length); BT.cds[i] = skillCd(c);
   drawBoard(); drawTeam(); drawSkills();
   if (d.fest) festCast(i, d, changed.sort(function (a, b) { return a - b; }), before); else orbConvFx(changed);
@@ -5448,7 +5469,7 @@ function endBattle(winRes) {
   var comboBest = (S.prog && S.prog.combo && S.prog.combo.all) || 0;
   var hint = winRes ? starHint(result, winRes.stars) : nearMiss(result, comboBest);
   var rec = winRes ? noteStageBest(result, winRes.stars) : null;
-  if (noteCombo(result.maxCombo) || rec) save();
+  if (!result.opt.drill && noteCombo(result.maxCombo) || rec) save(); // 機關練習場不計連擊排行
   var next = winRes && result.opt.next ? result.opt.next() : null;
   var b = $('cgBattle'); if (b) b.remove(); BT = null; ttLock(false);
   var ov = document.createElement('dialog');
@@ -5500,6 +5521,7 @@ function win() {
     if (BT.opt.goals) { var gl = BT.opt.goals; stars = 1 + Number(turns <= gl[0]) + Number(gl[1] === 'hp' ? BT.hp * 2 >= BT.hpM : BT.maxCombo >= gl[1]); } // 星域關卡：各關自訂三星條件
   }
   BT.settled = true;
+  if (BT.opt.drill) return endBattle({ stars: 3, rewards: [] }); // 機關練習場：不發任何獎勵
   if (BT.opt.wb) return endBattle({ stars: 0, rewards: [] }); // 世界王：不發一般關卡獎勵，傷害交給雲端
   var opt = BT.opt, coins = ttBoost(opt.waves ? BT.loot.coins : opt.lv * 30, 'clearCoin');
   var rewards = ['🪙+' + coins];
