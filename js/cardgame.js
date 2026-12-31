@@ -2259,6 +2259,12 @@ var Sfx = (function () {
         case 'lock-make': bell(55, 0, .2, .05); bell(62, .07, .2, .045); break;
         case 'lock-hit': bell(67, 0, .1, .05); bell(74, .03, .1, .04); break;
         case 'lock-break': air(0, .16, 2600, 300, .14); bell(71, .02, .22, .06); bell(59, .08, .3, .05); break;
+        case 'seal-make': bell(50, 0, .5, .06); bell(57, .1, .6, .045); bell(69, .2, .7, .03); break;
+        case 'seal-hit': bell(64, 0, .16, .05); bell(76, .04, .2, .035); break;
+        case 'seal-break': [69, 76, 81, 88].forEach(function (n, i) { bell(n, i * .04, .4, .04); }); air(0, .22, 900, 4000, .08); break;
+        case 'orb-make': bell(84, 0, .25, .045); bell(91, .07, .35, .045); break;
+        case 'bomb': air(0, .32, 1500, 80, .28); bell(33, .02, .4, .14); break;
+        case 'bomb-star': air(0, .5, 2600, 90, .26); bell(31, .02, .6, .13); [79, 86, 91].forEach(function (n, i) { bell(n, .08 + i * .06, .6, .035); }); break;
         case 'reshuffle': gliss(0, 0, 6, .05, .045, 72); break;
         case 'hurt': air(0, .4, 680, 90, .25); bell(35, .08, .7, .14); break;
         case 'miss': bell(62, 0, .4, .065); bell(57, .14, .46, .06); break;
@@ -4678,7 +4684,7 @@ var mergeDrop = RULES.mergeDrop, skyAssistP = RULES.skyAssistP, skyFill = RULES.
   enemyStats = RULES.enemyStats, enemyCdCut = RULES.enemyCdCut, staggerCd = RULES.staggerCd, prepareEnemy = RULES.prepareEnemy, foeCdText = RULES.foeCdText, enemies = RULES.enemies, prepareEnemies = RULES.prepareEnemies, foePhase = RULES.foePhase, enemyHeal = RULES.enemyHeal, enemyRecoveryTurn = RULES.enemyRecoveryTurn, ttAtkM = RULES.ttAtkM, initAttackClock = RULES.initAttackClock,
   abOn = RULES.abOn, starHealM = RULES.starHealM, starAtkM = RULES.starAtkM, starShield = RULES.starShield, starGuard = RULES.starGuard, starRain = RULES.starRain, starAfterFoe = RULES.starAfterFoe, starFollow = RULES.starFollow, live = RULES.live, healParty = RULES.healParty, hitParty = RULES.hitParty, foeNode = RULES.foeNode,
   heroVolleys = RULES.heroVolleys, foeGuard = RULES.foeGuard, setPhase = RULES.setPhase, healFx = RULES.healFx, logStrike = RULES.logStrike, foeStrike = RULES.foeStrike, tickHeroes = RULES.tickHeroes, enemyTurn = RULES.enemyTurn, waitText = RULES.waitText, paintClocks = RULES.paintClocks, startClock = RULES.startClock, stopClock = RULES.stopClock; /*@rules-out*/
-/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '1')({
+/*@orbs*/ var OB = cgPart('CG_ORBS', 'cardgame-orbs', '2')({
   $: $, Sfx: Sfx, ORBS: ORBS, esc: esc, bSpd: bSpd, modal: modal, activeTeam: activeTeam, teamStats: teamStats, A: A, canMoveOrb: canMoveOrb, drawBoard: drawBoard, startBattle: startBattle,
   get BT() { return BT; }
 });
@@ -5101,7 +5107,7 @@ function autoStep() {
     for (var i = 0; i < 30; i++) [i + 1, i + 6].forEach(function (j) {
       if (j > 29 || !canMoveOrb(i) || !canMoveOrb(j) || (j === i + 1 && i % 6 === 5)) return;
       var tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
-      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length; if (n && OB.on()) n += OB.gain(hits) * 12; // 有障礙時優先破解
+      var hits = findMatches(), n = countGroups(hits) * 31 + Object.keys(hits).length; if (n && OB.on()) n += OB.gain(hits) * 12 + OB.spGain(hits) * 40; // 有障礙時優先破解、優先引爆特殊珠
       tmp = BT.board[i]; BT.board[i] = BT.board[j]; BT.board[j] = tmp;
       if (n > bs) { bs = n; best = [i, j]; }
     });
@@ -5162,7 +5168,7 @@ function drawBoard() {
   $('cgBoard').innerHTML = BT.board.map(function (o, i) {
     if (o==='earth') return '<div class="cg-orb earth" data-i="' + i + '"><b>土</b></div>';
     return '<div class="cg-orb el-' + o + ' ' + (BT.hazards[i] || '') + '" data-i="' + i + '"><img src="' + orbSrc(o) + '" draggable="false" alt="">' + OB.layer(i) + '</div>';
-  }).join('');
+  }).join('') + OB.frames();
 }
 function updBars() {
   $('cgFoeHp').style.width = Math.max(0, BT.foe.hp / BT.foe.hpM * 100) + '%';
@@ -5257,10 +5263,11 @@ async function resolve() {
     Sfx.match(Object.keys(elCount).sort(function (a, b) { return (b !== 'heal') - (a !== 'heal') || elCount[b] - elCount[a]; })[0], combo);
     keys.forEach(function (k) { var o = hit[k]; if (o === 'heal') heal += 300; else dmgBy[o] = (dmgBy[o] || 0) + 1; });
     if (hasPower('燃燒珠') || hasPower('烈日灼燒') || hasPower('流星箭雨')) keys.forEach(function (k) { if (BT.hazards[k] === 'burn') { delete BT.hazards[k]; burnN++; } });
-    groups = groups.concat(matchGroups(hit)); // 每次消除的每一組各自記錄（屬性、顆數、形狀、是否群攻），包含掉落連鎖
-    keys.forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; OB.clear(k); });
-    OB.crack(keys); // 相鄰的障礙扣一層耐久
-    if (!await waitForBattle(bMs(320))) return;
+    var gNow = matchGroups(hit), boom = OB.batch(keys, gNow); // 盤面機關：生成特殊珠、破解障礙、連鎖爆炸（沒有機關的關卡什麼都不做）
+    groups = groups.concat(gNow); // 每次消除的每一組各自記錄（屬性、顆數、形狀、是否群攻），包含掉落連鎖
+    if (boom.booms > 1) $('cgMsg').textContent = '連鎖爆炸 ×' + boom.booms + '！';
+    keys.filter(function (k) { return !boom.keep[k]; }).concat(boom.extra).forEach(function (k) { document.querySelector('.cg-orb[data-i="' + k + '"]') && document.querySelector('.cg-orb[data-i="' + k + '"]').classList.add('pop'); BT.board[k] = null; OB.clear(k); });
+    if (!await waitForBattle(bMs(boom.booms ? 520 + Math.min(6, boom.booms) * 70 : 320))) return;
     setPhase('cascade');
     for (var c = 0; c < 6; c++) {
       var write = 4;
@@ -5412,6 +5419,7 @@ function activateSkill(i) {
   if (fx && fx.shape) { Object.assign(BT.shapeBoost, fx.shape); msgs.push('特殊形狀消珠強化'); } // 例：shape: { cross: 1.5 } ＝ 這回合十字消珠傷害 ×1.5
   if (fx && fx.cleanse) { BT.hazards = {}; OB.cleanse(); if (BT.foe.seal) BT.foe.seal = 0; msgs.push('異常狀態解除'); }
   if (fx && fx.dmg) { var nd = Math.round(instStats(c).atk * fx.dmg); damageWave(nd, !!fx.aoe); msgs.push('造成 ' + fmt(nd) + ' 傷害' + (fx.aoe ? '（全體）' : '')); }
+  if (fx && fx.orb) { var made = OB.give(fx.orb[0], fx.orb[1] || 1); if (made.length) msgs.push('生成' + OB.SPS[fx.orb[0]].n + ' ×' + made.length); } // 例：orb: ['bomb', 2]
   var obFix = OB.ensure(); if (obFix) msgs.push(obFix); // 技能改變盤面後也不能卡死
   Sfx.skill(d.el, changed.length); BT.cds[i] = skillCd(c);
   drawBoard(); drawTeam(); drawSkills();

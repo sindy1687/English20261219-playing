@@ -1,24 +1,41 @@
-/* ===== 星辰守護戰：盤面機關（第 1 階段：冰凍、鎖鏈、防卡死、機關練習場） =====
+/* ===== 星辰守護戰：盤面機關（冰凍、鎖鏈、區域封印、特殊爆炸珠、防卡死、機關練習場） =====
    要在 js/cardgame.js 之前載入；由 cardgame.js 把共用工具（K）交進來後才開始執行。改了內容要把 index.html、gm.html 和 cardgame.js 裡的 ?v= 一起加 1。
 
    關卡有設定 opt.mech 才會啟動；沒有設定的舊關卡，這裡的函式都不做事，照原本的流程打。
    opt.mech = {
      start: [{ t: 'ice', n: 4, hp: [1, 2] }],            // 開場放的障礙：種類、數量、耐久範圍（1～3）；on: 'ice' 表示疊在已經有冰的格子上
      add:   [{ t: 'ice', n: 2, hp: [1, 1], every: 3 }],  // 每 every 回合再放
-     max:   { ice: 8, lock: 6, all: 12 }                 // 盤面上同時存在的上限（格數）
+     max:   { ice: 8, lock: 6, seal: 9, all: 12, orbs: 6 }, // 盤面上同時存在的上限（格數；orbs 是特殊珠顆數）
+     orbs:  [{ sp: 'bomb', n: 2 }],                      // 開場就有的特殊珠
+     bombs: true                                         // 特殊消珠形狀會生成特殊珠
    }
+   區域封印：{ t: 'seal', shape: '3x3', n: 1, hp: [1, 2] }，n 是區域數；形狀 1、row、col、cross、2x2、3x3。同一區共用 gid，但每一格各自記耐久。
 
    三份資料分開記，互不覆蓋：
    - BT.board[i]：珠子原本的屬性。障礙不會改它。
    - BT.obs[i]  ：格子上的障礙，例如 { lock: { hp: 2, max: 2 }, ice: { hp: 1, max: 1 } }。每種各有自己的耐久；有障礙的格子固定不動。
-   - BT.orbs[i] ：跟著珠子移動的資料 { id, sp 特殊珠種類 }（特殊珠第 2 階段開始使用）。 */
+   - BT.orbs[i] ：跟著珠子移動的資料 { id, sp 特殊珠種類 }。特殊珠保留原本的屬性，照樣可以連線。 */
 window.CG_ORBS = function (K) {
 'use strict';
 var $ = K.$, Sfx = K.Sfx, ORBS = K.ORBS, esc = K.esc, bSpd = K.bSpd, modal = K.modal, activeTeam = K.activeTeam, teamStats = K.teamStats, A = K.A;
 var W = 6, H = 5, N = 30, MAX_HP = 3;
 // 由外到內：一次破解只打最外面那一種，外層沒了才輪到內層
-var KINDS = [{ k: 'lock', n: '鎖鏈' }, { k: 'ice', n: '冰凍' }];
+var KINDS = [{ k: 'seal', n: '封印' }, { k: 'lock', n: '鎖鏈' }, { k: 'ice', n: '冰凍' }];
 var NAME = {}; KINDS.forEach(function (x) { NAME[x.k] = x.n; });
+
+// 封印形狀：每一格相對左上角的 [欄, 列]
+var SHAPES = { 1: [[0, 0]], row: [[0, 0], [1, 0], [2, 0]], col: [[0, 0], [0, 1], [0, 2]], cross: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], '2x2': [[0, 0], [1, 0], [0, 1], [1, 1]], '3x3': [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]] };
+/* 特殊珠：n 名稱、from 生成條件、hit 每次爆炸扣幾層障礙、cells 爆炸範圍（不含自己）。爆炸只清珠子和破障礙，不增加傷害、不加 Combo。 */
+var SPS = {
+  bomb:    { n: '炸彈', from: 'L 形或 T 形', hit: 1, cells: function (i) { return box(i, 1); } },
+  row:     { n: '橫向爆破珠', from: '橫排 4 顆', hit: 1, cells: function (i) { return lineOf(i, true); } },
+  col:     { n: '縱向爆破珠', from: '直排 4 顆', hit: 1, cells: function (i) { return lineOf(i, false); } },
+  cross:   { n: '十字炸彈', from: '十字形', hit: 1, cells: function (i) { return lineOf(i, true).concat(lineOf(i, false)); } },
+  star:    { n: '星辰大型炸彈', from: '7 顆以上或九宮格', hit: 2, cells: function (i) { return box(i, 2); } },
+  rainbow: { n: '彩虹符文', from: '一直線 5 顆以上', hit: 1, cells: function (i) { var v = K.BT.board[i], r = []; for (var j = 0; j < N; j++) if (j !== i && K.BT.board[j] === v) r.push(j); return r; } } // 全盤同屬性
+};
+function box(i, d) { var r = [], c = i % W, y = Math.floor(i / W); for (var a = -d; a <= d; a++) for (var b = -d; b <= d; b++) if ((a || b) && c + b >= 0 && c + b < W && y + a >= 0 && y + a < H) r.push((y + a) * W + c + b); return r; }
+function lineOf(i, hz) { var r = [], n = hz ? W : H; for (var k = 0; k < n; k++) { var j = hz ? Math.floor(i / W) * W + k : k * W + i % W; if (j !== i) r.push(j); } return r; }
 
 function on() { return !!(K.BT && K.BT.obs); }
 function at(i) { return on() ? K.BT.obs[i] || null : null; }
@@ -30,7 +47,7 @@ function count(t) { var n = 0, o = K.BT.obs; Object.keys(o).forEach(function (i)
 
 /* ---------- 珠子資料 ---------- */
 function newOrb() { return { id: ++K.BT.orbId, sp: '' }; }
-function swap(a, b) { if (!on()) return; var o = K.BT.orbs, t = o[a]; o[a] = o[b]; o[b] = t; }
+function swap(a, b) { if (!on()) return; var o = K.BT.orbs, t = o[a]; o[a] = o[b]; o[b] = t; K.BT.lastOrb = b; } // lastOrb：玩家拖著的那顆最後停的位置，特殊珠優先生成在這裡
 function move(from, to) { if (!on() || from === to) return; K.BT.orbs[to] = K.BT.orbs[from]; K.BT.orbs[from] = null; }
 function clear(i) { if (on()) K.BT.orbs[i] = null; }
 function refill() { if (!on()) return; for (var i = 0; i < N; i++) if (!K.BT.orbs[i]) K.BT.orbs[i] = newOrb(); }
@@ -42,8 +59,24 @@ function info(i) { // 一格的完整狀態
 
 /* ---------- 放置與破解 ---------- */
 function put(i, t, hp) { var o = K.BT.obs[i] = K.BT.obs[i] || {}; hp = Math.max(1, Math.min(MAX_HP, hp)); o[t] = { hp: hp, max: hp }; }
+function putArea(cells, shape, hp) { var g = 's' + (++K.BT.sealId); cells.forEach(function (i) { put(i, 'seal', rndInt(hp[0], hp[1])); K.BT.obs[i].seal.gid = g; K.BT.obs[i].seal.shape = shape; }); return g; }
 function drop(i, t) { var o = K.BT.obs[i]; if (!o) return; delete o[t]; if (!outer(o)) delete K.BT.obs[i]; }
+function spawnArea(rule) { // 整區一起放；放不下、超過上限或會讓盤面無解就換位置
+  var B = K.BT, mx = B.opt.mech.max || {}, sh = SHAPES[rule.shape] || SHAPES[1], w = 0, h = 0, pool = [], out = [], made = 0;
+  sh.forEach(function (p) { w = Math.max(w, p[0]); h = Math.max(h, p[1]); });
+  for (var y = 0; y < H - h; y++) for (var x = 0; x < W - w; x++) pool.push(y * W + x);
+  while (made < (rule.n || 1) && pool.length) {
+    var o = pool.splice(rndInt(0, pool.length - 1), 1)[0], cells = sh.map(function (p) { return o + p[1] * W + p[0]; });
+    if (cells.some(function (i) { return at(i) || B.hazards[i] || !B.board[i]; })) continue;
+    if (mx.seal != null && count('seal') + cells.length > mx.seal || mx.all != null && count('all') + cells.length > mx.all) break;
+    putArea(cells, rule.shape || '1', rule.hp || [1, 1]);
+    if (path()) { out = out.concat(cells); made++; } else cells.forEach(function (i) { drop(i, 'seal'); });
+  }
+  if (out.length) { fx(out, 'seal', 'make'); Sfx.play('seal-make'); }
+  return out;
+}
 function spawn(rule) { // 依規則放障礙；放了會讓盤面無解的格子就換一格，回傳實際放的位置
+  if (rule.t === 'seal') return spawnArea(rule);
   var B = K.BT, mx = B.opt.mech.max || {}, out = [], lim = Math.min(rule.n, (mx[rule.t] == null ? N : mx[rule.t]) - count(rule.t));
   var pool = []; for (var i = 0; i < N; i++) if (B.board[i] && !B.hazards[i] && (rule.on ? at(i) && at(i)[rule.on] && !at(i)[rule.t] : !at(i))) pool.push(i);
   while (out.length < lim && pool.length) {
@@ -57,16 +90,69 @@ function spawn(rule) { // 依規則放障礙；放了會讓盤面無解的格子
 }
 function crack(cells) { // 一批消除：上下左右相鄰的障礙各扣 1 層（同一批對同一格只扣一次，而且只扣最外層）
   if (!on()) return { hit: [], broke: [] };
-  var seen = {}, hit = [], broke = [], by = {};
-  cells.forEach(function (c) { near(+c).forEach(function (i) {
-    if (seen[i] || !at(i)) return; seen[i] = 1;
-    var k = outer(at(i)); at(i)[k].hp--; hit.push(i);
+  var seen = {};
+  cells.forEach(function (c) { near(+c).forEach(function (i) { if (at(i)) seen[i] = 1; }); });
+  return damage(Object.keys(seen).map(Number), 1);
+}
+function damage(cells, n) { // 每一格的最外層扣 n 層；扣不完的不會傳到內層，沒破的不會消失
+  var hit = [], broke = [], by = {};
+  cells.forEach(function (i) {
+    var k = outer(at(i)); if (!k) return;
+    at(i)[k].hp -= n; hit.push(i);
     var gone = at(i)[k].hp <= 0; if (gone) { drop(i, k); broke.push(i); }
     var g = k + (gone ? '-break' : '-hit'); (by[g] = by[g] || []).push(i);
-  }); });
+  });
   Object.keys(by).forEach(function (g) { var p = g.split('-'); fx(by[g], p[0], p[1]); Sfx.play(g); });
   return { hit: hit, broke: broke };
 }
+/* ---------- 特殊珠：生成與爆炸 ---------- */
+function spAt(i) { return on() && K.BT.orbs[i] && K.BT.orbs[i].sp || ''; }
+function countSp() { return K.BT.orbs.filter(function (o) { return o && o.sp; }).length; }
+function shapeSp(g) { // 這一組消珠會生成哪一種特殊珠
+  if (g.shape === 'square' || g.n >= 7) return 'star';
+  if (g.shape === 'cross') return 'cross';
+  if (g.shape === 'T' || g.shape === 'L' || g.shape === 'block') return 'bomb';
+  return g.n >= 5 ? 'rainbow' : g.n === 4 ? g.shape : '';
+}
+function give(sp, n) { // 把盤面上的普通珠變成特殊珠（開場設定、角色技能用）
+  if (!on() || !SPS[sp]) return [];
+  var pool = [], out = [], mx = (K.BT.opt.mech.max || {}).orbs; for (var i = 0; i < N; i++) if (!fixed(i) && !spAt(i) && ORBS.indexOf(K.BT.board[i]) >= 0) pool.push(i);
+  while (out.length < n && pool.length && (mx == null || countSp() < mx)) { var c = pool.splice(rndInt(0, pool.length - 1), 1)[0]; K.BT.orbs[c].sp = sp; out.push(c); }
+  if (out.length) { fx(out, 'orb', 'make'); Sfx.play('orb-make'); }
+  return out;
+}
+/* 一批消除的完整處理。keys：這批連線消掉的位置；groups：matchGroups 的結果。
+   順序：先決定新的特殊珠（留在原地、這一批不會被炸掉）→ 相鄰破解 → 用佇列依序引爆 → 回傳 { keep 要留下的位置, extra 被炸掉的位置, booms 爆了幾顆 }。
+   每顆特殊珠用自己的 id 記錄，只會引爆一次，所以連鎖一定會結束。 */
+function batch(keys, groups) {
+  var keep = {}, gone = {}, extra = [], done = {}, queue = [], booms = 0, B = K.BT;
+  if (!on()) return { keep: keep, extra: extra, booms: 0 };
+  keys = keys.map(Number); keys.forEach(function (i) { gone[i] = 1; if (spAt(i)) queue.push(i); });
+  if (B.opt.mech.bombs) groups.forEach(function (g) {
+    var sp = shapeSp(g), mx = (B.opt.mech.max || {}).orbs; if (!sp || mx != null && countSp() >= mx) return;
+    var free = g.cells.filter(function (i) { return !spAt(i); }); if (!free.length) return;
+    var c = free.indexOf(B.lastOrb) >= 0 ? B.lastOrb : g.shape === 'row' || g.shape === 'col' ? free.slice().sort(function (a, b) { return a - b; })[Math.floor(free.length / 2)] : free.slice().sort(function (a, b) { return near(b).filter(function (j) { return g.cells.indexOf(j) >= 0; }).length - near(a).filter(function (j) { return g.cells.indexOf(j) >= 0; }).length || a - b; })[0];
+    B.orbs[c] = { id: ++B.orbId, sp: sp }; keep[c] = 1; delete gone[c]; fx([c], 'orb', 'make'); Sfx.play('orb-make');
+  });
+  B.lastOrb = -1;
+  crack(keys);
+  while (queue.length) {
+    var i = queue.shift(), o = B.orbs[i]; if (!o || !o.sp || done[o.id]) continue;
+    done[o.id] = 1; booms++;
+    var S = SPS[o.sp], area = S.cells(i), wall = [];
+    if (!gone[i]) { gone[i] = 1; extra.push(i); }
+    boomFx(i, o.sp, area, booms - 1); Sfx.play(o.sp === 'star' || o.sp === 'rainbow' ? 'bomb-star' : 'bomb');
+    area.concat(near(i).filter(function (j) { return spAt(j) && !fixed(j) && area.indexOf(j) < 0; })).forEach(function (j) { // 旁邊緊貼的特殊珠也會一起引爆（組合）
+      if (keep[j] || gone[j] && !spAt(j)) return;
+      if (fixed(j)) return void wall.push(j); // 有障礙：只扣耐久，裡面的珠子不動
+      if (spAt(j)) { if (!done[B.orbs[j].id]) queue.push(j); return; }
+      if (B.board[j] && B.hazards[j] !== 'lock') { gone[j] = 1; extra.push(j); }
+    });
+    damage(wall, S.hit);
+  }
+  return { keep: keep, extra: extra, booms: booms };
+}
+function spGain(cells) { var n = 0; if (on()) Object.keys(cells).forEach(function (c) { if (spAt(+c)) n++; }); return n; }
 function gain(cells) { var s = {}; if (on()) Object.keys(cells).forEach(function (c) { near(+c).forEach(function (i) { if (at(i)) s[i] = 1; }); }); return Object.keys(s).length; } // 自動戰鬥估算：這樣消會破解幾格
 function cleanse() { if (!on()) return; var c = Object.keys(K.BT.obs).map(Number); K.BT.obs = {}; if (c.length) { fx(c, 'ice', 'break'); Sfx.play('ice-break'); } }
 
@@ -130,8 +216,8 @@ function ensure() { // 回傳提示文字；盤面本來就能消則回傳空字
 /* ---------- 戰鬥流程的接點 ---------- */
 function enter(wave) { // 進入每一波：第一波建立資料並放開場機關；之後的波次保留還沒破的障礙
   var B = K.BT; if (!B.opt.mech) return;
-  if (wave === 0) { ['cells', 'break'].forEach(function (n) { new Image().src = 'assets/battle/ob-' + n + '.webp'; }); // 先載入圖片，障礙出現時才不會慢一拍
-    B.obs = {}; B.orbId = 0; B.orbs = B.board.map(newOrb); (B.opt.mech.start || []).forEach(spawn); }
+  if (wave === 0) { ['cells', 'break'].concat(B.opt.mech.bombs || B.opt.mech.orbs ? ['orbs', 'boom'] : [], JSON.stringify(B.opt.mech).indexOf('seal') > 0 ? ['seal', 'seal-2x2', 'seal-3x3', 'seal-row', 'seal-col', 'seal-cross'] : []).forEach(function (n) { new Image().src = 'assets/battle/ob-' + n + '.webp'; }); // 先載入圖片，障礙出現時才不會慢一拍
+    B.obs = {}; B.orbId = 0; B.sealId = 0; B.lastOrb = -1; B.orbs = B.board.map(newOrb); (B.opt.mech.start || []).forEach(spawn); (B.opt.mech.orbs || []).forEach(function (r) { give(r.sp, r.n); }); }
   ensure();
 }
 function turnEnd() { // 敵人行動之後、玩家可以操作之前
@@ -144,10 +230,32 @@ function turnEnd() { // 敵人行動之後、玩家可以操作之前
 
 /* ---------- 畫面：障礙是蓋在珠子上的透明圖層 ---------- */
 function layer(i) {
-  var o = at(i); if (!o) return '';
-  return KINDS.slice().reverse().filter(function (x) { return o[x.k]; }).map(function (x) {
+  var o = at(i), sp = spAt(i), h = sp ? '<i class="sp sp-' + sp + '" role="img" aria-label="' + SPS[sp].n + '"></i>' : ''; if (!o) return h;
+  return h + KINDS.slice().reverse().filter(function (x) { return o[x.k]; }).map(function (x) {
     return '<i class="ob ob-' + x.k + ' h' + o[x.k].hp + '" role="img" aria-label="' + x.n + '，還要破解 ' + o[x.k].hp + ' 次"><b>' + o[x.k].hp + '</b></i>';
   }).join('');
+}
+function frames() { // 整區都還沒破時，畫出整區的外框；破了任何一格就只剩單格的封印
+  if (!on()) return '';
+  var g = {}; Object.keys(K.BT.obs).forEach(function (i) { var s = K.BT.obs[i].seal; if (s && s.gid) (g[s.gid] = g[s.gid] || { shape: s.shape, cells: [] }).cells.push(+i); });
+  return Object.keys(g).map(function (k) {
+    var a = g[k], sh = SHAPES[a.shape], x = Math.min.apply(null, a.cells.map(function (i) { return i % W; })), y = Math.min.apply(null, a.cells.map(function (i) { return Math.floor(i / W); })), w = 0, h = 0;
+    if (a.cells.length < sh.length || sh.length < 2) return '';
+    sh.forEach(function (p) { w = Math.max(w, p[0] + 1); h = Math.max(h, p[1] + 1); });
+    return '<i class="ob-area a-' + a.shape + '" aria-hidden="true" style="left:' + x * 100 / W + '%;top:' + y * 100 / H + '%;width:' + w * 100 / W + '%;height:' + h * 100 / H + '%"></i>';
+  }).join('');
+}
+function boomFx(i, sp, area, order) { // 爆炸演出：連鎖時依序慢一點點播放
+  var bd = $('cgBoard'); if (!bd || Sfx.get('calm') || bSpd() === 0) return;
+  setTimeout(function () {
+    var r = bd.getBoundingClientRect(); if (!r.width || !bd.isConnected) return;
+    var w = r.width / W, h = r.height / H, x = r.left + w * (i % W + .5), y = r.top + h * (Math.floor(i / W) + .5);
+    var add = function (cls, css) { var f = document.createElement('div'); f.className = 'ob-boom ' + cls; f.style.cssText = css; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 750); };
+    if (sp === 'row' || sp === 'cross') add('beam', 'left:' + r.left + 'px;top:' + y + 'px;width:' + r.width + 'px;height:' + h * .7 + 'px');
+    if (sp === 'col' || sp === 'cross') add('beam v', 'left:' + x + 'px;top:' + r.top + 'px;width:' + h * .7 + 'px;height:' + r.height + 'px');
+    if (sp === 'rainbow') area.forEach(function (j) { add('star', 'left:' + (r.left + w * (j % W + .5)) + 'px;top:' + (r.top + h * (Math.floor(j / W) + .5)) + 'px;--s:' + h * 1.3 + 'px'); });
+    add(sp === 'bomb' ? 'fire' : 'star', 'left:' + x + 'px;top:' + y + 'px;--s:' + (sp === 'star' ? h * 5.4 : sp === 'bomb' ? h * 3.8 : h * 2) + 'px');
+  }, order * 70);
 }
 function fx(cells, kind, what) {
   if (what === 'break') cells.forEach(function (i) { var o = document.querySelector('#cgBoard .cg-orb[data-i="' + i + '"] .ob-' + kind); if (o) o.remove(); }); // 先拿掉圖層，再播碎裂動畫
@@ -164,16 +272,20 @@ function fx(cells, kind, what) {
 }
 
 /* ---------- 機關練習場：沒有獎勵、不計任何紀錄；敵人強度跟著自己的隊伍 ---------- */
+var HOW = { seal: ['先消封印外圍的珠子', '外圈破了才打得到裡面', '每一格的數字分開算'], bomb: ['4 顆一排：整排爆破', 'L、T 形：3×3 炸彈', '5 顆一線：彩虹符文'] };
 var DRILLS = [
   { n: '冰凍入門', d: '冰凍 1 層', tip: '結冰的珠子不能拖，也不能消。消掉它上下左右旁邊的珠子，冰就會少一層。', mech: { start: [{ t: 'ice', n: 5, hp: [1, 1] }], add: [{ t: 'ice', n: 1, hp: [1, 1], every: 3 }], max: { ice: 6 } } },
   { n: '厚冰挑戰', d: '冰凍 1～3 層', tip: '冰上的數字是還要破解幾次。一次連鎖可以破很多層！', mech: { start: [{ t: 'ice', n: 6, hp: [1, 3] }], add: [{ t: 'ice', n: 2, hp: [1, 3], every: 3 }], max: { ice: 9 } } },
   { n: '鎖鏈入門', d: '鎖鏈 1～2 層', tip: '被鎖住的珠子會固定在原位。一樣消旁邊的珠子來打斷鎖鏈。', mech: { start: [{ t: 'lock', n: 5, hp: [1, 2] }], add: [{ t: 'lock', n: 1, hp: [1, 2], every: 3 }], max: { lock: 7 } } },
-  { n: '冰鎖雙重', d: '冰凍＋鎖鏈，可以疊在同一格', tip: '同一格有鎖又有冰時，要先打斷外面的鎖，再破裡面的冰。', mech: { start: [{ t: 'ice', n: 5, hp: [1, 2] }, { t: 'lock', n: 3, hp: [1, 3] }, { t: 'lock', n: 2, hp: [1, 2], on: 'ice' }], add: [{ t: 'ice', n: 2, hp: [1, 2], every: 2 }, { t: 'lock', n: 1, hp: [1, 2], every: 3 }], max: { ice: 9, lock: 7, all: 13 } } }
+  { n: '冰鎖雙重', d: '冰凍＋鎖鏈，可以疊在同一格', tip: '同一格有鎖又有冰時，要先打斷外面的鎖，再破裡面的冰。', mech: { start: [{ t: 'ice', n: 5, hp: [1, 2] }, { t: 'lock', n: 3, hp: [1, 3] }, { t: 'lock', n: 2, hp: [1, 2], on: 'ice' }], add: [{ t: 'ice', n: 2, hp: [1, 2], every: 2 }, { t: 'lock', n: 1, hp: [1, 2], every: 3 }], max: { ice: 9, lock: 7, all: 13 } } },
+  { n: '區域封印', d: '橫排、十字、3×3', tip: '一整塊被封住了！從外圍開始消，外面的封印破掉之後，才能繼續往裡面破。', how: HOW.seal, mech: { start: [{ t: 'seal', shape: '3x3', n: 1, hp: [1, 2] }, { t: 'seal', shape: 'row', n: 1, hp: [1, 1] }], add: [{ t: 'seal', shape: 'cross', n: 1, hp: [1, 2], every: 4 }, { t: 'seal', shape: '2x2', n: 1, hp: [1, 1], every: 5 }], max: { seal: 14, all: 14 } } },
+  { n: '爆炸珠入門', d: '六種特殊珠', tip: '一次消 4 顆以上或排成特別的形狀，就會做出特殊珠。把特殊珠一起消掉就會爆炸！', how: HOW.bomb, mech: { bombs: true, orbs: [{ sp: 'bomb', n: 1 }, { sp: 'row', n: 1 }, { sp: 'col', n: 1 }, { sp: 'cross', n: 1 }, { sp: 'star', n: 1 }, { sp: 'rainbow', n: 1 }], max: { orbs: 8 } } },
+  { n: '爆破解封', d: '爆炸珠＋封印＋冰凍', tip: '爆炸可以打到封印裡面！把特殊珠拖到障礙旁邊再引爆。', how: ['爆炸範圍內的障礙少 1 層', '星辰炸彈一次少 2 層', '特殊珠會互相引爆'], mech: { bombs: true, orbs: [{ sp: 'bomb', n: 2 }, { sp: 'cross', n: 1 }], start: [{ t: 'seal', shape: '2x2', n: 2, hp: [1, 3] }, { t: 'ice', n: 4, hp: [1, 2] }], add: [{ t: 'seal', shape: 'col', n: 1, hp: [1, 2], every: 3 }, { t: 'ice', n: 2, hp: [1, 2], every: 4 }], max: { seal: 11, ice: 6, all: 14, orbs: 6 } } }
 ];
 function drillOpt(i) {
   var d = DRILLS[i], t = activeTeam(), s = teamStats(t), hp = Math.max(500, Math.round(s.atk * 4)), atk = Math.max(1, Math.round(s.hp * .05));
   var foe = function (n, el) { return [n, 0, [], 1, 'mob', { hp: hp, atk: atk, el: el }]; };
-  return { name: '機關練習場・' + d.n, el: 'wood', lv: 1, diff: 1, practice: true, drill: true, mech: d.mech, tip: d.tip, guide: ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
+  return { name: '機關練習場・' + d.n, el: 'wood', lv: 1, diff: 1, practice: true, drill: true, mech: d.mech, tip: d.tip, guide: d.how || ['消掉旁邊的珠子', '一次消除少 1 層', '數字歸零就解開'],
     waves: [[foe('森林狼', 'wood'), foe('水晶蛙', 'water')], [foe('樹精', 'wood'), foe('森林狼', 'fire'), foe('水晶蛙', 'water')]] };
 }
 function drillMenu() {
@@ -183,5 +295,5 @@ function drillMenu() {
   }).join('') + '<button type="button" class="x">關閉</button></div>');
   m.addEventListener('click', function (e) { var b = e.target.closest('.ob-drill button'); if (!b) return; m.remove(); if (b.dataset.i) K.startBattle(drillOpt(+b.dataset.i)); });
 }
-return { on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
+return { SPS: SPS, SHAPES: SHAPES, putArea: putArea, damage: damage, spAt: spAt, give: give, batch: batch, spGain: spGain, frames: frames, shapeSp: shapeSp, on: on, at: at, fixed: fixed, info: info, swap: swap, move: move, clear: clear, refill: refill, put: put, spawn: spawn, crack: crack, gain: gain, cleanse: cleanse, path: path, shuffle: shuffle, ensure: ensure, enter: enter, turnEnd: turnEnd, layer: layer, drillMenu: drillMenu, drillOpt: drillOpt, DRILLS: DRILLS };
 };

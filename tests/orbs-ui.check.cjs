@@ -1,4 +1,4 @@
-// 盤面機關瀏覽器測試：真的拖曳／觸控、固定格掉落、整場自動戰鬥、沒有獎勵。執行：PART=1（操作）、PART=2（四種練習打完整場） node tests/orbs-ui.check.cjs [截圖資料夾]
+// 盤面機關瀏覽器測試：真的拖曳／觸控、固定格掉落、整場自動戰鬥、沒有獎勵。執行：PART=1（操作）、PART=2（七種練習打完整場）、PART=3（封印與爆炸珠） node tests/orbs-ui.check.cjs [截圖資料夾]
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), root = path.join(__dirname, '..'), pics = process.argv[2], PART = process.env.PART || '1', sleep = t => new Promise(r => setTimeout(r, t));
 let pass = 0, fail = 0, ch; const ok = (n, c, x) => { c ? pass++ : (fail++, console.log('✗ ' + n, x === undefined ? '' : JSON.stringify(x).slice(0, 500))); }, errs = [], done = c => { try { ch.kill(); } catch (e) { } process.exit(c); };
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -6,7 +6,7 @@ const HOOK = "\nwindow.__B={get b(){return BT},set b(v){BT=v},S,Sfx,OB,resolve,f
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blank') { r.setHeader('content-type', 'text/html'); return r.end('<!doctype html>'); } if (u === '/js/cloud-config.js') { r.setHeader('content-type', 'text/javascript'); return r.end("window.ZODIAC_CLOUD={url:'',rtdb:'',firebase:null}"); }
   if (u === '/js/cardgame.js') { const s = fs.readFileSync(path.join(root, u), 'utf8'), i = s.lastIndexOf('})('); r.setHeader('content-type', 'text/javascript'); return r.end(s.slice(0, i) + HOOK + s.slice(i)); }
   fs.readFile(path.join(root, u), (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': MT[path.extname(u)] || 'application/octet-stream' }); r.end(e ? '' : b); }); });
-setTimeout(() => { console.log('✗ 逾時'); done(1); }, 100000);
+setTimeout(() => { console.log('✗ 逾時'); done(1); }, 170000);
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const P = 'http://127.0.0.1:' + srv.address().port;
   ch = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--no-first-run', '--mute-audio', '--remote-debugging-port=0', '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'zorbs-')), '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -23,15 +23,16 @@ setTimeout(() => { console.log('✗ 逾時'); done(1); }, 100000);
   await c('Page.navigate', { url: P + '/index.html' }); await until("document.readyState==='complete'&&!!(window.CG&&window.__B&&CG.baseData)"); await until("!!document.getElementById('ztNew')", 5000); await ev("document.getElementById('ztNew')?.remove();CG.open()");
   await ev(`(()=>{const B=__B;window.H={base(){const p=['light','dark'],q=['water','wood'];return Array.from({length:30},(_,i)=>{const r=Math.floor(i/6),c=i%6;return (r%2?q:p)[(c+(r>>1))%2]})},
     go(i,spd){B.b=null;document.getElementById('cgBattle')?.remove();B.Sfx.set('bspd',spd||0);B.Sfx.set('extraSky',false);B.startBattle?0:0;CG.drill();document.querySelector('.ob-drill button[data-i="'+i+'"]').click()},
-    set(map,obs){const b=H.base();for(const k in map)map[k].forEach(i=>b[i]=k);B.b.board=b;B.b.obs={};for(const k in obs)for(const i in obs[k])B.OB.put(+i,k,obs[k][i]);B.b.opt.mech={};B.drawBoard()},
+    set(map,obs){const b=H.base();for(const k in map)map[k].forEach(i=>b[i]=k);B.b.board=b;B.b.obs={};for(const k in obs)for(const i in obs[k])B.OB.put(+i,k,obs[k][i]);B.b.opt.mech={};B.b.orbs.forEach(o=>o.sp='');B.drawBoard()},
     big(){B.b.foe.units.forEach(u=>{u.hp=u.max=5e7;u.cd=u.cd0=9;u.fixCd=true});B.b.foe.hp=B.b.foe.hpM=5e7*B.b.foe.units.length},
     async one(cap){const o=B.BCFG.skyCap;B.BCFG.skyCap=cap||1;await B.resolve();B.BCFG.skyCap=o}}})()`);
   const cell = i => ev(`(()=>{const r=document.querySelector('.cg-orb[data-i="${i}"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
   const drag = async (list, touch) => { const p = []; for (const i of list) p.push(await cell(i)); const ms = (type, q) => touch ? c('Input.dispatchTouchEvent', { type: { mousePressed: 'touchStart', mouseMoved: 'touchMove', mouseReleased: 'touchEnd' }[type], touchPoints: type === 'mouseReleased' ? [] : [{ x: q[0], y: q[1] }] }) : c('Input.dispatchMouseEvent', { type, x: q[0], y: q[1], button: 'left', buttons: 1, clickCount: 1 }); await ms('mousePressed', p[0]); for (const q of p.slice(1)) { await ms('mouseMoved', q); await sleep(30); } await ms('mouseReleased', p[p.length - 1]); };
   if (PART === '2') { await drills(); return end(); }
+  if (PART === '3') { await bombs(); return end(); }
   // 入口
   await ev("CG.go('adv')"); ok('主線頁有「機關練習場」按鈕', await ev("[...document.querySelectorAll('.story-diffs button')].some(b=>b.textContent==='機關練習場')")); await shot('adv');
-  await ev("[...document.querySelectorAll('.story-diffs button')].find(b=>b.textContent==='機關練習場').click()"); ok('選單有四種練習', await ev("document.querySelectorAll('.ob-drill button[data-i]').length") === 4); await shot('menu'); await ev("document.querySelector('.ob-drill .x').click()"); ok('可以關閉', await ev("!document.querySelector('.ob-drill')"));
+  await ev("[...document.querySelectorAll('.story-diffs button')].find(b=>b.textContent==='機關練習場').click()"); ok('選單有七種練習', await ev("document.querySelectorAll('.ob-drill button[data-i]').length") === 7); await shot('menu'); await ev("document.querySelector('.ob-drill .x').click()"); ok('可以關閉', await ev("!document.querySelector('.ob-drill')"));
   
   for (const [name, touch, i, wd, h] of [['桌機', false, 3, 1366, 768], ['手機', true, 1, 844, 390]]) {
     await size(wd, h, touch); await c('Emulation.setTouchEmulationEnabled', { enabled: touch }); await ev("window.dispatchEvent(new Event('resize'))"); await ev(`H.go(${i},1)`); await until("__B.b&&__B.b.phase==='input'"); await sleep(1500); ok(name + '：開場就有障礙圖層', await ev("document.querySelectorAll('#cgBoard .ob').length>=5"), await ev("__B.b.opt.name")); await shot(name === '桌機' ? 'pc' : 'phone');
@@ -53,10 +54,28 @@ setTimeout(() => { console.log('✗ 逾時'); done(1); }, 100000);
   // 舊關卡不啟動
   await ev("document.getElementById('cgBattle')?.remove();__B.b=null;CG.battle('aries',0)"); if (await until("__B.b&&__B.b.phase==='input'", 5000)) ok('一般關卡：沒有啟動盤面機關', await ev("!__B.OB.on()&&!document.querySelector('#cgBoard .ob')")); else ok('一般關卡可以開啟', false, await ev("document.body.innerText.slice(-200)"));
   end();
-  async function drills() { // 四種練習都自動打到結束
+  async function drills() { // 七種練習都自動打到結束
   const snap = () => ev("JSON.stringify([ASTRA.wallet.get(),__B.S.inv,__B.S.items,__B.S.prog])"), w0 = await snap();
-  for (let i = 0; i < 4; i++) { await ev(`H.go(${i},0)`); await until("__B.b&&__B.b.phase==='input'"); await ev('CG.battleAuto()'); const end = await until("!__B.b&&!!document.querySelector('.battle-result')", 40000); const txt = end ? await ev("document.querySelector('.battle-result').innerText.replace(/\\s+/g,' ')") : await ev("JSON.stringify([__B.b.turn,__B.b.phase,__B.b.obs])"); ok(`練習 ${i + 1}：自動戰鬥可以打完`, end && /戰鬥勝利/.test(txt) && !/金幣|水晶/.test(txt), txt); if (!i) await shot('result'); await ev("(()=>{const d=document.querySelector('.battle-result');d&&d.close()})()"); }
+  for (let i = 0; i < 7; i++) { await ev(`H.go(${i},0)`); await until("__B.b&&__B.b.phase==='input'"); await ev('CG.battleAuto()'); const end = await until("!__B.b&&!!document.querySelector('.battle-result')", 40000); const txt = end ? await ev("document.querySelector('.battle-result').innerText.replace(/\\s+/g,' ')") : await ev("JSON.stringify([__B.b.turn,__B.b.phase,__B.b.obs])"); ok(`練習 ${i + 1}：自動戰鬥可以打完`, end && /戰鬥勝利/.test(txt) && !/金幣|水晶/.test(txt), txt); if (!i) await shot('result'); await ev("(()=>{const d=document.querySelector('.battle-result');d&&d.close()})()"); }
   const w1 = await snap(); ok('練習場打完：貨幣、背包、進度都沒有變', w1 === w0, [w0.length, w1.length]);
+  }
+  async function bombs() { // 真的進戰鬥，檢查封印、生成、爆炸、連鎖、群攻、鎖定
+    const setSp = o => "((o)=>{for(const i in o)__B.b.orbs[i].sp=o[i];__B.drawBoard()})(" + JSON.stringify(o) + ")", idle = "__B.b&&__B.b.phase==='input'";
+    for (const [name, touch, wd, h] of [['桌機', false, 1366, 768], ['手機', true, 844, 390]]) {
+      await size(wd, h, touch); await c('Emulation.setTouchEmulationEnabled', { enabled: touch }); await ev("window.dispatchEvent(new Event('resize'))");
+      for (const i of [4, 5, 6]) { await ev(`H.go(${i},1)`); await until(idle); await sleep(1500); await shot((touch ? 'phone' : 'pc') + (i + 1)); if (i === 4) ok(name + '：區域封印有外框，數字看得到', await ev("document.querySelectorAll('#cgBoard .ob-area').length>=1&&document.querySelectorAll('#cgBoard .ob-seal b').length>=9")); if (i === 5) ok(name + '：開場有六種特殊珠', await ev("new Set([...document.querySelectorAll('#cgBoard .sp')].map(x=>x.className)).size") === 6); }
+      ok(name + '：外框沒有擋住操作', await ev("getComputedStyle(document.querySelector('#cgBoard .ob-area')||document.querySelector('#cgBoard .ob')).pointerEvents") === 'none');
+      await ev("H.big();H.set({fire:[0,1,8,3]},{});__B.b.opt.mech={bombs:true};__B.BCFG.skyCap=1"); await drag([8, 2], touch); ok(name + '：拖曳 4 顆橫排 → 生成橫向爆破珠在手放開的位置', await until("__B.b.turn===1&&" + idle) && await ev("__B.b.orbs.filter(o=>o.sp==='row').length===1&&__B.OB.spAt(2)==='row'&&__B.b.board[2]==='fire'"), await ev("JSON.stringify(__B.b.orbs.map((o,i)=>o.sp&&i+o.sp).filter(Boolean))"));
+      await ev("H.set({fire:[12,13,20]},{seal:{8:2,16:1}});" + setSp({ 20: 'bomb' })); const p = ev("new Promise(r=>{const t0=Date.now(),f=()=>{const n=document.querySelectorAll('.ob-boom').length;n||Date.now()-t0>4000?r(n):setTimeout(f,10)};f()})"); await drag([20, 14], touch); ok(name + '：炸彈拖過去引爆，有爆炸動畫', await p >= 1); await sleep(160); await shot((touch ? 'phone' : 'pc') + '-boom'); await until("__B.b.turn===2&&" + idle); ok(name + '：緊鄰封印扣兩次破解', await ev("!__B.OB.fixed(8)")); await ev("__B.BCFG.skyCap=20");
+    }
+    await size(1366, 768); await c('Emulation.setTouchEmulationEnabled', { enabled: false }); await ev("window.dispatchEvent(new Event('resize'));H.go(5,0)"); await until(idle); await ev('H.big()');
+    const hits = "const f=__B.b.foe.units.map(u=>u.hp);await H.one();const h=__B.b.foe.units.map((u,i)=>f[i]-u.hp)";
+    let r = await ev("(async()=>{H.set({fire:[12,13,14]},{seal:{15:3,3:2}});" + setSp({ 13: 'row' }) + ";const e=__B.b.board[15];" + hits + ";return [h.filter(x=>x>0).length,__B.OB.at(15).seal.hp,__B.OB.at(3).seal.hp,__B.b.board[15]===e,__B.b.board.every(Boolean),new Set(__B.b.orbs.map(o=>o.id)).size]})()"); ok('橫向爆破：3 顆仍打一隻、封印扣耐久不消失、盤面補滿', r[0] === 1 && r[1] === 1 && r[2] === 2 && r[3] && r[4] && r[5] === 30, r);
+    const dmg = s => ev("(async()=>{const R=Math.random;let q=7;Math.random=()=>(q=q*16807%2147483647)/2147483647;H.set({fire:[12,13,14]},{});" + s + ";" + hits + ";Math.random=R;return [Math.round(h.reduce((a,b)=>a+b,0)),+__B.b.maxCombo]})()"), plain = await dmg(''), boom = await dmg(setSp({ 13: 'star' })); ok('爆炸不增加傷害', plain[0] > 0 && Math.abs(plain[0] - boom[0]) < plain[0] * .12, [plain, boom]);
+    r = await ev("(async()=>{H.set({fire:[12,13,14,15,16]},{});__B.b.opt.mech={bombs:true};" + hits + ";return [h.every(x=>x>0),__B.b.orbs.filter(o=>o.sp==='rainbow').length]})()"); ok('5 顆火珠：打全體，而且生成彩虹符文', r[0] && r[1] === 1, r);
+    r = await ev("(async()=>{H.set({fire:[12,13,14],water:[24,25,26]},{});CG.aim(__B.b.foe.units[1].id);" + setSp({ 13: 'bomb' }) + ";" + hits + ";return h.map(x=>x>0)})()"); ok('兩組 3 顆不會合成群攻；鎖定的敵人有效', r[1] && !r[0], r);
+    r = await ev("(async()=>{H.set({fire:[0,1,2]},{});" + setSp({ 2: 'col', 26: 'row' }) + ";const b=__B.b.orbs[26].id;await H.one();return [__B.b.orbs.some(o=>o.id===b),__B.b.orbs.filter(o=>o.sp).length,__B.b.phase]})()"); ok('連鎖引爆後特殊珠都消失、可以繼續操作', !r[0] && r[1] === 0 && r[2] === 'input', r);
+    r = await ev("(async()=>{H.set({fire:[24,25,26]},{});" + setSp({ 18: 'star' }) + ";await H.one();return [__B.OB.spAt(24),!!document.querySelector('.cg-orb[data-i=\"24\"] .sp-star')]})()"); ok('特殊珠會跟著掉落，圖示也在', r[0] === 'star' && r[1], r);
   }
   function end() {
   ok('沒有程式錯誤', !errs.filter(e => !/ERR_NAME|Failed to fetch/.test(e)).length, errs.slice(0, 3));
