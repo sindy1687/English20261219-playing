@@ -99,7 +99,9 @@
     'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
     'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
     'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
-    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } }
+    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } },
+    'sh-flower': { name: '花藝展示架', cat: 'shelf', price: 4200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 7, shelf: { take: ['flower'], rows: 3, per: 4, cap: [8, 10, 12], px: 16 } },
+    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };

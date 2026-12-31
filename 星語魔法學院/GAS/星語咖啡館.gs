@@ -396,7 +396,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 6,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 7,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -407,7 +407,7 @@ function cfRules() {
       { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread'] },
       { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: [] },
-      { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品部', tip: '禮盒展示櫃、花束和魔法小物', fu: ['sh-gift'] },
+      { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }
     ],
     /* 土地。tiers：店鋪等級、累積面積上限、累積營業額、聲望、一整塊施工幾秒（營業和離線的時間都算） */
@@ -502,9 +502,9 @@ function cfRules() {
       spare: 6,                                  // 廚師自動做成品時，每種原料至少留幾份給客人點的餐
       ships: 3,                                  // 同時最多幾批貨在路上
       sup: [ // 供應商：需要的等級、進價倍率、送到要幾秒（離線也算）、最少訂幾件、送哪幾類。街角批發（立刻到貨、原價）不用列在這裡
-        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'drink', 'gift'] },
-        { key: 'farm', name: '晨露農場', lv: 20, rate: 0.85, sec: 90, min: 10, types: ['fresh', 'cold'] },
-        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'drink', 'gift'] }
+        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'drink', 'gift', 'magic'] },
+        { key: 'farm', name: '晨露農場', lv: 20, rate: 0.85, sec: 90, min: 10, types: ['fresh', 'cold', 'flower'] },
+        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'drink', 'gift', 'magic'] }
       ],
       batch: 12, bake: [2, 0.8],                 // 一批最多幾份；時間＝料理秒數 ×（2＋0.8×份數）
       money: { student: 130, resident: 180, adventurer: 220, professor: 260, merchant: 420, noble: 700, royal: 1200, spirit: 900, guardian: 1000 } // 每種客人的預算
@@ -682,7 +682,9 @@ function cfRules() {
     'sh-cakelux': { name: '豪華蛋糕展示櫃', cat: 'shelf', price: 3200, lv: 8, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 22, nw: 4, shelf: { take: ['cake'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
     'sh-bread': { name: '麵包展示架', cat: 'shelf', price: 900, lv: 2, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 7, nw: 4, shelf: { take: ['bread'], rows: 3, per: 4, cap: [8, 10, 12], px: 14 } },
     'sh-drink': { name: '冷藏飲料櫃', cat: 'shelf', price: 1500, lv: 3, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 8, nw: 4, shelf: { take: ['drink', 'cold'], rows: 4, per: 2, cap: [4, 6, 8], px: 14 } },
-    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } }
+    'sh-gift': { name: '禮盒展示櫃', cat: 'shelf', price: 1600, lv: 5, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 14, nw: 4, shelf: { take: ['gift', 'snack'], rows: 2, per: 3, cap: [4, 5, 6], px: 16 } },
+    'sh-flower': { name: '花藝展示架', cat: 'shelf', price: 4200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 20, nw: 7, shelf: { take: ['flower'], rows: 3, per: 4, cap: [8, 10, 12], px: 16 } },
+    'sh-magic': { name: '魔法道具櫃', cat: 'shelf', price: 5200, lv: 35, size: [1, 2], dirs: 4, role: 'shelf', use: 'front', deco: 24, nw: 7, shelf: { take: ['magic'], rows: 3, per: 4, cap: [8, 10, 12], px: 15 } }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
@@ -1227,7 +1229,7 @@ function cfRules() {
 (function (G) {
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, Q = F.shop, E = C.econ, R = C.grid, M = C.sim, X = M.kit;
-  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮' };
+  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮', flower: '花卉植物', magic: '魔法道具' };
   /* 向供應商進貨的商品：price 建議售價、cost 進貨價。圖片是 cafe/img/gd-<代號>.webp */
   C.goods = {
     teabag: { name: '香草茶包', type: 'snack', lv: 1, price: 36, cost: 21 }, lavender: { name: '薰衣草束', type: 'snack', lv: 1, price: 48, cost: 28 }, honeypot: { name: '蜂蜜罐', type: 'snack', lv: 2, price: 66, cost: 39 },
@@ -1250,7 +1252,15 @@ function cfRules() {
     /* 生活用品 */
     h_soap: { name: '彩虹香皂', type: 'snack', lv: 13, price: 180, cost: 108, nw: 6 }, h_towel: { name: '緞帶毛巾', type: 'gift', lv: 19, price: 300, cost: 180, nw: 6 }, h_candle: { name: '星光蠟燭', type: 'gift', lv: 23, price: 330, cost: 198, nw: 6 },
     h_book: { name: '星語筆記本', type: 'gift', lv: 28, price: 390, cost: 234, nw: 6 }, h_pen: { name: '羽毛筆組', type: 'gift', lv: 36, price: 480, cost: 288, nw: 6 }, h_mug: { name: '貓咪馬克杯', type: 'gift', lv: 45, price: 580, cost: 348, nw: 6 },
-    g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 }
+    g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 },
+    /* 花店：切花有 keep，和生鮮一樣會過期；盆栽不會 */
+    p_sprout: { name: '星苗小盆栽', type: 'flower', lv: 35, price: 260, cost: 156, nw: 7 }, p_daisy: { name: '雛菊花束', type: 'flower', lv: 35, price: 280, cost: 165, keep: 3, nw: 7 }, p_sun: { name: '向日葵花束', type: 'flower', lv: 36, price: 320, cost: 188, keep: 3, nw: 7 },
+    p_rose: { name: '玫瑰花束', type: 'flower', lv: 38, price: 380, cost: 222, keep: 2, nw: 7 }, p_leaf: { name: '森語綠葉盆栽', type: 'flower', lv: 40, price: 400, cost: 240, nw: 7 }, p_pot: { name: '粉彩花盆', type: 'flower', lv: 42, price: 460, cost: 276, nw: 7 },
+    p_tulip: { name: '虹彩鬱金香花束', type: 'flower', lv: 44, price: 520, cost: 305, keep: 2, nw: 7 }, p_lily: { name: '月牙百合花束', type: 'flower', lv: 48, price: 640, cost: 376, keep: 3, nw: 7 },
+    /* 魔法道具：只是商品，沒有能力 */
+    m_blue: { name: '藍月藥水', type: 'magic', lv: 35, price: 320, cost: 192, nw: 7 }, m_dust: { name: '星塵罐', type: 'magic', lv: 36, price: 360, cost: 216, nw: 7 }, m_scroll: { name: '魔法卷軸', type: 'magic', lv: 38, price: 420, cost: 252, nw: 7 },
+    m_card: { name: '森林魔法牌', type: 'magic', lv: 40, price: 480, cost: 288, nw: 7 }, m_key: { name: '古銅星鑰', type: 'magic', lv: 42, price: 540, cost: 324, nw: 7 }, m_gem: { name: '紫晶簇', type: 'magic', lv: 45, price: 620, cost: 372, nw: 7 },
+    m_star: { name: '星光藥水', type: 'magic', lv: 48, price: 720, cost: 432, nw: 7 }, m_lamp: { name: '月亮夜燈', type: 'magic', lv: 50, price: 860, cost: 516, nw: 7 }
   };
   /* 自己做的商品：代號、名稱、售價、圖片都和料理相同 */
   var MAKE = { cake: ['pudding', 'tart', 'shortcake', 'chestcake', 'macaron', 'parfait', 'cloudpudding', 'flowercake', 'nightcake'], bread: ['cookie', 'toast', 'croissant'], drink: ['lemonade', 'bubbletea', 'orangejuice', 'berryfizz', 'yogurt', 'starfizz', 'smoothie', 'moonpotion', 'nectar'] };

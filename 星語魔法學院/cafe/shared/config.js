@@ -4,7 +4,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 6,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 7,                     // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -15,7 +15,7 @@
       { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread'] },
       { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: [] },
-      { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品部', tip: '禮盒展示櫃、花束和魔法小物', fu: ['sh-gift'] },
+      { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }
     ],
     /* 土地。tiers：店鋪等級、累積面積上限、累積營業額、聲望、一整塊施工幾秒（營業和離線的時間都算） */
@@ -110,9 +110,9 @@
       spare: 6,                                  // 廚師自動做成品時，每種原料至少留幾份給客人點的餐
       ships: 3,                                  // 同時最多幾批貨在路上
       sup: [ // 供應商：需要的等級、進價倍率、送到要幾秒（離線也算）、最少訂幾件、送哪幾類。街角批發（立刻到貨、原價）不用列在這裡
-        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'drink', 'gift'] },
-        { key: 'farm', name: '晨露農場', lv: 20, rate: 0.85, sec: 90, min: 10, types: ['fresh', 'cold'] },
-        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'drink', 'gift'] }
+        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'drink', 'gift', 'magic'] },
+        { key: 'farm', name: '晨露農場', lv: 20, rate: 0.85, sec: 90, min: 10, types: ['fresh', 'cold', 'flower'] },
+        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'drink', 'gift', 'magic'] }
       ],
       batch: 12, bake: [2, 0.8],                 // 一批最多幾份；時間＝料理秒數 ×（2＋0.8×份數）
       money: { student: 130, resident: 180, adventurer: 220, professor: 260, merchant: 420, noble: 700, royal: 1200, spirit: 900, guardian: 1000 } // 每種客人的預算

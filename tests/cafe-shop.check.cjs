@@ -9,7 +9,7 @@ const put = (S, k, x, y, d = 0) => { const e = A(S, 'place', k, x, y, d); if (e)
 const pay = S => { for (const g of S.guests) if (g.st === 'pay' && g.ready) M.addJob(S, 'pay', g.id, 'me'); }; // 只收銀，不做餐
 const only = S => { S.menu = ['cookie']; }; // 內用客人點不到東西會離開，不影響這裡的檢查
 /* 資料 */
-const SH = Object.keys(C.fu).filter(k => C.fu[k].shelf); is(SH.length === 8, '八種貨架', SH); is(SH.every(k => { const s = C.fu[k].shelf; return s.cap.length === 3 && s.cap[2] === P.size(s) && s.cap[0] < s.cap[1] && s.cap[1] < s.cap[2] && s.take.every(t => C.goodsType[t]) && C.fu[k].nw === 4; }), '容量逐級增加，最高級＝全部格位');
+const SH = Object.keys(C.fu).filter(k => C.fu[k].shelf); is(SH.length === 10, '十種貨架', SH); is(SH.every(k => { const s = C.fu[k].shelf; return s.cap.length === 3 && s.cap[2] === P.size(s) && s.cap[0] < s.cap[1] && s.cap[1] < s.cap[2] && s.take.every(t => C.goodsType[t]) && C.fu[k].nw >= 4; }), '容量逐級增加，最高級＝全部格位');
 { const R = C.assets.rack, far = (L, s) => L.length === P.size(s) && L.every((a, i) => a[1] < 40 && L.every((b, j) => i === j || Math.hypot(a[0] - b[0], a[1] - b[1]) >= s.px * .7)); is(SH.every(k => far(R[k].f, C.fu[k].shelf) && R[k].b.length === R[k].f.length), '每一格都有自己的位置，不會重疊'); is(SH.filter(k => /cake|drink|gift/.test(k)).every(k => far(R[k].b, C.fu[k].shelf)), '玻璃櫃從背面看，每一格也不重疊'); is(SH.every(k => ['fu', 'fs'].every(p => ['se', 'sw', 'nw', 'ne'].every(d => fs.existsSync(path.join(__dirname, '../cafe/img', p + '-' + k + '-' + d + '.webp'))))), '四個方向的本體和前景圖都在'); }
 is(Object.keys(C.goods).every(k => { const g = C.goods[k]; return g.dish ? C.dish[k] && g.price === C.dish[k].price : g.cost < g.price * .65 && g.cost > g.price * .5; }), '商品的售價和成本'); is(Object.keys(C.goodsType).every(t => SH.some(k => C.fu[k].shelf.take.includes(t))), '每種商品都有地方放');
 /* 舊存檔 */

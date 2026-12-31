@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, Q = F.shop, E = C.econ, R = C.grid, M = C.sim, X = M.kit;
-  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮' };
+  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮', flower: '花卉植物', magic: '魔法道具' };
   /* 向供應商進貨的商品：price 建議售價、cost 進貨價。圖片是 cafe/img/gd-<代號>.webp */
   C.goods = {
     teabag: { name: '香草茶包', type: 'snack', lv: 1, price: 36, cost: 21 }, lavender: { name: '薰衣草束', type: 'snack', lv: 1, price: 48, cost: 28 }, honeypot: { name: '蜂蜜罐', type: 'snack', lv: 2, price: 66, cost: 39 },
@@ -30,7 +30,15 @@
     /* 生活用品 */
     h_soap: { name: '彩虹香皂', type: 'snack', lv: 13, price: 180, cost: 108, nw: 6 }, h_towel: { name: '緞帶毛巾', type: 'gift', lv: 19, price: 300, cost: 180, nw: 6 }, h_candle: { name: '星光蠟燭', type: 'gift', lv: 23, price: 330, cost: 198, nw: 6 },
     h_book: { name: '星語筆記本', type: 'gift', lv: 28, price: 390, cost: 234, nw: 6 }, h_pen: { name: '羽毛筆組', type: 'gift', lv: 36, price: 480, cost: 288, nw: 6 }, h_mug: { name: '貓咪馬克杯', type: 'gift', lv: 45, price: 580, cost: 348, nw: 6 },
-    g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 }
+    g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 },
+    /* 花店：切花有 keep，和生鮮一樣會過期；盆栽不會 */
+    p_sprout: { name: '星苗小盆栽', type: 'flower', lv: 35, price: 260, cost: 156, nw: 7 }, p_daisy: { name: '雛菊花束', type: 'flower', lv: 35, price: 280, cost: 165, keep: 3, nw: 7 }, p_sun: { name: '向日葵花束', type: 'flower', lv: 36, price: 320, cost: 188, keep: 3, nw: 7 },
+    p_rose: { name: '玫瑰花束', type: 'flower', lv: 38, price: 380, cost: 222, keep: 2, nw: 7 }, p_leaf: { name: '森語綠葉盆栽', type: 'flower', lv: 40, price: 400, cost: 240, nw: 7 }, p_pot: { name: '粉彩花盆', type: 'flower', lv: 42, price: 460, cost: 276, nw: 7 },
+    p_tulip: { name: '虹彩鬱金香花束', type: 'flower', lv: 44, price: 520, cost: 305, keep: 2, nw: 7 }, p_lily: { name: '月牙百合花束', type: 'flower', lv: 48, price: 640, cost: 376, keep: 3, nw: 7 },
+    /* 魔法道具：只是商品，沒有能力 */
+    m_blue: { name: '藍月藥水', type: 'magic', lv: 35, price: 320, cost: 192, nw: 7 }, m_dust: { name: '星塵罐', type: 'magic', lv: 36, price: 360, cost: 216, nw: 7 }, m_scroll: { name: '魔法卷軸', type: 'magic', lv: 38, price: 420, cost: 252, nw: 7 },
+    m_card: { name: '森林魔法牌', type: 'magic', lv: 40, price: 480, cost: 288, nw: 7 }, m_key: { name: '古銅星鑰', type: 'magic', lv: 42, price: 540, cost: 324, nw: 7 }, m_gem: { name: '紫晶簇', type: 'magic', lv: 45, price: 620, cost: 372, nw: 7 },
+    m_star: { name: '星光藥水', type: 'magic', lv: 48, price: 720, cost: 432, nw: 7 }, m_lamp: { name: '月亮夜燈', type: 'magic', lv: 50, price: 860, cost: 516, nw: 7 }
   };
   /* 自己做的商品：代號、名稱、售價、圖片都和料理相同 */
   var MAKE = { cake: ['pudding', 'tart', 'shortcake', 'chestcake', 'macaron', 'parfait', 'cloudpudding', 'flowercake', 'nightcake'], bread: ['cookie', 'toast', 'croissant'], drink: ['lemonade', 'bubbletea', 'orangejuice', 'berryfizz', 'yogurt', 'starfizz', 'smoothie', 'moonpotion', 'nectar'] };
