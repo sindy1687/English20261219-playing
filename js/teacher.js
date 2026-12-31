@@ -7,7 +7,7 @@
   'use strict';
   if (!window.ZCore) { // 剛更新時，瀏覽器還留著舊的首頁或 gm.html：先補載 mailbox.js（GM 頁面再重新載入這個檔案）
     var add = function (f, ok) { var x = document.createElement('script'); x.src = f; x.onload = ok; document.head.appendChild(x); };
-    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=129-flip'); });
+    return add('js/mailbox.js?v=1', function () { if (window.ZGM && window.ZCore) add('js/teacher.js?v=130-lost'); });
   }
   var C = window.ZCore, GM = C.GM, GKEY = C.GKEY, REWARD = C.REWARD, REWARD_IC = C.REWARD_IC; // 共用工具在 mailbox.js
   var url = C.url, A = C.A, user = C.user, toast = C.toast, esc = C.esc, fmt = C.fmt, el = C.el, session = C.session, day = C.day, dstr = C.dstr, call = C.call, rwName = C.rwName, rwIcon = C.rwIcon, itemList = C.itemList;
@@ -3121,7 +3121,7 @@
     var top = '<div class="tc-bar">' + [['', '🪙 貨幣'], ['bag', '🃏 卡片與道具']].map(function (t) { return '<button type="button" class="tc-btn ' + (kd === t[0] ? '' : 'ghost ') + 'gm-sm" data-sk="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<select class="gm-mq ec-sd">' + [1, 7, 14, 30].map(function (n) { return '<option value="' + n + '"' + (d === n ? ' selected' : '') + '>最近 ' + n + ' 天</option>'; }).join('') + '</select><label class="gm-ck"><input type="checkbox" class="ec-so"' + (ec.srOnly ? ' checked' : '') + '> 只看需要注意的</label><button class="tc-btn ghost gm-sm ec-scsv" style="margin-left:auto">⬇ 匯出 CSV</button></div>' +
       (bag ? '<p class="tc-tip">把玩家存檔裡增加的卡片和道具，和召喚、信件、試煉塔、商店的雲端紀錄比對。這一頁<b>只觀察</b>，不會收回任何東西。「需要注意」不代表作弊，例如選擇「保留這台裝置的進度」後，可能會一次多出很多。戰鬥掉落的道具雲端查不到來源，所以只看總量。</p>' : '<p class="tc-tip">只列出由玩家的瀏覽器回報的增加，雲端發放的獎勵不算在內。這一頁<b>只觀察</b>，不會阻擋或扣除任何人的貨幣。「需要注意」不代表作弊，例如離線玩了很多天才上傳，會一次增加很多。</p>');
     if (!j) return top + '<p class="tc-wait">讀取中…</p>'; if (j.err) return top + '<p class="tc-err">⚠️ ' + esc(j.err) + '</p>';
-    var L = ec.srOnly ? j.rows.filter(function (x) { return x.lv; }) : j.rows; if (bag) return top + ecBagHtml(j, L);
+    var L = ec.srOnly ? j.rows.filter(function (x) { return x.lv || (x.lost || []).length; }) : j.rows; if (bag) return top + ecBagHtml(j, L);
     return top + '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('📋', '人次（每人每天算 1）', j.total) + kpi('🗓️', '最早的紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
       '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>日期</th><th>玩家</th><th>狀態</th><th>增加</th><th>來源</th><th></th></tr></thead><tbody>' +
       (L.length ? L.map(function (x) {
@@ -3135,12 +3135,13 @@
   }
   function ecSrSt(x) { return x.lv ? (x.lv > 1 ? '🔴 ' : '🟡 ') + x.why.map(esc).join('<br>') : '🟢 正常'; }
   function ecBagWhy(x) { return Object.assign({}, x, { why: x.why.map(function (t) { return t.replace(/卡片 (\d+)/g, function (a, i) { return '「' + ecName('card:' + i).replace('卡牌：', '') + '」'; }).replace(/^道具：(\S+) 一天/, function (a, k) { return '道具：' + ecName('item:' + k) + ' 一天'; }); }) }); }
+  function ecLostTxt(e) { return tstr(e.at) + '　' + [e.cards ? '角色卡 ' + e.cards[0] + ' → ' + e.cards[1] + ' 張' : '', e.items ? e.items + ' 種道具變成 0' : ''].filter(Boolean).join('、'); }
   function ecBagHtml(j, L) {
     var some = function (A, f) { return A.slice(0, 6).map(f).join('<br>') + (A.length > 6 ? '<br>…還有 ' + (A.length - 6) + ' 種' : ''); };
-    return '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('👥', '有增加的玩家', j.total) + kpi('🗓️', '最早的卡片紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
+    return '<div class="gm-kpis">' + kpi('🔴', '優先查看', j.bad) + kpi('🟡', '需要留意', j.warn) + kpi('⚠️', '存檔曾大量減少', j.lost || 0) + kpi('👥', '有變動的玩家', j.total) + kpi('🗓️', '最早的卡片紀錄', j.since ? tstr(j.since) : '還沒有') + '</div>' +
       '<div class="tc-table-wrap"><table class="tc-table ec-src"><thead><tr><th>玩家</th><th>最近一次</th><th>狀態</th><th>卡片（增加／查得到來源）</th><th>道具和素材</th><th></th></tr></thead><tbody>' +
       (L.length ? L.map(function (x) {
-        return '<tr><td>' + esc(x.name) + '</td><td>' + tstr(x.at) + '</td><td>' + ecSrSt(ecBagWhy(x)) + (x.flip ? '<br><small>🔁 同一批卡片或道具反覆減少又增加（累計 +' + fmt(x.flip) + '），可能是新舊存檔輪流上傳。這裡只算實際增加的部分</small>' : '') + '</td><td>' + (x.cards.map(function (c) { return esc(c.r) + '：' + c.n + '／' + c.ok; }).join('<br>') || '—') + (x.ids.length ? '<br><small>新角色：' + some(x.ids, function (c) { return esc(ecName('card:' + c.id).replace('卡牌：', '')); }) + '</small>' : '') + '</td>' +
+        return '<tr><td>' + esc(x.name) + '</td><td>' + tstr(x.at) + '</td><td>' + ecSrSt(ecBagWhy(x)) + ((x.lost || []).length ? '<br><b>⚠️ 存檔曾經大量減少，之後沒有完全恢復</b><br><small>' + x.lost.map(ecLostTxt).map(esc).join('<br>') + '</small>' : '') + (x.back ? '<br><small>另外有 ' + x.back + ' 次大量減少，之後已恢復</small>' : '') + (x.flip ? '<br><small>🔁 同一批卡片或道具反覆減少又增加（累計 +' + fmt(x.flip) + '），可能是新舊存檔輪流上傳。這裡只算實際增加的部分</small>' : '') + '</td><td>' + (x.cards.map(function (c) { return esc(c.r) + '：' + c.n + '／' + c.ok; }).join('<br>') || '—') + (x.ids.length ? '<br><small>新角色：' + some(x.ids, function (c) { return esc(ecName('card:' + c.id).replace('卡牌：', '')); }) + '</small>' : '') + '</td>' +
           '<td><small>' + (some(x.items, function (t) { return esc(ecName('item:' + t.k)) + ' +' + fmt(t.n) + (t.ok ? '（查得到 ' + fmt(t.ok) + '）' : ''); }) || '—') + '</small></td><td><button class="tc-btn ghost gm-sm" data-sled="' + esc(x.name) + '">看紀錄</button></td></tr>';
       }).join('') : '<tr><td colspan="6" class="tc-tip">' + (j.total ? '沒有需要注意的 👍' : '這段時間沒有增加的紀錄') + '</td></tr>') + '</tbody></table></div>' +
       (j.total > j.rows.length ? '<p class="tc-tip">只顯示前 ' + j.rows.length + ' 人，共 ' + j.total + ' 人。</p>' : '');
@@ -3151,8 +3152,8 @@
     b.querySelector('.ec-so').onchange = function () { ec.srOnly = this.checked; paintEcon(); };
     b.querySelectorAll('[data-sled]').forEach(function (x) { x.onclick = function () { ec.ledName = x.dataset.sled; ec.ledK = ec.srK === 'bag' ? 'item' : ''; ec.led = null; ec.tab = 'ledger'; paintEcon(); }; });
     b.querySelector('.ec-scsv').onclick = function () {
-      if (ec.srK === 'bag') return csvDown('卡片與道具來源檢查', [['玩家', '最近一次', '狀態', '原因', '卡片（增加／查得到）', '新角色', '道具和素材']].concat(((ec.sr || {}).rows || []).map(ecBagWhy).map(function (x) {
-        return [x.name, tstr(x.at), ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.cards.map(function (c) { return c.r + '：' + c.n + '／' + c.ok; }).join('；'), x.ids.map(function (c) { return ecName('card:' + c.id); }).join('；'), x.items.map(function (t) { return ecName('item:' + t.k) + ' +' + t.n; }).join('；')];
+      if (ec.srK === 'bag') return csvDown('卡片與道具來源檢查', [['玩家', '最近一次', '狀態', '原因', '卡片（增加／查得到）', '新角色', '道具和素材', '存檔大量減少（沒有恢復）', '減少後已恢復（次）']].concat(((ec.sr || {}).rows || []).map(ecBagWhy).map(function (x) {
+        return [x.name, tstr(x.at), ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.cards.map(function (c) { return c.r + '：' + c.n + '／' + c.ok; }).join('；'), x.ids.map(function (c) { return ecName('card:' + c.id); }).join('；'), x.items.map(function (t) { return ecName('item:' + t.k) + ' +' + t.n; }).join('；'), (x.lost || []).map(ecLostTxt).join('；'), x.back || 0];
       })));
       csvDown('貨幣來源檢查', [['日期', '玩家', '狀態', '原因', '跨幾天'].concat(EC_KEYS.map(ecName), '來源')].concat(((ec.sr || {}).rows || []).map(function (x) {
         return [x.day, x.name, ['正常', '需要留意', '優先查看'][x.lv], x.why.join('；'), x.span].concat(EC_KEYS.map(function (k) { return x.sum[k] || 0; }), x.src.map(function (s) { return s.src + '：' + ecName(s.k) + ' +' + s.d; }).join('；'));

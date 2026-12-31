@@ -141,6 +141,7 @@ function svCurFix(name) {
 
 /* ---------- 上傳的檢查（兩種模式都用） ---------- */
 /** 回傳 null＝可以存；否則直接把回傳值給玩家端，存檔不會被改動 */
+function svNil(v) { v = String(v == null ? '' : v); return v.length < 9 && /^\s*(\[\s*\]|\{\s*\}|null|"")?\s*$/.test(v); } // 沒有內容：缺少、空清單、空物件都算
 function svGuard(u, b, cur, data) {
   var has = Object.keys(cur.data).length, same = function (o) { o.success = true; o.rev = cur.rev; o.sq = cur.sq || 0; return o; };
   if (has && b.sq != null && b.sq !== '' && (cur.sq || 0) > +b.sq && !(cur.dv && SV_REQ && cur.dv === SV_REQ.dv)) { // 別台裝置存過，這台還沒看過：不覆蓋，請玩家端合併
@@ -148,7 +149,7 @@ function svGuard(u, b, cur, data) {
     return same({ diverged: true, data: cur.data, at: cur.at });
   }
   if (!data || !has || b.force === 1) return null;
-  var n = u.name, big = JSON.stringify(cur.data).length, now = JSON.stringify(data).length, lost = ['zodiac_character_', 'zodiac_cg_cards_', 'zodiac_cg_prog_'].filter(function (k) { return cur.data[k + n] && !data[k + n]; });
+  var n = u.name, big = JSON.stringify(cur.data).length, now = JSON.stringify(data).length, lost = ['zodiac_character_', 'zodiac_cg_cards_', 'zodiac_cg_prog_'].filter(function (k) { return !svNil(cur.data[k + n]) && svNil(data[k + n]); });
   if (lost.length || (big > 3000 && now < big * 0.4)) { svErr(n, '擋下不完整的存檔（' + big + '→' + now + '）'); return same({ shrink: true, data: cur.data, at: cur.at, message: '這台裝置的存檔不完整，沒有覆蓋雲端' }); }
   return null;
 }
