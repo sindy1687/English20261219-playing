@@ -1,6 +1,7 @@
 // 卡片、道具、星數來源檢查（3-4，只觀察）。真正的後端程式＋模擬資料，不會連線。執行：node tests/bag-source.check.cjs
 const make = require('./save-hub.lib.cjs'); let pass = 0, fail = 0; const ok = (n, v, x) => { v ? pass++ : fail++; console.log((v ? '  ok ' : '❌ ') + n, v ? '' : JSON.stringify(x)); };
 const h = make(), { post, G } = h; G("var __cfg = {}; cfgPub = function () { return __cfg; };");
+h.tick(864e5 + 4 * 36e5 - (h.now() % 864e5)); // 固定從台灣時間中午開始，免得剛好跨過午夜
 const D = {}, card = (cid, star, uid) => ({ uid: uid || 'c' + cid, cid, stage: 0, star, lv: 1 });
 const user = n => { h.user(n, 5, 1000, 100); D[n] = { cards: [card(1, 1)], inv: { ex: {}, dup: {}, mats: {}, cfrag: {} }, items: { exp_s: 5 }, rev: 0 }; up(n); };
 const pack = n => h.save(n, { ['zodiac_cg_cards_' + n]: JSON.stringify(D[n].cards), ['zodiac_cg_inv_' + n]: JSON.stringify(D[n].inv), ['zodiac_items_' + n]: JSON.stringify(D[n].items) });
@@ -36,6 +37,10 @@ user('ned'); up('ned', x => { x.cards.push(card(77777, 4)); }); ok('不存在的
 const n0 = led('amy').length; h.ctx.ledgItems('amy', pack('amy'), { ...pack('amy'), zodiac_cg_cards_amy: JSON.stringify([...D.amy.cards, card(19, 10)]) }, 'GM修改玩家・boss', '', true); ok('GM 給的卡：有紀錄、不列入可疑', led('amy').length > n0 && row('amy').cards.find(x => x.r === 'SSR').n === 2);
 /* 權限、只看不改 */
 ok('玩家、沒有權限的管理員不能看', !rep({}, 'amy').success && !rep({}, 'art').success); const T = JSON.stringify(h.tabs); r = rep({ days: 30 }); ok('可疑的排前面；只看不改任何資料', r.rows[0].lv === 2 && r.rows[r.rows.length - 1].lv === 0 && JSON.stringify(h.tabs) === T);
+G('var __n = 0, __c = cfgPub; cfgPub = function () { __n++; return __c(); };'); G('MKT_RAR_MEMO = null'); rep(); ok('打開頁面只讀遊戲設定 1～2 次（不是每張卡一次）', G('__n') <= 2, G('__n')); G('__n = 0'); h.ctx.ledgDiff('amy', { zodiac_cg_cards_amy: '[]' }, { zodiac_cg_cards_amy: JSON.stringify(Array.from({ length: 60 }, (_, i) => card(i + 1, 1, 'q' + i))) }, 's'); ok('一次多 60 張新卡：存檔只讀設定 1 次', G('__n') === 1, G('__n'));
+{ const mid = Math.floor(h.now() / 864e5) * 864e5 + 16 * 36e5, f = h.ctx.dayMemo(), y = t => h.ctx.ymd(new Date(t)); ok('日期換算：台灣午夜前後分在不同天，和原本的算法一樣', f(mid - 1000) !== f(mid + 1000) && [-36e5, -1, 0, 1, 36e5].every(d => f(mid + d) === y(mid + d)), [f(mid - 1000), f(mid + 1000)]); }
+/* 大量資料：模擬正式環境 14 人、5000 筆紀錄 */
+{ const L = [], now = h.now(); for (let i = 0; i < 5000; i++) L.push({ at: now - i * 60000, name: ['amy', 'bob', 'cat'][i % 3], k: i % 2 ? 'item:dup:' + (i % 88 + 1) : 'item:exp_s', d: 1, src: '遊戲進度同步', note: '' }); let y = 0; const f0 = h.ctx.Utilities.formatDate; h.ctx.Utilities.formatDate = (...a) => { y++; return f0(...a); }; G('__n = 0'); const t = Date.now(); h.ctx.bagReport(L, 7, () => true); h.ctx.Utilities.formatDate = f0; ok('5000 筆：' + (Date.now() - t) + ' 毫秒，讀設定 ' + G('__n') + ' 次、換算日期 ' + y + ' 次', G('__n') <= 2 && y < 120); }
 /* 速度：200 張卡、300 種重複卡的存檔 */
 const big = x => ({ zodiac_cg_cards_z: JSON.stringify(Array.from({ length: 200 }, (_, i) => card(i % 88 + 1, 4, 'u' + i + (i > 197 ? x : '')))), zodiac_cg_inv_z: JSON.stringify({ dup: Object.fromEntries(Array.from({ length: 88 }, (_, i) => [i + 1, 3])), ex: {}, cfrag: {} }), zodiac_items_z: '{"exp_s":5}' }), A = big('a'), B = big('b'), t0 = Date.now(); for (let i = 0; i < 100; i++) h.ctx.ledgDiff('z', A, B, 's'); const ms = (Date.now() - t0) / 100; ok('存檔比對一次 ' + ms.toFixed(1) + ' 毫秒', ms < 30);
 console.log(`\n${fail ? '❌' : '✅'} 卡片道具來源檢查：通過 ${pass}，失敗 ${fail}`); process.exit(fail ? 1 : 0);

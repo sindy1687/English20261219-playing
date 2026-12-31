@@ -95,7 +95,7 @@ var ITEM_KEYS = ['tab', 'item', 'n', 'price', 'cur', 'was', 'limit', 'max', 'tag
 /* ================= 入口 ================= */
 var SAVE_MAIN_VER = 5; // 存檔功能版本：「星語存檔中心」會核對，兩個檔案不是同一版就不讓備份、切換
 function doGet(e) { // 星願商店讀商品清單；?cfg=1 讀遊戲設定（卡牌／道具／召喚）；?ver=1 看目前部署的是哪一版
-  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, src: typeof bagReport === 'function' ? 2 : 1, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
+  if (e && e.parameter && e.parameter.ver) return json({ success: true, main: SAVE_MAIN_VER, hub: typeof SV_VER === 'number' ? SV_VER : 0, park: typeof PK_VER === 'number' ? PK_VER : 0, chat: 2, mkt: 2, bak: 1, buy: typeof dsLate === 'function' ? 2 : 1, key: typeof fbHide === 'function' ? 1 : 0, acc: 2, src: typeof dayMemo === 'function' ? 3 : 2, lock: { main: 1, hub: typeof svKeepSlot === 'function' ? 1 : 0, xw: typeof XW_LOCK === 'number' ? XW_LOCK : 0 }, fast: { main: 2, hub: typeof SV_FAST2 === 'number' ? 1 : 0, ev: typeof evDue === 'function' ? 1 : 0, wb: typeof wbDue === 'function' ? 1 : 0 }, missing: typeof svDeps === 'function' ? svDeps() : ['星語存檔中心'] });
   if (e && e.parameter && e.parameter.cfg) return json({ success: true, cfg: cfgPub() });
   return json({ success: true, items: readItems() });
 }
@@ -3298,9 +3298,9 @@ var ST_CARDS = { // 初始稀有度-最終稀有度（0 N、1 R、2 SR、3 SSR�
 var ST_EVO = { 11: 1, 32: 1, 25: 1, 12: 1, 21: 1, 31: 1, 13: 1, 6: 1, 16: 1, 26: 1, 36: 1, 46: 1, 51: 1, 53: 1, 55: 1, 57: 1, 59: 1, 73: 1, 76: 1, 78: 1, 82: 1, 86: 1, 88: 1 }; // 遊戲裡有指定進化路線的卡：GM 改稀有度時沿用原本的最終稀有度
 var ST_MAP = null;
 function stFrag(star) { return ST_FRAG[star] || ST_FRAG[6] * Math.pow(2, star - 6); }
-function stDef(cid) { // 卡片的最終稀有度；GM 在「卡牌管理」改過稀有度、新增的卡片也算
+function stDef(cid, cfg) { // cfg：一次查很多張時先讀好 cfgPub() 傳進來，不要每張都重讀。 卡片的最終稀有度；GM 在「卡牌管理」改過稀有度、新增的卡片也算
   if (!ST_MAP) { ST_MAP = {}; Object.keys(ST_CARDS).forEach(function (k) { var p = k.split('-'); ST_CARDS[k].forEach(function (i) { ST_MAP[i] = { i: +p[0], e: +p[1], L: p[2] === 'L' }; }); }); }
-  var g = cfgPub(), add = (g.added || []).filter(function (a) { return +a.id === +cid; })[0], base = ST_MAP[add ? +add.from : +cid]; if (!base) throw new Error('雲端還沒有這張卡片的資料，請告訴老師');
+  var g = cfg || cfgPub(), add = (g.added || []).filter(function (a) { return +a.id === +cid; })[0], base = ST_MAP[add ? +add.from : +cid]; if (!base) throw new Error('雲端還沒有這張卡片的資料，請告訴老師');
   var o = add || (g.cards || {})[cid] || {}, R = { N: 0, R: 1, SR: 2, SSR: 3 }, i = R[o.rar] != null ? R[o.rar] : base.i, m = o.maxRar === 'SSR+' ? 4 : R[o.maxRar];
   var e = m != null ? Math.max(i, m) : o.rar && ST_EVO[+cid] == null && !base.L ? (i >= 2 ? i : i + 1) : Math.max(i, base.e);
   return { i: i, e: e, L: base.L };
@@ -4384,11 +4384,12 @@ function ledgPush(name, old, nw, log) { // 玩家上傳錢包：依玩家端標�
 var LS_TAG = '玩家端';
 var LS_CLOUD = /^(郵件獎勵|每日學習計畫|閱讀探索|閱讀闖關|閱讀星數獎勵|閱讀護照|主題閱讀活動|課程正式測驗|班級任務|有聲書圖書館|星座試煉塔|星辰素材關卡|商店購買|星願召喚|卡片升星|交易所|交易信箱|排行榜獎勵|建立公會|星辰公會|星辰貨幣兌換所|數學世界|英打世界|GM|從備份還原)/; // 這些獎勵由雲端發放，玩家端不應該自己回報增加
 var LS_GAME = /^(卡牌遊戲：|星辰守護戰|星辰交易所|單字|第 \d+ 關|星辰迷宮|遊戲內|每日簽到|重複卡分解|開始使用雲端錢包)/; // 目前遊戲裡由玩家端回報的來源
+function dayMemo() { var m = {}; return function (t) { var h = Math.floor(t / 36e5); return m[h] || (m[h] = ymd(new Date(t))); }; } // 同一個小時只換算一次日期
 function srcReport(L, ok) { // L：ledgRows() 的結果。每人每天一列，可疑的排前面
-  var by = {}, since = 0, all = {};
+  var by = {}, since = 0, all = {}, dayOf = dayMemo();
   L.forEach(function (x) {
     if (!RES_NAMES[x.k] || !(x.d > 0) || x.note.indexOf(LS_TAG) !== 0) return; if (x.at && (!since || x.at < since)) since = x.at; if (!ok(x.name)) return;
-    var day = ymd(new Date(x.at)), o = by[day + '|' + x.name] = by[day + '|' + x.name] || { day: day, name: x.name, sum: {}, src: {}, span: 1, up: 0 }, s = o.src[x.k + '|' + x.src] = o.src[x.k + '|' + x.src] || { k: x.k, src: x.src, d: 0, n: 0 }, m = /跨 (\d+) 天/.exec(x.note);
+    var day = dayOf(x.at), o = by[day + '|' + x.name] = by[day + '|' + x.name] || { day: day, name: x.name, sum: {}, src: {}, span: 1, up: 0 }, s = o.src[x.k + '|' + x.src] = o.src[x.k + '|' + x.src] || { k: x.k, src: x.src, d: 0, n: 0 }, m = /跨 (\d+) 天/.exec(x.note);
     o.sum[x.k] = (o.sum[x.k] || 0) + x.d; s.d += x.d; s.n++; o.up++; if (m) o.span = Math.max(o.span, +m[1]);
   });
   var rowsOut = Object.keys(by).map(function (id) {
@@ -4410,14 +4411,14 @@ function cardDiff(oldData, newData, name) { // → [[卡號, 增減張數]]
   return Object.keys(m).filter(function (k) { return m[k]; }).map(function (k) { return [k, m[k]]; });
 }
 function stNew(oldData, newData, name) { // 新卡的星數比初始高、同一張卡的卡號被換掉（升星一定走 cardStar，雲端會先存下初始星數）
-  var a = cardList(oldData, name), b = cardList(newData, name), m = {}, out = []; if (!a || !b) return out; a.forEach(function (c) { m[c.uid] = c; });
+  var a = cardList(oldData, name), b = cardList(newData, name), m = {}, out = [], C = null; if (!a || !b) return out; a.forEach(function (c) { m[c.uid] = c; });
   b.forEach(function (c) {
     var o = m[c.uid], s = Math.round(+c.star) || 0, i; if (o) { if (String(o.cid) !== String(c.cid)) out.push({ d: 1, to: s, t: o.cid + ' 被換成卡片 ' + c.cid + '，沒有經過雲端驗證' }); return; }
-    try { i = ST_STAGE_MAX[stDef(c.cid).i] - 1; } catch (e) { return; } if (s > i) out.push({ d: s - i, to: s, t: c.cid + '：新卡直接是 ' + s + '★，初始應該是 ' + i + '★' });
+    try { i = ST_STAGE_MAX[stDef(c.cid, C = C || cfgPub()).i] - 1; } catch (e) { return; } if (s > i) out.push({ d: s - i, to: s, t: c.cid + '：新卡直接是 ' + s + '★，初始應該是 ' + i + '★' });
   }); return out;
 }
 function bagReport(L, days, ok) { // L：ledgRows() 的結果。每人一列
-  var P = {}, K = {}, since = 0, RN = ['N', 'R', 'SR', 'SSR'], rar = function (c) { try { return RN[stDef(c).i]; } catch (e) { return ''; } }, cfg = mktCfg(), from = Date.now() - (days + 3) * 864e5; // 來源多看 3 天：抽到的卡可能隔天才上傳
+  var P = {}, K = {}, since = 0, RN = ['N', 'R', 'SR', 'SSR'], C = cfgPub() || {}, RM = {}, rar = function (c) { if (RM[c] == null) try { RM[c] = RN[stDef(c, C).i]; } catch (e) { RM[c] = ''; } return RM[c]; }, dayOf = dayMemo(), cfg = mktCfg(), from = Date.now() - (days + 3) * 864e5; // 來源多看 3 天：抽到的卡可能隔天才上傳
   var who = function (n) { return P[n] = P[n] || { name: n, at: 0, ev: {}, star: [], item: {}, day: {}, shard: 0 }; }, src = function (n) { return K[n] = K[n] || { card: {}, sh: {}, cf: {}, item: {}, val: 0, lost: 0 }; }, plus = function (o, k, n) { o[k] = (o[k] || 0) + n; };
   L.forEach(function (x) {
     var c = /^(?:item:)?(card|dup|cf):(\d+)$/.exec(x.k), it = /^item:(.+)$/.exec(x.k); if (!ok(x.name)) return;
@@ -4426,7 +4427,7 @@ function bagReport(L, days, ok) { // L：ledgRows() 的結果。每人一列
     if (c && c[1] === 'card' && (!since || x.at < since)) since = x.at;
     if (x.k === 'star') return p.star.push(x.src.replace(/^[^（]*（|）$/g, ''));
     if (c) { var e = p.ev[x.at + '|' + c[2]] = p.ev[x.at + '|' + c[2]] || { id: c[2], at: x.at, card: 0, dup: 0, cf: 0 }; e[c[1]] += x.d; return; }
-    if (x.d > 0) { plus(p.item, it[1], x.d); var d = ymd(new Date(x.at)); p.day[d] = p.day[d] || {}; plus(p.day[d], it[1], x.d); }
+    if (x.d > 0) { plus(p.item, it[1], x.d); var d = dayOf(x.at); p.day[d] = p.day[d] || {}; plus(p.day[d], it[1], x.d); }
   });
   var mails = {}; readMails().forEach(function (m) { mails[m.id] = m; });
   rows('claim').forEach(function (r) {
