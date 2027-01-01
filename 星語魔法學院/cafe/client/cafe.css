@@ -240,3 +240,8 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 .dig { display: flex; flex-wrap: wrap; gap: 8px; } .dig span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 14px; background: #fffaf0; border: 1.5px solid #e2c58c; } .dig img { width: 30px; height: 30px; object-fit: contain; }
 /* 每座櫃子的設定、銷售排行（規則 34） */
 .rkw { display: block; color: #6a3fa0; font-weight: 700; } .rkl em { margin: 0 8px 0 0; } .rkl .bar { margin: 5px 0; }
+/* 選員工站的位置：固定在畫面最下面，先把下方的功能列收起來，不擋住店面 */
+#wkbar.sp { top: auto; bottom: 8px; display: grid; gap: 6px; padding: 8px 12px; width: min(620px, calc(100vw - 16px)); box-sizing: border-box; } #wkbar.sp[hidden] { display: none; }
+.wkf2 { display: flex; gap: 6px; overflow-x: auto; position: relative; } .wkf2 button { flex: 0 0 auto; width: 58px; padding: 3px 2px; border: 2px solid transparent; border-radius: 12px; background: #ffffff1c; color: #fff6dc; cursor: pointer; font: inherit; } .wkf2 button.on { border-color: #ffd95e; background: #ffffff3d; } .wkf2 button.off { opacity: .5; } .wkf2 .pf { display: block; width: 40px; height: 45px; margin: 0 auto; } #wkbar .wkf2 small { display: block; font-size: 12px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wkf3 { display: flex; align-items: center; gap: 8px; } .wkf3 span { flex: 1; min-width: 0; } .wkf3 .b { flex: 0 0 auto; }
+body.posting #bottom, body.posting #go { visibility: hidden; }

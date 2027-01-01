@@ -16,7 +16,7 @@ function main() {
 
   /* 2. 購物籃：數量固定、會還回去、最多 5 件 */
   let many4 = 0;
-  for (const [seed, rack, cap] of [[4, OLD, 6], [5, MESH, 10], [6, OLD, 6]]) {
+  for (const [seed, rack, cap] of [[4, OLD, 6], [5, MESH, 10], [6, OLD, 6], [7, MESH, 10], [9, MESH, 10], [11, MESH, 10]]) {
     const S = shop(seed, [rack]); fill(S, FOOD); hire(S, 'cashier', 'stocker', 'barista', 'waiter'); const r = id(S, rack[0]), t0 = all(S); ok(rack[0] + ' 有 ' + cap + ' 個籃子', V.left(S, r) === cap); opens(S); let low = cap, over = 0, big = 0, bare = 0, far = 0, lost = 0, max = {}, got = {};
     for (let i = 0; i < 12000; i++) { M.step(S); const n = V.left(S, r), u = S.guests.filter(g => g.buy && g.buy.bk).length; low = Math.min(low, n); if (n < 0 || n + u !== cap) over++; for (const g of S.guests) if (g.buy) { const c = g.buy.cart.length + (/^(pick|walk|take|want|pay)$/.test(g.st) ? 0 : 0); max[g.id] = Math.max(max[g.id] || 0, c); if (g.buy.bk && g.st === 'pick' && !got[g.id]) { got[g.id] = 1; const it = R.get(S).id[r]; if (!R.spots(S, it).some(p => Math.abs(p[0] - g.x) + Math.abs(p[1] - g.y) < .2)) far++; } if (g.buy.eats && g.buy.bk) lost++; } if (all(S) + pcs(S) !== t0) lost++; }
     for (const g in max) { if (max[g] > 5) big++; if (!got[g] && max[g] > 3) bare++; } ok('籃子數量一直正確', over === 0, over); ok('走到籃架才拿到', far === 0 && Object.keys(got).length > 10, [far, Object.keys(got).length]); ok('有籃子最多 5 件，沒有籃子最多 3 件', !big && !bare, [big, bare]); many4 += Object.values(max).filter(n => n > 3).length; ok('付款後籃子還回去、商品總數不變', lost === 0, lost); ok('有記今天的人數', S.day.s.cv.b >= Object.keys(got).length);

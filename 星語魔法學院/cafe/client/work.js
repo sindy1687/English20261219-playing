@@ -1,7 +1,7 @@
 /* 員工工作區域（規則 16）的畫面：建造模式畫區域、編輯區域、設定員工的工作範圍、在店裡點選固定設施。規則在 shared/staff.js 的 C.area。 */
 (function () {
   'use strict';
-  var C = window.CAFE, F = C.cfg, R = C.grid, D = document, U = null, sel = '', part = -1, arm = '', a = null, b = null, who = '', key = ''; // sel 選取的區域、part 選取的那一塊、arm 正在畫（new／add）、who 正在替哪位員工點選設施
+  var C = window.CAFE, F = C.cfg, R = C.grid, D = document, U = null, sel = '', part = -1, arm = '', a = null, b = null, who = '', key = '', sp = false; // sel 選取的區域、part 選取的那一塊、arm 正在畫（new／add）、who 正在替哪位員工點選設施或位置、sp＝正在選站的位置
   function S() { return C.app.S; } function A() { return C.area; } function esc(t) { return C.ui.esc(t); }
   function ready() { return !!F.area && !(C.co.on() && C.co.role() !== 'host') && !C.app.vis(); }
   function dot(q) { return '<i class="wkd" style="background:' + F.area.color[q.c] + '"></i>'; }
@@ -34,7 +34,7 @@
   }
   /* ---------- 設定員工 ---------- */
   function line(w) { // 員工卡片上的一行
-    if (!ready()) return ''; var q = A().get(S(), w.z1), z = A().get(S(), w.z2), n = A().fixed(S(), w).length, t = A().custom(S(), w) ? (q ? dot(q) + esc(q.n) : n ? '' : '全店') + (z ? '，備用 ' + esc(z.n) : '') + (n ? (q ? '，' : '') + '固定 ' + n + ' 件' : '') + (w.help === 0 && (q || n) ? '，不支援別區' : '') + (w.ord ? '・自訂順序' : '') : '全店工作'; return '<p class="wkl"><span>工作範圍：' + t + '</span><button class="b" data-a="wk-who" data-v="' + w.id + '">安排工作</button></p>';
+    if (!ready()) return ''; var q = A().get(S(), w.z1), z = A().get(S(), w.z2), n = A().fixed(S(), w).length, t = A().custom(S(), w) ? (q ? dot(q) + esc(q.n) : n ? '' : '全店') + (z ? '，備用 ' + esc(z.n) : '') + (n ? (q ? '，' : '') + '固定 ' + n + ' 件' : '') + (w.help === 0 && (q || n) ? '，不支援別區' : '') + (w.ord ? '・自訂順序' : '') : '全店工作'; return '<p class="wkl"><span>工作範圍：' + t + '</span><button class="b" data-a="wk-who" data-v="' + w.id + '">安排工作</button></p>' + (posts() ? '<p class="wkl"><span>站的位置：' + (w.at ? C.stand.ok(S(), w) ? '你選的位置' : '被擋住了，先自動安排' : '自動安排') + '</span><button class="b" data-a="wk-spot" data-v="' + w.id + '">選位置</button></p>' : '');
   }
   function plan(S, id) {
     var w = C.staff.get(S, id); if (!w || !F.area) return { t: '安排工作', h: '<p class="hint">找不到這位員工。</p>', sub: id }; var L = S.areas || [], f = A().fixed(S, w), set = !!(w.z1 || f.length), O = A().order(w), G = A().gaps(S);
@@ -44,14 +44,27 @@
       (set ? '<h3>跨區支援</h3><div class="wks">' + chip('wk-help', id, 1, '可以支援', w.help !== 0) + chip('wk-help', id, 0, '不支援', w.help === 0) + '</div><p class="hint">自己的區域沒事，而且別區的工作已經等 ' + F.area.help + ' 秒，才會過去幫忙。</p>' : '') +
       (O.length > 1 ? '<h3>工作順序<small>按 ▲ 往前移</small></h3><ol class="wko">' + O.map(function (t, i) { return '<li class="' + (w.off[t] ? 'off' : '') + '"><b>' + (i + 1) + '</b><span>' + C.task[t] + (w.off[t] ? '（已關閉）' : '') + '</span><button class="b" data-a="wk-ord" data-v="' + id + '" data-n="' + t + '"' + (i ? '' : ' disabled') + ' aria-label="' + C.task[t] + '往前移">▲</button></li>'; }).join('') + '</ol><p class="hint">有安排工作的員工：工作每等 ' + F.area.age + ' 秒，優先順序會往前一格。</p>' : '') + (G.length ? '<p class="hint wkw">⚠ ' + G.slice(0, 3).map(gap).join('<br>⚠ ') + '</p>' : '') + '</div>', f: '<button class="b" data-a="wk-reset" data-v="' + id + '"' + (A().custom(S, w) ? '' : ' disabled') + '>恢復全店工作</button><button class="b go" data-a="wk-back">完成</button>' };
   }
+  /* ---------- 選員工站的位置（規則 37） ---------- */
+  function posts() { return !!F.stand && ready(); }
+  function spot(id) { who = id; sp = true; key = ''; C.ui.shut(); var w = C.staff.get(S(), id), h = w && w.duty && C.stand.of(S(), w); if (h) C.ui.floor(R.floor(h[0])); C.flow.pick(''); C.snd.play('tap'); mark(); }
+  function quit() { var e = D.querySelector('#wkbar'); who = ''; sp = false; e.hidden = true; e.className = ''; C.view.posts([]); C.view.areas([]); D.body.classList.remove('posting'); if (!C.build.on()) C.app.look(); }
+  function spotting() { return sp; }
+  function bar(e, w) {
+    var L = C.staff.list(S()), k = who + L.map(function (x) { return x.id + x.duty + (x.at || '') + (C.staff.on(x) ? C.stand.of(S(), x) : ''); }).join() + S().lay + C.view.floor(), x; if (k === key) return; var was = e.hidden; key = k; e.hidden = false; e.className = 'sp'; D.body.classList.add('posting');
+    C.ui.html(e, '<div class="wkf2">' + L.map(function (x) { return '<button data-a="wk-face" data-v="' + x.id + '" class="' + (x.id === who ? 'on' : '') + (C.staff.on(x) ? '' : ' off') + '" aria-pressed="' + (x.id === who) + '" aria-label="' + esc(x.name) + '"><i class="pf" style="background-image:url(' + C.assets.anim.img(C.staff.look(x)) + ')"></i><small>' + esc(x.name) + '</small></button>'; }).join('') + '</div><div class="wkf3"><span><b>' + esc(w.name) + '</b>' + C.job[w.k].name + '<small>' + (C.staff.on(w) ? '' : '現在沒上班。') + (w.at && !C.stand.ok(S(), w) ? '選的位置被擋住了，換一格吧' : '點地板，決定沒事時站哪裡') + '</small></span><button class="b" data-a="wk-auto"' + (w.at ? '' : ' disabled') + '>改自動</button><button class="b go" data-a="wk-ok">完成</button></div>');
+    if (was) C.app.look(); x = e.querySelector('.wkf2 .on'); if (x) x.parentNode.scrollLeft = x.offsetLeft - x.parentNode.clientWidth / 2 + x.offsetWidth / 2;
+    C.view.posts(L.filter(function (x) { return C.staff.on(x) || x.id === who && x.at; }).map(function (x) { var p = C.staff.on(x) ? C.stand.of(S(), x) : x.at; return { x: p[0], y: p[1], n: x.name, on: x.id === who, c: x.id === who ? 0xffd95e : x.at ? 0xb58cff : 0x8fb4e8 }; }));
+  }
+  function stand(x, y) { var id = C.view.crewAt(x, y), c = C.view.cell(x, y); if (id && id !== who) return spot(id); if (say(C.app.act('crew', who, 'at', c))) { C.snd.play('put'); mark(); } }
   /* ---------- 在店裡點選固定設施 ---------- */
-  function pick(id) { who = id; key = ''; C.ui.shut(); mark(); }
+  function pick(id) { who = id; sp = false; key = ''; C.ui.shut(); mark(); }
   function picking() { return !!who; }
-  function mark() { var e = D.querySelector('#wkbar'), w = who && C.staff.get(S(), who), f; if (!w || C.build.on() || C.app.vis()) { if (who || !e.hidden) { who = ''; e.hidden = true; C.view.marks([]); if (!C.build.on()) C.view.areas([]); } return; } f = A().fixed(S(), w); e.hidden = false; C.ui.html(e, '<span><b>' + esc(w.name) + '</b>固定設施 ' + f.length + '／' + F.area.fx + '<small>點店裡的' + need(w) + '，再點一次取消</small></span><button class="b go" data-a="wk-done">完成</button>'); var k = f.join() + S().lay + C.view.floor(); if (k !== key) { key = k; sel = ''; paint(); C.view.marks(f); } }
+  function mark() { var e = D.querySelector('#wkbar'), w = who && C.staff.get(S(), who), f; if (sp) { if (!w || C.build.on() || !posts() || C.ui.open()) return quit(); return bar(e, w); } if (!w || C.build.on() || C.app.vis()) { if (who || !e.hidden) { who = ''; e.hidden = true; C.view.marks([]); if (!C.build.on()) C.view.areas([]); } return; } f = A().fixed(S(), w); e.hidden = false; C.ui.html(e, '<span><b>' + esc(w.name) + '</b>固定設施 ' + f.length + '／' + F.area.fx + '<small>點店裡的' + need(w) + '，再點一次取消</small></span><button class="b go" data-a="wk-done">完成</button>'); var k = f.join() + S().lay + C.view.floor(); if (k !== key) { key = k; sel = ''; paint(); C.view.marks(f); } }
   function need(w) { var c = C.job[w.k].can, o = []; if (c.indexOf('serve') >= 0 || c.indexOf('clean') >= 0) o.push('桌子'); if (c.indexOf('pay') >= 0) o.push('收銀台'); if (F.wc.hy && c.indexOf('clean') >= 0) o.push('洗手間'); if (c.indexOf('stove') >= 0 || c.indexOf('oven') >= 0 || c.indexOf('bar') >= 0) o.push('製作設備'); if (c.indexOf('fill') >= 0 || c.indexOf('tray') >= 0) o.push('貨架'); return o.join('、'); }
-  function at(x, y) { var it = C.view.itemAt(x, y), t; if (!it) return; if (C.fu[it.k].role === 'chair') { t = R.tableOf(S(), it); if (t) it = t; } C.snd.play('tap'); if (say(C.app.act('crew', who, 'fx', it.id))) mark(); }
+  function at(x, y) { if (sp) return stand(x, y); var it = C.view.itemAt(x, y), t; if (!it) return; if (C.fu[it.k].role === 'chair') { t = R.tableOf(S(), it); if (t) it = t; } C.snd.play('tap'); if (say(C.app.act('crew', who, 'fx', it.id))) mark(); }
   function act(n, v, m) {
     var e, P = function (k) { C.ui.show(k, v); }; if (!ready()) return C.ui.tip('現在不能改工作區域', 1);
+    if (n === 'wk-spot' || n === 'wk-face') return posts() ? spot(v) : C.ui.tip('現在不能選位置', 1); if (n === 'wk-ok') return quit(); if (n === 'wk-auto') { if (say(C.app.act('crew', who, 'at', ''), '改成自動安排')) mark(); return; }
     if (n === 'wk-new') { arm = arm === 'new' ? '' : 'new'; sel = ''; part = -1; } else if (n === 'wk-add') { arm = arm === 'add' ? '' : 'add'; part = -1; } else if (n === 'wk-sel') { sel = sel === v ? '' : v; part = -1; arm = ''; var q = A().get(S(), sel); if (q) C.ui.floor(R.floor(q.r[0][0])); } else if (n === 'wk-zones') { arm = ''; if (say(C.app.act('area', 'zones'), '已經帶入分區地板的範圍')) C.snd.play('put'); } else if (n === 'wk-drop') part = -1; else if (n === 'wk-cut') { say(C.app.act('area', 'cut', sel, part)); part = -1; }
     else if (n === 'wk-edit') return P('warea'); else if (n === 'wk-name') { if (say(C.app.act('area', 'name', v, D.querySelector('#wkn').value), '改好了')) P('warea'); } else if (n === 'wk-color') { say(C.app.act('area', 'color', v, +m)); P('warea'); } else if (n === 'wk-pri') { say(C.app.act('area', 'pri', v, +m)); P('warea'); } else if (n === 'wk-biz') { say(C.app.act('area', 'biz', v, m || '')); P('warea'); } else if (n === 'wk-task') { say(C.app.act('area', 'task', v, m)); P('warea'); }
     else if (n === 'wk-copy') { if (say(C.app.act('area', 'copy', v), '複製好了')) { sel = S().areas[S().areas.length - 1].id; C.ui.shut(); } } else if (n === 'wk-del') { if (!confirm('要刪除這個區域嗎？負責這一區的員工會改成全店工作。')) return; say(C.app.act('area', 'del', v)); sel = ''; part = -1; C.ui.shut(); }
@@ -59,5 +72,5 @@
     else if (n === 'wk-z1' || n === 'wk-z2' || n === 'wk-fx' || n === 'wk-ord' || n === 'wk-reset') { say(C.app.act('crew', v, n.slice(3), m || '')); return P('wstaff'); } else if (n === 'wk-help') { say(C.app.act('crew', v, 'help', +m)); return P('wstaff'); }
     if (C.build.on()) { C.build.draw(); show(); }
   }
-  C.work = { ready: ready, list: list, show: show, place: place, tap: tap, armed: armed, from: from, to: to, end: end, cancel: cancel, drop: drop, line: line, picking: picking, at: at, mark: mark, act: act, edit: edit, plan: plan };
+  C.work = { spotting: spotting, posts: posts, spot: spot, quit: quit, ready: ready, list: list, show: show, place: place, tap: tap, armed: armed, from: from, to: to, end: end, cancel: cancel, drop: drop, line: line, picking: picking, at: at, mark: mark, act: act, edit: edit, plan: plan };
 })();
