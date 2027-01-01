@@ -1,0 +1,44 @@
+/* 客人動向：點客人看資料、現場資訊、排隊格位的顯示。只讀模擬的資料，不會改存檔，也不會送到雲端；平均等待時間只記在這一頁的記憶體。 */
+(function () {
+  'use strict';
+  var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, M = C.sim, D = document, S = null, sel = '', day = -1, name = '', at = {}, W = [0, 0], box = null;
+  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, pay: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
+  function esc(t) { return C.ui.esc(t); }
+  function guest(id) { return S && S.guests.filter(function (g) { return g.id === id; })[0]; }
+  function unpaid(g) { return !!BEFORE[g.st] && !(g.buy && /^(seat|eat)$/.test(g.st)); }
+  function waits(g) { return g.st === 'wait' || g.st === 'food' || g.st === 'pay'; } // 耐心正在減少的狀態
+  function left(g) { return Math.max(0, Math.min(100, Math.ceil(g.pat / g.max * 100))); }
+  function mood(v) { return F.mood.filter(function (m) { return v >= m[0]; })[0]; }
+  function line(id) { return S.payq.filter(function (x) { return S.regOf && S.regOf[x] === id; }); }
+  function rank(g) { var r = S.regOf && S.regOf[g.id]; return r ? line(r).indexOf(g.id) + 1 : 0; }
+  function doing(g) { // 目前行動、需求
+    var o = S.orders[g.o], b = g.buy, k, n;
+    if (g.st === 'enter') return ['走進店裡', b ? '想逛逛貨架' : '想找位子坐']; if (g.st === 'wait') return ['等座位', '一個空位']; if (g.st === 'hold') return ['等座位', '想在店裡吃']; if (g.st === 'seat') return ['走向座位', '坐下來']; if (g.st === 'think') return ['看菜單', '還在考慮'];
+    if (g.st === 'food' && o) return [{ 'new': '等餐點製作', cook: '餐點製作中', ready: '餐點做好了，等人送', carry: '餐點正在送來' }[o.st] || '等餐點', C.dish[o.dish].name]; if (g.st === 'eat') return ['用餐中', o ? C.dish[o.dish].name : b && b.dish ? C.goods[b.dish].name : '享用餐點'];
+    if (g.st === 'pay') { n = rank(g); return [g.busy ? '結帳中' : n === 1 ? g.ready ? '等收銀員結帳' : '走向收銀台' : '排隊中，第 ' + n + ' 位', '結帳']; }
+    if (g.st === 'pick' || g.st === 'walk') { k = b && b.list[0]; return ['逛貨架', k ? C.goods[k].name : '看看有什麼']; } if (g.st === 'take') return ['拿取商品', b.list[0] ? C.goods[b.list[0]].name : '商品']; if (g.st === 'want') return ['等補貨', b.k ? C.goods[b.k].name : '商品'];
+    if (g.st === 'review') return ['結完帳了', '沒有']; if (/^(toilet|wc|basin|wash)$/.test(g.st)) return [{ toilet: '走向洗手間', wc: '使用洗手間', basin: '走向洗手台', wash: '洗手' }[g.st], '洗手間']; if (g.st === 'angry') return ['生氣離開', '不想等了']; return ['準備離開', '沒有'];
+  }
+  function list(g) { // 購物清單：籃子裡的和還想買的
+    var o = S.orders[g.o], b = g.buy, h = '', c = {}; if (b) { b.cart.forEach(function (x) { c[x[0]] = (c[x[0]] || 0) + 1; }); h = Object.keys(c).map(function (k) { return '<span class="got"><img src="' + A.goods(k) + '" alt="">' + C.goods[k].name + (c[k] > 1 ? '×' + c[k] : '') + '</span>'; }).join('') + b.list.map(function (k) { return '<span><img src="' + A.goods(k) + '" alt="">' + C.goods[k].name + '</span>'; }).join(''); } else if (o) h = '<span><img src="' + A.dish[o.dish] + '" alt="">' + C.dish[o.dish].name + '</span>'; return h;
+  }
+  function card() {
+    var e = D.querySelector('#gcard'), g = sel && guest(sel), v, m, d, L, o, t; if (!e) return; if (!g || C.build.on()) { if (!g) sel = ''; e.hidden = true; return; } e.hidden = false; v = left(g); m = mood(v); d = doing(g); L = list(g); o = S.orders[g.o]; t = g.st === 'food' && o ? S.now - o.t : waits(g) ? g.t : -1;
+    C.ui.html(e, '<header><b>' + esc(A.guestName(g)) + '</b><small>' + (A.guestName(g) === C.guest[g.k].name ? '客人' : C.guest[g.k].name) + '</small><button data-a="fl-shut" aria-label="關閉">✕</button></header><p>' + d[0] + '</p>' + (waits(g) ? '<div class="pt"><img src="' + A.misc['mood-' + m[1]] + '" alt=""><span>' + m[2] + '<i class="bar md-' + m[1] + '"><u style="width:' + v + '%"></u></i></span><em>' + v + '</em></div>' : '') + '<dl><dt>需求</dt><dd>' + d[1] + '</dd>' + (t >= 0 ? '<dt>已等</dt><dd>' + Math.floor(t) + ' 秒</dd>' : '') + '</dl>' + (L ? '<div class="gl">' + L + '</div>' : ''));
+  }
+  /* 平均排隊時間：看每位客人什麼時候開始排、什麼時候離開隊伍 */
+  function watch() {
+    if (S.day.no !== day || S.name !== name) { day = S.day.no; name = S.name; at = {}; W = [0, 0]; } var now = {}; S.guests.forEach(function (g) { if (g.st !== 'pay') return; now[g.id] = 1; if (!(g.id in at)) at[g.id] = S.now - g.t; });
+    Object.keys(at).forEach(function (k) { if (now[k]) return; W[0] += Math.max(0, S.now - at[k]); W[1]++; delete at[k]; });
+  }
+  function tick(s) { S = s; watch(); card(); }
+  function live(s) { // 報表的「現場」分頁
+    S = s; watch(); var d = S.day.s, inn = S.guests.filter(unpaid).length, lost = Math.max(0, d.guests - d.sold - inn), r = function (a, b) { return '<li><span>' + a + '</span><b>' + b + '</b></li>'; }, L = F.queue ? R.lines(S) : {};
+    return '<ul class="sheet two">' + r('店內客人', S.guests.length + ' 位') + r('正在排隊', S.payq.length + ' 位') + r('平均排隊時間', W[1] ? (W[0] / W[1]).toFixed(1) + ' 秒' : '—') + r('已完成訂單', C.ui.n(d.sold)) + r('流失客人', C.ui.n(lost)) + r('滿意度', d.satN ? Math.round(d.sat / d.satN) + '%' : '—') + '</ul><h3>收銀台</h3><div class="regs">' + R.role(S, 'register').map(function (it, i) {
+      var q = line(it.id), g = q.length && guest(q[0]), n = F.queue ? (L[it.id] || []).length : 0, full = n && q.length >= n, t = S.day.st === 'closed' ? ['休息中', ''] : g && g.busy ? ['結帳中', 'yes'] : g && g.ready ? ['等人收銀', 'no'] : q.length ? ['客人走過來', ''] : ['空閒', 'yes']; return '<article><img src="' + A.fu(it.k, it.d) + '" alt=""><div><b>' + (i + 1) + ' 號・' + C.fu[it.k].name + (R.floor(it.x) ? '（' + (R.floor(it.x) + 1) + 'F）' : '') + '</b><small>排隊 ' + q.length + (n ? ' / ' + n : '') + ' 位' + (full ? '・已滿' : '') + '</small></div><i class="stt ' + t[1] + '">' + t[0] + '</i></article>';
+    }).join('') + '</div><p class="hint">平均排隊時間只算打開網頁以後的客人。點店裡的客人，可以看他在等什麼。</p>';
+  }
+  function pick(id) { sel = id && guest(id) ? id : ''; card(); }
+  function spots(s) { return F.queue ? R.lines(s) : {}; }
+  C.flow = { tick: tick, live: live, pick: pick, sel: function () { return sel; }, mood: mood, left: left, waits: waits, doing: function (s, g) { S = s; return doing(g); }, spots: spots, stat: function () { return W; } };
+})();
