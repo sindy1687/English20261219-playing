@@ -397,7 +397,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 12,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 13,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -446,6 +446,7 @@ function cfRules() {
     traffic: { perSeat: 0.72, lv: 0.01, lvMax: 1.6, rateMin: 0.6, rateMax: 1.4, maxPerMin: 40, wait: 4 }, // 每個座位每分鐘幾位客人；wait：最多幾位在店裡等座位
     guest: { speed: 2.3, think: [1.6, 3.2], eat: [11, 17], review: 1.4, patience: 75, seatPat: 0.6, payPat: 0.8 }, // 耐心秒數、等座位和等結帳的耐心比例
     tidy: 1, // 一鍵分區佈置（規則 12）
+    crew: 1, // 每種職業多一位新員工來應徵（規則 13）
     zoneMax: 8, // 分區地板最多鋪幾塊
     wc: { need: 1, free: 'wc-wood', rate: 0.25, use: [4, 7], wash: [1.4, 2.2] }, // 洗手間：need＝1 時沒有擺就不能開始營業（改成 0 就取消這個規定）、free＝每間店送一座的款式；付完錢的客人幾成會去、待幾秒、洗手幾秒；不影響收入和滿意度
     worker: { speed: 3.1, cook: 0.9, take: 0.35, give: 0.4, pay: 0.9, clean: 1.3, sweep: 1.0, queue: 8 },
@@ -843,6 +844,8 @@ function cfRules() {
   };
   C.task = { serve: '送餐', clean: '清桌', sweep: '掃地', oven: '用烤爐', stove: '用爐台', bar: '調飲品', pay: '收銀', fill: '補貨', batch: '批量製作', tray: '成品上架' };
   C.staffName = ['小星', '月牙', '可可', '莓莓', '銀鈴', '棉花', '栗子', '薄荷', '阿波', '晨露', '小滿', '琥珀', '雲朵', '焦糖', '紫藤', '松果', '芝麻', '布丁', '流星', '楓糖', '小雨', '鈴蘭', '果凍', '暖暖'];
+  C.staffName2 = ['麻糬', '小麥', '奶油', '花生', '豆豆', '小虎', '露露', '毛球', '丸子', '奶酪', '柚子', '小葵', '星塵', '夜羽', '鈴鐺', '小桃', '胡桃', '可頌', '杏仁', '糯米', '小柴', '綿綿', '咩咩', '鹿鹿', '圓圓', '小灰', '阿狼', '牛奶糖', '蘋果', '小草', '月見', '米香']; // 新員工的名字，不和上面重複
+  C.crew = { waiter: '黑貓', cleaner: '小浣熊', chef: '小熊', barista: '水獺', cashier: '小松鼠', manager: '白狐', stocker: '柴犬', waiterb: '小綿羊', cleanerb: '小倉鼠', chefb: '小虎', baristab: '小鹿', cashierb: '小龍貓', managerb: '黑狼', stockerb: '小牛' }; // 畫面上顯示是哪一位
   C.say = {
     good: ['太好喝了！', '下次還要來！', '這裡好漂亮！', '幸福的味道～'], ok: ['還不錯喔。', '謝謝招待。', '味道剛剛好。'], bad: ['等好久…', '我先走了。', '下次再來看看…'], sold: ['想吃的賣完了…']
   };
@@ -1119,7 +1122,7 @@ function cfRules() {
   C.land = { box: box, floors: floors, frame: frame, ground: ground, upper: upper, raise: raise, isFloor: isF, get: get, parse: parse, rect: rect, mask: mask, area: area, size: size, rev: rev, earn: earn, fame: fame, rated: rated, tier: tier, max: max, info: info, plan: plan, near: near, at: at, buy: buy, step: step, pass: pass, stage: stage, depts: depts, valid: valid, name: name };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 員工：應徵、僱用、上班休假、薪水、體力心情、升級。S.workers[0] 是玩家自己（沒有 k）；其餘是員工。
- * 員工欄位：k 職業、lv 等級、exp 做過的工作、n 總工作數、ab 能力、sp 腳程、en 體力、mood 心情、wage 日薪、duty 上班中、off 關掉的工作、sec 今天上班幾秒、owe 欠薪、rest 休息中、gift 哪一天領過獎金。 */
+ * 員工欄位：k 職業、lv 等級、exp 做過的工作、n 總工作數、ab 能力、sp 腳程、en 體力、mood 心情、wage 日薪、duty 上班中、off 關掉的工作、sec 今天上班幾秒、owe 欠薪、rest 休息中、gift 哪一天領過獎金、lk＝1 規則 13 的新員工（圖是 an-職業b；沒有這一欄就是原本的員工）。 */
 (function (G) {
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, P = F.staff, E = C.econ;
@@ -1130,15 +1133,18 @@ function cfRules() {
   function max(S) { var n = 0; P.max.forEach(function (m) { if (S.lv >= m[0]) n = m[1]; }); return n; }
   function need(lv) { return lv >= P.maxLv ? 0 : Math.floor(P.expBase * Math.pow(lv, P.expPow)); }
   function pay(k, lv, ab) { return Math.round(C.job[k].wage * (1 + (lv - 1) * P.lvWage + (ab - 3) * P.abWage)); }
-  /* 應徵者：每種職業一位，每個營業日換一批 */
-  function roll(S, k) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), L = C.staffName.filter(function (n) { return used.indexOf(n) < 0; }); return { k: k, name: L[Math.floor(rnd(S) * L.length)] || C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; }
-  function market(S) { S.hire = []; Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k)); }); }
+  /* 應徵者：每種職業兩位（原本的和新員工），每個營業日換一批 */
+  function roll(S, k, lk) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), c, L = (lk ? C.staffName2 : C.staffName).filter(function (n) { return used.indexOf(n) < 0; }); c = { k: k, name: L[Math.floor(rnd(S) * L.length)] || (lk ? '新' : '') + C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; if (lk) c.lk = 1; return c; }
+  function market(S) { S.hire = []; Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k)); }); join(S); }
   function refresh(S) { if (!E.post(S, E.tx(S, 'ad'), 'staff', -P.refresh, '')) return '咖啡幣不夠'; S.day.s.other += P.refresh; market(S); return ''; }
+  /* 新員工（規則 13）：每種職業多一位應徵者，lk＝1。舊存檔讀進來時補上，網頁和雲端算出來的人一樣 */
+  function join(S) { if (F.crew && S.hire.length && !S.hire.some(function (c) { return c.lk; })) Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k, 1)); }); return S; }
+  function look(w) { return w.k + (w.lk ? 'b' : ''); }
   function hire(S, k, name) { // name：玩家在畫面上看到的那一位，避免換人後誤按
     var c = S.hire.filter(function (x) { return x.k === k && x.name === name; })[0], e; if (!c) return '這位應徵者已經離開了'; if (S.lv < C.job[k].lv) return C.job[k].lv + ' 級才能僱用' + C.job[k].name; if (list(S).length >= max(S)) return '員工已經滿了，升級後可以僱用更多';
     if (!E.post(S, E.tx(S, 'hire'), 'staff', -c.fee, k)) return '咖啡幣不夠'; S.day.s.other += c.fee; e = C.grid.entry(S);
-    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' });
-    S.hire[S.hire.indexOf(c)] = roll(S, k); S.tot.hire = (S.tot.hire || 0) + 1; return '';
+    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' }); if (c.lk) S.workers[S.workers.length - 1].lk = 1;
+    S.hire[S.hire.indexOf(c)] = roll(S, k, c.lk); S.tot.hire = (S.tot.hire || 0) + 1; return '';
   }
   function due(w) { return Math.round(w.wage * Math.min(1, w.sec / F.daySec)); } // 今天到目前為止的薪水
   function plan(S) { return list(S).reduce(function (s, w) { return s + w.owe + (w.duty ? w.wage : due(w)); }, 0); } // 今天打烊時大約要付多少
@@ -1163,7 +1169,7 @@ function cfRules() {
   function did(S, w) { // 做完一件工作
     if (!w.k) return 0; w.n++; w.exp++; w.en = Math.max(0, w.en - P.drain); S.tot.help = (S.tot.help || 0) + 1; if (need(w.lv) && w.exp >= need(w.lv)) { w.exp -= need(w.lv); w.lv++; w.wage = pay(w.k, w.lv, w.ab); return w.lv; } return 0;
   }
-  C.staff = { list: list, get: get, max: max, need: need, pay: pay, market: market, refresh: refresh, hire: hire, due: due, plan: plan, owed: owed, fire: fire, duty: duty, task: task, bonus: bonus, settle: settle, payday: payday, strike: strike, on: on, has: has, workFx: workFx, walkFx: walkFx, did: did };
+  C.staff = { look: look, join: join, list: list, get: get, max: max, need: need, pay: pay, market: market, refresh: refresh, hire: hire, due: due, plan: plan, owed: owed, fire: fire, duty: duty, task: task, bonus: bonus, settle: settle, payday: payday, strike: strike, on: on, has: has, workFx: workFx, walkFx: walkFx, did: did };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 營業模擬：客人、訂單、工作佇列、計時。S 全部是單純資料，可以直接存檔，也可以從中間繼續。
  * 訂單 st：new 等製作 → cook 製作中 → ready 做好了 → carry 端著 → served 用餐 → paid 完成；cancel 還沒做就取消、fail 做了但沒賣出。後三種是終點，只會進入一次。
@@ -1402,6 +1408,30 @@ function cfRules() {
     b_loaf: { name: '鮮奶吐司條', type: 'bread', lv: 3, price: 52, cost: 31, nw: 11 }, b_bun: { name: '奶油餐包', type: 'bread', lv: 5, price: 70, cost: 42, nw: 11 }, b_baguette: { name: '法國長棍', type: 'bread', lv: 7, price: 92, cost: 55, nw: 11 }, b_donut: { name: '草莓甜甜圈', type: 'bread', lv: 9, price: 112, cost: 67, nw: 11 }, b_choco: { name: '巧克力甜甜圈', type: 'bread', lv: 11, price: 126, cost: 76, nw: 11 }, b_roll: { name: '肉桂捲', type: 'bread', lv: 14, price: 145, cost: 87, nw: 11 }, b_muffin: { name: '藍莓馬芬', type: 'bread', lv: 17, price: 162, cost: 97, nw: 11 }, b_pain: { name: '巧克力可頌', type: 'bread', lv: 20, price: 182, cost: 109, nw: 11 }, b_star: { name: '星星麵包', type: 'bread', lv: 26, price: 222, cost: 133, nw: 11 },
     c_choco: { name: '巧克力蛋糕', type: 'cake', lv: 6, price: 105, cost: 63, nw: 11 }, c_matcha: { name: '抹茶栗子蛋糕', type: 'cake', lv: 10, price: 140, cost: 84, nw: 11 }, c_eclair: { name: '閃電泡芙', type: 'cake', lv: 13, price: 155, cost: 93, nw: 11 }, c_blue: { name: '藍莓起司蛋糕', type: 'cake', lv: 17, price: 185, cost: 111, nw: 11 }, c_crepe: { name: '彩虹千層', type: 'cake', lv: 23, price: 225, cost: 135, nw: 11 }, c_mousse: { name: '紫星慕斯', type: 'cake', lv: 31, price: 280, cost: 168, nw: 11 },
     d_lemon: { name: '蜂蜜檸檬飲', type: 'drink', lv: 4, price: 60, cost: 36, nw: 11 }, d_berry: { name: '草莓牛奶', type: 'drink', lv: 7, price: 90, cost: 54, nw: 11 }, d_coffee: { name: '冰拿鐵', type: 'drink', lv: 13, price: 138, cost: 83, nw: 11 }, d_night: { name: '紫夜汽水', type: 'drink', lv: 20, price: 182, cost: 109, nw: 11 }, d_moon: { name: '月夜藍莓飲', type: 'drink', lv: 27, price: 230, cost: 138, nw: 11 }, d_angel: { name: '彩虹天使飲', type: 'drink', lv: 34, price: 275, cost: 165, nw: 11 },
+    /* 規則 13：零食、乾貨、禮盒、水果、蔬菜、香草花材、冷藏。圖由 tools/建立咖啡館進貨商品圖.cjs 切出來 */
+    s_chips: { name: '月光洋芋片', type: 'snack', lv: 10, price: 155, cost: 93, nw: 13 }, s_gummy: { name: '草莓軟糖', type: 'snack', lv: 11, price: 170, cost: 102, nw: 13 }, s_cereal: { name: '星星玉米片', type: 'snack', lv: 12, price: 175, cost: 105, nw: 13 },
+    s_candy: { name: '星星水果糖', type: 'snack', lv: 15, price: 195, cost: 117, nw: 13 }, s_bar: { name: '月亮巧克力磚', type: 'snack', lv: 17, price: 205, cost: 123, nw: 13 }, s_blue: { name: '藍莓果醬', type: 'snack', lv: 19, price: 215, cost: 129, nw: 13 },
+    s_tea: { name: '星葉茶罐', type: 'snack', lv: 30, price: 270, cost: 162, nw: 13 }, s_beans: { name: '星月咖啡豆', type: 'snack', lv: 38, price: 340, cost: 204, nw: 13 }, r_flour: { name: '麥粉袋', type: 'snack', lv: 10, price: 160, cost: 96, nw: 13 },
+    r_salt: { name: '海鹽罐', type: 'snack', lv: 11, price: 165, cost: 99, nw: 13 }, r_brown: { name: '紅糖袋', type: 'snack', lv: 13, price: 180, cost: 108, nw: 13 }, r_peanut: { name: '花生', type: 'snack', lv: 14, price: 190, cost: 114, nw: 13 },
+    r_bean: { name: '紅豆', type: 'snack', lv: 15, price: 195, cost: 117, nw: 13 }, r_sugar: { name: '砂糖罐', type: 'snack', lv: 16, price: 200, cost: 120, nw: 13 }, r_green: { name: '綠茶葉', type: 'snack', lv: 18, price: 210, cost: 126, nw: 13 },
+    r_almond: { name: '杏仁', type: 'snack', lv: 19, price: 215, cost: 129, nw: 13 }, r_maple: { name: '楓糖漿', type: 'snack', lv: 22, price: 230, cost: 138, nw: 13 }, r_hazel: { name: '榛果', type: 'snack', lv: 23, price: 235, cost: 141, nw: 13 },
+    r_cinna: { name: '肉桂棒', type: 'snack', lv: 26, price: 250, cost: 150, nw: 13 }, r_matcha: { name: '抹茶粉', type: 'snack', lv: 28, price: 260, cost: 156, nw: 13 }, r_vanil: { name: '香草莢', type: 'snack', lv: 31, price: 280, cost: 168, nw: 13 },
+    r_extract: { name: '香草精', type: 'snack', lv: 34, price: 305, cost: 183, nw: 13 },
+    x_cookie: { name: '手工餅乾盒', type: 'gift', lv: 10, price: 260, cost: 156, nw: 13 }, x_star: { name: '星形禮盒', type: 'gift', lv: 12, price: 290, cost: 174, nw: 13 }, x_lav: { name: '薰衣草花罐', type: 'gift', lv: 13, price: 300, cost: 180, nw: 13 },
+    x_maca: { name: '馬卡龍禮盒', type: 'gift', lv: 16, price: 340, cost: 204, nw: 13 }, x_choc: { name: '巧克力禮盒', type: 'gift', lv: 20, price: 380, cost: 228, nw: 13 }, x_tin: { name: '星空圓罐', type: 'gift', lv: 22, price: 360, cost: 216, nw: 13 },
+    x_card: { name: '月花禮盒', type: 'gift', lv: 26, price: 400, cost: 240, nw: 13 }, x_night: { name: '星空禮盒', type: 'gift', lv: 30, price: 430, cost: 258, nw: 13 }, x_cups: { name: '星月對杯', type: 'gift', lv: 38, price: 510, cost: 306, nw: 13 },
+    x_hamper: { name: '星語禮籃', type: 'gift', lv: 46, price: 610, cost: 366, nw: 13 },
+    f_banana: { name: '香蕉', type: 'fresh', lv: 20, price: 150, cost: 90, keep: 3, nw: 13 }, f_red: { name: '紅蘋果', type: 'fresh', lv: 20, price: 155, cost: 93, keep: 4, nw: 13 }, f_green: { name: '青蘋果', type: 'fresh', lv: 21, price: 160, cost: 96, keep: 4, nw: 13 },
+    f_pear: { name: '西洋梨', type: 'fresh', lv: 21, price: 165, cost: 99, keep: 3, nw: 13 }, f_kiwi: { name: '奇異果', type: 'fresh', lv: 22, price: 180, cost: 108, keep: 3, nw: 13 }, f_straw: { name: '草莓', type: 'fresh', lv: 22, price: 185, cost: 111, keep: 2, nw: 13 },
+    f_peach: { name: '水蜜桃', type: 'fresh', lv: 23, price: 200, cost: 120, keep: 2, nw: 13 }, f_grape: { name: '葡萄', type: 'fresh', lv: 24, price: 215, cost: 129, keep: 2, nw: 13 }, f_blue: { name: '藍莓', type: 'fresh', lv: 25, price: 225, cost: 135, keep: 2, nw: 13 },
+    f_melon: { name: '西瓜', type: 'fresh', lv: 26, price: 235, cost: 141, keep: 3, nw: 13 }, f_cherry: { name: '櫻桃', type: 'fresh', lv: 27, price: 245, cost: 147, keep: 2, nw: 13 }, f_pine: { name: '鳳梨', type: 'fresh', lv: 28, price: 250, cost: 150, keep: 3, nw: 13 },
+    f_coco: { name: '椰子', type: 'fresh', lv: 30, price: 265, cost: 159, keep: 4, nw: 13 }, f_mango: { name: '芒果', type: 'fresh', lv: 32, price: 285, cost: 171, keep: 2, nw: 13 }, v_potato: { name: '馬鈴薯', type: 'fresh', lv: 20, price: 150, cost: 90, keep: 4, nw: 13 },
+    v_carrot: { name: '紅蘿蔔', type: 'fresh', lv: 20, price: 155, cost: 93, keep: 4, nw: 13 }, v_onion: { name: '洋蔥', type: 'fresh', lv: 21, price: 160, cost: 96, keep: 4, nw: 13 }, v_lettuce: { name: '萵苣', type: 'fresh', lv: 21, price: 165, cost: 99, keep: 2, nw: 13 },
+    v_tomato: { name: '番茄', type: 'fresh', lv: 22, price: 175, cost: 105, keep: 3, nw: 13 }, v_garlic: { name: '大蒜', type: 'fresh', lv: 23, price: 185, cost: 111, keep: 4, nw: 13 }, v_corn: { name: '玉米', type: 'fresh', lv: 23, price: 190, cost: 114, keep: 3, nw: 13 },
+    v_broc: { name: '花椰菜', type: 'fresh', lv: 24, price: 210, cost: 126, keep: 3, nw: 13 }, v_pumpkin: { name: '南瓜', type: 'fresh', lv: 26, price: 235, cost: 141, keep: 4, nw: 13 }, e_mint: { name: '薄荷', type: 'fresh', lv: 22, price: 180, cost: 108, keep: 2, nw: 13 },
+    e_basil: { name: '羅勒', type: 'fresh', lv: 23, price: 190, cost: 114, keep: 2, nw: 13 }, e_rosem: { name: '迷迭香', type: 'fresh', lv: 24, price: 205, cost: 123, keep: 3, nw: 13 }, e_cham: { name: '洋甘菊', type: 'fresh', lv: 26, price: 230, cost: 138, keep: 3, nw: 13 },
+    e_violet: { name: '紫羅蘭', type: 'fresh', lv: 28, price: 250, cost: 150, keep: 2, nw: 13 }, e_rose: { name: '食用玫瑰', type: 'fresh', lv: 30, price: 270, cost: 162, keep: 2, nw: 13 }, e_pea: { name: '蝶豆花', type: 'fresh', lv: 33, price: 290, cost: 174, keep: 3, nw: 13 },
+    o_butter: { name: '奶油', type: 'cold', lv: 20, price: 180, cost: 108, keep: 4, nw: 13 }, o_cream: { name: '鮮奶油', type: 'cold', lv: 22, price: 230, cost: 138, keep: 3, nw: 13 }, o_cheese: { name: '起司', type: 'cold', lv: 24, price: 300, cost: 180, keep: 4, nw: 13 },
     /* 食材雜貨 */
     g_rice: { name: '月光白米', type: 'snack', lv: 20, price: 190, cost: 114, nw: 6 }, g_tea: { name: '高山茶葉', type: 'snack', lv: 22, price: 210, cost: 126, nw: 6 }, g_honey: { name: '琥珀花蜜', type: 'snack', lv: 24, price: 230, cost: 138, nw: 6 },
     g_nut: { name: '森林栗子', type: 'snack', lv: 26, price: 250, cost: 150, nw: 6 }, g_cocoa: { name: '可可粉', type: 'snack', lv: 32, price: 290, cost: 174, nw: 6 }, g_coffee: { name: '莊園咖啡豆', type: 'snack', lv: 40, price: 360, cost: 216, nw: 6 },
@@ -1666,7 +1696,7 @@ function cfRules() {
     var S = JSON.parse(text); if (!S || !num(S.ver, 1, 1e6)) throw new Error('存檔格式不正確'); if (S.ver > F.ver) throw new Error('存檔來自較新的版本，請重新整理網頁');
     while (S.ver < F.ver) { if (!MIGRATE[S.ver]) throw new Error('沒有版本 ' + S.ver + ' 的升級方式'); MIGRATE[S.ver](S); S.ver++; }
     if (!num(S.lv, 1, F.maxLv) || !num(S.coin, 0, 1e12) || S.coin !== Math.floor(S.coin) || !num(S.W, 1, F.maxLand) || !num(S.H, 1, F.maxLand) || !Array.isArray(S.items) || !S.bag || !S.day || !Array.isArray(S.workers) || !S.workers.length || !Array.isArray(S.hire) || !S.cal || !S.auto) throw new Error('存檔內容不完整');
-    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k]; })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.econ.zoneFit(S); return C.econ.wcGift(S);
+    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k] ; }) || S.workers.concat(S.hire).some(function (w) { return !w || w.lk !== undefined && w.lk !== 1; })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.econ.zoneFit(S); C.staff.join(S); return C.econ.wcGift(S);
   }
   C.save = { fresh: fresh, load: load, dump: function (S) { return JSON.stringify(S); }, MIGRATE: MIGRATE };
 })(typeof window !== 'undefined' ? window : globalThis);

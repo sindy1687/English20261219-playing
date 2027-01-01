@@ -146,3 +146,5 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 #build .ls .tb button { flex: none; height: auto; min-height: 46px; flex-direction: row; justify-content: center; font: 700 16px var(--f); }
 #build .ls .tb .go { background: linear-gradient(180deg, #a4e08c, #4f9a4a); color: #12351a !important; border-color: #e6ffd2 !important; }
 @media (max-width: 700px) { #build header .fin { order: 1; } #build header span { order: 2; flex: 1 0 100%; } #build .ls:has(.ti) { flex-direction: column; align-items: stretch; } #build .ls .ti { width: auto; padding: 0 4px; } #build .ls .tb { justify-content: center; } }
+
+.kd { margin: 4px 0 6px; } /* 商品分類 */
