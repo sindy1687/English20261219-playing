@@ -180,3 +180,7 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 #gcard .rvg { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(155,107,224,.35); } #gcard .rvg div { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } #gcard .rvg small { color: #e6d6f6; line-height: 1.5; }
 @media (max-width: 700px) { #modal .rvl article { grid-template-columns: auto minmax(0, 1fr); } .rvl .b { grid-column: 1 / -1; } .rva { grid-template-columns: 96px minmax(0, 1fr); } .rvb li { grid-template-columns: 112px minmax(0, 1fr) 48px; } } @media (max-height: 440px) { #left button:not(.fold) { width: 42px; height: 40px; } }
 .pf.rvf { background-size: 800% 1200%; background-position: 0 18.18%; }
+
+/* 洗手間清潔 */
+.regs.hy { margin-top: 14px; } .hyv { display: block; } .hyv .bar { display: block; margin: 4px 0 2px; max-width: 220px; } .hyv.ok .bar u { background: linear-gradient(180deg,#9be0a4,#3f9a55); } .hyv.so .bar u { background: linear-gradient(180deg,#ffdf7e,#d9932c); } .hyv.low .bar u { background: linear-gradient(180deg,#ffb87a,#d9662c); } .hyv.bad .bar u { background: linear-gradient(180deg,#ff9a9a,#c23a4e); }
+.hy article.on { border-color: #8a52c4; box-shadow: 0 0 0 2px #e6cfff; } .hyb { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .hyb .b { min-width: 76px; } @media (max-width: 520px) { .hyb { flex-direction: column; } .regs.hy article { gap: 8px; padding: 7px 9px; } }

@@ -120,7 +120,7 @@
     Object.keys(by).forEach(function (k) { var L = S.areas || [], a = L.filter(function (q) { return q.z === k; })[0], r = by[k].slice(0, F.area.rect); if (a) { a.r = r; n++; } else if (L.length >= F.area.max) full = 1; else { S.areas = L.concat([{ id: 'a' + (++S.seq), n: NAME[k] || '區域', c: color(S), r: r, z: k }]); n++; } }); return n ? '' : full ? '最多 ' + F.area.max + ' 個區域' : BAD;
   }
   /* ---------- 設定員工 ---------- */
-  function roleOk(w, it) { var f = C.fu[it.k], c = C.job[w.k].can, h = function (t) { return c.indexOf(t) >= 0; }; return f.shelf ? h('fill') || h('tray') : f.role === 'table' ? h('serve') || h('clean') : f.role === 'register' ? h('pay') : (f.role === 'oven' || f.role === 'bar' || f.role === 'stove') && h(f.role); }
+  function roleOk(w, it) { var f = C.fu[it.k], c = C.job[w.k].can, h = function (t) { return c.indexOf(t) >= 0; }; return f.shelf ? h('fill') || h('tray') : f.role === 'table' ? h('serve') || h('clean') : f.role === 'register' ? h('pay') : f.role === 'wc' || f.role === 'basin' ? !!F.wc.hy && h('clean') : (f.role === 'oven' || f.role === 'bar' || f.role === 'stove') && h(f.role); }
   function crew(S, id, k, v) {
     var w = W.get(S, id), L, i, it; if (!F.area) return '雲端還沒更新，暫時不能使用'; if (!w) return '找不到這位員工';
     if (k === 'z1' || k === 'z2') { if (v === '') { delete w[k]; if (k === 'z1' && w.z2) { w.z1 = w.z2; delete w.z2; } return ''; } if (!get(S, v)) return '找不到這個區域'; if (k === 'z2' && !w.z1) return '先選主要區域'; if (k === 'z2' && w.z1 === v) return '和主要區域一樣'; if (k === 'z1' && w.z2 === v) delete w.z2; w[k] = v; return ''; }
@@ -132,7 +132,7 @@
   /* 設定之後沒有人負責的工作：[[區域名稱, 工作, 1＝只有跨區支援的人會去]…]。只提醒「店裡有人會做，但是沒有人可以去」的情況 */
   function gaps(S) {
     var L = W.list(S).filter(function (w) { return w.duty; }), o = [], seen = {}; if (!F.area || !L.some(function (w) { return custom(S, w); })) return o;
-    S.items.forEach(function (it) { var f = C.fu[it.k], T = f.shelf ? ['fill'] : f.role === 'table' ? ['serve', 'clean'] : f.role === 'register' ? ['pay'] : f.role === 'oven' || f.role === 'bar' || f.role === 'stove' ? [f.role] : []; T.forEach(function (t) { var can = L.filter(function (w) { return C.job[w.k].can.indexOf(t) >= 0 && !w.off[t]; }); if (!can.length || can.some(function (w) { return !custom(S, w) || tier(S, w, t, it) < 2; })) return; var far = can.some(function (w) { return may(w, tier(S, w, t, it), 1e9); }) ? 1 : 0; var a = (S.areas || []).filter(function (q) { return over(q, it); })[0], n = a ? a.n : '沒有畫區域的地方'; if (!seen[n + t]) { seen[n + t] = 1; o.push([n, C.task[t], far]); } }); }); return o;
+    S.items.forEach(function (it) { var f = C.fu[it.k], T = f.shelf ? ['fill'] : f.role === 'table' ? ['serve', 'clean'] : f.role === 'register' ? ['pay'] : F.wc.hy && (f.role === 'wc' || f.role === 'basin') ? ['clean'] : f.role === 'oven' || f.role === 'bar' || f.role === 'stove' ? [f.role] : []; T.forEach(function (t) { var can = L.filter(function (w) { return C.job[w.k].can.indexOf(t) >= 0 && !w.off[t]; }); if (!can.length || can.some(function (w) { return !custom(S, w) || tier(S, w, t, it) < 2; })) return; var far = can.some(function (w) { return may(w, tier(S, w, t, it), 1e9); }) ? 1 : 0; var a = (S.areas || []).filter(function (q) { return over(q, it); })[0], n = a ? a.n : '沒有畫區域的地方'; if (!seen[n + t]) { seen[n + t] = 1; o.push([n, C.task[t], far]); } }); }); return o;
   }
   /* 讀檔：看不懂的區域和設定不要，不影響其他資料 */
   function fit(S) {
