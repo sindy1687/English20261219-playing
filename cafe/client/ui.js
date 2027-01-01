@@ -32,7 +32,7 @@
   function floor(f) { if (f === C.view.floor()) return; if (C.build.holding()) C.build.drop(); C.view.toFloor(f); levels(); C.build.redraw(); C.app.look(); }
   /* 塞車提示：同一個問題持續幾秒才顯示 */
   var jk = '', jt = 0, live = 0; function jam(d) { var k = d.st === 'open' ? M.jam(S) : ''; if (k !== jk) { jk = k; jt = S.now; } if (!k || S.now - jt < F.jam.hold) return ''; var t = C.panels.jam(k); return '<div class="jam"><b>' + t[0] + '</b><small>' + t[1] + '</small></div>'; }
-  function low() { return M.menu(S).some(function (k) { return M.servings(S, k) < 4; }) || !M.menu(S).length; }
+  function low() { return C.biz.food(S) && M.menu(S).some(function (k) { return M.servings(S, k) < 4; }) || C.biz.food(S) && !M.menu(S).length; }
   var OS = { 'new': ['等待製作', '製作'], cook: ['製作中', ''], ready: ['可以上菜', '上菜'], carry: ['送餐中', ''], served: ['用餐中', ''] };
   function orders() {
     var L = Object.keys(S.orders).map(function (k) { return S.orders[k]; }).filter(function (o) { return o.st !== 'served'; }), P = S.guests.filter(function (g) { return g.st === 'pay' || g.st === 'call'; }), jobOf = function (id) { return S.jobs.some(function (j) { return j.ref === id; }); }, h = '<button class="hd" data-a="fold" data-v="right"><img src="' + A.ui.order + '" alt=""><b>目前訂單</b><em>' + (L.length + P.length) + '</em></button><div class="ls">';

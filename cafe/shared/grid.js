@@ -78,7 +78,7 @@
     var e = entry(S), err = [], warn = [], m = dist(S, e[0], e[1]), ok = function (L) { return L.some(function (p) { return m[p[1] * S.W + p[0]] >= 0; }); }, seats = [];
     if (!free(S, e[0], e[1])) err.push({ t: '門口被擋住了', ids: [] });
     [['oven', '烤爐'], ['bar', '飲品吧台'], ['register', '收銀台'], ['stove', '魔法爐台']].forEach(function (r) {
-      var L = role(S, r[0]); if (!L.length && r[0] !== 'stove') err.push({ t: '還沒有擺放' + r[1], ids: [] }); L.forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: r[1] + '的正面走不到', ids: [it.id] }); });
+      var L = role(S, r[0]); if (!L.length && r[0] !== 'stove' && (r[0] === 'register' || C.biz.food(S))) err.push({ t: '還沒有擺放' + r[1], ids: [] }); L.forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: r[1] + '的正面走不到', ids: [it.id] }); });
     });
     role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
@@ -88,7 +88,7 @@
     ['wc', 'basin'].forEach(function (r) { role(S, r).forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人不會去', ids: [it.id] }); }); });
     if (C.cfg.queue) { var qn = lines(S); role(S, 'register').forEach(function (it) { var n = qn[it.id].length; if (n && n < C.cfg.queue.max) warn.push({ t: C.fu[it.k].name + '前面只排得下 ' + n + ' 位客人，旁邊多留一些空格可以排 ' + C.cfg.queue.max + ' 位', ids: [it.id], q: 1 }); }); }
     if (C.cfg.wc.line && role(S, 'wc').some(function (it) { return ok(spots(S, it)); })) { var wn = wcLine(S).length; if (wn < C.cfg.wc.line.max) warn.push({ t: wn ? '洗手間旁邊只排得下 ' + wn + ' 位客人，多留一些空格可以排 ' + C.cfg.wc.line.max + ' 位' : '洗手間旁邊沒有地方排隊，客滿時客人會先不去', ids: [], q: 1 }); }
-    if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
+    if (!seats.length && !err.length && C.biz.food(S)) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }
   /* 擺了（或移動了）這一件之後，會不會讓原本走得到的地方變成走不到；回傳原因，不會＝空字串 */

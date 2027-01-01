@@ -7,7 +7,7 @@
   function may(t) { var r = C.co.role(); return r === 'host' || C.coop.can(r, t === 'menu' ? 'menu' : 'sw') && (t === 'menu' || t === 'disp' || t === 'shelf'); } // 合夥人只能改菜單和販售
   var NAME = { make: '可以製作', menu: '點餐菜單', disp: '展示櫃販售', shelf: '一般貨架販售', auto: '自動製作', fill: '自動補貨', buy: '自動進貨', ing: '自動進貨' };
   function on(s, t, k) { return t === 'menu' ? s.menu.indexOf(k) >= 0 : !W.off(s, t, k); }
-  function info(k) { var d = C.dish[k], g = C.goods[k]; return { name: (d || g).name, lv: (d || g).lv, pic: d ? A.dish[k] : A.goods(k), cost: d ? C.dishCost(k) : g.cost, price: d ? d.price : g.price }; }
+  function info(k) { var d = C.dish[k], g = C.goods[k]; return { name: (d || g).name, lv: d ? d.lv : C.biz.lvG(S(), k), pic: d ? A.dish[k] : A.goods(k), cost: d ? C.dishCost(k) : g.cost, price: d ? d.price : g.price }; }
   function cats() { var o = { all: '全部' }; Object.keys(C.dishCat).forEach(function (t) { o['d-' + t] = C.dishCat[t]; }); Object.keys(C.goodsType).forEach(function (t) { o['g-' + t] = C.goodsType[t]; }); return o; }
   function all(s) { // 料理和貨架商品，自己做的那 21 種只列一次
     var w = q.trim().toLowerCase(), L = Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (k) { return !C.dish[k]; })); L = L.filter(function (k) { var t = cat.slice(2), d = C.dish[k], g = C.goods[k]; return (cat === 'all' || (cat[0] === 'd' ? d && d.cat === t : g && g.type === t)) && (!w || info(k).name.toLowerCase().indexOf(w) >= 0); });
@@ -21,7 +21,7 @@
   function row(s, k) {
     var i = info(k), d = C.dish[k], g = C.goods[k], lk = s.lv < i.lv, c = g ? P.count(s, k) : null, t = W.today(s, k), w = g ? where(s, k) : '', cook = d ? Object.keys(s.orders).filter(function (o) { return s.orders[o].dish === k && s.orders[o].st === 'cook'; }).length : 0, L = [], warn = '';
     if (lk) return '<article class="lock"><img src="' + i.pic + '" alt="" loading="lazy"><div><b>' + i.name + '</b><small>店鋪 ' + i.lv + ' 級解鎖</small></div></article>';
-    if (d) L.push('make', 'menu'); ['disp', 'shelf', 'auto', 'fill', 'buy'].forEach(function (x) { if (W.can(x, k)) L.push(x); }); if (d && W.off(s, 'make', k)) warn = on(s, 'menu', k) || w ? '設定成不製作，客人點不到，貨架賣完也不會再做' : '';
+    if (d) L.push('make', 'menu'); ['disp', 'shelf', 'auto', 'fill', 'buy'].forEach(function (x) { if (W.can(x, k)) L.push(x); }); if (d && W.off(s, 'make', k)) warn = on(s, 'menu', k) || w ? '設定成不製作，客人點不到，貨架賣完也不會再做' : ''; if (!warn && g && F.biz && !C.biz.types(k).some(function (t) { return !C.biz.off(s, t); })) warn = C.biz.types(k).map(function (t) { return C.bizType[t].name; }).join('、') + '現在關著，客人不會買';
     return '<article><img src="' + i.pic + '" alt="" loading="lazy"><div><b>' + i.name + '</b><small>成本 ' + i.cost + '・' + (d && g ? '點餐售價 ' + d.price + '・貨架售價 ' + P.price(s, k) : '售價 ' + (g ? P.price(s, k) : i.price)) + '</small>' + (d ? '<p>' + C.ui.use(d.use) + '</p>' : '') +
       '<small>' + (g ? '倉庫 ' + c.wh + '・貨架 ' + c.shelf + (c.box ? '・搬運中 ' + c.box : '') + (c.ship ? '・路上 ' + c.ship : '') + '・' : '') + (d ? '製作中 ' + (cook + (c ? c.bake : 0)) + '・' : '') + '今天賣出 ' + (d && g ? '點餐 ' + t[0] + '、貨架 ' + t[1] : t[0] + t[1]) + '</small>' + (g ? '<small>' + (w ? '放在 ' + w : '還沒有放進任何櫃子') + '</small>' : '') + (warn ? '<small class="no">' + warn + '</small>' : '') + '<div class="wks iws">' + L.map(function (x) { return sw(s, x, k, i.name); }).join('') + '</div></div></article>';
   }
