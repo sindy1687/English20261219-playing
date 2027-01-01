@@ -68,7 +68,25 @@
     gratin: { name: '黃金焗飯', cat: 'meal', lv: 27, price: 195, sec: 14, eq: 'oven', exp: 39, use: { rice: 3, meat: 1, milk: 3, butter: 1 }, nw: 11 },
     seafood: { name: '星海燉飯', cat: 'meal', lv: 38, price: 250, sec: 15, eq: 'stove', exp: 50, use: { rice: 3, fish: 2, butter: 1, herb: 1 }, nw: 11 },
     drumstick: { name: '香草烤雞腿', cat: 'meal', lv: 55, price: 300, sec: 17, eq: 'oven', exp: 60, use: { meat: 3, herb: 2, veg: 2 }, nw: 11 },
-    steak: { name: '紫星牛排', cat: 'meal', lv: 68, price: 380, sec: 18, eq: 'stove', exp: 76, use: { meat: 4, butter: 2, veg: 2, star: 2 }, nw: 11 }
+    steak: { name: '紫星牛排', cat: 'meal', lv: 68, price: 380, sec: 18, eq: 'stove', exp: 76, use: { meat: 4, butter: 2, veg: 2, star: 2 }, nw: 11 },
+    /* 規則 14：用一般食材做的 17 道。只有客人內用點；同名的進貨商品是另外賣的 */
+    butterbun: { name: '現烤奶油餐包', cat: 'bake', lv: 2, price: 50, sec: 6, eq: 'oven', exp: 10, use: { flour: 3, butter: 2, salt: 1 }, nw: 14 },
+    berrydonut: { name: '現做草莓甜甜圈', cat: 'bake', lv: 3, price: 68, sec: 7, eq: 'oven', exp: 14, use: { flour: 2, straw: 1, egg: 1, sugar: 2 }, nw: 14 },
+    garlicbread: { name: '香蒜法國長棍', cat: 'bake', lv: 5, price: 80, sec: 7, eq: 'oven', exp: 16, use: { flour: 3, garlic: 2, butter: 1, salt: 1 }, nw: 14 },
+    cornsoup: { name: '玉米濃湯', cat: 'meal', lv: 6, price: 90, sec: 10, eq: 'stove', exp: 18, use: { corn: 3, potato: 1, milk: 1 }, nw: 14 },
+    chocdonut: { name: '現做巧克力甜甜圈', cat: 'bake', lv: 8, price: 100, sec: 8, eq: 'oven', exp: 20, use: { flour: 2, choc: 2, egg: 1, sugar: 1 }, nw: 14 },
+    cinnaroll: { name: '現烤肉桂捲', cat: 'bake', lv: 13, price: 138, sec: 9, eq: 'oven', exp: 28, use: { flour: 3, cinna: 2, brown: 2, butter: 1 }, nw: 14 },
+    choccake: { name: '現做巧克力蛋糕', cat: 'sweet', lv: 16, price: 146, sec: 11, eq: 'oven', exp: 29, use: { flour: 2, choc: 2, egg: 2, cream: 1 }, nw: 14 },
+    basilrice: { name: '羅勒奶油飯', cat: 'meal', lv: 17, price: 148, sec: 12, eq: 'stove', exp: 30, use: { rice: 4, basil: 1, onion: 1, butter: 1, salt: 1 }, nw: 14 },
+    bluemuffin: { name: '現烤藍莓馬芬', cat: 'bake', lv: 18, price: 152, sec: 10, eq: 'oven', exp: 30, use: { flour: 3, blue: 2, egg: 2, butter: 1 }, nw: 14 },
+    chocpain: { name: '現烤巧克力可頌', cat: 'bake', lv: 19, price: 160, sec: 9, eq: 'oven', exp: 32, use: { flour: 3, butter: 3, choc: 2 }, nw: 14 },
+    matchacake: { name: '現做抹茶栗子蛋糕', cat: 'sweet', lv: 21, price: 168, sec: 12, eq: 'oven', exp: 34, use: { flour: 2, matcha: 2, nut: 1, cream: 1, egg: 1 }, nw: 14 },
+    brocsoup: { name: '花椰菜濃湯', cat: 'meal', lv: 23, price: 180, sec: 12, eq: 'stove', exp: 36, use: { broc: 3, onion: 2, garlic: 1, cream: 1 }, nw: 14 },
+    maplestar: { name: '楓糖星星麵包', cat: 'bake', lv: 25, price: 178, sec: 11, eq: 'oven', exp: 36, use: { flour: 3, maple: 2, almond: 1, cream: 1 }, nw: 14 },
+    cheesecake: { name: '現做藍莓起司蛋糕', cat: 'sweet', lv: 29, price: 200, sec: 13, eq: 'oven', exp: 40, use: { cheese: 3, blue: 2, egg: 1 }, nw: 14 },
+    hazeleclair: { name: '榛果閃電泡芙', cat: 'sweet', lv: 33, price: 212, sec: 12, eq: 'oven', exp: 42, use: { flour: 2, hazel: 2, choc: 1, cream: 2 }, nw: 14 },
+    crepecake: { name: '現做彩虹千層', cat: 'sweet', lv: 40, price: 245, sec: 14, eq: 'oven', exp: 49, use: { flour: 3, egg: 3, cream: 3, vanil: 1 }, nw: 14 },
+    violetmousse: { name: '現做紫星慕斯', cat: 'sweet', lv: 48, price: 295, sec: 15, eq: 'oven', exp: 59, use: { cream: 3, violet: 2, star: 2, berry: 1 }, nw: 14 }
   };
   C.dishCat = { sweet: '甜點', bake: '烘焙', drink: '飲品', meal: '主餐' };
   C.eqName = { oven: '魔法烤爐', bar: '飲品吧台', stove: '魔法爐台' };
