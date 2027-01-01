@@ -11,7 +11,7 @@
   function coin(x) { return C.ui.coin(x); } function S() { var v = C.app.vis(); return v ? v.S : C.app.S; }
   function boss() { return !(C.co.on() && C.co.role() !== 'host'); }
   function sum(o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); }
-  function known(s) { var o = {}; Object.keys(C.dish).forEach(function (k) { if (s.lv >= C.dish[k].lv) Object.keys(C.dish[k].use).forEach(function (i) { o[i] = 1; }); }); Object.keys(s.bag.ing).forEach(function (i) { o[i] = 1; }); return o; } // 學會的料理用得到的原料
+  function known(s) { var o = {}; Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (k) { return C.goods[k].whole; })).forEach(function (k) { if (s.lv >= C.rec(k).lv) Object.keys(C.rec(k).use).forEach(function (i) { o[i] = 1; }); }); Object.keys(s.bag.ing).forEach(function (i) { o[i] = 1; }); return o; } // 學會的料理用得到的原料
   function cats(s) { var o = [['all', '全部原料']]; Object.keys(CAT).forEach(function (k) { o.push([k, CAT[k][0]]); }); if (boss() && C.cfg.wc.sup && s.sp) o.push(['clean', '清潔用品']); if (boss() && F.ware && s.dw) o.push(['ware', '餐具']); if (C.store.ready()) o.push(['goods', '可直接販售的商品']); return o; }
   function step(t, k, v, by, name) { return '<div class="nm"><button data-a="sp-add" data-v="' + k + '" data-t="' + t + '" data-n="-' + by + '" aria-label="' + name + '減 ' + by + '"' + (v ? '' : ' disabled') + '>－</button><b>' + v + '</b><button data-a="sp-add" data-v="' + k + '" data-t="' + t + '" data-n="' + by + '" aria-label="' + name + '加 ' + by + '">＋</button></div>'; }
   function card(img, name, small, ctl, c) { return '<article' + (c ? ' class="' + c + '"' : '') + '><img src="' + img + '" alt="" loading="lazy"><b>' + name + '</b><small>' + small + '</small>' + ctl + '</article>'; }

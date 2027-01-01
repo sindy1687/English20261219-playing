@@ -14,7 +14,7 @@
   function live(S, id) { return (S.ev || []).filter(function (e) { return e.id === id; })[0]; }
   /* 這個營業日的活動倍率；沒有活動＝null */
   function boost(S) { var L = (S.ev || []).filter(function (e) { return S.wall >= e.from && S.wall < e.to; }), o; if (!L.length) return null; o = { ids: [], inc: 1, exp: 1, guest: 1 }; L.forEach(function (e) { o.ids.push(e.id); ['inc', 'exp', 'guest'].forEach(function (k) { o[k] = Math.max(o[k], e[k] || 1); }); }); return o; }
-  function sold(S, dish) { var v = S.day.ev; if (v) v.ids.forEach(function (id) { var e = live(S, id); if (!e || e.cat && (!dish || C.dish[dish].cat !== e.cat)) return; S.evp = S.evp || {}; S.evp[id] = (S.evp[id] || 0) + 1; }); }
+  function sold(S, dish) { var v = S.day.ev; if (v) v.ids.forEach(function (id) { var e = live(S, id); if (!e || e.cat && (!dish || C.rec(dish).cat !== e.cat)) return; S.evp = S.evp || {}; S.evp[id] = (S.evp[id] || 0) + 1; }); }
   function put(S, L) { // 雲端放入最新的活動；內容沒變就什麼都不動
     if (JSON.stringify(L) === JSON.stringify(S.ev || [])) return false; S.ev = L; var keep = function (o) { Object.keys(o || {}).forEach(function (k) { if (!live(S, k.split('/')[0])) delete o[k]; }); }; keep(S.evp); keep(S.evg); return true;
   }

@@ -160,7 +160,7 @@
     'sc-wave': { name: '微波爐台', cat: 'till', price: 900, lv: 10, size: [1, 1], dirs: 4, role: 'micro', use: 'front', deco: 6, nw: 35 },
     'sc-self': { name: '自助結帳機', cat: 'till', price: 2600, lv: 12, size: [1, 1], dirs: 4, role: 'self', use: 'front', deco: 10, nw: 35 },
     'sh-hot': { name: '熟食保溫櫃', cat: 'shelf', price: 1800, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 10, nw: 35, shelf: { take: ['hot'], rows: 2, per: 3, cap: [4, 5, 6], px: 12 } },
-    'sc-wrap': { name: '包裝台', cat: 'till', price: 480, lv: 10, size: [1, 1], dirs: 4, deco: 10, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
+    'sc-wrap': { name: '包裝台', cat: 'till', price: 480, lv: 10, size: [1, 1], dirs: 4, role: 'wrap', deco: 10, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
     'sc-scale': { name: '秤重台', cat: 'till', price: 520, lv: 10, size: [1, 1], dirs: 4, deco: 11, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
     'sc-bell': { name: '服務鈴台', cat: 'till', price: 440, lv: 10, size: [1, 1], dirs: 4, deco: 9, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
     'sc-rope': { name: '排隊紅龍', cat: 'till', price: 260, lv: 10, size: [1, 1], dirs: 2, deco: 5, nw: 11, note: '可以一段一段接起來' },
@@ -179,7 +179,7 @@
     'mill': { name: '磨豆機', cat: 'kitchen', price: 700, lv: 6, size: [1, 1], dirs: 2, deco: 13, nw: 11 },
     'mixer': { name: '攪拌機', cat: 'kitchen', price: 820, lv: 6, size: [1, 1], dirs: 2, deco: 15, nw: 11 },
     'table-dough': { name: '麵團工作台', cat: 'kitchen', price: 1100, lv: 8, size: [1, 2], dirs: 2, deco: 20, nw: 11 },
-    'table-icing': { name: '蛋糕裝飾台', cat: 'kitchen', price: 1700, lv: 12, size: [1, 2], dirs: 2, deco: 30, nw: 11 },
+    'table-icing': { name: '蛋糕裝飾台', cat: 'kitchen', price: 1700, lv: 12, size: [1, 2], dirs: 2, role: 'cut', deco: 30, nw: 11 },
     /* 展示櫃：只有正面的圖 */
     'sh-wglass': { name: '木框玻璃櫃', cat: 'shelf', price: 620, lv: 5, size: [1, 2], dirs: 2, role: 'shelf', use: 'front', deco: 5, nw: 11, shelf: { take: ['cake', 'bread'], rows: 1, per: 4, cap: [2, 3, 4], px: 18 } },
     'sh-island': { name: '冷藏島櫃', cat: 'shelf', price: 1600, lv: 22, size: [1, 1], dirs: 2, role: 'shelf', use: 'front', deco: 9, nw: 11, shelf: { take: ['drink', 'cold'], rows: 2, per: 3, cap: [4, 5, 6], px: 13 } },

@@ -90,5 +90,6 @@
   };
   C.dishCat = { sweet: '甜點', bake: '烘焙', drink: '飲品', meal: '主餐' };
   C.eqName = { oven: '魔法烤爐', bar: '飲品吧台', stove: '魔法爐台' };
-  C.dishCost = function (id) { var u = C.dish[id].use, s = 0; Object.keys(u).forEach(function (k) { s += u[k] * C.ing[k].price; }); return s; };
+  C.rec = function (k) { return C.dish[k] || C.goods[k]; }; // 做法：料理，或整顆蛋糕這種不在菜單上的自製商品
+  C.dishCost = function (id) { var g = C.goods[id], u, s = 0; if (g && g.cut) return Math.round(C.dishCost(g.cut) / C.cfg.cake.cut); u = C.rec(id).use; Object.keys(u).forEach(function (k) { s += u[k] * C.ing[k].price; }); return s; };
 })(typeof window !== 'undefined' ? window : globalThis);

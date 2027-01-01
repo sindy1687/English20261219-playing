@@ -9,7 +9,7 @@
   }
   function need(s, L) { // L：要看哪幾座貨架（不給＝全部）；回傳每種商品還缺幾件
     var g = {}, o = {}; (L || P.list(s)).forEach(function (it) { if (!L && C.rset.shut(s, it.id)) return; var h = P.sh(s, it.id); P.holes(s, it.id).forEach(function (i) { var k = h.set[i]; if (s.lv >= C.biz.lvG(s, k) && C.sw.sold(s, it, k) && !(C.goods[k].dish && C.sw.off(s, 'make', k))) g[k] = (g[k] || 0) + 1; }); });
-    keys(g).forEach(function (k) { var a = P.count(s, k), n = g[k] - a.wh - a.ship - a.box - a.bake - P.reserve(s, k); if (n > 0) o[k] = n; }); return o;
+    keys(g).forEach(function (k) { var a = P.count(s, k), n = g[k] - a.wh - a.ship - a.box - a.bake - P.reserve(s, k); if (n > 0) o[k] = n; }); keys(o).forEach(function (k) { var w = C.goods[k].cut, n; if (!w) return; n = C.cake.able(s) && !C.sw.off(s, 'make', w) ? Math.ceil(o[k] / C.cfg.cake.cut) - C.cake.spare(s, w) : 0; delete o[k]; if (n > 0) o[w] = (o[w] || 0) + n; }); return o; // 缺切片＝要多烤幾顆整顆
   }
   function split(o, dish) { var r = {}; keys(o).forEach(function (k) { if (!!C.goods[k].dish === dish) r[k] = o[k]; }); return r; }
   function plan(s, L, quota) { // 街角批發：立刻到貨。先把倉庫有的補上去，空出來的位置也算進可以放的數量
@@ -22,8 +22,8 @@
   }
   function bakes(s, make) { // 自製商品：哪台設備做什麼、做幾份；設備或原料不夠的列在 no
     var used = {}, ing = {}, L = [], no = []; keys(make).forEach(function (k) {
-      var d = C.dish[k], n = make[k], why = ''; C.grid.role(s, d.eq).forEach(function (it) {
-        if (n < 1 || used[it.id] || P.bakeAt(s, it.id)) return; var m = Math.min(n, Q.batch); keys(d.use).forEach(function (i) { m = Math.min(m, Math.floor((E.have(s, i) - (ing[i] || 0)) / d.use[i])); }); if (m < 1) { why = '原料不夠'; return; }
+      var d = C.rec(k), n = make[k], why = ''; C.grid.role(s, d.eq).forEach(function (it) {
+        if (n < 1 || used[it.id] || P.bakeAt(s, it.id)) return; var m = Math.min(n, P.most(k)); keys(d.use).forEach(function (i) { m = Math.min(m, Math.floor((E.have(s, i) - (ing[i] || 0)) / d.use[i])); }); if (m < 1) { why = '原料不夠'; return; }
         used[it.id] = 1; keys(d.use).forEach(function (i) { ing[i] = (ing[i] || 0) + d.use[i] * m; }); L.push([it.id, k, m]); n -= m;
       }); if (n > 0) no.push([k, n, why || '設備使用中']); }); return { go: L, no: no };
   }
