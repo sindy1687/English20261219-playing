@@ -10,7 +10,7 @@
   function tx(S, p) { return p + '-' + S.day.no + '-' + (++S.seq); }
   /* 背包：ing[食材]＝[數量, 總成本]；fu[家具]＝數量 */
   function slots(bag) { var n = 0; Object.keys(bag.ing).forEach(function (k) { n += Math.ceil(bag.ing[k][0] / F.stack.ing); }); Object.keys(bag.fu).forEach(function (k) { n += Math.ceil(bag.fu[k] / F.stack.fu); }); return n; }
-  function fits(S, ing, fu) { var b = { ing: {}, fu: Object.assign({}, S.bag.fu) }; Object.keys(S.bag.ing).forEach(function (k) { b.ing[k] = [S.bag.ing[k][0], 0]; }); Object.keys(ing || {}).forEach(function (k) { b.ing[k] = [(b.ing[k] ? b.ing[k][0] : 0) + ing[k], 0]; }); Object.keys(fu || {}).forEach(function (k) { b.fu[k] = (b.fu[k] || 0) + fu[k]; }); return slots(b) <= S.bag.max + (b.fu[F.wc.free] && S.wcg ? 1 : 0) + (F.wc.sup ? (F.pass && b.fu[F.pass.free] && S.pcg ? 1 : 0) + (b.fu[F.wc.sup.can] && S.sp ? 1 : 0) : 0); } // 送的洗手間、出餐櫃、垃圾桶不占背包格子
+  function fits(S, ing, fu) { var b = { ing: {}, fu: Object.assign({}, S.bag.fu) }; Object.keys(S.bag.ing).forEach(function (k) { b.ing[k] = [S.bag.ing[k][0], 0]; }); Object.keys(ing || {}).forEach(function (k) { b.ing[k] = [(b.ing[k] ? b.ing[k][0] : 0) + ing[k], 0]; }); Object.keys(fu || {}).forEach(function (k) { b.fu[k] = (b.fu[k] || 0) + fu[k]; }); return slots(b) <= S.bag.max + (b.fu[F.wc.free] && S.wcg ? 1 : 0) + (F.wc.sup ? (F.pass && b.fu[F.pass.free] && S.pcg ? 1 : 0) + (b.fu[F.wc.sup.can] && S.sp ? 1 : 0) : 0) + (F.ware && S.dw ? F.ware.free.filter(function (k) { return b.fu[k]; }).length : 0); } // 送的洗手間、出餐櫃、垃圾桶、三座餐具設備不占背包格子
   function have(S, k) { return S.bag.ing[k] ? S.bag.ing[k][0] : 0; }
   function buyIng(S, cart) { // cart {食材: 數量}；回傳錯誤訊息，成功＝''
     var c = 0, bad = false; Object.keys(cart).forEach(function (k) { if (!C.ing[k] || !(cart[k] > 0) || cart[k] !== Math.floor(cart[k])) bad = true; else c += C.ing[k].price * cart[k]; });
@@ -37,7 +37,7 @@
   /* 背包擴充、自動進貨、學院補助 */
   function nextBag(S) { return F.bag.filter(function (b) { return b[0] > S.bag.max; })[0] || null; }
   function bagUp(S, size) { var b = nextBag(S); if (!b) return '背包已經是最大的'; if (size !== b[0]) return '背包已經更新，請再確認一次'; if (S.lv < b[2]) return b[2] + ' 級才能擴充'; if (!post(S, 'bag-' + b[0], 'fu', -b[1], '')) return '咖啡幣不夠'; S.day.s.other += b[1]; S.bag.max = b[0]; return ''; }
-  function wants(S, n) { var c = {}; C.sim.menu(S).forEach(function (d) { Object.keys(C.dish[d].use).forEach(function (k) { if (have(S, k) < n) c[k] = n - have(S, k); }); }); return c; } // 菜單上的料理要補多少
+  function wants(S, n) { var c = {}; C.sim.menu(S).concat(C.shop.makes(S)).forEach(function (d) { Object.keys(C.dish[d].use).forEach(function (k) { if (have(S, k) < n) c[k] = n - have(S, k); }); }); return c; } // 會用到的原料要補多少：點餐菜單，加上貨架要賣的自製商品（就算沒有放在菜單上）
   function restock(S, n, keep) { // 一種一種買，買不起或放不下就停在那裡；keep＝要留下來的錢。回傳買了幾種
     var c = wants(S, n), m = 0; Object.keys(c).sort(function (a, b) { return have(S, a) - have(S, b); }).forEach(function (k) { var q = Math.min(c[k], Math.floor((S.coin - keep) / C.ing[k].price)), o = {}; if (q < 1) return; o[k] = q; if (!buyIng(S, o)) m++; }); return m;
   }
