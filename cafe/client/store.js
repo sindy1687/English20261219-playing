@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, Q = F.shop, P = C.shop, E = C.econ, D = document, cur = '', sel = 0, num = 1, sup = '', type = 'cake', pf = 'all', cart = {}, bn = {}, pr = {};
-  var TAB = [['shelf', '貨架'], ['buy', '進貨目錄'], ['item', '商品設定'], ['goods', '成品倉庫'], ['raw', '原料倉庫'], ['bake', '蛋糕食譜'], ['gear', '設備升級'], ['cash', '收銀台'], ['sales', '營業報表']];
+  var TAB = [['shelf', '貨架'], ['buy', '進貨目錄'], ['item', '商品設定'], ['goods', '成品倉庫'], ['raw', '原料倉庫'], ['bake', '蛋糕食譜'], ['gear', '設備升級'], ['cash', '收銀台'], ['dine', '內用設定'], ['sales', '營業報表']];
   function S() { var v = C.app.vis(); return v ? v.S : C.app.S; }
   function esc(t) { return C.ui.esc(t); } function n(x) { return C.ui.n(x); } function coin(x) { return C.ui.coin(x); }
   function can(k) { var r = C.co.role(); return r === 'host' || C.coop.can(r, k); }
@@ -73,7 +73,7 @@
 
   /* ---------- 倉庫與進貨 ---------- */
   function store(s, sub) {
-    var t = TAB.some(function (x) { return x[0] === sub; }) ? sub : 'shelf', r = { shelf: all, buy: buy, item: C.items.panel, goods: goods, raw: raw, bake: bake, gear: gear, cash: cash, sales: sales }[t](s); return { t: '貨架經營', h: C.ui.tabs(TAB, t) + r[0], f: r[1] || '', c: 'wide', sub: t };
+    var t = TAB.some(function (x) { return x[0] === sub; }) ? sub : 'shelf', r = { shelf: all, buy: buy, item: C.items.panel, goods: goods, raw: raw, bake: bake, gear: gear, cash: cash, dine: C.dineIn.panel, sales: sales }[t](s); return { t: '貨架經營', h: C.ui.tabs(TAB, t) + r[0], f: r[1] || '', c: 'wide', sub: t };
   }
   function none() { return '<div class="pay"><b>還沒有貨架</b><small>到「建造 → 貨架」買一座擺在店裡。擺好後點它，設定要賣的商品，再從倉庫補貨。客人會自己走過去挑選、排隊結帳。</small></div>'; }
   function all(s) {

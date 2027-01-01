@@ -34,6 +34,6 @@ function main() {
   { const S = shop(14, 1), [a] = ids(S), v = F.tgt; must(S, 'tg', a, CAKE, 2, 5); F.tgt = 0; ok('雲端還沒更新：不能改，照原本補滿', act(S, 'tg', a, CAKE, 1, 2) !== '' && P.holes(S, a).length === P.cap(S, a)); F.tgt = v; }
   { const K = C.coop; ok('合夥人可以改，員工和訪客不行', ['tg', 'teq'].every(k => K.can('mate', k) && !K.can('staff', k) && !K.can('guest', k))); }
   { const S = shop(15, 1), o = JSON.parse(C.save.dump(S)); o.shop.tg = { zz: {}, [ids(S)[0]]: { tart: [5, 2], nope: [1, 2], pudding: 'x' } }; o.shop.by = { tart: 'zz', jam: 'x' }; const T = C.save.load(JSON.stringify(o)); ok('壞掉的設定讀檔時拿掉', T.shop.tg === undefined && T.shop.by === undefined); }
-  const code = fs.readFileSync(path.join(process.argv[2], 'GAS/星語咖啡館.gs'), 'utf8').replace(/\r/g, ''), rule = fs.readFileSync(path.join(process.argv[2], 'cafe/shared/shop.js'), 'utf8').replace(/\r/g, ''); ok('後端已經放入同一份規則', code.includes(rule) && code.includes('rules: 32,'));
+  const code = fs.readFileSync(path.join(process.argv[2], 'GAS/星語咖啡館.gs'), 'utf8').replace(/\r/g, ''), rule = fs.readFileSync(path.join(process.argv[2], 'cafe/shared/shop.js'), 'utf8').replace(/\r/g, ''); ok('後端已經放入同一份規則', code.includes(rule) && code.includes('rules: 33,'));
   console.log((fail ? '❌' : '✅') + ' 目標庫存與統一補貨：通過 ' + pass + '，失敗 ' + fail); process.exit(fail ? 1 : 0);
 }
