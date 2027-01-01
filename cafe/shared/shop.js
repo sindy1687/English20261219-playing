@@ -150,7 +150,7 @@
   function ok(S, id, i) { return i === -1 || i >= 0 && i < cap(S, id); }
   function set(S, id, i, k) { // 第 i 格（-1＝全部）要賣什麼；k＝'' 清空。格子裡的舊商品先退回倉庫
     var s = sh(S, id), f = s && conf(S, id), g = k && C.goods[k], n = 0, a, m; if (!s) return '找不到貨架'; if (!ok(S, id, i)) return '這一格還沒有開放'; if (k && !g) return '沒有這個商品'; if (g && f.take.indexOf(g.type) < 0) return C.fu[item(S, id).k].name + '不能放' + C.goodsType[g.type]; if (g && S.lv < g.lv) return g.lv + ' 級解鎖';
-    m = cap(S, id); for (a = 0; a < m; a++) if ((i < 0 || a === i) && s.on[a] && s.on[a][0] !== k) n++; if (n > left(S)) return '成品倉庫放不下原本的商品'; for (a = 0; a < m; a++) if (i < 0 || a === i) { if (s.on[a] && s.on[a][0] !== k) { put(S, s.on[a][0], 1, s.on[a][1], s.on[a][3]); s.on[a] = 0; } s.set[a] = k; } return '';
+    m = cap(S, id); for (a = 0; a < m; a++) if ((i < 0 || a === i) && s.on[a] && s.on[a][0] !== k) n++; var x = n > left(S); if (x && !(F.swap && k && have(S, k) >= n)) return '成品倉庫放不下原本的商品'; for (a = 0; a < m; a++) if (i < 0 || a === i) { if (s.on[a] && s.on[a][0] !== k) { put(S, s.on[a][0], 1, s.on[a][1], s.on[a][3]); s.on[a] = 0; if (x) s.on[a] = unit(k, out(S, k), ++S.seq); } s.set[a] = k; } return ''; // x：倉庫滿了，換下一件就立刻拿一件新的上架，總數不變
   }
   function gaps(S, id) { var s = sh(S, id), o = [], i, m; if (!s) return o; m = cap(S, id); for (i = 0; i < m; i++) if (s.set[i] && !s.on[i]) o.push(i); return o; } // 有設定商品、但是空著的格子
   function lack(S, id) { var h = {}; return sh(S, id) ? gaps(S, id).filter(function (i) { var k = sh(S, id).set[i]; h[k] = h[k] || 0; return have(S, k) > h[k]++; }) : []; } // 倉庫有貨、可以補的格子

@@ -72,7 +72,7 @@
   function place(S, w, k, ref) {
     var o, g, c; if (k === 'serve') { o = S.orders[ref]; g = S.guests.filter(function (x) { return x.id === (o ? o.g : ref); })[0]; c = g && item(S, g.seat); return c && (R.tableOf(S, c) || c); }
     if (k === 'pay') { g = S.guests.filter(function (x) { return x.id === ref; })[0]; return g && item(S, g.ready || S.regOf[g.id]); } if (k === 'batch') return item(S, ref.split('/')[0]); if (k === 'sweep') return S.spots.filter(function (s) { return s.id === ref; }).map(function (s) { return { x: s.x, y: s.y }; })[0];
-    if (k === 'tray') { g = S.shop.bake.filter(function (b) { return b.id === ref; })[0]; c = g && C.shop.rackOf(S, w, g.dish); return c ? item(S, c[0]) : g && item(S, g.eq); } return item(S, ref);
+    if (k === 'tray') { g = S.shop.bake.filter(function (b) { return b.id === ref; })[0]; c = g && C.shop.rackOf(S, w, g.dish); return c ? item(S, c[0]) : g && item(S, g.eq); } return item(S, ref.replace(/-s$/, ''));
   }
   function wait(S, k, ref) { // 等了幾秒。訂單和客人本來就有記；髒桌、髒污、補貨第一次被看到時開始算
     var o = S.orders[ref], g, q, s, n; if (k === 'cook' && o) return S.now - o.t; if (k === 'serve' && o) return S.now - (o.r || S.now); if (k === 'pay' || k === 'serve') { g = S.guests.filter(function (x) { return x.id === ref; })[0]; return g ? g.t : 0; }
@@ -120,7 +120,7 @@
     Object.keys(by).forEach(function (k) { var L = S.areas || [], a = L.filter(function (q) { return q.z === k; })[0], r = by[k].slice(0, F.area.rect); if (a) { a.r = r; n++; } else if (L.length >= F.area.max) full = 1; else { S.areas = L.concat([{ id: 'a' + (++S.seq), n: NAME[k] || '區域', c: color(S), r: r, z: k }]); n++; } }); return n ? '' : full ? '最多 ' + F.area.max + ' 個區域' : BAD;
   }
   /* ---------- 設定員工 ---------- */
-  function roleOk(w, it) { var f = C.fu[it.k], c = C.job[w.k].can, h = function (t) { return c.indexOf(t) >= 0; }; return f.shelf ? h('fill') || h('tray') : f.role === 'table' ? h('serve') || h('clean') : f.role === 'register' ? h('pay') : f.role === 'wc' || f.role === 'basin' ? !!F.wc.hy && h('clean') : (f.role === 'oven' || f.role === 'bar' || f.role === 'stove') && h(f.role); }
+  function roleOk(w, it) { var f = C.fu[it.k], c = C.job[w.k].can, h = function (t) { return c.indexOf(t) >= 0; }; return f.shelf ? h('fill') || h('tray') : f.role === 'table' ? h('serve') || h('clean') : f.role === 'register' ? h('pay') : f.role === 'wc' || f.role === 'basin' || f.role === 'bin' ? !!F.wc.hy && h('clean') : (f.role === 'oven' || f.role === 'bar' || f.role === 'stove') && h(f.role); }
   function crew(S, id, k, v) {
     var w = W.get(S, id), L, i, it; if (!F.area) return '雲端還沒更新，暫時不能使用'; if (!w) return '找不到這位員工';
     if (k === 'z1' || k === 'z2') { if (v === '') { delete w[k]; if (k === 'z1' && w.z2) { w.z1 = w.z2; delete w.z2; } return ''; } if (!get(S, v)) return '找不到這個區域'; if (k === 'z2' && !w.z1) return '先選主要區域'; if (k === 'z2' && w.z1 === v) return '和主要區域一樣'; if (k === 'z1' && w.z2 === v) delete w.z2; w[k] = v; return ''; }

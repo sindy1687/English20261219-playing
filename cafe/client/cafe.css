@@ -215,3 +215,4 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 /* 貨架視窗：格子縮小，讓「要賣什麼」的商品清單一打開就看得到 */
 .shf { grid-template-columns: repeat(auto-fit, 58px); } .shf .lok { font-size: 11px; line-height: 1.2; padding: 1px; }
 @media (min-width: 701px) and (min-height: 441px) { .pk { flex-wrap: wrap; overflow: hidden auto; max-height: 246px; touch-action: pan-y; } }
+.hy .stt { display: block; margin: 2px 0 0; } .hy .stt:empty { display: none; }
