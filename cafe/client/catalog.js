@@ -72,5 +72,25 @@
     if (f.walk || f.flat) add('通行', '人可以走過去'); else if (f.part) add('通行', '會擋路'); if (f.use === 'front') add('擺放條件', '正面的黃色格子要留空'); else if (f.use === 'both') add('擺放條件', '前後兩面至少一面要留空'); else if (r === 'table') add('擺放條件', '旁邊要留空間擺椅子'); else if (r === 'chair') add('擺放條件', '黃色格子要是桌子'); if (!f.wall && f.dirs > 1) add('旋轉', f.dirs + ' 個方向'); return o;
   }
   function gear(S, id, add) { var G = F.gear; if (id) { var l = C.econ.gear(S, id); add('設備等級', l + ' 級，時間是原本的 ' + pct(G.fx[l - 1])); } else add('設備升級', G.fx.slice(1).map(function (x, i) { return (i + 2) + ' 級時間變成 ' + pct(x) + '（店鋪 ' + G.lv[i] + ' 級）'; }).join('、')); }
-  C.catalog = { SUB: SUB, T: T, get: get, sub: sub, subs: subs, list: list, keys: keys, rows: rows, dishes: dishes, text: function (k) { return T[k] ? T[k][1] : ''; } };
+  /* ---------- 前置條件和運作檢查：[有沒有問題(1＝沒有), 說明]。只提醒，不會禁止購買 ---------- */
+  function hand(S, t, doing) { // 有沒有員工會做這件事、今天有沒有上班
+    var J = Object.keys(C.job).filter(function (j) { return t.some(function (x) { return C.job[j].can.indexOf(x) >= 0; }); }), L = C.staff.list(S).filter(function (w) { return J.indexOf(w.k) >= 0 && t.some(function (x) { return C.job[w.k].can.indexOf(x) >= 0 && !(w.off && w.off[x]); }); }), N = J.map(function (j) { return C.job[j].name; }).join('或');
+    return !L.length ? [0, '沒有可以' + doing + '的員工（' + N + '），要自己做'] : L.some(C.staff.on) ? [1, L.filter(C.staff.on)[0].name + '可以' + doing] : [0, L[0].name + '會' + doing + '，但是今天沒有上班'];
+  }
+  function needs(S, k, id, room) {
+    var f = C.fu[k], r = f && f.role, o = [], n, L, s, has = function (x) { return S.items.some(function (i) { return C.fu[i.k].role === x; }); }, add = function (a, b) { o.push([a ? 1 : 0, b]); }; if (!f) return o;
+    if (id) { C.grid.check(S).err.concat(C.grid.check(S).warn).forEach(function (e) { if (e.ids.indexOf(id) >= 0) add(0, e.t); }); if (!o.length && r && r !== 'chair') add(1, '位置正確，走得到'); } else if (room === false) add(0, '這一層現在沒有放得下的空位');
+    if (r === 'oven' || r === 'bar' || r === 'stove') o.push(hand(S, [r], '操作')); else if (r === 'register') o.push(hand(S, ['pay'], '結帳'));
+    else if (r === 'table') { if (id) { n = C.grid.seats(S).filter(function (c) { var t = C.grid.tableOf(S, c); return t && t.id === id; }).length; add(n, n ? '有 ' + n + ' 個座位可以用' : '旁邊還沒有面對桌子的椅子，客人不能坐'); } else { n = Object.keys(S.bag.fu).reduce(function (a, c) { return a + (C.fu[c] && C.fu[c].role === 'chair' ? S.bag.fu[c] : 0); }, 0); add(n, n ? '背包裡有 ' + n + ' 張椅子可以搭配' : '要另外準備椅子，客人才能坐'); } o.push(hand(S, ['serve'], '送餐')); }
+    else if (r === 'chair') { if (!id) add(has('table'), has('table') ? '要正對著桌子才算座位' : '店裡還沒有桌子'); else if (!o.length) add(1, '正對著桌子，可以坐'); }
+    else if (f.shelf) { L = Object.keys(C.goods).filter(function (g) { return f.shelf.take.indexOf(C.goods[g].type) >= 0; }); n = L.filter(function (g) { return C.goods[g].lv <= S.lv; }); s = id && C.shop.sh(S, id); if (!n.length) add(0, '店鋪 ' + Math.min.apply(null, L.map(function (g) { return C.goods[g].lv; })) + ' 級才有這一類商品可以賣'); else if (s && !s.set.some(Boolean)) add(0, '還沒有設定要賣的商品，完成建造後點貨架設定'); else if (!s || !s.on.some(Boolean)) { s = n.some(function (g) { return C.shop.have(S, g); }); add(s, s ? '倉庫裡有可以賣的商品' : '倉庫裡沒有這一類商品，要先進貨或製作'); } else add(1, '架上有商品'); o.push(hand(S, ['fill'], '補貨')); }
+    else if (r === 'wc') { add(has('basin'), has('basin') ? '店裡有洗手台' : '店裡沒有洗手台，客人不會洗手'); o.push(hand(S, ['clean'], '打掃')); } else if (r === 'basin' || k === 'wc-rack') { add(has('wc'), has('wc') ? '店裡有洗手間' : '店裡沒有洗手間，現在用不到'); if (r === 'basin') o.push(hand(S, ['clean'], '打掃')); } else if (k === 'pantry') o.push(hand(S, ['fill'], '補貨'));
+    return o;
+  }
+  /* ---------- 搜尋：名稱、分類、說明都找，空格隔開的字全部要符合；名稱符合的排前面 ---------- */
+  function find(q) {
+    var W = q.toLowerCase().split(/\s+/).filter(Boolean), L = []; if (!W.length) return L; Object.keys(T).forEach(function (k, i) { var f = get(k), c, n, a; if (!f || f.cat === 'fix') return; c = C.skin[k] ? 'skin' : C.build.group(k); n = f.name.toLowerCase(); a = n + ' ' + C.build.tabs[c] + ' ' + (SUB[c] || []).filter(function (s) { return s[0] === T[k][0]; }).map(function (s) { return s[1]; }).join() + ' ' + T[k][1]; if (W.every(function (w) { return a.toLowerCase().indexOf(w) >= 0; })) L.push([W.every(function (w) { return n.indexOf(w) >= 0; }) ? 0 : 1, i, k]); });
+    return L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
+  }
+  C.catalog = { needs: needs, find: find, SUB: SUB, T: T, get: get, sub: sub, subs: subs, list: list, keys: keys, rows: rows, dishes: dishes, text: function (k) { return T[k] ? T[k][1] : ''; } };
 })();
