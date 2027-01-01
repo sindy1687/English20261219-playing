@@ -209,3 +209,9 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 @media (min-width: 1000px) { #build header nav { flex-wrap: wrap; overflow: visible; } #build header nav button { padding: 0 11px; font-size: 14px; } #build header > button { padding: 0 12px; font-size: 14px; } }
 .psh { margin: 18px 0 0; font-size: 16px; color: #5a2f86; } .hyb .b.on { background: linear-gradient(180deg,#ffe9a8,#f0c04e); color: #5a3208; }
 .ps small { display: block; } .ps .stt { margin-top: 2px; } .hint.psn { margin-top: 14px; }
+/* 拿著家具的時候：清單和工具列先收起來，按鈕固定在最下面一條，讓店面完全露出來 */
+.placing #build, .placing #btools, .placing #binfo footer { display: none; } .placing #tools { left: 50%; top: auto; bottom: calc(var(--sb, 0px) + 10px); transform: translateX(-50%); width: max-content; display: flex; align-items: center; gap: 6px 14px; padding: 8px 14px; max-width: calc(100vw - 16px); z-index: 4; } .placing #tools[hidden] { display: none; } .placing #tools b, .placing #tools small { flex: none; margin: 0; } .placing #tools div { margin: 0; }
+@media (max-width: 760px) { .placing #tools { flex-wrap: wrap; justify-content: center; padding: 7px 8px 8px; } .placing #tools div { flex-wrap: nowrap; gap: 4px; } .placing #tools button { padding: 0 9px; font-size: 14px; } } @media (max-height: 440px) { .placing #top { visibility: hidden; } .placing #tools { top: 10px; bottom: auto; max-width: calc(100vw - 16px); padding: 5px 10px; } .placing #tools div { flex-wrap: nowrap; } .placing #tools button { min-height: 40px; } }
+/* 貨架視窗：格子縮小，讓「要賣什麼」的商品清單一打開就看得到 */
+.shf { grid-template-columns: repeat(auto-fit, 58px); } .shf .lok { font-size: 11px; line-height: 1.2; padding: 1px; }
+@media (min-width: 701px) and (min-height: 441px) { .pk { flex-wrap: wrap; overflow: hidden auto; max-height: 246px; touch-action: pan-y; } }

@@ -18,8 +18,8 @@
   function now() { return sel >= 0 && S().zones && S().zones[sel] ? S().zones[sel].slice(1) : rect(); }
   function list() { var n = (S().zones || []).length; return Object.keys(C.zones).map(function (q) { return '<button data-a="zo-pick" data-v="' + q + '" class="sk' + (q === k ? ' on' : '') + '"><span class="floor"><img src="' + C.assets.zone(q) + '" alt=""></span><b>' + C.zones[q].name + '</b><small>免費</small></button>'; }).join('') + '<p class="em">' + (k ? '點地板上的兩個角落，框出範圍' : '先選一種地板。點已經鋪好的可以移除') + '（已鋪 ' + n + '／' + C.cfg.zoneMax + ' 塊）</p>'; }
   function show() { var t = D.querySelector('#tools'), r = now(); C.view.area(r, sel >= 0); if (!r) { t.hidden = true; return; } t.hidden = false; C.ui.html(t, '<b>' + C.zones[sel >= 0 ? S().zones[sel][0] : k].name + '</b><small>' + r[2] + '×' + r[3] + (sel >= 0 ? '' : '，再點一格可以調整') + '</small><div><button data-a="zo-drop">取消</button><button class="go" data-a="' + (sel >= 0 ? 'zo-del">移除' : 'zo-put">鋪上') + '</button></div>'); place(); }
-  function place() { // 工具列跟著範圍走，不蓋住建造列
-    var r = now(), t = D.querySelector('#tools'), p, w, h, y; if (!r || t.hidden) return; p = C.view.screen(r[0] + (r[2] - 1) / 2, r[1] + (r[3] - 1) / 2, 40); w = t.offsetWidth; h = t.offsetHeight; y = D.querySelector('#build').getBoundingClientRect().top; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, p.x - w / 2)) + 'px'; t.style.top = Math.max(64, Math.min(y - h - 8, p.y - h - 6)) + 'px';
+  function place() { // 工具列停在角落，不蓋住正在鋪的範圍
+    var r = now(), t = D.querySelector('#tools'); if (!r || t.hidden) return; C.build.dock(t);
   }
   function tap(sx, sy) { var c = C.view.cell(sx, sy); if (!R.inside(S(), c[0], c[1])) return; C.snd.play('tap'); if (k) { if (a) b = c; else a = b = c; } else { sel = top(S(), c[0], c[1]); if (sel < 0) C.ui.tip('先在下面選一種地板'); } show(); }
   function drop() { k = ''; a = b = null; sel = -1; }

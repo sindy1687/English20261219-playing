@@ -18,7 +18,7 @@
   function show() { // 地板上的色塊、框選範圍、移除按鈕
     var t = D.querySelector('#tools'), q = A().get(S(), sel), z = q && q.r[part]; paint(); C.view.area(rect() || z, !rect()); if (!z || arm) { if (C.build.on()) t.hidden = true; return; } t.hidden = false; C.ui.html(t, '<b>' + esc(q.n) + '</b><small>' + z[2] + '×' + z[3] + '</small><div><button data-a="wk-drop">取消</button><button class="go" data-a="wk-cut">移除這一塊</button></div>'); place();
   }
-  function place() { var q = A().get(S(), sel), r = q && q.r[part], t = D.querySelector('#tools'), p, w, h, y; if (!r || t.hidden) return; p = C.view.screen(r[0] + (r[2] - 1) / 2, r[1] + (r[3] - 1) / 2, 40); w = t.offsetWidth; h = t.offsetHeight; y = D.querySelector('#build').getBoundingClientRect().top; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, p.x - w / 2)) + 'px'; t.style.top = Math.max(64, Math.min(y - h - 8, p.y - h - 6)) + 'px'; }
+  function place() { var q = A().get(S(), sel), r = q && q.r[part], t = D.querySelector('#tools'); if (!r || t.hidden) return; C.build.dock(t); }
   function hit(q, c) { for (var i = q.r.length - 1; i >= 0; i--) { var z = q.r[i]; if (c[0] >= z[0] && c[1] >= z[1] && c[0] < z[0] + z[2] && c[1] < z[1] + z[3]) return i; } return -1; }
   function tap(x, y) { var c = C.view.cell(x, y), q = A().get(S(), sel), L = (S().areas || []).slice().reverse(), o; if (arm) return C.ui.tip('按住地板拖曳，框出範圍'); if (!R.inside(S(), c[0], c[1])) return; C.snd.play('tap'); part = q ? hit(q, c) : -1; if (part < 0) { o = L.filter(function (x) { return hit(x, c) >= 0; })[0]; sel = o ? o.id : ''; } C.build.draw(); show(); }
   function armed() { return C.build.on() && !!arm; }
