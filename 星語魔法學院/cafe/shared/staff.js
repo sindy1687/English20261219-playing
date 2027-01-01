@@ -27,7 +27,7 @@
   function plan(S) { return list(S).reduce(function (s, w) { return s + w.owe + (w.duty ? w.wage : due(w)); }, 0); } // 今天打烊時大約要付多少
   function owed(S) { return list(S).reduce(function (s, w) { return s + w.owe; }, 0); }
   function fire(S, id) { // 先付清欠薪和今天的薪水才能離職
-    var w = get(S, id); if (!w) return '找不到這位員工'; if (w.job) return '等手上的工作做完再說'; var d = due(w), a = d + w.owe; if (a && !E.post(S, E.tx(S, 'bye'), 'wage', -a, w.k)) return '要先付清薪水 ' + a + ' 咖啡幣'; S.day.s.wage += d; S.workers.splice(S.workers.indexOf(w), 1); C.hy.unown(S, id); C.pass.purge(S); return '';
+    var w = get(S, id); if (!w) return '找不到這位員工'; if (w.job) return '等手上的工作做完再說'; var d = due(w), a = d + w.owe; if (a && !E.post(S, E.tx(S, 'bye'), 'wage', -a, w.k)) return '要先付清薪水 ' + a + ' 咖啡幣'; S.day.s.wage += d; S.workers.splice(S.workers.indexOf(w), 1); C.hy.unown(S, id); C.pass.purge(S); C.rset.purge(S); return '';
   }
   function duty(S, id, on) { var w = get(S, id); if (!w) return '找不到這位員工'; if (on && w.owe) return '要先補發欠薪'; w.duty = on ? 1 : 0; if (on && !w.job) { var e = C.grid.entry(S); w.x = e[0]; w.y = e[1]; w.p = []; w.tx = null; w.rest = 0; } return ''; }
   function task(S, id, t) { var w = get(S, id), L = w && C.job[w.k].can; if (!w || L.indexOf(t) < 0) return '這個職業不會做'; if (w.off[t]) delete w.off[t]; else { if (L.filter(function (x) { return !w.off[x]; }).length < 2) return '至少要留一項工作'; w.off[t] = 1; } return ''; }
@@ -63,7 +63,7 @@
   function fixed(S, w) { return (w.fx || []).filter(function (id) { return item(S, id); }); } // 收走的家具不算
   function custom(S, w) { return !!(F.area && w.k && (get(S, w.z1) || get(S, w.z2) || w.ord || w.fx && fixed(S, w).length)); }
   /* 這件工作對這位員工來說：0 自己的區域或固定設施、1 備用區域、2 別的區域、3 這一區規定不做 */
-  function tier(S, w, t, it) { var a = get(S, w.z1), b = get(S, w.z2), f = fixed(S, w), no = 0; if (!a && !b && !f.length || it.id && f.indexOf(it.id) >= 0) return 0; if (a && over(a, it)) { if (!has(a.t, t)) return 0; no = 1; } if (b && over(b, it)) { if (!has(b.t, t)) return 1; no = 1; } return no ? 3 : 2; }
+  function tier(S, w, t, it) { var a = get(S, w.z1), b = get(S, w.z2), f = fixed(S, w), no = 0; if (!a && !b && !f.length || it.id && (f.indexOf(it.id) >= 0 || t === 'fill' && C.rset.mine(S, w, it.id))) return 0; if (a && over(a, it)) { if (!has(a.t, t)) return 0; no = 1; } if (b && over(b, it)) { if (!has(b.t, t)) return 1; no = 1; } return no ? 3 : 2; }
   function may(w, v, wait) { return v < 2 || v === 2 && w.help !== 0 && wait >= F.area.help; }
   function eqs(S, w, role, L, wait) { if (!w.k || !custom(S, w)) return L; var b = 9, T = L.map(function (q) { var v = tier(S, w, role, q); if (!may(w, v, wait)) v = 9; b = Math.min(b, v); return v; }); return b > 8 ? [] : L.filter(function (q, i) { return T[i] === b; }); } // 有自己區域的設備就不用別區的
   function order(w) { var c = C.job[w.k].can, o = (w.ord || []).filter(function (t) { return c.indexOf(t) >= 0; }); return o.concat(c.filter(function (t) { return o.indexOf(t) < 0; })); }

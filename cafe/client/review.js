@@ -4,7 +4,7 @@
   var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, D = document;
   /* n 名稱、say 氣泡的話、tip 改善建議（好事沒有建議） */
   var N = {
-    q: { n: '餐點做得很好', say: ['這個做得真好！', '好好吃！'] }, f: { n: '上菜很快', say: ['這麼快就好了！', '上菜好快～'] }, d: { n: '店裡布置漂亮', say: ['這裡布置得好漂亮！', '好想拍照～'] }, r: { n: '加點有人服務', say: ['服務真親切！', '再來一份～'] },
+    q: { n: '餐點做得很好', say: ['這個做得真好！', '好好吃！'] }, f: { n: '上菜很快', say: ['這麼快就好了！', '上菜好快～'] }, d: { n: '店裡布置漂亮', say: ['這裡布置得好漂亮！', '好想拍照～'] }, r: { n: '加點有人服務', say: ['服務真親切！', '再來一份～'] }, v: { n: '商品種類很多', say: ['好多種可以選！', '每個都想買～'] }, u: { n: '自助很方便', say: ['自己拿、馬上吃，好方便！'] }, z: { n: '想坐下吃，但沒有位子', say: ['沒有位子，只好帶走了…'], tip: '多擺幾張桌椅，或把「內用設定」的比例調低。' },
     w: { n: '等餐太久', say: ['等了好久才來…', '肚子好餓喔…'], tip: '多請廚師或咖啡師、多擺一台設備，也看看有沒有人送餐。' }, p: { n: '結帳排隊太久', say: ['隊伍好長…'], tip: '多擺一座收銀台，或多請一位收銀員。' }, s: { n: '等座位太久', say: ['終於有位子了…'], tip: '多擺幾張桌椅，髒桌子也要快點清。' },
     c: { n: '想加點沒人來', say: ['都沒有人來點餐…'], tip: '多請一位服務生，或自己點客人去點餐。' }, o: { n: '想吃的賣完了', say: ['想吃的賣完了…'], tip: '補充食材，或請店長自動進貨。' }, k: { n: '想買的商品缺貨', say: ['想買的沒有了…'], tip: '替貨架補貨，或請補貨員。' },
     n: { n: '洗手間很乾淨', say: ['這間廁所好乾淨！'] }, b: { n: '洗手間有點髒', say: ['這間廁所有點髒。'], tip: '請清潔員，或把「洗手間管理」的自動打掃分數調高一點。' }, h: { n: '洗手間很髒', say: ['希望有人來打掃。'], tip: '點洗手間，馬上派人打掃。' }, e: { n: '沒有衛生紙', say: ['怎麼沒有衛生紙？'], tip: '買衛生紙，並派人補充。' },
@@ -22,7 +22,7 @@
   function detail(s, e) { // 一件事的完整說法
     if (e[0] === 's' && e[2] === undefined) return '沒有座位'; var t = N[e[0]], v = e[2], g = typeof v === 'string' ? thing(v) : null; return t.n + (typeof v === 'number' && e[0] !== 't' ? '（' + v + ' 秒）' : g ? '（' + g[1] + '）' : '');
   }
-  function worst(L) { var o = 'wpsckohetblamx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
+  function worst(L) { var o = 'wpsckohetblamzx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
   function chips(s, L) { return L.filter(function (e) { return N[e[0]]; }).map(function (e) { return '<span class="rvc ' + (good(e[0]) ? 'yes' : 'no') + '">' + (good(e[0]) ? '＋' : '－') + esc(detail(s, e)) + '</span>'; }).join(''); }
   function head(r) { var g = { id: r[0], k: r[1] }, m = A.face(g); return '<i class="pf rvf" style="background-image:url(' + A.anim.img(m ? m.id : A.who[r[1]].anim) + ')" role="img" aria-label="' + esc(A.guestName(g)) + '"></i>'; }
   /* ---------- 意見簿 ---------- */

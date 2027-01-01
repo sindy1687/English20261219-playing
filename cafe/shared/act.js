@@ -22,6 +22,7 @@
     tg: function (S, id, k, a, b) { return typeof id === 'string' && own(C.goods, k) && int(a) && int(b) ? C.shop.setTg(S, id, k, a, b) : BAD; }, teq: function (S, k, eq) { return own(C.goods, k) && typeof eq === 'string' ? C.shop.setBy(S, k, eq) : BAD; }, // 目標庫存、指定設備（規則 28）
     pur: function (S, t, k, a, b) { return typeof t === 'string' && int(a) && (b === undefined || int(b)) ? C.pur.set(S, t, k, a, b) : BAD; }, // 自動進貨的門檻、預算、保留（規則 29）
     recv: function (S, id) { return typeof id === 'string' ? C.shop.setDock(S, id) : BAD; }, // 哪一座當配送接收區（規則 30）；''＝不使用
+    rack: function (S, id, k, v) { return typeof id === 'string' ? C.rset.set(S, id, k, v) : BAD; }, // 每座櫃子的設定（規則 34）
     dine: function (S, v) { return C.dine.set(S, v); }, // 想內用的客人比例（規則 33）
     biz: function (S, op, v, on) { return typeof v === 'string' ? C.biz.set(S, op, v, on) : BAD; }, // 營業項目（規則 31）：type 開關一種、hot 主打
     sw: function (S, t, k, v) { return typeof t === 'string' && typeof k === 'string' && (v === 0 || v === 1) ? C.sw.set(S, t, k, v) : BAD; }, // 商品經營設定（規則 27）：v＝1 開、0 關

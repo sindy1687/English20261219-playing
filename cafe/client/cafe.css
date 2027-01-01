@@ -238,3 +238,5 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 @media (max-width: 700px) { .rps > button { padding: 8px 10px; gap: 8px; } .rps > button img { width: 40px; height: 40px; } .rps > div { padding: 0 10px 10px; } .rps .sheet.two { grid-template-columns: 1fr; } .rps .sheet.two li:nth-last-child(2) { border-bottom: 1px dashed #dcc290; } }
 /* 內用設定 */
 .dig { display: flex; flex-wrap: wrap; gap: 8px; } .dig span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 14px; background: #fffaf0; border: 1.5px solid #e2c58c; } .dig img { width: 30px; height: 30px; object-fit: contain; }
+/* 每座櫃子的設定、銷售排行（規則 34） */
+.rkw { display: block; color: #6a3fa0; font-weight: 700; } .rkl em { margin: 0 8px 0 0; } .rkl .bar { margin: 5px 0; }
