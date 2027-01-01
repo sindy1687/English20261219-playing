@@ -55,8 +55,8 @@
   function move(S, id, x, y, d) { var it = item(S, id), e; if (!it) return '找不到家具'; if (C.fu[it.k].st && C.grid.floor(x) !== C.grid.floor(it.x)) return '樓梯要留在同一層'; e = C.grid.canPlace(S, { id: id, k: it.k, x: x, y: y, d: d }, id); if (e) return e; it.x = x; it.y = y; it.d = d; S.lay++; return ''; }
   function store(S, id) { var it = item(S, id), a = {}, e; if (!it) return '找不到家具'; if (C.fu[it.k].st) return '樓梯不能收起來，可以移動位置'; a[it.k] = 1; if (!fits(S, null, a)) return '背包放不下了'; e = C.shop.busy(S, it); if (e) return e; C.shop.drop(S, it); if (S.gear && S.gear[id]) { S.gearKept = S.gearKept || {}; (S.gearKept[it.k] = S.gearKept[it.k] || []).push(S.gear[id]); delete S.gear[id]; } S.items.splice(S.items.indexOf(it), 1); S.lay++; putBag(S, it.k); delete S.dirty[id]; C.hy.forget(S, id); return ''; }
   /* 洗手間是必備設施。S.wcg＝1 表示送過了；送的那一座可以收回、移動，但不能賣 */
-  function wcGift(S) { var k = F.wc.free; if (C.fu[k] && !S.wcg) { S.wcg = 1; putBag(S, k); } return S; }
-  function wcKeep(S, k) { return k === F.wc.free && S.wcg && (S.bag.fu[k] || 0) + S.items.filter(function (i) { return i.k === k; }).length < 2 ? '這一座是送給每間店的，不能賣' : ''; }
+  function wcGift(S) { var k = F.wc.free; if (C.fu[k] && !S.wcg) { S.wcg = 1; putBag(S, k); } k = F.pass && F.pass.free; if (k && C.fu[k] && !S.pcg) { S.pcg = 1; putBag(S, k); } return S; } // 出餐櫃也送一座（S.pcg＝1 表示送過了）
+  function wcKeep(S, k) { return (k === F.wc.free && S.wcg || F.pass && k === F.pass.free && S.pcg) && (S.bag.fu[k] || 0) + S.items.filter(function (i) { return i.k === k; }).length < 2 ? '這一座是送給每間店的，不能賣' : ''; }
   function wcNeed(S) { // 還缺洗手間就回傳原因；只在開始營業的時候檢查
     if (!F.wc.need || !C.fu[F.wc.free]) return ''; var R = C.grid, L = R.role(S, 'wc'), e = R.entry(S), m; if (!L.length) return Object.keys(S.bag.fu).some(function (k) { return C.fu[k].role === 'wc'; }) ? '還沒有擺放洗手間，背包裡有一座可以用' : '還沒有擺放洗手間';
     m = R.dist(S, e[0], e[1]); return L.some(function (it) { return R.spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; }); }) ? '' : '洗手間的正面走不到';

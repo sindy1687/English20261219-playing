@@ -13,7 +13,7 @@ function main() {
   { const S = C.save.fresh(5); S.lv = 12; S.coin = 1e5; S.bag.fu = {}; const p = spotFor(S); C.act(S, ['place', 'wc-star', ...p]); ok('擺星月洗手間也算', C.act(S, ['open']) === ''); }
   { const S = C.save.fresh(6); S.W = S.H = 12; S.lay++; C.act(S, ['place', 'wc-wood', 11, 11, 0]); ok('門對著牆：提示走不到', /正面走不到/.test(C.act(S, ['open']))); C.cfg.wc.need = 0; ok('把規定關掉就照舊', C.act(S, ['open']) === ''); C.cfg.wc.need = 1; }
   for (const k of Object.keys(C.cfg.race.kinds)) { const S = C.race.make(k, 11); ok('競賽 ' + k + ' 照常開始', S.day.st === 'open'); }
-  { const S = C.save.fresh(8); ok('沒有洗手間的店照樣可以參觀', C.street.visit(S, 5).day.st === 'open'); const m = C.fu['wc-wood']; delete C.fu['wc-wood']; const T = C.save.fresh(8); ok('雲端還沒更新：不送、不擋', !T.wcg && !Object.keys(T.bag.fu).length && C.act(T, ['open']) === ''); C.fu['wc-wood'] = m; }
+  { const S = C.save.fresh(8); ok('沒有洗手間的店照樣可以參觀', C.street.visit(S, 5).day.st === 'open'); const m = C.fu['wc-wood'], ps = C.cfg.pass; C.cfg.pass = 0; delete C.fu['wc-wood']; const T = C.save.fresh(8); ok('雲端還沒更新：不送、不擋', !T.wcg && !Object.keys(T.bag.fu).length && C.act(T, ['open']) === ''); C.fu['wc-wood'] = m; C.cfg.pass = ps; }
   { const S = C.save.fresh(9); C.sim.open(S); ok('正在營業的店不受影響', C.sim.passable(S) && C.grid.check(S).ok); }
   /* 真正的後端：舊玩家更新後第一次進來 */
   user('amy', 20, 100); user('gmgm', 1, 0, 0, 'super'); props.GUILD_SA = JSON.stringify({ client_email: 'x@demo', private_key: keys.privateKey, project_id: 'demo-guild' }); adm('gmgm', 'cfg', { cfg: { testers: ['amy'], open: true } });
