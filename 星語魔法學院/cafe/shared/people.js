@@ -14,7 +14,7 @@
     cashier: { name: '收銀員', lv: 3, fee: 700, wage: 170, can: ['pay', 'sweep'] }, manager: { name: '店長', lv: 6, fee: 2500, wage: 420, can: ['serve', 'pay', 'bar', 'stove', 'oven', 'clean', 'sweep', 'fill'] },
     stocker: { name: '補貨員', lv: 2, fee: 700, wage: 170, can: ['fill', 'sweep'], nw: 4 }
   };
-  C.task = { serve: '送餐', clean: '清桌', sweep: '掃地', oven: '用烤爐', stove: '用爐台', bar: '調飲品', pay: '收銀', fill: '補貨', batch: '批量製作', tray: '成品上架' };
+  C.task = { serve: '送餐、點餐', clean: '清桌', sweep: '掃地', oven: '用烤爐', stove: '用爐台', bar: '調飲品', pay: '收銀', fill: '補貨', batch: '批量製作', tray: '成品上架' };
   C.staffName = ['小星', '月牙', '可可', '莓莓', '銀鈴', '棉花', '栗子', '薄荷', '阿波', '晨露', '小滿', '琥珀', '雲朵', '焦糖', '紫藤', '松果', '芝麻', '布丁', '流星', '楓糖', '小雨', '鈴蘭', '果凍', '暖暖'];
   C.staffName2 = ['麻糬', '小麥', '奶油', '花生', '豆豆', '小虎', '露露', '毛球', '丸子', '奶酪', '柚子', '小葵', '星塵', '夜羽', '鈴鐺', '小桃', '胡桃', '可頌', '杏仁', '糯米', '小柴', '綿綿', '咩咩', '鹿鹿', '圓圓', '小灰', '阿狼', '牛奶糖', '蘋果', '小草', '月見', '米香']; // 新員工的名字，不和上面重複
   C.crew = { waiter: '黑貓', cleaner: '小浣熊', chef: '小熊', barista: '水獺', cashier: '小松鼠', manager: '白狐', stocker: '柴犬', waiterb: '小綿羊', cleanerb: '小倉鼠', chefb: '小虎', baristab: '小鹿', cashierb: '小龍貓', managerb: '黑狼', stockerb: '小牛' }; // 畫面上顯示是哪一位

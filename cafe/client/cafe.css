@@ -169,3 +169,6 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 #wkbar { position: absolute; left: 50%; transform: translateX(-50%); top: 96px; z-index: 4; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 18px; border-radius: 18px; background: #351559f5; border: 2px solid #dcae58; color: #fff6dc; pointer-events: auto; width: max-content; max-width: calc(100vw - 20px); } #wkbar[hidden] { display: none; } #wkbar b { color: #ffe9a8; margin-right: 8px; } #wkbar small { display: block; color: #d9c4f0; } @media (max-width: 700px) { #wkbar { top: 130px; } }
 
 .wql { margin-left: 10px; font: 400 14px sans-serif; color: #7b5a86; }
+#gcard .tab{margin-top:8px;padding-top:8px;border-top:1px solid rgba(155,107,224,.35)}
+#gcard .tab b{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#gcard .tab em{font-style:normal;color:#ffe9a8}

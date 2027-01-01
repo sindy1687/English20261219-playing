@@ -41,7 +41,7 @@
   function restock(S, n, keep) { // 一種一種買，買不起或放不下就停在那裡；keep＝要留下來的錢。回傳買了幾種
     var c = wants(S, n), m = 0; Object.keys(c).sort(function (a, b) { return have(S, a) - have(S, b); }).forEach(function (k) { var q = Math.min(c[k], Math.floor((S.coin - keep) / C.ing[k].price)), o = {}; if (q < 1) return; o[k] = q; if (!buyIng(S, o)) m++; }); return m;
   }
-  function needAid(S) { return S.coin < F.aid.below && !C.sim.menu(S).some(function (d) { return C.sim.servings(S, d) > 0; }) && !S.guests.some(function (g) { return g.st === 'eat' || g.st === 'pay'; }) && S.aid !== S.day.no; }
+  function needAid(S) { return S.coin < F.aid.below && !C.sim.menu(S).some(function (d) { return C.sim.servings(S, d) > 0; }) && !S.guests.some(function (g) { return g.st === 'eat' || g.st === 'pay' || g.tab && g.tab.length; }) && S.aid !== S.day.no; }
   function aid(S) { if (!needAid(S)) return '現在不能領補助'; if (!post(S, 'aid-' + S.day.no, 'gift', F.aid.coin, '')) return '今天已經領過了'; S.aid = S.day.no; S.day.s.other -= F.aid.coin; return ''; }
   function net(s) { return s.inc - s.ing - s.waste - s.other - s.wage; }
   /* 家具 */
