@@ -58,7 +58,7 @@
   }
   function want(id, q) { // 走動、進貨、菜單、擺放：先看角色，再用店主自己的動作做
     H.del['req/' + id] = 1; var S = C.app.S, u = q.u, w = K.of(S, u), k = q.k, a, e = '', n = w && +w.id.slice(1), c = S.coin; try { a = JSON.parse(q.a); } catch (x) { } if (k === 'snap') { H.fresh = 1; return; } if (k === 'sync') { if (Date.now() - H.sync > 1e4 && L.on()) { H.sync = Date.now(); L.flush(S); } return; } if (!w || w.bye || !Array.isArray(a) || !R.P[u]) return;
-    if (!K.can(role(u), k)) e = '你的角色不能做這件事'; else if (k === 'go') { C.app.act('cogo', n, a[0], a[1]); return; } else if (k === 'buy' || k === 'stock') e = C.app.act(k === 'buy' ? 'cobuy' : 'costock', n, a[0]); else if (k === 'place' && !(typeof a[0] === 'string' && Object.prototype.hasOwnProperty.call(S.bag.fu, a[0]) && S.bag.fu[a[0]] > 0)) e = '只能擺放背包裡的家具，買家具要請店主'; else e = C.app.act.apply(null, [k].concat(a.slice(0, 4)));
+    if (!K.can(role(u), k) || k === 'sw' && a[0] !== 'disp' && a[0] !== 'shelf') e = '你的角色不能做這件事'; else if (k === 'go') { C.app.act('cogo', n, a[0], a[1]); return; } else if (k === 'buy' || k === 'stock') e = C.app.act(k === 'buy' ? 'cobuy' : 'costock', n, a[0]); else if (k === 'place' && !(typeof a[0] === 'string' && Object.prototype.hasOwnProperty.call(S.bag.fu, a[0]) && S.bag.fu[a[0]] > 0)) e = '只能擺放背包裡的家具，買家具要請店主'; else e = C.app.act.apply(null, [k].concat(a.slice(0, 4)));
     tell(u, e, k); if (!e) { C.app.save(); if (k === 'buy' || k === 'stock') C.ui.tip(name(u) + '用店裡的咖啡幣進貨 ' + (c - S.coin)); else C.ui.tip(name(u) + (k === 'menu' ? '調整了菜單' : /^sh/.test(k) ? '整理了貨架' : /^bake/.test(k) ? '在幫忙烘焙' : '調整了店裡的家具')); C.build.redraw(); }
   }
   /* ---------- 幫手 ---------- */

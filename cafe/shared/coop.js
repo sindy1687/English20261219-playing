@@ -5,7 +5,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, Q = F.coop, R = C.grid, M = C.sim;
   /* 誰可以做什麼（店主什麼都可以）。k＝請求的種類 */
-  var CAN = { mate: { go: 1, job: 1, buy: 1, menu: 1, place: 1, move: 1, store: 1, stock: 1, shset: 1, shfill: 1, shoff: 1, shprice: 1, bake: 1, bakeget: 1 }, staff: { go: 1, job: 1 }, guest: { go: 1 } };
+  var CAN = { mate: { go: 1, job: 1, buy: 1, menu: 1, place: 1, move: 1, store: 1, stock: 1, shset: 1, shfill: 1, shoff: 1, shprice: 1, bake: 1, bakeget: 1, sw: 1 }, staff: { go: 1, job: 1 }, guest: { go: 1 } };
   function can(role, k) { return !!(CAN[role] && CAN[role][k] === 1); }
   function get(S, n) { return S.workers.filter(function (w) { return w.id === 'p' + n; })[0]; }
   function of(S, u) { return S.workers.filter(function (w) { return w.u === u; })[0]; }
