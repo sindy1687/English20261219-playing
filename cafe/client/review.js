@@ -7,6 +7,8 @@
     q: { n: '餐點做得很好', say: ['這個做得真好！', '好好吃！'] }, f: { n: '上菜很快', say: ['這麼快就好了！', '上菜好快～'] }, d: { n: '店裡布置漂亮', say: ['這裡布置得好漂亮！', '好想拍照～'] }, r: { n: '加點有人服務', say: ['服務真親切！', '再來一份～'] },
     w: { n: '等餐太久', say: ['等了好久才來…', '肚子好餓喔…'], tip: '多請廚師或咖啡師、多擺一台設備，也看看有沒有人送餐。' }, p: { n: '結帳排隊太久', say: ['隊伍好長…'], tip: '多擺一座收銀台，或多請一位收銀員。' }, s: { n: '等座位太久', say: ['終於有位子了…'], tip: '多擺幾張桌椅，髒桌子也要快點清。' },
     c: { n: '想加點沒人來', say: ['都沒有人來點餐…'], tip: '多請一位服務生，或自己點客人去點餐。' }, o: { n: '想吃的賣完了', say: ['想吃的賣完了…'], tip: '補充食材，或請店長自動進貨。' }, k: { n: '想買的商品缺貨', say: ['想買的沒有了…'], tip: '替貨架補貨，或請補貨員。' },
+    n: { n: '洗手間很乾淨', say: ['這間廁所好乾淨！'] }, b: { n: '洗手間有點髒', say: ['這間廁所有點髒。'], tip: '請清潔員，或把「洗手間管理」的自動打掃分數調高一點。' }, h: { n: '洗手間很髒', say: ['希望有人來打掃。'], tip: '點洗手間，馬上派人打掃。' }, e: { n: '沒有衛生紙', say: ['怎麼沒有衛生紙？'], tip: '買衛生紙，並派人補充。' },
+    l: { n: '沒有洗手乳', say: ['洗手乳用完了。'], tip: '買洗手乳，並派人補充。' }, a: { n: '洗手間有異味', say: ['廁所的味道不太好。'], tip: '倒垃圾桶，也可以放芳香劑。' },
     m: { n: '店裡有點髒', say: ['桌子沒有人收嗎…', '地上有點髒…'], tip: '請清潔員，或點髒桌子和髒汙清理。' }, t: { n: '洗手間排太久', say: ['洗手間排太久了…'], tip: '多擺一座洗手間。' }, x: { n: '沒有買東西就離開', say: [], tip: '多放幾種商品，也看看售價會不會太高。' }
   };
   function good(c) { return !!C.rev.GOOD[c]; }
@@ -20,7 +22,7 @@
   function detail(s, e) { // 一件事的完整說法
     if (e[0] === 's' && e[2] === undefined) return '沒有座位'; var t = N[e[0]], v = e[2], g = typeof v === 'string' ? thing(v) : null; return t.n + (typeof v === 'number' && e[0] !== 't' ? '（' + v + ' 秒）' : g ? '（' + g[1] + '）' : '');
   }
-  function worst(L) { var o = 'wpsckotmx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
+  function worst(L) { var o = 'wpsckohetblamx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
   function chips(s, L) { return L.filter(function (e) { return N[e[0]]; }).map(function (e) { return '<span class="rvc ' + (good(e[0]) ? 'yes' : 'no') + '">' + (good(e[0]) ? '＋' : '－') + esc(detail(s, e)) + '</span>'; }).join(''); }
   function head(r) { var g = { id: r[0], k: r[1] }, m = A.face(g); return '<i class="pf rvf" style="background-image:url(' + A.anim.img(m ? m.id : A.who[r[1]].anim) + ')" role="img" aria-label="' + esc(A.guestName(g)) + '"></i>'; }
   /* ---------- 意見簿 ---------- */
@@ -58,5 +60,5 @@
   }
   function said(id) { var b = F.rev && B[id]; return b && performance.now() / 1000 - b.at < F.rev.say.sec ? b : null; }
   A.ui.book = A.misc['mood-happy'];
-  C.voice = { ready: ready, book: book, voice: voice, card: card, hear: hear, said: said, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
+  C.voice = { about: function (c) { return N[c].n; }, ready: ready, book: book, voice: voice, card: card, hear: hear, said: said, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
 })();
