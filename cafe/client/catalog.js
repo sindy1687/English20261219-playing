@@ -78,7 +78,7 @@
     } else if (r === 'basket' && F.conv) {
       n = F.conv.rack[k]; add('籃子', n + ' 個'); if (id) add('現在', '還有 ' + C.conv.left(S, id) + ' 個'); add('多買', '有籃子的客人，' + pct(F.conv.more[0]) + ' 會多買 1～2 件');
     } else if (r === 'cut') {
-      z = F.cake; add('負責員工', crew(['oven'])); add('切一顆', z.sec + ' 秒，1 顆變成 ' + z.cut + ' 片'); add('使用容量', '一次切 1 顆'); add('切好放在', '成品倉庫，要留 ' + (z.cut - 1) + ' 件空間');
+      z = F.cake; add('負責員工', crew(['oven'])); add('切一顆', z.sec + ' 秒，1 顆變成 ' + z.cut + ' 片'); add('使用容量', '一次切 1 顆'); if (F.bday) add('裝飾生日蛋糕', F.bday.deco + ' 秒，用 1 份生日用品'); add('切好放在', '成品倉庫，要留 ' + (z.cut - 1) + ' 件空間');
     } else if (r === 'wrap') {
       z = F.cake.wrap; add('負責員工', crew(['pay'])); add('包裝收入', '每位 ' + z.fee + ' 幣，用掉 1 份包裝盒（' + z.cost + ' 幣）'); add('想包裝的客人', '帶走整顆蛋糕 ' + pct(z.whole) + '，帶走其他蛋糕 ' + pct(z.other)); add('收銀時間', '多 ' + z.sec + ' 秒'); add('現在', '包裝盒 ' + C.cake.boxes(S) + ' 份，最多 ' + z.max + ' 份');
     } else if (r === 'table') {

@@ -2,17 +2,18 @@
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, M = C.sim, D = document, S = null, sel = '', day = -1, name = '', at = {}, W = [0, 0], box = null;
-  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, pay: 1, basket: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
+  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, pay: 1, await: 1, basket: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
   function esc(t) { return C.ui.esc(t); }
   function guest(id) { return S && S.guests.filter(function (g) { return g.id === id; })[0]; }
   function unpaid(g) { if (g.rt) return g.rt.st !== 'leave'; return !!BEFORE[g.st] && !(g.buy && /^(seat|eat)$/.test(g.st)); }
-  function waits(g) { return g.st === 'wait' || g.st === 'food' || g.st === 'pay' || g.st === 'wq' || g.st === 'call'; } // 耐心正在減少的狀態
-  function left(g) { if (g.st === 'call') return Math.max(0, Math.min(100, Math.ceil((1 - g.t / F.more.pat) * 100))); if (g.st === 'wq') return Math.max(0, Math.min(100, Math.ceil(g.wp / F.wc.line.pat * 100))); return Math.max(0, Math.min(100, Math.ceil(g.pat / g.max * 100))); }
+  function waits(g) { return g.st === 'wait' || g.st === 'food' || g.st === 'pay' || g.st === 'wq' || g.st === 'call' || g.st === 'await'; } // 耐心正在減少的狀態
+  function left(g) { if (g.st === 'await') return Math.max(0, Math.min(100, Math.ceil((1 - g.t / F.bday.wait) * 100))); if (g.st === 'call') return Math.max(0, Math.min(100, Math.ceil((1 - g.t / F.more.pat) * 100))); if (g.st === 'wq') return Math.max(0, Math.min(100, Math.ceil(g.wp / F.wc.line.pat * 100))); return Math.max(0, Math.min(100, Math.ceil(g.pat / g.max * 100))); }
   function mood(v) { return F.mood.filter(function (m) { return v >= m[0]; })[0]; }
   function line(id) { return S.payq.filter(function (x) { return S.regOf && S.regOf[x] === id; }); }
   function rank(g) { var r = S.regOf && S.regOf[g.id]; return r ? line(r).indexOf(g.id) + 1 : 0; }
   function doing(g) { // 目前行動、需求
     var o = S.orders[g.o], b = g.buy, k, n;
+    if (g.bd && g.st === 'enter') return ['走進店裡', '來拿預約的' + C.party.name(S, g)]; if (g.st === 'await') return ['等生日蛋糕做好', C.party.name(S, g)];
     if (g.st === 'enter') return ['走進店裡', b ? '想逛逛貨架' : '想找位子坐']; if (g.st === 'wait') return ['等座位', '一個空位']; if (g.st === 'hold') return ['等座位', '想在店裡吃，等不到就帶走']; if (g.st === 'seat') return ['走向座位', '坐下來']; if (g.st === 'think') return ['看菜單', '還在考慮'];
     if (g.st === 'rest') return ['坐著休息', '還在考慮要不要加點']; if (g.st === 'call') return [g.busy ? '正在點餐' : '等人來桌邊點餐', again(g) ? '續一杯' + C.dish[g.wd].name : '加點' + (C.dish[g.wd] ? C.dish[g.wd].name : '')];
     if (g.st === 'food' && o) return [{ 'new': '等餐點製作', cook: '餐點製作中', ready: '餐點做好了，等人送', carry: '餐點正在送來' }[o.st] || '等餐點', C.dish[o.dish].name]; if (g.st === 'eat') return ['用餐中', o ? C.dish[o.dish].name : b && b.eats ? C.goods[b.eats[Math.min(C.dine.done(g), b.eats.length - 1)]].name : b && b.dish ? C.goods[b.dish].name : '享用餐點'];

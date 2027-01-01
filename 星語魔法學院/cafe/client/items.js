@@ -10,7 +10,7 @@
   function info(k) { var d = C.dish[k], g = C.goods[k]; return { name: (d || g).name, lv: d ? d.lv : C.biz.lvG(S(), k), pic: d ? A.dish[k] : A.goods(k), cost: d || g.dish ? C.dishCost(k) : g.cost, price: d ? d.price : g.price }; }
   function cats() { var o = { all: '全部' }; Object.keys(C.dishCat).forEach(function (t) { o['d-' + t] = C.dishCat[t]; }); Object.keys(C.goodsType).forEach(function (t) { o['g-' + t] = C.goodsType[t]; }); return o; }
   function all(s) { // 料理和貨架商品，自己做的那 21 種只列一次
-    var w = q.trim().toLowerCase(), L = Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (k) { return !C.dish[k]; })); L = L.filter(function (k) { var t = cat.slice(2), d = C.dish[k], g = C.goods[k]; return (cat === 'all' || (cat[0] === 'd' ? d && d.cat === t : g && g.type === t)) && (!w || info(k).name.toLowerCase().indexOf(w) >= 0); });
+    var w = q.trim().toLowerCase(), L = Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (k) { return !C.dish[k] && !C.goods[k].bday; })); L = L.filter(function (k) { var t = cat.slice(2), d = C.dish[k], g = C.goods[k]; return (cat === 'all' || (cat[0] === 'd' ? d && d.cat === t : g && g.type === t)) && (!w || info(k).name.toLowerCase().indexOf(w) >= 0); });
     return L.sort(function (a, b) { var x = info(a).lv, y = info(b).lv; return (s.lv < x) - (s.lv < y) || x - y; });
   }
   function ings(s) { var w = q.trim().toLowerCase(); return Object.keys(C.ing).filter(function (k) { return !w || C.ing[k].name.toLowerCase().indexOf(w) >= 0; }); }
@@ -25,7 +25,7 @@
     return '<article><img src="' + i.pic + '" alt="" loading="lazy"><div><b>' + i.name + '</b><small>成本 ' + i.cost + '・' + (d && g ? '點餐售價 ' + d.price + '・貨架售價 ' + P.price(s, k) : '售價 ' + (g ? P.price(s, k) : i.price)) + '</small>' + (d || g.whole ? '<p>' + C.ui.use(C.rec(k).use) + '</p>' : g.cut ? '<p>1 顆' + C.goods[g.cut].name + '切 ' + F.cake.cut + ' 片</p>' : '') +
       '<small>' + (g ? '倉庫 ' + c.wh + '・貨架 ' + c.shelf + (c.box ? '・搬運中 ' + c.box : '') + (c.ship ? '・路上 ' + c.ship : '') + '・' : '') + (d || g.whole ? '製作中 ' + (cook + (c ? c.bake : 0)) + '・' : '') + '今天賣出 ' + (d && g ? '點餐 ' + t[0] + '、貨架 ' + t[1] : t[0] + t[1]) + '</small>' + (g ? '<small>' + (w ? '放在 ' + w : '還沒有放進任何櫃子') + '</small>' : '') + (warn ? '<small class="no">' + warn + '</small>' : '') + '<div class="wks iws">' + L.map(function (x) { return sw(s, x, k, i.name); }).join('') + '</div></div></article>';
   }
-  function used(k) { return Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (g) { return C.goods[g].whole; })).filter(function (d) { return C.rec(d).use[k]; }); }
+  function used(k) { return Object.keys(C.dish).concat(Object.keys(C.goods).filter(function (g) { return C.goods[g].whole || F.bday && C.goods[g].bday; })).filter(function (d) { return C.rec(d).use[k]; }); }
   function irow(s, k) { var i = C.ing[k], u = used(k); return '<article><img src="' + A.ing[k] + '" alt="" loading="lazy"><div><b>' + i.name + '</b><small>單價 ' + i.price + '・庫存 ' + E.have(s, k) + '</small><small>' + (u.length ? '用在 ' + u.slice(0, 5).map(function (d) { return C.rec(d).name; }).join('、') + (u.length > 5 ? ' 等 ' + u.length + ' 種' : '') : '還沒有料理用到') + '</small><div class="wks iws">' + sw(s, 'ing', k, i.name) + '</div></div></article>'; }
   function list(s) {
     var L = kind === 'ing' ? ings(s) : all(s), m = Math.max(1, Math.ceil(L.length / N)); page = Math.max(0, Math.min(m - 1, page)); if (!L.length) return '<p class="hint">找不到符合的商品。</p>';

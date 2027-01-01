@@ -245,3 +245,7 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 .wkf2 { display: flex; gap: 6px; overflow-x: auto; position: relative; } .wkf2 button { flex: 0 0 auto; width: 58px; padding: 3px 2px; border: 2px solid transparent; border-radius: 12px; background: #ffffff1c; color: #fff6dc; cursor: pointer; font: inherit; } .wkf2 button.on { border-color: #ffd95e; background: #ffffff3d; } .wkf2 button.off { opacity: .5; } .wkf2 .pf { display: block; width: 40px; height: 45px; margin: 0 auto; } #wkbar .wkf2 small { display: block; font-size: 12px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wkf3 { display: flex; align-items: center; gap: 8px; } .wkf3 span { flex: 1; min-width: 0; } .wkf3 .b { flex: 0 0 auto; }
 body.posting #bottom, body.posting #go { visibility: hidden; }
+/* 生日蛋糕預約（規則 38） */
+.bdr > img { align-self: start; } .bdr .act { display: flex; flex-direction: column; gap: 6px; align-items: stretch; } #modal .pay.bdk { position: relative; padding-left: 76px; min-height: 64px; } #modal .pay.bdk > img { position: absolute; left: 14px; top: 50%; width: 50px; height: 50px; object-fit: contain; transform: translateY(-50%); }
+.bdn { display: flex; align-items: center; gap: 14px; } .bdn img { width: 72px; height: 72px; object-fit: contain; } .bdn p { margin: 0; }
+.bdh { margin-left: 10px; font-weight: 400; }

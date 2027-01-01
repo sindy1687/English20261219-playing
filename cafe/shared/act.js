@@ -24,6 +24,7 @@
     recv: function (S, id) { return typeof id === 'string' ? C.shop.setDock(S, id) : BAD; }, // 哪一座當配送接收區（規則 30）；''＝不使用
     rack: function (S, id, k, v) { return typeof id === 'string' ? C.rset.set(S, id, k, v) : BAD; }, // 每座櫃子的設定（規則 34）
     box: function (S, n) { return int(n) ? C.cake.buy(S, n) : BAD; }, // 買包裝盒（規則 36）
+    bday: function (S, op, id) { return typeof op === 'string' && (id === undefined || typeof id === 'string') ? C.bday.act(S, op, id) : BAD; }, // 生日蛋糕預約（規則 38）：yes 接單、no 婉拒、off 取消、kit 買生日用品
     dine: function (S, v) { return C.dine.set(S, v); }, // 想內用的客人比例（規則 33）
     biz: function (S, op, v, on) { return typeof v === 'string' ? C.biz.set(S, op, v, on) : BAD; }, // 營業項目（規則 31）：type 開關一種、hot 主打
     sw: function (S, t, k, v) { return typeof t === 'string' && typeof k === 'string' && (v === 0 || v === 1) ? C.sw.set(S, t, k, v) : BAD; }, // 商品經營設定（規則 27）：v＝1 開、0 關

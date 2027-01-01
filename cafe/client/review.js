@@ -11,6 +11,7 @@
     l: { n: '沒有洗手乳', say: ['洗手乳用完了。'], tip: '買洗手乳，並派人補充。' }, a: { n: '洗手間有異味', say: ['廁所的味道不太好。'], tip: '倒垃圾桶，也可以放芳香劑。' },
     m: { n: '店裡有點髒', say: ['桌子沒有人收嗎…', '地上有點髒…'], tip: '請清潔員，或點髒桌子和髒汙清理。' }, t: { n: '洗手間排太久', say: ['洗手間排太久了…'], tip: '多擺一座洗手間。' }, x: { n: '沒有買東西就離開', say: [], tip: '多放幾種商品，也看看售價會不會太高。' }
   };
+  N.B = { n: '生日蛋糕準時拿到', say: ['生日蛋糕好漂亮！', '壽星一定會很開心～'] }; N.j = { n: '生日蛋糕沒有做好', say: ['我的生日蛋糕還沒好…'], tip: '接單後先備好原料和生日用品，請廚師上班，在客人來之前做好。' };
   N.g = { n: '包裝好漂亮', say: ['這個盒子好漂亮！', '好適合送人～'] };
   N.i = { n: '購物籃很方便', say: ['有籃子好方便！', '可以多買一點～'] }; N.y = { n: '吃到熱騰騰的', say: ['熱騰騰真好吃！', '好溫暖喔～'] };
   function good(c) { return !!C.rev.GOOD[c]; }
@@ -24,7 +25,7 @@
   function detail(s, e) { // 一件事的完整說法
     if (e[0] === 's' && e[2] === undefined) return '沒有座位'; var t = N[e[0]], v = e[2], g = typeof v === 'string' ? thing(v) : null; return t.n + (typeof v === 'number' && e[0] !== 't' ? '（' + v + ' 秒）' : g ? '（' + g[1] + '）' : '');
   }
-  function worst(L) { var o = 'wpsckohetblamzx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
+  function worst(L) { var o = 'jwpsckohetblamzx'.split('').filter(function (c) { return L.some(function (e) { return e[0] === c; }); })[0]; return o || ''; }
   function chips(s, L) { return L.filter(function (e) { return N[e[0]]; }).map(function (e) { return '<span class="rvc ' + (good(e[0]) ? 'yes' : 'no') + '">' + (good(e[0]) ? '＋' : '－') + esc(detail(s, e)) + '</span>'; }).join(''); }
   function head(r) { var g = { id: r[0], k: r[1] }, m = A.face(g); return '<i class="pf rvf" style="background-image:url(' + A.anim.img(m ? m.id : A.who[r[1]].anim) + ')" role="img" aria-label="' + esc(A.guestName(g)) + '"></i>'; }
   /* ---------- 意見簿 ---------- */
