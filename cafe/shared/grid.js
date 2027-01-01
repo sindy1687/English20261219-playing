@@ -60,14 +60,18 @@
   }
   /* 收銀台的排隊格位：{ 收銀台: [[x, y]…] }，第 0 格就是結帳的位置，後面每一格都和前一格相鄰。完全由擺設算出來，不用存檔。
    * 盡量直直往外排，被擋住才轉彎；不佔門口、設備和洗手間的正面、收銀員站的位置，也不和別的隊伍共用 */
-  function lines(S) { return memo(S, 'lines', function () {
+  function lines(S) { return rows(S).reg; }
+  /* 洗手間的隊伍：整間店共用一隊，從離門口最近的洗手間門口旁邊開始排，不佔門口正前方 */
+  function wcLine(S) { return C.cfg.wc.line ? rows(S).wc : []; }
+  function rows(S) { return memo(S, 'lines', function () {
     var o = {}, no = {}, soft = {}, e = entry(S), key = function (x, y) { return y * S.W + x; }, put = function (m, L) { L.forEach(function (p) { m[key(p[0], p[1])] = 1; }); }, T = role(S, 'register');
     put(no, [e, [e[0] + 1, e[1]]]); ['oven', 'bar', 'stove', 'stair', 'wc', 'basin'].forEach(function (r) { role(S, r).forEach(function (it) { put(no, spots(S, it)); }); }); T.forEach(function (it) { put(no, spots(S, it).slice(0, 1).concat(staffSpots(S, it).slice(0, 1))); }); ['chair', 'shelf'].forEach(function (r) { role(S, r).forEach(function (it) { put(soft, spots(S, it)); }); });
-    T.forEach(function (it) {
-      var a = spots(S, it)[0], B = null, bv = -1e9, n = C.cfg.queue.max; if (!a) { o[it.id] = []; return; }
-      (function walk(L, d, v) { var c = v + L.length * 100, p = L[L.length - 1]; if (c > bv) { bv = c; B = L; } if (L.length >= n) return; [d, (d + 1) % 4, (d + 3) % 4].forEach(function (q, i) { var x = p[0] + V[q][0], y = p[1] + V[q][1]; if (!free(S, x, y) || no[key(x, y)] || L.some(function (z) { return z[0] === x && z[1] === y; })) return; walk(L.concat([[x, y]]), q, v - (i ? 12 : 0) - (soft[key(x, y)] ? 4 : 0)); }); })([a], it.d, 0);
-      o[it.id] = B; put(no, B);
-    }); return o;
+    var B, bv, n = C.cfg.queue.max; function start(a, d, v) {
+      (function walk(L, d, v) { var c = v + L.length * 100, p = L[L.length - 1]; if (c > bv) { bv = c; B = L; } if (L.length >= n) return; [d, (d + 1) % 4, (d + 3) % 4].forEach(function (q, i) { var x = p[0] + V[q][0], y = p[1] + V[q][1]; if (!free(S, x, y) || no[key(x, y)] || L.some(function (z) { return z[0] === x && z[1] === y; })) return; walk(L.concat([[x, y]]), q, v - (i ? 12 : 0) - (soft[key(x, y)] ? 4 : 0)); }); })([a], d, v);
+    }
+    if (n) T.forEach(function (it) { var a = spots(S, it)[0]; B = null; bv = -1e9; if (!a) { o[it.id] = []; return; } start(a, it.d, 0); o[it.id] = B; put(no, B); });
+    B = null; bv = -1e9; if (C.cfg.wc.line) { n = C.cfg.wc.line.max; var m = dist(S, e[0], e[1]), g = role(S, 'wc').map(function (it) { var p = near(S, e[0], e[1], spots(S, it)); return p && [m[key(p[0], p[1])], p, it.d]; }).filter(Boolean).sort(function (a, b) { return a[0] - b[0]; })[0]; if (g) V.forEach(function (v, q) { var x = g[1][0] + v[0], y = g[1][1] + v[1]; if (free(S, x, y) && !no[key(x, y)]) start([x, y], q, (q === g[2] ? 0 : -6) - (soft[key(x, y)] ? 4 : 0)); }); }
+    return { reg: o, wc: B || [] };
   }); }
   /* 能不能營業：入口要走得到每一組桌椅、廚房設備和收銀台 */
   function check(S) {
@@ -81,6 +85,7 @@
     role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
     ['wc', 'basin'].forEach(function (r) { role(S, r).forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '的正面走不到，客人不會去', ids: [it.id] }); }); });
     if (C.cfg.queue) { var qn = lines(S); role(S, 'register').forEach(function (it) { var n = qn[it.id].length; if (n && n < C.cfg.queue.max) warn.push({ t: C.fu[it.k].name + '前面只排得下 ' + n + ' 位客人，旁邊多留一些空格可以排 ' + C.cfg.queue.max + ' 位', ids: [it.id], q: 1 }); }); }
+    if (C.cfg.wc.line && role(S, 'wc').some(function (it) { return ok(spots(S, it)); })) { var wn = wcLine(S).length; if (wn < C.cfg.wc.line.max) warn.push({ t: wn ? '洗手間旁邊只排得下 ' + wn + ' 位客人，多留一些空格可以排 ' + C.cfg.wc.line.max + ' 位' : '洗手間旁邊沒有地方排隊，客滿時客人會先不去', ids: [], q: 1 }); }
     if (!seats.length && !err.length) err.push({ t: '至少要有一張椅子面對桌子', ids: [] });
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }
@@ -91,5 +96,5 @@
     k = Object.keys(b).filter(function (i) { return i !== it.id && !(i in a); }); return k.length ? '會擋住通往' + C.fu[b[k[0]]].name + '的路' : '';
   }
   function seats(S) { var g = grid(S); if (!g.seats) g.seats = check(S).seats; return g.seats; }
-  C.grid = { lines: lines, stuck: stuck, floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
+  C.grid = { lines: lines, wcLine: wcLine, stuck: stuck, floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
 })(typeof window !== 'undefined' ? window : globalThis);
