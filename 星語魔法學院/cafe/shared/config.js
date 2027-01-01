@@ -12,7 +12,8 @@
     rep: { days: 14, items: 7, top: 10, off: { rate: 0.2, one: 1, two: 1.5, bag: 1.6 } }, // 各店報表（規則 32）：明細和商品排行各保留幾個營業日、排行列幾名；不做餐飲的離線：淨利倍率、1 位和 2 位以上補貨的人每分鐘賣幾件、每位客人買幾件
     rack: { due: [25, 50, 75, 100], def: 75, days: 7, top: 10, rich: 8, quick: 15 }, // 每座櫃子的設定（規則 34）：剩多少％以下才補（100＝有空格就補）、排行留幾天、每天幾座、架上幾種算種類豐富、幾秒內結完帳算方便
     dine: { set: [0, 20, 40, 60], def: 40, max: 24, half: 0.5, sec: { drink: [4, 6], snack: [4, 6], noodle: [8, 11], food: [7, 10] } }, // 買完坐下吃（規則 33）：想內用的比例可以選哪幾種、預設、整趟最多幾秒、有餐飲時最多占幾成座位、每樣吃幾秒
-    rules: 34,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
+    rules: 35,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -21,7 +22,7 @@
     stages: [
       { lv: 1, key: 'cafe', name: '星語魔法咖啡館', size: [8, 8], dept: '內用咖啡館', tip: '桌椅、飲料和現做餐點', fu: [] },
       { lv: 5, key: 'dessert', name: '星語魔法甜點屋', size: [12, 8], dept: '甜點部', tip: '批量烘焙、蛋糕櫃、麵包架', fu: ['sh-cake', 'sh-cakelux', 'sh-bread', 'sh-arc', 'sh-wglass'] },
-      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish', 'sh-round', 'sh-barrel', 'sh-basket'] },
+      { lv: 10, key: 'store', name: '星語魔法便利商店', size: [16, 12], dept: '便利商店', tip: '商品貨架、冷藏櫃，客人自己挑選再結帳', fu: ['sh-small', 'sh-tier', 'sh-big', 'sh-drink', 'sh-low', 'sh-two', 'sh-corner', 'sh-press', 'sh-tall', 'sh-double', 'sh-crystal', 'sh-star', 'sh-fmini', 'sh-fone', 'sh-ftwo', 'sh-fopen', 'sh-fcrys', 'sh-fish', 'sh-round', 'sh-barrel', 'sh-basket', 'sh-hot', 'sc-mesh', 'sc-wave', 'sc-self'] },
       { lv: 20, key: 'super', name: '星語魔法超市', size: [20, 16], dept: '超市', tip: '生鮮蔬果和冷藏生鮮、農場直送、更便宜的大宗進貨', fu: ['sh-island'] },
       { lv: 35, key: 'life', name: '星語魔法生活館', size: [28, 20], dept: '禮品、花店與魔法道具', tip: '禮盒展示櫃、花藝展示架、魔法道具櫃', fu: ['sh-gift', 'sh-flower', 'sh-magic', 'sh-moon'] },
       { lv: 50, key: 'plaza', name: '星辰魔法購物廣場', size: [32, 24], dept: '樓上賣場', tip: '蓋二樓、三樓，樓上一樣可以擺貨架、桌椅和設備', fu: [] }
@@ -151,7 +152,7 @@
       batch: 12, bake: [2, 0.8],                 // 一批最多幾份；時間＝料理秒數 ×（2＋0.8×份數）
       money: { student: 130, resident: 180, adventurer: 220, professor: 260, merchant: 420, noble: 700, royal: 1200, spirit: 900, guardian: 1000 } // 每種客人的預算
     },
-    gear: { roles: ['oven', 'bar', 'stove', 'register'], cost: [0.9, 1.8], fx: [1, 0.85, 0.7], lv: [8, 18] }, // 設備升到 2、3 級：價格（原價的幾倍）、時間變成幾成、需要的店鋪等級
+    gear: { roles: ['oven', 'bar', 'stove', 'register', 'self'], cost: [0.9, 1.8], fx: [1, 0.85, 0.7], lv: [8, 18] }, // 設備升到 2、3 級：價格（原價的幾倍）、時間變成幾成、需要的店鋪等級
     nameMax: 12
   };
   C.need = function (lv) { return lv >= C.cfg.maxLv ? 0 : Math.floor(C.cfg.expBase * Math.pow(lv, C.cfg.expPow)); };

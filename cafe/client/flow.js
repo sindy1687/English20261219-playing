@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, M = C.sim, D = document, S = null, sel = '', day = -1, name = '', at = {}, W = [0, 0], box = null;
-  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, pay: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
+  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, pay: 1, basket: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
   function esc(t) { return C.ui.esc(t); }
   function guest(id) { return S && S.guests.filter(function (g) { return g.id === id; })[0]; }
   function unpaid(g) { if (g.rt) return g.rt.st !== 'leave'; return !!BEFORE[g.st] && !(g.buy && /^(seat|eat)$/.test(g.st)); }
@@ -17,6 +17,7 @@
     if (g.st === 'rest') return ['坐著休息', '還在考慮要不要加點']; if (g.st === 'call') return [g.busy ? '正在點餐' : '等人來桌邊點餐', again(g) ? '續一杯' + C.dish[g.wd].name : '加點' + (C.dish[g.wd] ? C.dish[g.wd].name : '')];
     if (g.st === 'food' && o) return [{ 'new': '等餐點製作', cook: '餐點製作中', ready: '餐點做好了，等人送', carry: '餐點正在送來' }[o.st] || '等餐點', C.dish[o.dish].name]; if (g.st === 'eat') return ['用餐中', o ? C.dish[o.dish].name : b && b.eats ? C.goods[b.eats[Math.min(C.dine.done(g), b.eats.length - 1)]].name : b && b.dish ? C.goods[b.dish].name : '享用餐點'];
     if (g.st === 'wq') { n = (S.wcq || []).indexOf(g.id) + 1; return ['排隊等洗手間，第 ' + n + ' 位', '洗手間']; } if (g.st === 'bq') return ['等洗手台', '洗手']; if (g.st === 'back') return ['走回座位', o && o.st === 'served' ? '餐點已經上桌' : g.rt && g.rt.st === 'rest' ? '繼續坐著休息' : '繼續等餐'];
+    if (g.st === 'basket') return ['去拿購物籃', '購物籃']; if (g.st === 'mq') { n = C.conv.line(S, g.mw).indexOf(g); return [n ? '排隊等微波爐，前面還有 ' + n + ' 位' : '走向微波爐', '加熱杯麵']; } if (g.st === 'heat') return ['加熱杯麵，還要 ' + Math.max(1, Math.ceil(F.conv.micro.sec - g.t)) + ' 秒', '加熱杯麵']; if (g.st === 'pay' && C.conv.self(S, g)) { n = rank(g); return [g.busy ? '自己掃描商品結帳' : n === 1 ? '走向自助結帳機' : '排自助結帳，第 ' + n + ' 位', '結帳']; }
     if (g.st === 'pay') { n = rank(g); return [g.busy ? '結帳中' : n === 1 ? g.ready ? '等收銀員結帳' : '走向收銀台' : '排隊中，第 ' + n + ' 位', '結帳']; }
     if (g.st === 'pick' || g.st === 'walk') { k = b && b.list[0]; return ['逛貨架', k ? C.goods[k].name : '看看有什麼']; } if (g.st === 'take') return ['拿取商品', b.list[0] ? C.goods[b.list[0]].name : '商品']; if (g.st === 'want') return ['等補貨', b.k ? C.goods[b.k].name : '商品'];
     if (g.st === 'review') return ['結完帳了', '沒有']; if (/^(toilet|wc|basin|wash)$/.test(g.st)) return [{ toilet: '走向洗手間', wc: '使用洗手間', basin: '走向洗手台', wash: '洗手' }[g.st], '洗手間']; if (g.st === 'angry') return ['生氣離開', '不想等了']; return ['準備離開', '沒有'];

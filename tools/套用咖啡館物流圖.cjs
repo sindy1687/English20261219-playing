@@ -11,6 +11,7 @@ const SHEETS = [
   , { f: '施工-圍籬鷹架', cols: 2, split: .46, site: 1, L: [[0, 'fence'], [1, 'fence-star'], [2, 'sign', 'se', 84, 19], [3, 'tower', 'se', 186, 44, 1]] },
   { f: '施工-材料工具', cols: 3, split: .505, site: 1, L: [[0, 'wood', 'se', 118, 28], [1, 'brick', 'se', 98, 25], [2, 'toolbox', 'sw', 96, 24], [3, 'barrow', 'se', 122, 30], [4, 'paint', 'se', 106, 26], [5, 'lamp', 'se', 66, 17, 0, 1]] } // 工程箱畫成朝左下；提燈要擦掉光暈
   , { f: '超商-櫃台設備', cols: 4, split: .505, L: ['wrap', 'scale', 'bell', 'basket'].flatMap((k, i) => [[i, 'sc-' + k, 'se', i < 3 ? 124 : 110, i < 3 ? 31 : 27], [i + 4, 'sc-' + k, 'nw', i < 3 ? 124 : 110, i < 3 ? 31 : 27]]) } // 前三款寬度接近一格，並排就是長櫃台
+  , { f: '商業-便利商店設備', cols: 4, split: .505, L: [['wave', 124, 31], ['self', 104, 26], ['mesh', 104, 26]].flatMap(([k, w, u], i) => [[i + 1, 'sc-' + k, 'sw', w, u], [i + 5, 'sc-' + k, 'ne', w, u]]) } // 微波爐台、自助結帳機的原圖朝左下
   , { f: '超商-排隊設備', cols: 3, split: 1, x: [0, 560, 920, 1344], L: [[0, 'sc-rope', 'se', 91, 27], [1, 'sc-arrow', 'se', 74, 11], [2, 'sc-arrow', 'ne', 74, 11]] } // 指示牌的背面畫成朝右上，翻面才是朝左上；紅龍的柱子間隔剛好一格，可以接成一排
   , { f: '超商-收銀台', cols: 4, split: .505, L: ['scan', 'crystal', 'wood', 'pumpkin'].flatMap((k, i) => [[i, 'register-' + k, 'se', 122, 31], [i + 4, 'register-' + k, 'nw', 122, 31]]) } // 上排是客人看到的那一面
   , { f: '廁所設備', cols: 3, split: .525, L: [[0, 'wc-wood', 'se', 124, 31], [1, 'wc-star', 'se', 124, 31], [2, 'wc-family', 'se', 164, 41, 1], [3, 'wc-basin', 'se', 112, 29], [4, 'wc-sign', 'se', 66, 12], [5, 'wc-rack', 'se', 88, 25]] } // 只有正面，放的時候只有朝左下、右下兩個方向

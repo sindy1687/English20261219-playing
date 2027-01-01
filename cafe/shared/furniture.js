@@ -154,7 +154,12 @@
     'ar-vine': { name: '藤蔓拱門', cat: 'part', price: 900, lv: 10, size: [1, 2], dirs: 2, deco: 18, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
     'ar-moon': { name: '星月拱門', cat: 'part', price: 1200, lv: 14, size: [1, 2], dirs: 2, deco: 24, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
     'ar-crystal': { name: '水晶拱門', cat: 'part', price: 1600, lv: 18, size: [1, 2], dirs: 2, deco: 32, nw: 11, walk: 1, note: '人可以從下面走過去，不會擋路' },
-    'sc-basket': { name: '購物籃架', cat: 'till', price: 380, lv: 10, size: [1, 1], dirs: 4, deco: 8, nw: 11 },
+    'sc-basket': { name: '購物籃架', cat: 'till', price: 380, lv: 10, size: [1, 1], dirs: 4, role: 'basket', deco: 8, nw: 11 },
+    /* 便利商店設備（規則 35） */
+    'sc-mesh': { name: '紫色購物籃架', cat: 'till', price: 900, lv: 10, size: [1, 1], dirs: 4, role: 'basket', deco: 12, nw: 35 },
+    'sc-wave': { name: '微波爐台', cat: 'till', price: 900, lv: 10, size: [1, 1], dirs: 4, role: 'micro', use: 'front', deco: 6, nw: 35 },
+    'sc-self': { name: '自助結帳機', cat: 'till', price: 2600, lv: 12, size: [1, 1], dirs: 4, role: 'self', use: 'front', deco: 10, nw: 35 },
+    'sh-hot': { name: '熟食保溫櫃', cat: 'shelf', price: 1800, lv: 10, size: [1, 1], dirs: 4, role: 'shelf', use: 'front', deco: 10, nw: 35, shelf: { take: ['hot'], rows: 2, per: 3, cap: [4, 5, 6], px: 12 } },
     'sc-wrap': { name: '包裝台', cat: 'till', price: 480, lv: 10, size: [1, 1], dirs: 4, deco: 10, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
     'sc-scale': { name: '秤重台', cat: 'till', price: 520, lv: 10, size: [1, 1], dirs: 4, deco: 11, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },
     'sc-bell': { name: '服務鈴台', cat: 'till', price: 440, lv: 10, size: [1, 1], dirs: 4, deco: 9, nw: 11, note: '可以接在收銀台旁邊，排成一長條櫃台' },

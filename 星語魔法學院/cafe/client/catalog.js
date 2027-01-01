@@ -9,7 +9,7 @@
     seat: [['small', '單格桌'], ['large', '長桌大桌'], ['chair', '椅子沙發']],
     kitchen: [['coffee', '咖啡飲品'], ['hot', '熱食料理'], ['bake', '烘焙器具'], ['sweet', '甜點器具'], ['pass', '出餐設備'], ['clean', '餐具清潔'], ['keep', '食材保存']],
     shelf: [['mini', '小型貨架'], ['big', '大型貨架'], ['expo', '專門展示']], cake: [['cake', '蛋糕展示']], cool: [['one', '單格冷藏'], ['two', '雙格冷藏']],
-    till: [['reg', '收銀台'], ['line', '排隊動線'], ['side', '櫃台配件']], depot: [['box', '貨箱貨袋'], ['move', '搬運工具'], ['keep', '儲存設備']],
+    till: [['reg', '收銀台'], ['line', '排隊動線'], ['auto', '自助設備'], ['side', '櫃台配件']], depot: [['box', '貨箱貨袋'], ['move', '搬運工具'], ['keep', '儲存設備']],
     sign: [['area', '區域招牌'], ['info', '迎賓告示'], ['sale', '促銷牌']], part: [['wall', '隔間牆'], ['arch', '拱門']], wc: [['room', '洗手間'], ['wash', '洗手清潔'], ['guide', '指示牌']],
     deco: [['plant', '盆栽花台'], ['desk', '小桌擺設'], ['art', '收藏擺件'], ['rug', '地毯']], live: [['light', '發光擺飾'], ['toy', '動態小物'], ['water', '水池水景']],
     wall: [['window', '窗戶'], ['hang', '掛飾'], ['rack', '層板壁燈']], skin: [['floor', '地板'], ['wall', '牆面']]
@@ -35,11 +35,11 @@
     'fridge': ['keep', '復古造型的冰箱。食材都放在背包，' + D], 'pantry': ['keep', '補貨員搬貨時，會到這裡拿成品倉庫的商品。擺在貨架附近，補貨路程比較短；沒有擺的話會從門口搬。'],
     'sh-small': ['mini', '占 1 格的基本貨架，適合剛開始賣商品時使用。'], 'sh-corner': ['mini', '占 1 格，適合放在牆角。'], 'sh-round': ['mini', '占 1 格的矮圓台，適合放在走道中間。'], 'sh-barrel': ['mini', '占 1 格的木桶造型貨架，價格便宜。'], 'sh-basket': ['mini', '占 1 格的三層藤籃貨架。'],
     'sh-tier': ['big', '占 2 格，格數和價格平均，適合當主要貨架。'], 'sh-big': ['big', '占 2 格，是能放最多商品的貨架之一。'], 'sh-low': ['big', '占 2 格的矮架，格數少，不會擋住後面的東西。'], 'sh-two': ['big', '占 2 格的兩層木架。'], 'sh-tall': ['big', '占 2 格的四層高架，格數多。'], 'sh-double': ['big', '占 2 格，前後兩面都能拿商品，適合放在走道中間。'], 'sh-crystal': ['big', '占 2 格的水晶貨架，美觀度高。'], 'sh-star': ['big', '占 2 格的星空貨架，格數多，美觀度也高。'],
-    'sh-bread': ['expo', '只放麵包餅乾的展示架。'], 'sh-press': ['expo', '書報架造型，可以放小型商品、麵包、禮盒和生鮮。'], 'sh-gift': ['expo', '展示禮盒和小型商品的櫃子。'], 'sh-flower': ['expo', '花店專用，用來賣花卉植物。'], 'sh-magic': ['expo', '魔法道具專用的櫃子。'], 'sh-moon': ['expo', '高級的月亮造型櫃，可以放禮盒和魔法道具。'],
+    'sh-hot': ['expo', '保溫的玻璃櫃，只放飯糰、濃湯、烤雞腿這類熟食。熟食要自己做，賣 2 個營業日，過期會丟掉。'], 'sh-bread': ['expo', '只放麵包餅乾的展示架。'], 'sh-press': ['expo', '書報架造型，可以放小型商品、麵包、禮盒和生鮮。'], 'sh-gift': ['expo', '展示禮盒和小型商品的櫃子。'], 'sh-flower': ['expo', '花店專用，用來賣花卉植物。'], 'sh-magic': ['expo', '魔法道具專用的櫃子。'], 'sh-moon': ['expo', '高級的月亮造型櫃，可以放禮盒和魔法道具。'],
     'sh-cake': ['cake', '占 1 格的玻璃蛋糕櫃。'], 'sh-cakelux': ['cake', '占 2 格的豪華蛋糕櫃，格數是基本款的兩倍。'], 'sh-arc': ['cake', '占 2 格的圓弧玻璃蛋糕櫃，格數多，美觀度高。'], 'sh-wglass': ['cake', '占 2 格的木框玻璃櫃，蛋糕和麵包都能放，價格便宜。'],
     'sh-drink': ['one', '占 1 格的冷藏飲料櫃。'], 'sh-fmini': ['one', '放在小桌上的迷你冰箱，格數少。'], 'sh-fone': ['one', '占 1 格的單門冷藏櫃。'], 'sh-fcrys': ['one', '占 1 格的水晶冰櫃，美觀度高。'], 'sh-island': ['one', '占 1 格的矮冷藏櫃，適合放在走道中間。'], 'sh-ftwo': ['two', '占 2 格的雙門冷藏櫃，格數多。'], 'sh-fopen': ['two', '占 2 格的開放式冷藏架，還可以放生鮮蔬果。'], 'sh-fish': ['two', '占 2 格的冰台，專門放冷藏生鮮。'],
     'register': ['reg', '客人結帳的地方，店裡至少要有一座。'], 'register-star': ['reg', '收銀設備，外觀是星紋收銀台。結帳速度和基本款一樣。'], 'register-wood': ['reg', '收銀設備，木製外觀。結帳速度和基本款一樣。'], 'register-scan': ['reg', '收銀設備，外觀有掃描器。結帳速度和基本款一樣。'], 'register-pumpkin': ['reg', '收銀設備，南瓜造型。結帳速度和基本款一樣。'], 'register-crystal': ['reg', '收銀設備，水晶造型，美觀度最高。結帳速度和基本款一樣。'],
-    'sc-rope': ['line', '用來標示排隊位置的紅龍，可以一段一段接起來。' + D], 'sc-arrow': ['line', '指示排隊方向的牌子。' + D], 'sc-basket': ['line', '放購物籃的架子。客人不用來這裡拿籃子，' + D], 'sc-wrap': ['side', '包裝商品的櫃台。' + D], 'sc-scale': ['side', '有磅秤的櫃台。' + D], 'sc-bell': ['side', '有服務鈴的櫃台。' + D],
+    'sc-rope': ['line', '用來標示排隊位置的紅龍，可以一段一段接起來。' + D], 'sc-arrow': ['line', '指示排隊方向的牌子。' + D], 'sc-basket': ['auto', '買東西的客人進店會先來拿籃子，有籃子可能多買 1～2 件。結完帳或離開時會還回來。'], 'sc-mesh': ['auto', '用法和購物籃架一樣，籃子比較多，適合客人多的店。'], 'sc-wave': ['auto', '買杯麵要在店裡吃的客人，付完錢會先來加熱。有微波爐時，杯麵也比較多人買。'], 'sc-self': ['auto', '買商品的客人可以自己掃描付款，不用收銀員。點餐的客人還是要到收銀台。'], 'sc-wrap': ['side', '包裝商品的櫃台。' + D], 'sc-scale': ['side', '有磅秤的櫃台。' + D], 'sc-bell': ['side', '有服務鈴的櫃台。' + D],
     'box-small': ['box', '一個小紙箱。' + D], 'box-large': ['box', '一個大紙箱。' + D], 'crate': ['box', '一個木箱。' + D], 'box-pile': ['box', '疊起來的紙箱。' + D], 'sacks': ['box', '裝食材的麻布袋。' + D], 'pallet': ['box', '放在棧板上的貨物。' + D], 'flatcart': ['move', '可以設成配送接收區：批發商送來的貨先放在這裡，再由補貨員搬進倉庫。擺好後點它設定，全店一座。'], 'handtruck': ['move', '進貨用的推車。' + D], 'coolbox': ['keep', '保溫箱造型的擺設。' + D], 'depot-rack': ['keep', '倉庫用的層架。成品倉庫的容量在「貨架」擴充，這座架子是' + D],
     'sign-kitchen': ['area', '標示廚房的招牌。一鍵佈置時會排到廚房區。' + D], 'sign-dine': ['area', '標示內用區的招牌。一鍵佈置時會排到內用區。' + D], 'sign-shop': ['area', '標示購物區的招牌。一鍵佈置時會排到購物區。' + D], 'sign-depot': ['area', '標示倉庫的招牌。一鍵佈置時會排到倉庫區。' + D], 'sign-flower': ['area', '標示花店的招牌。一鍵佈置時會排到花店區。' + D], 'sign-open': ['info', '寫著營業資訊的告示牌。' + D], 'sign-hello': ['info', '迎接客人的星光牌。' + D],
     'sign-sale': ['sale', '特價牌。不會真的打折，' + D], 'sign-pair': ['sale', '第二件優惠牌。不會真的打折，' + D], 'sign-daily': ['sale', '每日限定牌。不會改變商品，' + D],
@@ -71,6 +71,12 @@
       L = dishes(r).map(function (d) { return C.dish[d].sec; }); add('負責員工', crew([r])); add('製作時間', sec([Math.min.apply(null, L), Math.max.apply(null, L)]) + '，看料理種類'); add('同時製作', '1 份；也可以批量做成品，一批最多 ' + F.shop.batch + ' 份'); gear(S, id, add);
     } else if (r === 'register') {
       add('負責員工', crew(['pay'])); add('結帳時間', F.worker.pay + ' 秒；買商品的客人每件再加 ' + F.shop.pay + ' 秒'); if (F.queue) { n = id && C.grid.lines(S)[id]; add('排隊容量', n ? '現在排得下 ' + n.length + ' 位（最多 ' + F.queue.max + ' 位）' : '最多 ' + F.queue.max + ' 位'); } gear(S, id, add);
+    } else if (r === 'self') {
+      z = F.conv.self; add('負責員工', '不用員工'); add('使用的客人', '買貨架商品的客人'); add('結帳時間', z.sec + ' 秒，每件再加 ' + z.each + ' 秒'); n = id && C.grid.lines(S)[id]; add('排隊容量', n ? '現在排得下 ' + n.length + ' 位（最多 ' + z.max + ' 位）' : '最多 ' + z.max + ' 位'); gear(S, id, add);
+    } else if (r === 'micro') {
+      z = F.conv.micro; add('使用容量', '一次 1 位'); add('加熱時間', z.sec + ' 秒'); add('排隊容量', '最多 ' + z.max + ' 位，等超過 ' + z.wait + ' 秒就直接吃'); add('杯麵', '被挑中的機會變成 ' + z.w + ' 倍');
+    } else if (r === 'basket' && F.conv) {
+      n = F.conv.rack[k]; add('籃子', n + ' 個'); if (id) add('現在', '還有 ' + C.conv.left(S, id) + ' 個'); add('多買', '有籃子的客人，' + pct(F.conv.more[0]) + ' 會多買 1～2 件');
     } else if (r === 'table') {
       add('最多座位', 2 * (f.size[0] + f.size[1]) + ' 位，要擺椅子而且正對桌子'); if (id) add('現在的座位', C.grid.seats(S).filter(function (c) { var t = C.grid.tableOf(S, c); return t && t.id === id; }).length + ' 位'); add('負責員工', crew(['serve', 'clean']));
     } else if (r === 'chair') add('座位', f.seat + ' 位'); else if (f.shelf) {
@@ -93,7 +99,7 @@
   function needs(S, k, id, room) {
     var f = C.fu[k], r = f && f.role, o = [], n, L, s, has = function (x) { return S.items.some(function (i) { return C.fu[i.k].role === x; }); }, add = function (a, b) { o.push([a ? 1 : 0, b]); }; if (!f) return o;
     if (id) { C.grid.check(S).err.concat(C.grid.check(S).warn).forEach(function (e) { if (e.ids.indexOf(id) >= 0) add(0, e.t); }); if (!o.length && r && r !== 'chair') add(1, '位置正確，走得到'); } else if (room === false) add(0, '這一層現在沒有放得下的空位');
-    if (r === 'oven' || r === 'bar' || r === 'stove') o.push(hand(S, [r], '操作')); else if (r === 'register') o.push(hand(S, ['pay'], '結帳'));
+    if (r === 'oven' || r === 'bar' || r === 'stove') o.push(hand(S, [r], '操作')); else if (r === 'register') o.push(hand(S, ['pay'], '結帳')); else if (r === 'self') { if (C.biz.food(S)) add(has('register'), has('register') ? '店裡有收銀台，點餐的客人可以結帳' : '點餐的客人不能用，還要擺一座收銀台'); add(has('shelf'), has('shelf') ? '店裡有貨架' : '店裡沒有貨架，現在用不到'); } else if (r === 'basket') { if (F.conv) add(has('shelf'), has('shelf') ? '店裡有貨架' : '店裡沒有貨架，現在用不到'); } else if (r === 'micro') { n = C.shop.list(S).some(function (it) { return C.shop.sh(S, it.id).set.some(function (g) { return /^n_/.test(g); }); }); add(n, n ? '貨架上有賣杯麵' : '還沒有賣杯麵，現在用不到'); add(C.dine.rate(S) && C.grid.seats(S).length, C.dine.rate(S) && C.grid.seats(S).length ? '客人可以在店裡吃' : '沒有座位，或內用設定是全部外帶，現在用不到'); }
     else if (r === 'table') { if (id) { n = C.grid.seats(S).filter(function (c) { var t = C.grid.tableOf(S, c); return t && t.id === id; }).length; add(n, n ? '有 ' + n + ' 個座位可以用' : '旁邊還沒有面對桌子的椅子，客人不能坐'); } else { n = Object.keys(S.bag.fu).reduce(function (a, c) { return a + (C.fu[c] && C.fu[c].role === 'chair' ? S.bag.fu[c] : 0); }, 0); add(n, n ? '背包裡有 ' + n + ' 張椅子可以搭配' : '要另外準備椅子，客人才能坐'); } o.push(hand(S, ['serve'], '送餐')); }
     else if (r === 'pass') { o.push(hand(S, ['oven', 'stove', 'bar'], '放餐')); o.push(hand(S, ['serve'], '取餐')); if (id) { n = C.pass.steps(S, C.grid.get(S).id[id]); add(n >= 0 && n <= F.pass.far, n < 0 ? '設備走不到這座櫃子' : n > F.pass.far ? '離最近的設備 ' + n + ' 步，太遠會讓出餐變慢' : '離最近的設備 ' + n + ' 步'); } }
     else if (r === 'sink' || r === 'back' || r === 'ware') { [['sink', '洗碗台'], ['back', '髒餐具回收櫃'], ['ware', '乾淨餐具櫃']].forEach(function (q) { if (q[0] !== r) add(has(q[0]), has(q[0]) ? '店裡有' + q[1] : '還要擺一座' + q[1] + '，餐具才會開始循環'); }); if (r !== 'ware') o.push(hand(S, ['clean'], r === 'sink' ? '洗碗' : '收桌')); }
@@ -107,5 +113,5 @@
     var W = q.toLowerCase().split(/\s+/).filter(Boolean), L = []; if (!W.length) return L; Object.keys(T).forEach(function (k, i) { var f = get(k), c, n, a; if (!f || f.cat === 'fix') return; c = C.skin[k] ? 'skin' : C.build.group(k); n = f.name.toLowerCase(); a = n + ' ' + C.build.tabs[c] + ' ' + (SUB[c] || []).filter(function (s) { return s[0] === T[k][0]; }).map(function (s) { return s[1]; }).join() + ' ' + T[k][1]; if (W.every(function (w) { return a.toLowerCase().indexOf(w) >= 0; })) L.push([W.every(function (w) { return n.indexOf(w) >= 0; }) ? 0 : 1, i, k]); });
     return L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
   }
-  C.catalog = { needs: needs, find: find, SUB: SUB, T: T, get: get, sub: sub, subs: subs, list: list, keys: keys, rows: rows, dishes: dishes, text: function (k) { return T[k] ? T[k][1] : ''; } };
+  C.catalog = { needs: needs, find: find, SUB: SUB, T: T, get: get, sub: sub, subs: subs, list: list, keys: keys, rows: rows, dishes: dishes, text: function (k) { if (k === 'sc-basket' && !F.conv) return D; return T[k] ? T[k][1] : ''; } };
 })();

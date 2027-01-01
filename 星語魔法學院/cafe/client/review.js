@@ -11,6 +11,7 @@
     l: { n: '沒有洗手乳', say: ['洗手乳用完了。'], tip: '買洗手乳，並派人補充。' }, a: { n: '洗手間有異味', say: ['廁所的味道不太好。'], tip: '倒垃圾桶，也可以放芳香劑。' },
     m: { n: '店裡有點髒', say: ['桌子沒有人收嗎…', '地上有點髒…'], tip: '請清潔員，或點髒桌子和髒汙清理。' }, t: { n: '洗手間排太久', say: ['洗手間排太久了…'], tip: '多擺一座洗手間。' }, x: { n: '沒有買東西就離開', say: [], tip: '多放幾種商品，也看看售價會不會太高。' }
   };
+  N.i = { n: '購物籃很方便', say: ['有籃子好方便！', '可以多買一點～'] }; N.y = { n: '吃到熱騰騰的', say: ['熱騰騰真好吃！', '好溫暖喔～'] };
   function good(c) { return !!C.rev.GOOD[c]; }
   function S() { return C.app.S; } function esc(t) { return C.ui.esc(t); } function ready() { return !!F.rev; }
   function stars(n) { return '<span class="rvs" aria-label="' + n + ' 顆星">' + '★★★★★'.slice(0, n) + '<i>' + '★★★★★'.slice(n) + '</i></span>'; }
