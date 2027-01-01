@@ -164,7 +164,7 @@
   var rg = null, rgOn = 0; function ring(x, y) { if (!rg) { rg = sc.add.graphics().setDepth(-250); rg.lineStyle(7, 0x3a1450, .45); rg.strokeEllipse(0, 0, 50, 25); rg.lineStyle(3.5, 0xffd95e, 1); rg.strokeEllipse(0, 0, 50, 25); } rgOn = 1; rg.setVisible(true).setPosition(x, y).setScale(1 + Math.sin(T * 4) * .05); }
   function noBub(v) { if (v.b) v.b.setVisible(false); v.hit = null; }
   function thing(id, key, x, y, dep, s) { var v = V[id] || (V[id] = { c: sc.add.container(0, 0), im: sc.add.image(0, 0, key) }); if (v.c.list && !v.c.list.length) v.c.add(v.im); if (v.im.texture.key !== key) v.im.setTexture(key); v.im.setScale(s / v.im.width); v.c.setPosition(x, y).setDepth(dep); v.seen = 1; return v; }
-  function drop(v) { if (v.b) v.b.destroy(); if (v.md) v.md.destroy(); if (v.pl) v.pl.destroy(); v.c.destroy(); }
+  function drop(v) { if (v.b) v.b.destroy(); if (v.md) v.md.destroy(); if (v.pl) v.pl.destroy(); if (v.talk) v.talk.destroy(); v.c.destroy(); }
   /* ---------- 每一幀 ---------- */
   function draw(state, dt, build) {
     if (!sc || !cam) return; S = state; T += dt; if (fl > C.land.floors(S).length) toFloor(0); if (lay !== S.lay || skinK !== skKey()) rebuild(); Object.keys(V).forEach(function (k) { V[k].seen = 0; });
@@ -174,7 +174,7 @@
       if (g.sit) off = g.d < 2 ? 1 : -1; put(v, g, off); pose(v, g, g.sit ? 'sit' : g.st === 'angry' ? mv ? 'walk' : 'angry' : happy ? 'happy' : g.st === 'take' || g.st === 'wash' ? 'order' : mv ? 'walk' : 'idle', dt); basket(v, g); v.c.setAlpha(Math.max(0, Math.min(1, (g.x - R.entry(S)[0] + .95) / .7, climb(g)))); v.in = Math.max(0, Math.min(1, (v.in || 0) + (g.st === 'wc' ? 1 : -1) * dt * 4)); if (v.in) v.c.setAlpha(v.c.alpha * (1 - v.in)); if ((g.st === 'wc') !== !!v.wcin) { door(item[g.st === 'wc' ? g.wc : v.wcin]); v.wcin = g.st === 'wc' ? g.wc : ''; } if (g.st === 'wc') busyTag(item[g.wc], g.wait - g.t); if (g.st === 'angry') v.im.setTint(0xffa898);
       var top = v.h + (g.sit ? 6 : 8), f = g.st === 'call' ? C.flow.left(g) / 100 : g.pat / g.max, mk2 = C.flow.waits(g); moodBar(v, mk2 ? g : null, top); if (mk2) top += 15 * tagK(); if (g.id === C.flow.sel()) ring(v.c.x, v.c.y - (g.sit ? 14 : 0)); if (g.st === 'food' && o) { if (o.st === 'ready') bubble(v, 'b3', 'di-' + o.dish, -1, top, 1); else bubble(v, f < .3 ? 'b2' : o.st === 'new' ? 'b0' : 'b1', 'di-' + o.dish, -1, top, f < .3); } else if (g.st === 'call' && !g.busy && C.dish[g.wd]) { bubble(v, f < .3 ? 'b2' : 'b0', 'di-' + g.wd, -1, top, 1); plus(v, g); } else if (g.st === 'pay' && g.ready && !g.busy) bubble(v, f < .3 ? 'b2' : 'b0', 'coin', -1, top, 1); else if (g.st === 'wq' && S.wcq && S.wcq[0] === g.id || g.st === 'toilet') bubble(v, 'b0', 'fu-wc-sign-0', -1, top); else if (g.st === 'want' && g.buy.k) bubble(v, 'b2', gk(g.buy.k), 1 - g.t / C.cfg.shop.wait, top, 1); else if (g.st === 'walk' && g.buy.list.length && mv) bubble(v, 'b0', gk(g.buy.list[0]), -1, top); else noBub(v); if (g.buy && g.st === 'eat' && g.buy.dish && g.seat) { var c2 = item[g.seat], t2 = c2 && R.tableOf(S, c2); if (t2) dishOn('p' + g.id, gk(g.buy.dish), c2, t2, 32); }
       if (o && o.st === 'served' && g.seat) { var ch = item[g.seat], tb = ch && R.tableOf(S, ch); if (tb) dishOn('p' + g.id, 'di-' + o.dish, ch, tb, 32); } else if (g.tab && g.tab.length && g.seat) { var ch3 = item[g.seat], tb3 = ch3 && R.tableOf(S, ch3); if (tb3) dishOn('q' + g.id, 'mi-plate', ch3, tb3, 30); } // 吃完的空盤先留在桌上
-      if (v.pl && g.st !== 'call') v.pl.setVisible(false);
+      talk(v, C.voice.said(g.id), top + (v.b && v.b.visible ? 152 * v.b.scaleX : 0)); if (v.pl && g.st !== 'call') v.pl.setVisible(false);
     });
     if (!rgOn && rg) rg.setVisible(false); rgOn = 0;
     Object.keys(S.dirty).forEach(function (k) { var t = item[k]; if (!t || !on1(t.x)) return; var s = C.fuSize(t.k, t.d), cx = t.x + (s[0] - 1) / 2, cy = t.y + (s[1] - 1) / 2, v = thing('d' + k, 'mi-plate', X(cx, cy), Yy(cx, cy) - (C.fu[t.k].top || .77) * ZP, (cx + cy) * 10 + .6, 40); v.hit = [X(cx, cy), Yy(cx, cy) - 26, 24]; });
@@ -191,6 +191,13 @@
   function climb(a) { return a.up && a.p && a.p.length && R.floor(a.p[0][0]) !== R.floor(a.x) ? Math.max(0, 1 - a.up / C.cfg.floors.climb * 1.3) : 1; } // 上下樓梯：慢慢走出畫面
   function cooking(w) { // 廚師、咖啡師站在正在做菜的設備前面＝要面對的方向，不是就回傳 -1。這裡不能改存檔裡的資料，雲端重算時會對不上
     var face = -1; return C.job[w.k].can.some(function (t) { return /^(oven|bar|stove)$/.test(t) && R.role(S, t).some(function (it) { var q = S.eq[it.id], o = q && S.orders[q.o], p = o && o.st === 'cook' && R.spots(S, it)[0]; if (!p || Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) > .1) return false; face = (it.d + 2) % 4; return true; }); }) ? face : -1;
+  }
+  /* 客人說的話：畫在其他泡泡後面，才不會蓋住餐點、加點和收款 */
+  function talk(v, b, top) {
+    if (!b || v.c.alpha < .3) { if (v.talk) v.talk.setVisible(false); return; } var k = Math.max(.65, Math.min(1.6, 1 / zoom)), w, h;
+    if (!v.talk) { v.talk = sc.add.container(0, 0); v.tg = sc.add.graphics(); v.tt = sc.add.text(0, -14, '', { fontFamily: '"Noto Sans TC","Microsoft JhengHei",sans-serif', fontSize: '14px', fontStyle: '700', color: '#4a2460', resolution: 2 * dpr }).setOrigin(.5, 1); v.talk.add([v.tg, v.tt]); v.ts = ''; }
+    if (v.ts !== b.t) { v.ts = b.t; v.tt.setText(b.t); w = v.tt.width + 20; h = v.tt.height + 10; v.tg.clear(); v.tg.fillStyle(0xfffaf0, .97); v.tg.lineStyle(2, b.good ? 0xdcae58 : 0xb58ad8); v.tg.fillTriangle(-6, -10, 6, -10, 0, -1); v.tg.fillRoundedRect(-w / 2, -9 - h, w, h, 10); v.tg.strokeRoundedRect(-w / 2, -9 - h, w, h, 10); v.tw = w; v.th = h + 9; }
+    v.talk.setVisible(true).setScale(k).setPosition(v.c.x, v.c.y - top - 2).setDepth(8960 + v.c.y * .001); v.tr4 = [v.c.x - v.tw / 2 * k, v.c.y - top - v.th * k, v.c.x + v.tw / 2 * k, v.c.y - top];
   }
   function plus(v, g) { // 加點、續杯的小字，和第一次點餐的泡泡分開
     if (!v.b) return; if (!v.pl) { v.pl = sc.add.text(0, 0, '', { fontFamily: '"Noto Sans TC","Microsoft JhengHei",sans-serif', fontSize: '12px', fontStyle: '700', color: '#fff6dc', backgroundColor: '#7a3fb0', padding: { x: 5, y: 2 }, resolution: 2 * dpr }).setOrigin(.5, 0); } var t = C.flow.again(S, g) ? '續杯' : '加點'; if (v.pl.text !== t) v.pl.setText(t); v.pl.setVisible(v.b.visible).setScale(v.b.scaleX).setPosition(v.b.x, v.b.y - 166 * v.b.scaleX).setDepth(v.b.depth + 1);
@@ -230,7 +237,7 @@
   }
   /* 點到什麼：泡泡 → 客人 → 設備 → 髒桌、髒汙 → 地板 */
   function pick(sx, sy) {
-    var p = world(sx, sy), best = null, bd = 1e9; Object.keys(V).forEach(function (k) { var h = V[k].hit; if (!h) return; var d = Math.hypot(p.x - h[0], p.y - h[1]); if (d < h[2] && d < bd) { bd = d; best = k; } }); if (best) return best;
+    var p = world(sx, sy), best = null, bd = 1e9; Object.keys(V).forEach(function (k) { var h = V[k].hit; if (!h) return; var d = Math.hypot(p.x - h[0], p.y - h[1]); if (d < h[2] && d < bd) { bd = d; best = k; } }); if (best) return best; Object.keys(V).forEach(function (k) { var t = V[k].talk, r = V[k].tr4; if (t && t.visible && p.x > r[0] && p.x < r[2] && p.y > r[1] && p.y < r[3]) best = 'q' + k; }); if (best) return best; // 對話氣泡：打開客人資料卡
     S.guests.forEach(function (g) { var v = V[g.id]; if (v && Math.abs(p.x - v.c.x) < 24 && p.y < v.c.y + 4 && p.y > v.c.y - v.h - 4) best = g.id; }); if (best) return best; var it = itemAt(sx, sy); return it && !C.fu[it.k].flat && !C.fu[it.k].wall ? (S.eq[it.id] ? 'e' : 'i') + it.id : '';
   }
   function itemAt(sx, sy) { // 點在圖片不透明的地方才算，前面的優先

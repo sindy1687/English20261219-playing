@@ -41,6 +41,7 @@
     bake: function (S, eq, k, n) { return typeof eq === 'string' && own(C.goods, k) && int(n) ? C.shop.bake(S, eq, k, n) : BAD; }, bakeget: function (S, id, to) { return typeof id === 'string' ? C.shop.bakeGet(S, id, to === 1) : BAD; },
     zone: function (S, k, x, y, w, h) { return E.zone(S, k, x, y, w, h); }, zonedel: function (S, i) { return int(i) && i >= 0 ? E.zoneDel(S, i) : BAD; }, // 分區地板只是外觀，客人在也可以改
     area: function (S, op, a, b, c) { return C.area.edit(S, op, a, b, c); }, crew: function (S, id, k, v) { return C.area.crew(S, id, k, v); }, // 工作區域、員工的工作範圍（規則 16）
+    rev: function (S, id, on) { return typeof id === 'string' ? C.rev.handle(S, id, on) : BAD; }, // 意見簿：標記已處理，只是整理用
     layout: function (S, L, Z) { return calm(S, function () { var e = E.layout(S, L, Z); if (!e) M.settle(S); return e; }); }, // 一鍵佈置和它的復原
     skin: function (S, k) { return own(C.skin, k) ? calm(S, function () { return E.skin(S, k); }) : BAD; }
   };

@@ -35,7 +35,7 @@
   function clean() { C.app.S.workers.filter(function (w) { return w.u && !w.bye; }).forEach(function (w) { C.app.act('coleave', +w.id.slice(1)); }); } // 沒有開放合作時，店裡不該留著合作的人
   /* ---------- 店主 ---------- */
   function host() { H = { n: 0, v: 0, k: 0, q: [], ack: {}, del: {}, job: {}, hold: {}, t: 0, rt: 0, idle: 1, keep: Date.now(), sync: 0 }; on('co/req', 'child_added', function (s) { if (H) want(s.key, s.val() || {}); }); H.fresh = 1; }
-  function lean() { var S = C.app.S, s = Object.assign({}, S, { led: [], hist: [], cal: {} }); return JSON.stringify(s); } // 帳目和報表不送出去
+  function lean() { var S = C.app.S, s = Object.assign({}, S, { led: [], hist: [], cal: {} }, S.rev ? { rev: [] } : {}); return JSON.stringify(s); } // 帳目和報表不送出去
   function sum(S) { return S.rng + '.' + S.coin + '.' + S.exp; } // 兩邊算的一不一樣
   function send(u) { Object.keys(H.ack).forEach(function (x) { u['ack/' + x] = H.ack[x]; }); Object.keys(H.del).forEach(function (x) { u[x] = null; }); H.ack = {}; H.del = {}; ref('co').update(u).catch(function () { if (H) H.fresh = 1; }); }
   function snap() { var u = { log: null }; H.v = Math.max(Date.now(), H.v + 1); H.k = 0; H.q = []; H.fresh = 0; H.base = H.n; u.snap = { v: H.v, n: H.n, s: lean() }; u.tick = { v: H.v, n: H.n, k: 0, h: sum(C.app.S) }; H.t = 0; send(u); }

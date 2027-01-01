@@ -4,7 +4,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
-    rules: 18,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 19,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -62,6 +62,10 @@
     /* 坐著加點（規則 18；0＝舊的做法，吃完一份就結帳；競賽固定用舊的做法）。stay：坐下後最多待幾秒、ev：每隔幾秒考慮一次、p：每次加點的機率、max：每種客人最多點幾份（含第一份）、bud：預算是第一份價格的幾倍、cat：想加點飲料／甜點／其他的比重、
      * again：剛喝完飲料時續同一杯的機率、pat：等人來點餐最多幾秒、cut：等不到扣幾分滿意度、take：桌邊點餐幾秒、long：有人等座位時還會繼續坐的客人比例、drag 和 ema：平均每桌點餐次數變多時，新客人減少多少、平均值更新多快 */
     more: { stay: [120, 300], ev: [15, 25], p: 0.6, max: { student: 2, resident: 2, adventurer: 3, professor: 3, merchant: 3, spirit: 4, guardian: 4, noble: 5, royal: 5 }, bud: [2, 6], cat: { drink: 40, sweet: 30, other: 30 }, again: 0.5, pat: 40, cut: 5, take: 1.5, long: 0.3, drag: 0.85, ema: 0.05 },
+    /* 顧客意見（規則 19；0＝關掉）。只做紀錄，不影響滿意度、收入和來客數。keep：最多保留幾筆評論、hold：其中還沒處理的差評最多保留幾筆、star：滿意度幾分以上是 5、4、3、2 星、items：一筆最多記幾樣餐點、
+     * wait／fast：等餐超過幾秒、幾秒內上菜、pay：結帳排隊超過幾秒、seat：等座位超過幾秒、deco：裝飾幾分以上、clean：整潔低於幾分、fine：料理品質第幾級以上（2＝優良）。
+     * say：對話氣泡顯示幾秒、同一位客人隔幾秒、每次來店幾句、電腦和手機同時最多幾個（只影響畫面） */
+    rev: { keep: 100, hold: 60, star: [90, 75, 55, 35], items: 5, wait: 45, fast: 15, pay: 30, seat: 20, deco: 80, clean: 60, fine: 2, say: { sec: 3, gap: 10, max: 3, pc: 4, phone: 2 } },
     worker: { speed: 3.1, cook: 0.9, take: 0.35, give: 0.4, pay: 0.9, clean: 1.3, sweep: 1.0, queue: 8 },
     rateStep: 0.06,               // 每則評價影響店鋪評價多少
     angry: 12,                    // 生氣離開時的滿意度
