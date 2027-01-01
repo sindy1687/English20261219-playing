@@ -247,7 +247,10 @@
     'pass-basic': { name: '基礎出餐櫃', cat: 'kitchen', price: 600, lv: 1, size: [1, 2], dirs: 2, role: 'pass', hold: 4, cap: [4, 5, 6], use: 'both', deco: 2, nw: 22 }, // hold＝可以放幾份餐點。正面給服務生拿，背面給廚師放
     'pass-pro': { name: '進階出餐櫃', cat: 'kitchen', price: 1400, lv: 6, size: [1, 2], dirs: 2, role: 'pass', hold: 6, cap: [6, 8, 10], use: 'both', deco: 5, nw: 22 },
     'pass-royal': { name: '皇家宴會出餐櫃', cat: 'kitchen', price: 5200, lv: 20, size: [1, 2], dirs: 2, role: 'pass', hold: 12, cap: [12, 14, 16], use: 'both', deco: 18, nw: 22 },
-    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, cap: [16, 18, 20], use: 'both', deco: 28, nw: 22 }
+    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, cap: [16, 18, 20], use: 'both', deco: 28, nw: 22 },
+    'dw-sink': { name: '單槽洗碗台', cat: 'kitchen', price: 800, lv: 1, size: [1, 1], dirs: 2, role: 'sink', use: 'front', deco: 4, nw: 26 }, // 餐具循環：洗碗台、髒餐具回收櫃、乾淨餐具櫃
+    'dw-back': { name: '髒餐具回收櫃', cat: 'kitchen', price: 500, lv: 1, size: [1, 1], dirs: 2, role: 'back', use: 'front', deco: 3, nw: 26 },
+    'dw-rack': { name: '乾淨餐具櫃', cat: 'kitchen', price: 700, lv: 1, size: [1, 1], dirs: 2, role: 'ware', use: 'front', deco: 6, nw: 26 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };

@@ -45,6 +45,7 @@
     hy: function (S, op, id, who) { return C.hy.act(S, op, id, who); }, // 洗手間清潔（規則 20）：do 打掃、all 全部清潔、off／on 暫停使用和恢復
     pass: function (S, id, on) { return typeof id === 'string' ? C.pass.first(S, id, on) : BAD; }, // 出餐櫃（規則 22）：優先送餐
     plate: function (S, op, id, v) { return typeof id === 'string' ? C.pass.edit(S, op, id, v) : BAD; }, // 出餐櫃的設定、指定服務生（規則 25）
+    ware: function (S, k, n) { return C.ware.buy(S, k, n); }, // 買餐具（規則 26）
     layout: function (S, L, Z) { return calm(S, function () { var e = E.layout(S, L, Z); if (!e) M.settle(S); return e; }); }, // 一鍵佈置和它的復原
     skin: function (S, k) { return own(C.skin, k) ? calm(S, function () { return E.skin(S, k); }) : BAD; }
   };

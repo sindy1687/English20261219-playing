@@ -52,8 +52,8 @@
   }
   function now(S, by) { var d = E.date(S.wall || Date.now()), t; if (by === 'month') return d.slice(0, 7); if (by === 'day') return d; t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); }
   function away(r) { var hh = Math.floor(r.sec / 3600), mm = Math.round(r.sec % 3600 / 60), top = Object.keys(r.dish).sort(function (a, b) { return r.dish[b] - r.dish[a]; }).slice(0, 5); return '<p class="hint">你不在的時候，員工繼續營業了 ' + (hh ? hh + ' 小時 ' : '') + mm + ' 分鐘' + (r.sec < r.asked ? '（' + C.offline.WHY[r.why] + '）' : '') + '。</p><ul class="sheet"><li><span>賣出 ' + n(r.n) + ' 份，收入</span><b>＋' + n(r.inc) + '</b></li><li><span>用掉的食材</span><b>－' + n(r.cost) + '</b></li><li><span>員工薪水</span><b>－' + n(r.wage) + '</b></li><li><span>離線淨收益（' + Math.round(F.off.rate * 100) + '%）</span><b class="yes">＋' + n(r.net) + '</b></li></ul><p class="hint">賣得最好：' + top.map(function (d) { return C.dish[d].name + ' ' + r.dish[d]; }).join('、') + '。實際入帳 ' + n(r.coin) + '，包含拿回的食材成本。</p>'; }
-  var JAM = { pay: ['結帳排隊太長', '多擺一座收銀台，或僱用收銀員'], ready: ['餐點等人送', '點「上菜」自己送，或多請一位服務生'], cook: ['訂單等人做', '多請廚師或咖啡師，也檢查食材'], dirty: ['髒桌子太多', '請清潔員來幫忙'] };
-  function jam(k) { var e = /^eq:/.test(k) && C.eqName[k.slice(3)]; return e ? [e + '不夠用', '在建造模式多擺一座'] : JAM[k]; }
+  var JAM = { pay: ['結帳排隊太長', '多擺一座收銀台，或僱用收銀員'], ready: ['餐點等人送', '點「上菜」自己送，或多請一位服務生'], cook: ['訂單等人做', '多請廚師或咖啡師，也檢查食材'], dirty: ['髒桌子太多', '請清潔員來幫忙'], back: ['髒餐具回收櫃滿了', '點洗碗台去洗，或多擺一座回收櫃'] };
+  function jam(k) { var e = /^eq:/.test(k) && C.eqName[k.slice(3)]; var q = /^ware:/.test(k) && C.cfg.ware && C.cfg.ware.list[k.slice(5)]; return q ? ['乾淨的' + q[0] + '不夠', '點餐具櫃多買幾件，或請清潔員洗碗'] : e ? [e + '不夠用', '在建造模式多擺一座'] : JAM[k]; }
   /* 每個面板有哪些分頁；沿用到別的面板的分頁時，改用預設分頁 */
   var DC = ['all'].concat(Object.keys(C.dishCat)), SUB = { staff: ['team', 'hire'], dish: DC, recipe: DC, shop: ['ing', 'fu'], bag: ['ing', 'fu'], report: ['live', 'voice', 'shift', 'day', 'week', 'month'] };
   function safe(k, f) { return function (S, sub) { return f(S, SUB[k].indexOf(sub) < 0 ? '' : sub); }; }
