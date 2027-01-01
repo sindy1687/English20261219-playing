@@ -126,8 +126,8 @@
   }
   function pass(S, sec) { return sec > 0 ? ride(S, Math.floor(sec)) : 0; } // 離開遊戲的時間
   function restock(S, keep) { // 店長：貨架上設定要賣的商品，倉庫低於設定的件數就向街角批發補。keep＝要留下來的錢
-    if (get(S).view) return 0; var want = {}, o = {}, n = 0, sp = left(S), c = S.coin - keep; list(S).forEach(function (it) { var s = sh(S, it.id), m = cap(S, it.id), i; for (i = 0; i < m; i++) if (s.set[i] && !C.goods[s.set[i]].dish && !no(S, 'buy', s.set[i]) && sold(S, it, s.set[i])) want[s.set[i]] = 1; });
-    Object.keys(want).sort(function (a, b) { return have(S, a) - have(S, b); }).forEach(function (k) { var g = C.goods[k], a = count(S, k), q = Math.min((S.auto.gk || F.auto.goods) - a.wh - a.ship, sp, Math.floor(c / g.cost)); if (q < 1 || S.lv < g.lv) return; o[k] = q; n += q; sp -= q; c -= q * g.cost; }); return n && !stock(S, o) ? n : 0;
+    if (get(S).view) return 0; var want = {}, o = {}, n = 0, sp = left(S), U = C.pur, v = 0; list(S).forEach(function (it) { var s = sh(S, it.id), m = cap(S, it.id), i; for (i = 0; i < m; i++) if (s.set[i] && !C.goods[s.set[i]].dish && !no(S, 'buy', s.set[i]) && sold(S, it, s.set[i])) want[s.set[i]] = 1; });
+    Object.keys(want).sort(function (a, b) { return have(S, a) - have(S, b); }).forEach(function (k) { var g = C.goods[k], a = count(S, k), r = U.line(S, 'goods', k, S.auto.gk || F.auto.goods), h = a.wh + a.ship, q; if (h >= r[0] || S.lv < g.lv || sp < 1) return; q = U.most(S, keep, g.cost, Math.min(r[1] - h, sp), v); if (q < 1) return; o[k] = q; n += q; sp -= q; v += q * g.cost; }); if (!n || stock(S, o)) return 0; U.spend(S, v); return n;
   }
   function spoil(S) { // 打烊時丟掉過期的生鮮，成本算進浪費
     var P = S.shop, n = 0, v = 0, old = function (k, day) { return C.goods[k].keep && day + C.goods[k].keep - 1 <= S.day.no; }; if (!P || P.view) return 0;
@@ -335,4 +335,30 @@
     if (S.gd !== undefined) { if (!obj(S.gd) || !n(S.gd.no) || !obj(S.gd.k)) delete S.gd; else Object.keys(S.gd.k).forEach(function (k) { var v = S.gd.k[k]; if (!has(C.dish, k) && !has(C.goods, k) || !Array.isArray(v) || v.length !== 2 || !n(v[0]) || !n(v[1])) delete S.gd.k[k]; }); }
   }
   C.sw = { KEY: KEY, off: off, show: show, sold: sold, can: can, rest: rest, set: set, note: note, today: today, fit: fit };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* 自動進貨的門檻、預算、保留（規則 29）。只影響店長自動買，手動購買不受限制。只記改過的：
+ * S.auto.li＝{原料: [低於幾份才買, 補到幾份]}、S.auto.lg＝{商品: 同上}，沒有記＝照統一數量；S.auto.bud 每個營業日的預算、S.auto.res 薪水以外再保留多少，沒有記＝不限、不保留。
+ * S.day.au＝這個營業日自動買了多少錢、S.day.ad＝已經提醒過預算用完；新的營業日會重新計算。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE, F = C.cfg, T = { ing: 'li', goods: 'lg' };
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function can(t, k) { return t === 'ing' ? has(C.ing, k) : t === 'goods' && has(C.goods, k) && !C.goods[k].dish; }
+  function own(S, t, k) { var o = F.pur && S.auto[T[t]]; return o && has(o, k) ? o[k] : null; }
+  function line(S, t, k, n) { return own(S, t, k) || [n, n]; }        // [低於幾份才買, 補到幾份]；n＝統一數量
+  function used(S) { return S.day.au || 0; }
+  function left(S) { return F.pur && S.auto.bud ? Math.max(0, S.auto.bud - used(S)) : 1e15; } // 今天的預算還剩多少
+  function most(S, keep, price, n, v) { // 現在最多可以自動買幾份；v＝同一批已經算進去的錢
+    v = v || 0; var c = S.coin - keep - (F.pur && S.auto.res || 0) - v, b = left(S) - v, q = Math.min(n, Math.floor(c / price)); if (q > 0 && b < q * price) { q = Math.floor(b / price); if (!S.day.ad) { S.day.ad = 1; C.sim.kit.ev('budget', { n: S.auto.bud }); } } return Math.max(0, q);
+  }
+  function spend(S, c) { if (F.pur) S.day.au = used(S) + c; }
+  function set(S, t, k, a, b) { // t：ing、goods 每一種的門檻（b＝0 恢復統一數量）；bud 預算、res 保留（金額放在 a）
+    if (!F.pur) return '雲端還沒更新，暫時不能使用'; var A = S.auto, n = T[t]; if (t === 'bud' || t === 'res') { if (F.pur.step.indexOf(a) < 0) return '不正確的動作'; if (a) A[t] = a; else delete A[t]; if (t === 'bud') delete S.day.ad; return ''; }
+    if (!n || typeof k !== 'string' || !can(t, k)) return '不正確的動作'; if (b === 0) { if (A[n]) { delete A[n][k]; if (!Object.keys(A[n]).length) delete A[n]; } return ''; } if (!(a >= 1 && b >= a && b <= F.pur[t])) return '「少於」要在 1 到「補到」之間，最多補到 ' + F.pur[t]; A[n] = A[n] || {}; A[n][k] = [a, b]; return '';
+  }
+  function fit(S) { // 讀檔：看不懂的拿掉
+    var A = S.auto, Q = C.cfg.pur || { ing: 99, goods: 40, step: [] }, int = function (v) { return typeof v === 'number' && v >= 1 && v === Math.floor(v); }; ['bud', 'res'].forEach(function (t) { if (A[t] !== undefined && (!int(A[t]) || Q.step.length && Q.step.indexOf(A[t]) < 0)) delete A[t]; });
+    Object.keys(T).forEach(function (t) { var n = T[t], o = A[n]; if (o === undefined) return; if (!o || typeof o !== 'object' || Array.isArray(o)) { delete A[n]; return; } Object.keys(o).forEach(function (k) { var v = o[k]; if (!can(t, k) || !Array.isArray(v) || v.length !== 2 || !int(v[0]) || !int(v[1]) || v[0] > v[1] || v[1] > Q[t]) delete o[k]; }); if (!Object.keys(o).length) delete A[n]; });
+  }
+  C.pur = { own: own, line: line, used: used, left: left, most: most, spend: spend, set: set, fit: fit };
 })(typeof window !== 'undefined' ? window : globalThis);
