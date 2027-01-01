@@ -244,10 +244,10 @@
     'stove-noodle': { name: '蒸氣煮麵台', cat: 'kitchen', price: 2700, lv: 12, size: [1, 1], dirs: 2, role: 'stove', use: 'front', deco: 12, nw: 21 },
     'stove-risotto': { name: '自動拌炒爐', cat: 'kitchen', price: 3000, lv: 15, size: [1, 1], dirs: 2, role: 'stove', use: 'front', deco: 14, nw: 21 },
     'wc-bin': { name: '星月垃圾桶', cat: 'wc', price: 320, lv: 1, size: [1, 1], dirs: 2, role: 'bin', use: 'around', deco: 2, work: 2, nw: 23 },
-    'pass-basic': { name: '基礎出餐櫃', cat: 'kitchen', price: 600, lv: 1, size: [1, 2], dirs: 2, role: 'pass', hold: 4, use: 'both', deco: 2, nw: 22 }, // hold＝可以放幾份餐點。正面給服務生拿，背面給廚師放
-    'pass-pro': { name: '進階出餐櫃', cat: 'kitchen', price: 1400, lv: 6, size: [1, 2], dirs: 2, role: 'pass', hold: 6, use: 'both', deco: 5, nw: 22 },
-    'pass-royal': { name: '皇家宴會出餐櫃', cat: 'kitchen', price: 5200, lv: 20, size: [1, 2], dirs: 2, role: 'pass', hold: 12, use: 'both', deco: 18, nw: 22 },
-    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, use: 'both', deco: 28, nw: 22 }
+    'pass-basic': { name: '基礎出餐櫃', cat: 'kitchen', price: 600, lv: 1, size: [1, 2], dirs: 2, role: 'pass', hold: 4, cap: [4, 5, 6], use: 'both', deco: 2, nw: 22 }, // hold＝可以放幾份餐點。正面給服務生拿，背面給廚師放
+    'pass-pro': { name: '進階出餐櫃', cat: 'kitchen', price: 1400, lv: 6, size: [1, 2], dirs: 2, role: 'pass', hold: 6, cap: [6, 8, 10], use: 'both', deco: 5, nw: 22 },
+    'pass-royal': { name: '皇家宴會出餐櫃', cat: 'kitchen', price: 5200, lv: 20, size: [1, 2], dirs: 2, role: 'pass', hold: 12, cap: [12, 14, 16], use: 'both', deco: 18, nw: 22 },
+    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, cap: [16, 18, 20], use: 'both', deco: 28, nw: 22 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };

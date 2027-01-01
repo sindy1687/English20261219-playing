@@ -398,7 +398,7 @@ function cfRules() {
   var C = G.CAFE = G.CAFE || {};
   C.cfg = {
     swap: 1,                      // 倉庫滿了也能在貨架上一件換一件（規則 23）
-    rules: 24,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 25,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -483,7 +483,8 @@ function cfRules() {
       boss: 1.06, bossLate: 5,                   // 店長在場時全體速度倍率；工作放著超過幾秒，店長才去補位
       think: 0.3, refresh: 200                   // 幾秒找一次工作；換一批應徵者的價格（每個營業日結束會免費換）
     },
-    pass: { free: 'pass-basic', late: 20, plate: 1.5, far: 6 }, // 出餐櫃（規則 22，0＝不使用）：free 送給每間店的那一座；餐點在設備上超過 late 秒還沒人端去櫃子，服務生就直接來拿；plate 廚師盛盤幾秒；far 離設備超過幾步就提醒太遠
+    pass: { free: 'pass-basic', late: 20, plate: 1.5, far: 6, two: { tray: [[1, 2], [8, 3], [15, 4]], me: 2, near: 4, more: 0.35, help: 8, wait: 10, want: 15 } }, // two（規則 25，0＝不使用）：tray 員工幾級一次端幾份、me 自己端幾份、near 順路送幾步以內的桌子、more 每多拿一份幾秒、help 餐點等幾秒後別人可以支援、wait 同桌一起送最多等幾秒、want 指定的人忙超過幾秒就換人
+    // 出餐櫃（規則 22，0＝不使用）：free 送給每間店的那一座；餐點在設備上超過 late 秒還沒人端去櫃子，服務生就直接來拿；plate 廚師盛盤幾秒；far 離設備超過幾步就提醒太遠
     jam: { pay: 5, ready: 3, cook: 4, dirty: 3, hold: 8 }, // 塞車提示：排隊結帳、等上菜、等製作、髒桌超過幾個，而且持續 hold 秒才提醒
     auto: { keep: 20, min: 5, max: 60, every: 5, goods: 10, gmax: 40 }, // 店長自動進貨：預設補到幾份、可調範圍、幾秒檢查一次
     off: { min: 300, max: 28800, rate: 0.4, cook: 7, serve: 6, pay: 9, self: 3, dirty: 0.7, tired: 0.8 }, // 離線：最少和最多算幾秒、淨收益倍率；每位員工每分鐘能煮、送、收幾份；沒有收銀員時每分鐘收幾份；沒有清潔員的產能；休息造成的折扣
@@ -902,10 +903,10 @@ function cfRules() {
     'stove-noodle': { name: '蒸氣煮麵台', cat: 'kitchen', price: 2700, lv: 12, size: [1, 1], dirs: 2, role: 'stove', use: 'front', deco: 12, nw: 21 },
     'stove-risotto': { name: '自動拌炒爐', cat: 'kitchen', price: 3000, lv: 15, size: [1, 1], dirs: 2, role: 'stove', use: 'front', deco: 14, nw: 21 },
     'wc-bin': { name: '星月垃圾桶', cat: 'wc', price: 320, lv: 1, size: [1, 1], dirs: 2, role: 'bin', use: 'around', deco: 2, work: 2, nw: 23 },
-    'pass-basic': { name: '基礎出餐櫃', cat: 'kitchen', price: 600, lv: 1, size: [1, 2], dirs: 2, role: 'pass', hold: 4, use: 'both', deco: 2, nw: 22 }, // hold＝可以放幾份餐點。正面給服務生拿，背面給廚師放
-    'pass-pro': { name: '進階出餐櫃', cat: 'kitchen', price: 1400, lv: 6, size: [1, 2], dirs: 2, role: 'pass', hold: 6, use: 'both', deco: 5, nw: 22 },
-    'pass-royal': { name: '皇家宴會出餐櫃', cat: 'kitchen', price: 5200, lv: 20, size: [1, 2], dirs: 2, role: 'pass', hold: 12, use: 'both', deco: 18, nw: 22 },
-    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, use: 'both', deco: 28, nw: 22 }
+    'pass-basic': { name: '基礎出餐櫃', cat: 'kitchen', price: 600, lv: 1, size: [1, 2], dirs: 2, role: 'pass', hold: 4, cap: [4, 5, 6], use: 'both', deco: 2, nw: 22 }, // hold＝可以放幾份餐點。正面給服務生拿，背面給廚師放
+    'pass-pro': { name: '進階出餐櫃', cat: 'kitchen', price: 1400, lv: 6, size: [1, 2], dirs: 2, role: 'pass', hold: 6, cap: [6, 8, 10], use: 'both', deco: 5, nw: 22 },
+    'pass-royal': { name: '皇家宴會出餐櫃', cat: 'kitchen', price: 5200, lv: 20, size: [1, 2], dirs: 2, role: 'pass', hold: 12, cap: [12, 14, 16], use: 'both', deco: 18, nw: 22 },
+    'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, cap: [16, 18, 20], use: 'both', deco: 28, nw: 22 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };
@@ -1107,7 +1108,7 @@ function cfRules() {
   }
   function item(S, id) { return S.items.filter(function (i) { return i.id === id; })[0]; }
   function move(S, id, x, y, d) { var it = item(S, id), e; if (!it) return '找不到家具'; if (C.fu[it.k].st && C.grid.floor(x) !== C.grid.floor(it.x)) return '樓梯要留在同一層'; e = C.grid.canPlace(S, { id: id, k: it.k, x: x, y: y, d: d }, id); if (e) return e; it.x = x; it.y = y; it.d = d; S.lay++; return ''; }
-  function store(S, id) { var it = item(S, id), a = {}, e; if (!it) return '找不到家具'; if (C.fu[it.k].st) return '樓梯不能收起來，可以移動位置'; a[it.k] = 1; if (!fits(S, null, a)) return '背包放不下了'; e = C.shop.busy(S, it); if (e) return e; C.shop.drop(S, it); if (S.gear && S.gear[id]) { S.gearKept = S.gearKept || {}; (S.gearKept[it.k] = S.gearKept[it.k] || []).push(S.gear[id]); delete S.gear[id]; } S.items.splice(S.items.indexOf(it), 1); S.lay++; putBag(S, it.k); delete S.dirty[id]; C.hy.forget(S, id); return ''; }
+  function store(S, id) { var it = item(S, id), a = {}, e; if (!it) return '找不到家具'; if (C.fu[it.k].st) return '樓梯不能收起來，可以移動位置'; a[it.k] = 1; if (!fits(S, null, a)) return '背包放不下了'; e = C.shop.busy(S, it); if (e) return e; C.shop.drop(S, it); if (S.gear && S.gear[id]) { S.gearKept = S.gearKept || {}; (S.gearKept[it.k] = S.gearKept[it.k] || []).push(S.gear[id]); delete S.gear[id]; } S.items.splice(S.items.indexOf(it), 1); S.lay++; putBag(S, it.k); delete S.dirty[id]; C.hy.forget(S, id); C.pass.purge(S); return ''; }
   /* 洗手間是必備設施。S.wcg＝1 表示送過了；送的那一座可以收回、移動，但不能賣 */
   function wcGift(S) { var k = F.wc.free; if (C.fu[k] && !S.wcg) { S.wcg = 1; putBag(S, k); } k = F.pass && F.pass.free; if (k && C.fu[k] && !S.pcg) { S.pcg = 1; putBag(S, k); } k = F.wc.sup; if (k && !S.sp) { S.sp = Object.assign({}, k.gift); if (C.fu[k.can]) putBag(S, k.can); } if (k && F.wc.op && S.sp.aroma === undefined) S.sp.aroma = k.gift.aroma; return S; } // 出餐櫃也送一座（S.pcg＝1 表示送過了）
   function wcKeep(S, k) { return (k === F.wc.free && S.wcg || F.pass && k === F.pass.free && S.pcg || F.wc.sup && k === F.wc.sup.can && S.sp) && (S.bag.fu[k] || 0) + S.items.filter(function (i) { return i.k === k; }).length < 2 ? '這一座是送給每間店的，不能賣' : ''; }
@@ -1119,7 +1120,8 @@ function cfRules() {
   /* 設備升級：S.gear[家具編號]＝等級，沒寫就是 1 級；收進背包再擺出來，等級會留著 */
   function gear(S, id) { return S.gear && S.gear[id] || 1; }
   function gearFx(S, id) { return F.gear.fx[gear(S, id) - 1]; } // 製作、收銀的時間變成幾倍
-  function gearCost(S, id) { var it = item(S, id), l = gear(S, id); return it && F.gear.roles.indexOf(C.fu[it.k].role) >= 0 && l < F.gear.fx.length ? Math.round(C.fu[it.k].price * F.gear.cost[l - 1]) : 0; }
+  function canUp(r) { return F.gear.roles.indexOf(r) >= 0 || r === 'pass' && !!F.pass && !!F.pass.two; } // 出餐櫃升級＝多幾格（規則 25）
+  function gearCost(S, id) { var it = item(S, id), l = gear(S, id); return it && canUp(C.fu[it.k].role) && l < F.gear.fx.length ? Math.round(C.fu[it.k].price * F.gear.cost[l - 1]) : 0; }
   function gearUp(S, id, lv) { // lv：畫面上看到要升到幾級，避免連點升兩次
     var c = gearCost(S, id), l = gear(S, id); if (!item(S, id)) return '找不到設備'; if (!c) return '已經是最高等級'; if (lv !== l + 1) return '設備已經更新，請再確認一次'; if (S.lv < F.gear.lv[l - 1]) return '店鋪 ' + F.gear.lv[l - 1] + ' 級才能升級'; if (!post(S, tx(S, 'gear'), 'fu', -c, item(S, id).k)) return '咖啡幣不夠'; S.day.s.other += c; S.gear = S.gear || {}; S.gear[id] = lv; return '';
   }
@@ -1142,7 +1144,7 @@ function cfRules() {
     if (Z && !Z.every(function (z) { return zoneOk(T, z); })) return '這個範圍不能鋪地板';
     if (dry) return ''; S.items.forEach(function (it) { var q = to['#' + it.id]; if (!q) return; it.x = q.x; it.y = q.y; it.d = q.d; }); if (Z) { if (Z.length) S.zones = Z.map(function (z) { return z.slice(); }); else delete S.zones; } S.lay++; return '';
   }
-  C.econ = { rectOk: rectOk, layout: layout, zone: zone, zoneDel: zoneDel, zoneFit: zoneFit, wcGift: wcGift, wcKeep: wcKeep, wcNeed: wcNeed, gear: gear, gearFx: gearFx, gearCost: gearCost, gearUp: gearUp, stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, unlocks: unlocks, claim: claim, item: item, gain: gain, date: date, toCal: toCal, span: span, nextBag: nextBag, bagUp: bagUp, wants: wants, restock: restock, needAid: needAid, aid: aid };
+  C.econ = { rectOk: rectOk, layout: layout, zone: zone, zoneDel: zoneDel, zoneFit: zoneFit, wcGift: wcGift, wcKeep: wcKeep, wcNeed: wcNeed, gear: gear, gearFx: gearFx, gearCost: gearCost, gearUp: gearUp, canUp: canUp, stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, unlocks: unlocks, claim: claim, item: item, gain: gain, date: date, toCal: toCal, span: span, nextBag: nextBag, bagUp: bagUp, wants: wants, restock: restock, needAid: needAid, aid: aid };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 土地與店鋪發展階段。所有等級、面積、價格都在 config.js 的 land 和 stages。
  * 店面＝原本的店（home）＋買下的土地區塊。區塊一格 4×4，編號「bx,by」是和原本的店比的位置，負數在店的後方；往後方擴建時整間店的座標會往前移，編號不變。
@@ -1270,7 +1272,7 @@ function cfRules() {
   function plan(S) { return list(S).reduce(function (s, w) { return s + w.owe + (w.duty ? w.wage : due(w)); }, 0); } // 今天打烊時大約要付多少
   function owed(S) { return list(S).reduce(function (s, w) { return s + w.owe; }, 0); }
   function fire(S, id) { // 先付清欠薪和今天的薪水才能離職
-    var w = get(S, id); if (!w) return '找不到這位員工'; if (w.job) return '等手上的工作做完再說'; var d = due(w), a = d + w.owe; if (a && !E.post(S, E.tx(S, 'bye'), 'wage', -a, w.k)) return '要先付清薪水 ' + a + ' 咖啡幣'; S.day.s.wage += d; S.workers.splice(S.workers.indexOf(w), 1); C.hy.unown(S, id); return '';
+    var w = get(S, id); if (!w) return '找不到這位員工'; if (w.job) return '等手上的工作做完再說'; var d = due(w), a = d + w.owe; if (a && !E.post(S, E.tx(S, 'bye'), 'wage', -a, w.k)) return '要先付清薪水 ' + a + ' 咖啡幣'; S.day.s.wage += d; S.workers.splice(S.workers.indexOf(w), 1); C.hy.unown(S, id); C.pass.purge(S); return '';
   }
   function duty(S, id, on) { var w = get(S, id); if (!w) return '找不到這位員工'; if (on && w.owe) return '要先補發欠薪'; w.duty = on ? 1 : 0; if (on && !w.job) { var e = C.grid.entry(S); w.x = e[0]; w.y = e[1]; w.p = []; w.tx = null; w.rest = 0; } return ''; }
   function task(S, id, t) { var w = get(S, id), L = w && C.job[w.k].can; if (!w || L.indexOf(t) < 0) return '這個職業不會做'; if (w.off[t]) delete w.off[t]; else { if (L.filter(function (x) { return !w.off[x]; }).length < 2) return '至少要留一項工作'; w.off[t] = 1; } return ''; }
@@ -1325,7 +1327,7 @@ function cfRules() {
   /* 找工作：先看自己的區域，再看備用區域，最後才是別區；同一層照工作順序，每等 10 秒往前一格 */
   function scan(S, w, can, each, off, take) {
     var L = [], A = F.area, x = Math.round(w.x), y = Math.round(w.y), i, K; order(w).forEach(function (t, n) {
-      if (w.off[t]) return; each(t, function (k, ref, p) { if (off(k + ':' + ref)) return; var s = wait(S, k, ref), it, v; if (k === 'cook') { it = C.pass.at(S, ref) || C.area.eqs(S, w, t, freeOf(S, t), s)[0]; if (!it) return; } else it = place(S, w, k, ref); if (!it) return; v = tier(S, w, t, it); if (!may(w, v, s)) return; L.push([v, n - Math.floor(s / A.age) + 1 - pri(S, it) - (k === 'serve' && S.orders[ref] && S.orders[ref].pri ? 20 : 0), p, Math.abs(it.x - x) + Math.abs(it.y - y), L.length, k, ref]); });
+      if (w.off[t]) return; each(t, function (k, ref, p) { if (off(k + ':' + ref)) return; var s = wait(S, k, ref), it, v; if (k === 'cook') { it = C.pass.at(S, ref) || C.area.eqs(S, w, t, freeOf(S, t), s)[0]; if (!it) return; } else it = place(S, w, k, ref); if (!it) return; v = tier(S, w, t, it); if (k === 'serve' && S.orders[ref] && S.orders[ref].wt === w.id) v = 0; if (!may(w, v, s)) return; L.push([v, n - Math.floor(s / A.age) + 1 - pri(S, it) - (k === 'serve' && S.orders[ref] && S.orders[ref].pri ? 20 : 0), p, Math.abs(it.x - x) + Math.abs(it.y - y), L.length, k, ref]); });
     });
     L.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4]; }); for (i = 0; i < L.length && i < 8; i++) if (take(L[i][5], L[i][6])) break;
     if (S.seen && (K = Object.keys(S.seen)).length > 60) K.forEach(function (q) { if (S.now - S.seen[q][1] > 15) delete S.seen[q]; });
@@ -1382,7 +1384,7 @@ function cfRules() {
     if (S.areas) { var ids = {}; S.areas = (Array.isArray(S.areas) ? S.areas : []).filter(function (a) { if (!a || typeof a.id !== 'string' || ids[a.id] || !Array.isArray(a.r)) return false; a.r = a.r.filter(function (z) { return rect(S, z); }).slice(0, 6); if (!a.r.length) return false; ids[a.id] = 1; a.n = name(a.n) || '區域'; if (!int(a.c) || a.c < 0 || a.c > 7) a.c = 0; if (a.p !== 0 && a.p !== 2) delete a.p; if (a.t && typeof a.t !== 'object') delete a.t; return true; }).slice(0, 12); if (!S.areas.length) delete S.areas; }
     if (S.seen && typeof S.seen !== 'object') delete S.seen; W.list(S).forEach(function (w) { ['z1', 'z2'].forEach(function (k) { if (w[k] !== undefined && !get(S, w[k])) delete w[k]; }); ['fx', 'ord'].forEach(function (k) { if (w[k] !== undefined && !(Array.isArray(w[k]) && w[k].length && w[k].every(function (q) { return typeof q === 'string'; }))) delete w[k]; }); if (w.help !== undefined && w.help !== 0) delete w.help; });
   }
-  C.area = { get: get, inn: inn, over: over, fixed: fixed, custom: custom, tier: tier, eqs: eqs, order: order, scan: scan, did: did, home: home, edit: edit, crew: crew, gaps: gaps, fit: fit, roleOk: roleOk };
+  C.area = { get: get, inn: inn, over: over, fixed: fixed, custom: custom, tier: tier, may: may, eqs: eqs, order: order, scan: scan, did: did, home: home, edit: edit, crew: crew, gaps: gaps, fit: fit, roleOk: roleOk };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 營業模擬：客人、訂單、工作佇列、計時。S 全部是單純資料，可以直接存檔，也可以從中間繼續。
  * 訂單 st：new 等製作 → cook 製作中 → ready 做好了 → carry 端著 → served 用餐 → paid 完成；cancel 還沒做就取消、fail 做了但沒賣出。後三種是終點，只會進入一次。
@@ -1525,7 +1527,7 @@ function cfRules() {
   }
   function counters(S) { return !PS(S) ? [] : R.memo(S, 'pass', function () { return R.role(S, 'pass').filter(function (it) { return side(S, it, 0).length; }); }); }
   function onIt(S, id) { return Object.keys(S.orders).map(function (i) { return S.orders[i]; }).filter(function (o) { return o.ct === id; }); } // 放在這座櫃子上的訂單
-  function gap(S, it) { var u = {}, i; onIt(S, it.id).forEach(function (o) { u[o.sl] = 1; }); S.jobs.forEach(function (j) { if (j.by && j.ct === it.id) u[j.sl] = 1; }); for (i = 0; i < C.fu[it.k].hold; i++) if (!u[i]) return i; return -1; } // 第一個空格；-1＝滿了
+  function gap(S, it) { var u = {}, i; onIt(S, it.id).forEach(function (o) { u[o.sl] = 1; }); S.jobs.forEach(function (j) { if (j.by && j.ct === it.id) u[j.sl] = 1; }); for (i = 0; i < hold(S, it); i++) if (!u[i]) return i; return -1; } // 第一個空格；-1＝滿了
   function open_(S) { return counters(S).filter(function (it) { return gap(S, it) >= 0; }); }
   function held_(S, id, k) { return S.jobs.some(function (j) { return j.by && j.o === id && (!k || j.k === k); }); } // 已經有人在處理這一份
   function canPut(S, o) { return !!o && o.st === 'ready' && !o.ct && !!o.eq && counters(S).length > 0 && !held_(S, o.id); }
@@ -1535,8 +1537,53 @@ function cfRules() {
   function passAt(S, id) { var o = PS(S) && S.orders[id]; return o && o.st === 'ready' && o.eq ? item(S, o.eq) : null; }
   function first(S, id, on) { var o = PS(S) && S.orders[id]; if (!o || !/^(new|cook|ready)$/.test(o.st)) return '這份餐點已經送出去了'; if (on === 1) o.pri = 1; else delete o.pri; return ''; }
   function passFit(S) { // 讀檔：格子不對的餐點換到別的空格，真的放不下就取消，不會憑空多出一份
-    var u = {}; Object.keys(S.orders || {}).forEach(function (i) { var o = S.orders[i], it, k, n; if (o.ct === undefined) return; it = S.items.filter(function (q) { return q.id === o.ct; })[0]; n = it && C.fu[it.k].role === 'pass' ? C.fu[it.k].hold : 0; if (o.st === 'ready' && !o.eq && o.sl === Math.floor(o.sl) && o.sl >= 0 && o.sl < n && !u[o.ct + '/' + o.sl]) { u[o.ct + '/' + o.sl] = 1; return; }
+    var u = {}; Object.keys(S.orders || {}).forEach(function (i) { var o = S.orders[i], it, k, n; if (o.ct === undefined) return; it = S.items.filter(function (q) { return q.id === o.ct; })[0]; n = it && C.fu[it.k].role === 'pass' ? hold(S, it) : 0; if (o.st === 'ready' && !o.eq && o.sl === Math.floor(o.sl) && o.sl >= 0 && o.sl < n && !u[o.ct + '/' + o.sl]) { u[o.ct + '/' + o.sl] = 1; return; }
       if (o.st === 'ready' && !o.eq) for (k = 0; k < n; k++) if (!u[o.ct + '/' + k] && !Object.keys(S.orders).some(function (q) { return S.orders[q].ct === o.ct && S.orders[q].sl === k; })) { o.sl = k; u[o.ct + '/' + k] = 1; return; } delete o.ct; delete o.sl; if (o.st === 'ready' && !o.eq) finish(S, o, 'fail'); });
+    S.workers.forEach(function (w) { if (w.tray === undefined) return; var s = {}; s[w.carry] = 1; w.tray = (Array.isArray(w.tray) ? w.tray : []).filter(function (i) { var o = typeof i === 'string' && S.orders[i]; if (!o || o.st !== 'carry' || s[i]) return false; return s[i] = 1; }); if (!w.tray.length || !w.job) delete w.tray; }); purge(S);
+  }
+  /* ---------- 出餐櫃的設定、托盤（規則 25） ----------
+   * S.pcs[櫃子編號]＝{ c 負責放餐的員工, w 負責取餐的員工, t 負責的餐桌, h＝0 不讓別人支援, m 出餐模式（1 同桌一起送、2 快沒耐心的先送；沒有＝先做好先送） }，沒設定就沒有這一筆。
+   * 訂單 o.wt＝指定誰送、o.wa＝什麼時候指定的。員工 w.tray＝托盤上還沒送的其他訂單；手上正在送的那一份仍然是 w.carry，同一筆送餐工作送完一份再換下一份。 */
+  function TW(S) { return PS(S) && F.pass.two || null; }
+  function hold(S, it) { var f = C.fu[it.k]; return F.pass && F.pass.two && f.cap ? f.cap[E.gear(S, it.id) - 1] || f.hold : f.hold; } // 幾格
+  function pc(S, id, k) { var o = S.pcs && S.pcs[id]; return o ? o[k] : undefined; }
+  function able(w, k, eq) { return !!w && !!w.k && (k === 'w' ? ['serve'] : eq ? [eq] : ['oven', 'bar', 'stove']).some(function (t) { return C.job[w.k].can.indexOf(t) >= 0 && !w.off[t]; }); }
+  function team(S, id, k, eq) { return (pc(S, id, k) || []).filter(function (i) { var w = W.get(S, i); return able(w, k, eq) && W.on(w) && !w.rest; }); } // 負責而且現在能做的人；一個都沒有就當作沒設定，才不會卡住
+  function tabOf(S, o) { var g = G_(S, o.g), c = g && item(S, g.seat), t = c && R.tableOf(S, c); return t ? t.id : ''; }
+  function rank(S, w, it, o) { // 這位員工能不能把這一份放到這座櫃子：-1 不行、0 負責這一桌、1 都可以、2 支援
+    if (!TW(S)) return 1; var far = w.k && !(pc(S, it.id, 'h') !== 0 && S.now - (o.r || S.now) >= F.pass.two.help), L = team(S, it.id, 'c', C.dish[o.dish].eq), t = tabOf(S, o); if (w.k && L.length && L.indexOf(w.id) < 0 && far) return -1; if ((pc(S, it.id, 't') || []).indexOf(t) >= 0) return 0;
+    return pc(S, it.id, 't') && counters(S).some(function (q) { return (pc(S, q.id, 't') || []).indexOf(t) >= 0; }) ? far ? -1 : 2 : 1;
+  }
+  function spare_(S, w, o) { return open_(S).some(function (it) { return rank(S, w, it, o) >= 0; }); } // 有沒有放得下、也輪得到他放的櫃子
+  function mayTake(S, w, o) { // 輪不輪得到這位員工送這一份；自己送不受限制
+    var Q = TW(S), a, L; if (!Q || !w.k || o.wt === w.id) return true; a = o.wt && W.get(S, o.wt); if (able(a, 'w') && W.on(a) && S.now - Math.max(o.r || 0, o.wa || 0) < Q.want) return false; if (!o.ct) return true; L = team(S, o.ct, 'w'); return !L.length || L.indexOf(w.id) >= 0 || pc(S, o.ct, 'h') !== 0 && S.now - o.r >= Q.help;
+  }
+  function stayOn(S, o) { // 同桌一起送：同一桌還有餐點沒做好，先等一下；櫃子滿了就不等
+    var Q = TW(S), t; if (!Q || !o.ct || o.pri || pc(S, o.ct, 'm') !== 1 || S.now - o.r >= Q.wait || gap(S, item(S, o.ct)) < 0) return false; t = tabOf(S, o); return !!t && Object.keys(S.orders).some(function (i) { var q = S.orders[i]; return q !== o && !q.ct && (/^(new|cook|ready)$/.test(q.st) || q.st === 'carry' && held_(S, i, 'put')) && tabOf(S, q) === t; });
+  }
+  function urge(S, w, o) { return (TW(S) && o.ct && pc(S, o.ct, 'm') !== 2 ? 100 - (S.now - o.r) : G_(S, o.g).pat) - (o.pri ? 1e4 : 0) - (TW(S) && o.wt === w.id ? 5e3 : 0); } // 越小越先送
+  function tray(S, w) { var Q = TW(S), n = 1; if (!Q) return 1; if (!w.k) return Q.me; Q.tray.forEach(function (a) { if (w.lv >= a[0]) n = a[1]; }); return n; } // 一次最多端幾份
+  function extra(S, w, o) { // 同一座櫃子上可以順便拿的：先同一桌，再來是附近的桌子
+    var n = tray(S, w) - 1, t = tabOf(S, o), p, D, ar = C.area.custom(S, w), c = item(S, G_(S, o.g).seat); if (n < 1 || !o.ct || !t) return []; p = R.near(S, Math.round(w.x), Math.round(w.y), R.spots(S, item(S, t)).concat(R.spots(S, c))); if (!p) return []; D = R.dist(S, p[0], p[1]);
+    return onIt(S, o.ct).map(function (q) { var u = tabOf(S, q), it = u && item(S, u), d = u === t ? -1 : 1e9, v; if (q === o || q.st !== 'ready' || !it || held_(S, q.id) || S.jobs.some(function (j) { return j.key === 'serve:' + q.id && j.want !== w.id; }) || !mayTake(S, w, q)) return null; if (d > 0) { R.spots(S, it).forEach(function (s) { var x = D[s[1] * S.W + s[0]]; if (x >= 0 && x < d) d = x; }); if (d > F.pass.two.near || w.k && stayOn(S, q)) return null; }
+      if (ar && q.wt !== w.id) { v = C.area.tier(S, w, 'serve', it); if (!C.area.may(w, v, S.now - q.r)) return null; } return [d, q.pri ? 0 : 1, u, q.r, q]; }).filter(Boolean).sort(function (a, b) { return a[0] - b[0] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || a[1] - b[1] || a[3] - b[3] || (a[4].id < b[4].id ? -1 : 1); }).slice(0, n).map(function (a) { return a[4]; });
+  }
+  function lift(S, o) { delete o.ct; delete o.sl; delete o.wt; delete o.wa; o.st = 'carry'; }
+  function toTable(S, w, o) { var it = item(S, G_(S, o.g).seat), at = [Math.round(w.x), Math.round(w.y)], p = R.near(S, at[0], at[1], R.spots(S, R.tableOf(S, it)).concat(R.spots(S, it))) || at; w.step = 1; w.st = 'go'; w.tx = null; go(S, w, p[0], p[1]); }
+  function onward(S, w, j) { // 托盤上還有：同一筆工作換成下一份；沒有就回傳 false
+    while (w.tray) { var id = w.tray.shift(), o = S.orders[id]; if (!w.tray.length) delete w.tray; if (!o || o.st !== 'carry') continue; j.ref = j.o = id; j.key = 'serve:' + id; w.carry = id; toTable(S, w, o); return true; } return false;
+  }
+  function purge(S) { // 不在了的櫃子、員工、餐桌從設定拿掉。只刪不搬：欄位順序變了，前後端比對會不一樣
+    var P = S.pcs; if (P === undefined) return; if (!P || typeof P !== 'object' || Array.isArray(P)) { delete S.pcs; return; } var its = {}; S.items.forEach(function (it) { its[it.id] = C.fu[it.k].role; });
+    Object.keys(P).forEach(function (id) { var o = P[id]; if (its[id] !== 'pass' || !o || typeof o !== 'object' || Array.isArray(o)) { delete P[id]; return; } Object.keys(o).forEach(function (k) { var L = o[k], i, s = {}; if (k === 'h' ? L === 0 : k === 'm' ? L === 1 || L === 2 : false) return; if (!/^[cwt]$/.test(k) || !Array.isArray(L)) { delete o[k]; return; } for (i = 0; i < L.length; i++) if (typeof L[i] !== 'string' || s['#' + L[i]] || (k === 't' ? its[L[i]] !== 'table' : !job_(W.get(S, L[i]), k))) L.splice(i--, 1); else s['#' + L[i]] = 1; if (!L.length) delete o[k]; }); if (!Object.keys(o).length) delete P[id]; }); if (!Object.keys(P).length) delete S.pcs;
+  }
+  function job_(w, k) { return !!w && (k === 'w' ? ['serve'] : ['oven', 'bar', 'stove']).some(function (t) { return C.job[w.k].can.indexOf(t) >= 0; }); } // 這個職業會不會做
+  function edit(S, op, id, v) {
+    if (!F.pass || !F.pass.two) return '雲端還沒更新，暫時不能使用'; var BAD = '不正確的動作', o, w, it, L, i;
+    if (op === 'who') { o = Object.prototype.hasOwnProperty.call(S.orders, id) && S.orders[id]; if (!o || !/^(new|cook|ready)$/.test(o.st)) return '這份餐點已經送出去了'; if (v === '') { delete o.wt; delete o.wa; return ''; } w = typeof v === 'string' && W.get(S, v); if (!job_(w, 'w')) return BAD; if (!W.on(w) || w.off.serve) return w.name + '現在不能送餐'; o.wt = w.id; o.wa = S.now; return ''; }
+    it = S.items.filter(function (q) { return q.id === id; })[0]; if (!it || C.fu[it.k].role !== 'pass') return '找不到這座出餐櫃'; if (op === 'clear') { if (S.pcs) { delete S.pcs[id]; if (!Object.keys(S.pcs).length) delete S.pcs; } return ''; }
+    if (op === 'mode' ? v !== 0 && v !== 1 && v !== 2 : op === 'help' ? v !== 0 && v !== 1 : !/^[cwt]$/.test(op) || typeof v !== 'string' || (op === 't' ? !S.items.some(function (q) { return q.id === v && C.fu[q.k].role === 'table'; }) : !job_(W.get(S, v), op))) return BAD;
+    S.pcs = S.pcs || {}; o = S.pcs[id] = S.pcs[id] || {}; if (op === 'mode') { if (v) o.m = v; else delete o.m; } else if (op === 'help') { if (v) delete o.h; else o.h = 0; } else { L = o[op] = o[op] || []; i = L.indexOf(v); if (i < 0) L.push(v); else L.splice(i, 1); } purge(S); return '';
   }
 
   /* ---------- 走路 ---------- */
@@ -1682,7 +1729,7 @@ function cfRules() {
       if (j.k === 'cook') { if (!o || o.st !== 'new') { S.jobs.splice(i--, 1); continue; } var L = C.area.eqs(S, w, C.dish[o.dish].eq, freeEq(S, C.dish[o.dish].eq), S.now - o.t), b = 1e9; L.forEach(function (q) { var p = R.near(S, at[0], at[1], R.spots(S, q)), d = p ? R.dist(S, p[0], p[1])[at[1] * S.W + at[0]] : 1e9; if (d < b) { b = d; P = p; it = q; } }); if (P) j.eq = it.id; }
       else if (j.k === 'put') { // 從設備端到出餐櫃：挑離設備最近、有空格的那一座；都滿了就先留在設備上
         if (!o || o.st !== 'ready' || !o.eq) { S.jobs.splice(i--, 1); continue; } if (held_(S, o.id)) continue; it = item(S, o.eq); P = R.near(S, at[0], at[1], R.spots(S, it)); var D = P && R.dist(S, P[0], P[1]), cb = null, cd = 1e9; if (!P) continue;
-        open_(S).forEach(function (q) { side(S, q, 1).forEach(function (p) { var d = D[p[1] * S.W + p[0]]; if (d >= 0 && d < cd) { cd = d; cb = q; } }); }); if (!cb) continue; j.ct = cb.id; j.sl = gap(S, cb);
+        open_(S).forEach(function (q) { var rk = rank(S, w, q, o); if (rk < 0) return; side(S, q, 1).forEach(function (p) { var d = D[p[1] * S.W + p[0]]; if (d >= 0 && (d += (rk - 1) * 1e4) < cd) { cd = d; cb = q; } }); }); if (!cb) continue; j.ct = cb.id; j.sl = gap(S, cb);
       }
       else if (j.k === 'serve') { if (o && o.st === 'carry' && held_(S, o.id, 'put') || o && o.st === 'ready' && held_(S, o.id)) continue; if (!o || o.st !== 'ready') { S.jobs.splice(i--, 1); continue; } it = item(S, o.ct || o.eq); P = R.near(S, at[0], at[1], o.ct ? side(S, it, 0) : R.spots(S, it)); }
       else if (j.k === 'ask') { var q = G_(S, j.ref); if (!q || q.st !== 'call') { S.jobs.splice(i--, 1); continue; } it = item(S, q.seat); P = R.near(S, at[0], at[1], R.spots(S, R.tableOf(S, it)).concat(R.spots(S, it))); }
@@ -1697,11 +1744,11 @@ function cfRules() {
     }
   }
   function nearCell(it, a) { var s = C.fuSize(it.k, it.d); return { x: Math.max(it.x, Math.min(it.x + s[0] - 1, a.x)), y: Math.max(it.y, Math.min(it.y + s[1] - 1, a.y)) }; }
-  function done(S, w) { C.shop.unbox(S, w); C.area.did(S, w.job); S.jobs = S.jobs.filter(function (j) { return j.id !== w.job; }); w.job = ''; w.st = 'idle'; w.t = 0; w.carry = ''; w.tx = null; }
+  function done(S, w) { C.shop.unbox(S, w); C.area.did(S, w.job); S.jobs = S.jobs.filter(function (j) { return j.id !== w.job; }); w.job = ''; w.st = 'idle'; w.t = 0; w.carry = ''; delete w.tray; w.tx = null; }
   /* 某一種工作現在有哪些可以做：對每一件呼叫 best(種類, 對象, 急不急)，數字越小越急 */
   function each(S, w, t, late, old, best, free) {
-    if (t === 'oven' || t === 'bar' || t === 'stove') { if (PS(S) && (w.k !== 'manager' || S.workers.some(function (x) { return x.k === 'chef' || x.k === 'barista'; })) && open_(S).length) Object.keys(S.orders).forEach(function (x) { var o = S.orders[x]; if (canPut(S, o) && C.dish[o.dish].eq === t && old(o.r)) best('cook', x, G_(S, o.g).pat - 1e4); }); if (!free(S, t).length) return; Object.keys(S.orders).forEach(function (x) { var o = S.orders[x], g = o.st === 'new' && C.dish[o.dish].eq === t && old(o.t) && G_(S, o.g); if (g && Object.keys(C.dish[o.dish].use).every(function (q) { return E.have(S, q) >= C.dish[o.dish].use[q]; })) best('cook', x, g.pat); }); }
-    else if (t === 'serve') Object.keys(S.orders).forEach(function (x) { var o = S.orders[x]; if (o.st === 'ready' && (!late || S.now - (o.r || 0) >= late) && (!PS(S) || !held_(S, x) && direct(S, o))) best('serve', x, G_(S, o.g).pat - (o.pri ? 1e4 : 0)); }), F.more && S.guests.forEach(function (g) { if (g.st === 'call' && g.t >= late) best('serve', g.id, 1000 - g.t); });
+    if (t === 'oven' || t === 'bar' || t === 'stove') { if (PS(S) && (w.k !== 'manager' || S.workers.some(function (x) { return x.k === 'chef' || x.k === 'barista'; })) && open_(S).length) Object.keys(S.orders).forEach(function (x) { var o = S.orders[x]; if (canPut(S, o) && C.dish[o.dish].eq === t && old(o.r) && (!F.pass.two || spare_(S, w, o))) best('cook', x, G_(S, o.g).pat - 1e4); }); if (!free(S, t).length) return; Object.keys(S.orders).forEach(function (x) { var o = S.orders[x], g = o.st === 'new' && C.dish[o.dish].eq === t && old(o.t) && G_(S, o.g); if (g && Object.keys(C.dish[o.dish].use).every(function (q) { return E.have(S, q) >= C.dish[o.dish].use[q]; })) best('cook', x, g.pat); }); }
+    else if (t === 'serve') Object.keys(S.orders).forEach(function (x) { var o = S.orders[x]; if (o.st === 'ready' && (!late || S.now - (o.r || 0) >= late) && (!PS(S) || !held_(S, x) && direct(S, o) && mayTake(S, w, o) && !stayOn(S, o))) best('serve', x, urge(S, w, o)); }), F.more && S.guests.forEach(function (g) { if (g.st === 'call' && g.t >= late) best('serve', g.id, 1000 - g.t); });
     else if (t === 'pay') S.guests.forEach(function (g) { if (g.st === 'pay' && g.ready && g.t >= late) best('pay', g.id, g.pat); });
     else if (t === 'batch') C.shop.batches(S, w, free).forEach(function (x) { best('batch', x[0], x[1]); }); else if (t === 'tray') C.shop.trays(S, w).forEach(function (x) { best('tray', x, 0); });
     else if (t === 'clean') { Object.keys(S.dirty).forEach(function (x) { best('clean', x, 0); }); if (HY(S)) dirtyWc(S, w, best); } else if (t === 'fill') C.shop.list(S).forEach(function (x) { var p = C.shop.rank(S, x.id); if (p < 0.75 && C.shop.lack(S, x.id).length) best('fill', x.id, p); }); else S.spots.forEach(function (s) { best('sweep', s.id, 0); });
@@ -1733,7 +1780,7 @@ function cfRules() {
   function worker(S, w, dt) {
     if (w.k && !helper(S, w, dt)) return; var K = F.worker, V = K.speed * W.walkFx(S, w), X = W.workFx(S, w), j = w.job && S.jobs.filter(function (x) { return x.id === w.job; })[0], o, g, it; if (w.job && !j) done(S, w); if (!w.job && !w.k) next(S, w); if (!w.job) { walk(w, V, dt); return; }
     j = S.jobs.filter(function (x) { return x.id === w.job; })[0]; o = j.o && S.orders[j.o];
-    if (j.o && !o) { if (w.carry) ev('drop', w); return done(S, w); } // 客人等不到、訂單已經結束
+    if (w.tray && w.tray.some(function (i) { return !S.orders[i]; })) { ev('drop', w); w.tray = w.tray.filter(function (i) { return S.orders[i]; }); if (!w.tray.length) delete w.tray; } if (j.o && !o) { if (w.carry) ev('drop', w); if (!onward(S, w, j)) done(S, w); return; } // 客人等不到、訂單已經結束
     if (j.k === 'clean' && !S.dirty[j.ref] || j.k === 'pay' && (!(g = G_(S, j.ref)) || g.st !== 'pay') || j.k === 'ask' && (!(g = G_(S, j.ref)) || g.st !== 'call')) return done(S, w);
     var hy = WASH[j.k]; if (hy && !target(S, j)) return done(S, w);
     if (w.st === 'go') { if (!walk(w, V, dt)) return; w.st = 'do'; w.t = 0; it = hy ? w.step ? j.k !== 'mop' && nearCell(item(S, fac(j)), w) : !j.nr && rackBy(S, w) : j.k === 'sweep' ? null : j.k === 'tray' ? w.step ? item(S, w.to) : C.shop.ready(S, j.ref) : j.k === 'batch' ? item(S, j.eq) : j.k === 'fill' ? w.step ? item(S, j.ref) : null : j.k === 'cook' ? item(S, j.eq) : j.k === 'put' ? nearCell(item(S, w.step ? j.ct : o.eq), w) : j.k === 'serve' ? w.step ? item(S, G_(S, o.g).seat) : o.ct ? nearCell(item(S, o.ct), w) : item(S, o.eq) : j.k === 'ask' ? item(S, g.seat) : j.k === 'pay' ? item(S, g.ready || S.regOf[g.id]) : item(S, j.ref); if (it) face(w, it.x, it.y); if (j.k === 'pay' || j.k === 'ask') g.busy = 1; return; }
@@ -1745,9 +1792,9 @@ function cfRules() {
     } else if (j.k === 'put' && w.step && w.t >= K.give) {
       o.st = 'ready'; o.r = S.now; o.ct = j.ct; o.sl = j.sl; ev('put', o); done(S, w); // 放好了才空出手；不算一次工作量，體力和經驗跟以前一樣
     } else if (j.k === 'serve' && !w.step && w.t >= K.take) {
-      if (o.ct) { delete o.ct; delete o.sl; } else delete S.eq[o.eq]; o.eq = ''; o.st = 'carry'; w.carry = o.id; g = G_(S, o.g); it = item(S, g.seat); var tb = R.tableOf(S, it), at = [Math.round(w.x), Math.round(w.y)], p = R.near(S, at[0], at[1], R.spots(S, tb).concat(R.spots(S, it))); w.step = 1; w.st = 'go'; w.tx = null; go(S, w, p[0], p[1]);
+      var ex = extra(S, w, o); if (ex.length && w.t < K.take + F.pass.two.more * ex.length) return; if (!o.ct) delete S.eq[o.eq]; o.eq = ''; lift(S, o); w.carry = o.id; if (ex.length) { w.tray = ex.map(function (q) { lift(S, q); S.jobs = S.jobs.filter(function (x) { return x.key !== 'serve:' + q.id; }); return q.id; }); } ev('take', w); toTable(S, w, o);
     } else if (j.k === 'serve' && w.step && w.t >= K.give) {
-      g = G_(S, o.g); o.st = 'served'; o.sat = satisfy(S, o, S.now - o.t); g.sat = o.sat.all; if (F.rev && g.ev) served(S, g, o); if (!g.rt) { g.st = 'eat'; g.t = 0; g.wait = between(S, F.guest.eat); } ev('serve', g); did(S, w); done(S, w);
+      g = G_(S, o.g); o.st = 'served'; o.sat = satisfy(S, o, S.now - o.t); g.sat = o.sat.all; if (F.rev && g.ev) served(S, g, o); if (!g.rt) { g.st = 'eat'; g.t = 0; g.wait = between(S, F.guest.eat); } ev('serve', g); did(S, w); if (!onward(S, w, j)) done(S, w);
     } else if (j.k === 'ask') {
       if (w.t < F.more.take) return; var x = menu(S).indexOf(g.wd) >= 0 && canMake(S, g.wd) ? g.wd : choose(S, g); if (x) { newOrder(S, g, x); note(S, g, 'r', g.at); delete g.wd; g.busy = 0; g.st = 'food'; g.t = 0; setPat(g, 1); ev('order', g); } else rise(S, g); did(S, w); done(S, w);
     } else if (j.k === 'pay' && g.buy) {
@@ -1797,7 +1844,7 @@ function cfRules() {
   }
   function settleWorkers(S) { S.workers.forEach(function (w) { var x = Math.round(w.x), y = Math.round(w.y); w.p = []; w.tx = null; if (!R.free(S, x, y)) { var e = R.entry(S), m = R.dist(S, e[0], e[1]), b = 1e9; for (var i = 0; i < m.length; i++) if (m[i] >= 0) { var d = Math.abs(i % S.W - x) + Math.abs(Math.floor(i / S.W) - y); if (d < b) { b = d; w.x = i % S.W; w.y = Math.floor(i / S.W); } } } else { w.x = x; w.y = y; } }); S.spots = S.spots.filter(function (s) { return R.free(S, s.x, s.y); }); } // 建造後，人不能站在家具裡
   C.hy = { on: HY, parts: parts, lvl: lvl, wet: wet, used: used, cleaning: scrubbing, shut: shut, sec: wipeSec, act: hyAct, fit: hyFit, sup: SP, left: left, trash: trash, what: what, spare: spare, fac: fac, canSupply: canSupply, canEmpty: canEmpty, forget: forget, op: OP, aro: aro, conf: conf, owner: owner, scent: scent, kind: good_, unown: function (S, who) { var o = S.wst && S.wst.o; if (o) Object.keys(o).forEach(function (id) { if (o[id] === who) own_(S, id, ''); }); } };
-  C.pass = { on: PS, list: counters, side: side, orders: onIt, gap: gap, open: open_, busy: held_, direct: direct, at: passAt, canPut: canPut, first: first, steps: steps, fit: passFit };
+  C.pass = { on: PS, list: counters, side: side, orders: onIt, gap: gap, open: open_, busy: held_, direct: direct, at: passAt, canPut: canPut, first: first, steps: steps, fit: passFit, hold: hold, conf: pc, team: team, tray: tray, edit: edit, purge: purge, knows: job_, table: tabOf, two: function () { return !!F.pass && !!F.pass.two; } };
   C.rev = { GOOD: GOOD, star: star, held: held, handle: handle, fit: revFit };
   C.sim = { kit: { note: note, ev: ev, rnd: rnd, between: between, pick: pick, go: go, walk: walk, face: face, spawn: spawn, setPat: setPat, standBy: standBy, leave: leave, trip: trip, off: off, takeSeat: takeSeat, sit: sit }, step: step, passable: passable, open: open, close: close, clear: clear, settle: settleWorkers, addJob: addJob, guest: G_, go: go, home: home, jam: jam, menu: menu, canMake: canMake, servings: servings, clean: cleanScore, decor: decorScore, perMin: perMin, finish: finish, bills: bills, worth: worth, spawn: spawn, satisfy: satisfy, speed: speedScore };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2169,6 +2216,7 @@ function cfRules() {
     rev: function (S, id, on) { return typeof id === 'string' ? C.rev.handle(S, id, on) : BAD; }, // 意見簿：標記已處理，只是整理用
     hy: function (S, op, id, who) { return C.hy.act(S, op, id, who); }, // 洗手間清潔（規則 20）：do 打掃、all 全部清潔、off／on 暫停使用和恢復
     pass: function (S, id, on) { return typeof id === 'string' ? C.pass.first(S, id, on) : BAD; }, // 出餐櫃（規則 22）：優先送餐
+    plate: function (S, op, id, v) { return typeof id === 'string' ? C.pass.edit(S, op, id, v) : BAD; }, // 出餐櫃的設定、指定服務生（規則 25）
     layout: function (S, L, Z) { return calm(S, function () { var e = E.layout(S, L, Z); if (!e) M.settle(S); return e; }); }, // 一鍵佈置和它的復原
     skin: function (S, k) { return own(C.skin, k) ? calm(S, function () { return E.skin(S, k); }) : BAD; }
   };
@@ -2190,7 +2238,7 @@ function cfRules() {
   function visit(S, seed) {
     var V = C.save.fresh(seed, S.name), i = 0, k, c = [], x, y; ['lv', 'rate', 'W', 'H', 'door'].forEach(function (q) { V[q] = S[q]; }); V.items = JSON.parse(JSON.stringify(S.items)); V.skin = { floor: S.skin.floor, wall: S.skin.wall }; if (S.zones) V.zones = JSON.parse(JSON.stringify(S.zones)); if (S.shop) V.shop = C.shop.view(S); if (S.land) V.land = Object.assign(JSON.parse(JSON.stringify(S.land)), { work: null }); V.lay = 1e6 + seed % 1e6; V.seq = 5e6; V.coin = 0; V.hire = []; V.help = 0;
     V.menu = C.sim.menu(S).slice(); V.bag.ing = {}; V.menu.forEach(function (d) { for (k in C.dish[d].use) V.bag.ing[k] = [9999, 9999]; }); Object.keys(C.dish).forEach(function (d) { if (S.mast[d]) V.mast[d] = S.mast[d]; });
-    C.staff.list(S).filter(C.staff.on).forEach(function (w) { var o = JSON.parse(JSON.stringify(w)); o.id = 'v' + (++i); o.off = { serve: 1, clean: 1, sweep: 1 }; o.en = 100; o.rest = 0; o.sec = 0; o.job = ''; o.carry = ''; o.st = 'idle'; o.p = []; o.tx = null; delete o.box; delete o.put; V.workers.push(o); });
+    C.staff.list(S).filter(C.staff.on).forEach(function (w) { var o = JSON.parse(JSON.stringify(w)); o.id = 'v' + (++i); o.off = { serve: 1, clean: 1, sweep: 1 }; o.en = 100; o.rest = 0; o.sec = 0; o.job = ''; o.carry = ''; delete o.tray; o.st = 'idle'; o.p = []; o.tx = null; delete o.box; delete o.put; V.workers.push(o); });
     C.sim.settle(V); for (y = 1; y < V.H; y++) for (x = 1; x < V.W; x++) if (C.grid.free(V, x, y)) c.push([x, y]); for (i = 0; i < 2 && c.length; i++) { k = c[(seed >>> i * 7) % c.length]; if (!V.spots.some(function (s) { return s.x === k[0] && s.y === k[1]; })) V.spots.push({ id: 's' + (++V.seq), x: k[0], y: k[1] }); }
     if (C.grid.check(V).ok && V.menu.length) { V.day.st = 'open'; V.day.no = 1; V.next = .5; } var e = C.grid.entry(V), m = V.workers[0]; m.x = e[0]; m.y = e[1]; m.d = 0; return V;
   }

@@ -217,3 +217,6 @@ img.wi{transform:scale(2.3) translate(-17%,13%)} /* 牆飾的圖四周留白多�
 @media (min-width: 701px) and (min-height: 441px) { .pk { flex-wrap: wrap; overflow: hidden auto; max-height: 246px; touch-action: pan-y; } }
 .hy .stt { display: block; margin: 2px 0 0; } .hy .stt:empty { display: none; }
 .wst .nm { flex: none; } .wst .nm b { min-width: 62px; text-align: center; } .wtb th[scope] { text-align: left; } .wtb td { text-align: right; white-space: nowrap; } .hy .wks { margin-top: 5px; }
+/* 出餐櫃的設定、指定服務生 */
+.pst { margin-top: 12px; } .psw { padding: 2px 4px 8px; } .psu { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; background: #fffaf0; border: 1.5px solid #e2c58c; } .psu div { flex: 1; } .psu b, .psu small { display: block; } .psu small { color: #7b5a86; } .psu .b { flex: none; } .wke.off .chip { pointer-events: none; opacity: .7; }
+@media (max-width: 520px) { .regs.hy article.ps { flex-wrap: wrap; } .ps .hyb { flex: 1 0 100%; flex-flow: row nowrap; } .ps .hyb .b { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 14px; white-space: nowrap; } }
