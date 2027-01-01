@@ -196,7 +196,7 @@
   function fac(S, r) { return R.memo(S, 'dw' + r, function () { return R.role(S, r).filter(function (it) { return spots(S, it).length; }); }); } // 走得到的設備
   function on(S) { return !!F.ware && !S.race && !!S.dw && ROLE.every(function (r) { return fac(S, r).length > 0; }); }
   function lack(S) { return ROLE.filter(function (r) { return !fac(S, r).length; }); } // 還缺哪幾種設備
-  function free(S, k) { var n = S.dw.c[k]; S.jobs.forEach(function (j) { if (j.by && j.k === 'cook' && S.orders[j.o] && of(S.orders[j.o].dish) === k) n--; }); return n; } // 乾淨的，扣掉已經有人要拿來製作的
+  function free(S, k) { var n = S.dw.c[k]; S.jobs.forEach(function (j) { if (j.by && (j.k === 'cook' || j.k === 'serve' && S.orders[j.o] && S.orders[j.o].sk) && S.orders[j.o] && of(S.orders[j.o].dish) === k) n--; }); return n; } // 乾淨的，扣掉已經有人要拿來製作的
   function miss(S, o) { return on(S) && free(S, of(o.dish)) < 1 ? of(o.dish) : ''; } // 這張訂單缺哪一種餐具
   function room(S) { var n = F.ware.back * fac(S, 'back').length - sum(S.dw.r); S.workers.forEach(function (w) { var j = w.dw && S.jobs.filter(function (x) { return x.id === w.job; })[0]; if (j && j.k === 'clean') n -= sum(w.dw); }); return n; } // 回收櫃還放得下幾件
   function full(S, t) { var n = on(S) ? sum(S.dw.t[t]) : 0; return n > 0 && room(S) < n && sum(S.dw.r) > 0; } // 這張桌子的餐具放不進回收櫃
@@ -210,7 +210,7 @@
   function drop(S, w) { // 手上的餐具放下：乾淨的回餐具櫃，髒的回回收櫃
     if (!w.dw) return; Object.keys(w.dw).forEach(function (k) { if (w.dc) S.dw.c[k] += w.dw[k]; else dirty(S, k, w.dw[k]); }); delete w.dw; delete w.dc;
   }
-  function need(S) { var o = {}; Object.keys(S.orders).forEach(function (i) { var q = S.orders[i]; if (q.st === 'new' && S.dw.r[of(q.dish)] && free(S, of(q.dish)) < 1) o[of(q.dish)] = 1; }); return o; } // 有客人在等、乾淨的用完、回收櫃裡有
+  function need(S) { var o = {}; Object.keys(S.orders).forEach(function (i) { var q = S.orders[i]; if ((q.st === 'new' || q.sk) && S.dw.r[of(q.dish)] && free(S, of(q.dish)) < 1) o[of(q.dish)] = 1; }); return o; } // 有客人在等、乾淨的用完、回收櫃裡有
   function can(S, id) { return on(S) && sum(S.dw.r) > 0 && fac(S, 'sink').some(function (it) { return it.id === id; }); }
   function pro(w) { return w.k === 'cleaner' || w.k === 'manager'; }
   function due(S, w) { // 現在該不該去洗：0 不用、1 可以、2 很急。服務生只在清潔員和店長都不能洗的時候幫忙
