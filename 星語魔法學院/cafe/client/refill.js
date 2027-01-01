@@ -8,7 +8,7 @@
     var o = {}, n = 0, go = true; while (go && n < max) { go = false; keys(want).forEach(function (k) { if ((o[k] || 0) >= want[k] || n >= max || price(k) > left) return; o[k] = (o[k] || 0) + 1; left -= price(k); n++; go = true; }); } return o;
   }
   function need(s, L) { // L：要看哪幾座貨架（不給＝全部）；回傳每種商品還缺幾件
-    var g = {}, o = {}; (L || P.list(s)).forEach(function (it) { var h = P.sh(s, it.id); P.gaps(s, it.id).forEach(function (i) { var k = h.set[i]; if (s.lv >= C.goods[k].lv && C.sw.sold(s, it, k) && !(C.goods[k].dish && C.sw.off(s, 'make', k))) g[k] = (g[k] || 0) + 1; }); });
+    var g = {}, o = {}; (L || P.list(s)).forEach(function (it) { var h = P.sh(s, it.id); P.holes(s, it.id).forEach(function (i) { var k = h.set[i]; if (s.lv >= C.goods[k].lv && C.sw.sold(s, it, k) && !(C.goods[k].dish && C.sw.off(s, 'make', k))) g[k] = (g[k] || 0) + 1; }); });
     keys(g).forEach(function (k) { var a = P.count(s, k), n = g[k] - a.wh - a.ship - a.box - a.bake; if (n > 0) o[k] = n; }); return o;
   }
   function split(o, dish) { var r = {}; keys(o).forEach(function (k) { if (!!C.goods[k].dish === dish) r[k] = o[k]; }); return r; }
