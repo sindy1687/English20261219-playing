@@ -411,7 +411,7 @@ function cfRules() {
     conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
     slc: { keep: 3, sec: 5 }, // 點餐菜單賣切片（規則 40；0＝關掉）：上架後店裡至少留幾片、等幾秒以內算快
     stk: { def: { cake: 0, bread: 0, drink: 1, hot: 1 } }, // 成品優先供餐（規則 39；0＝關掉）：各類商品預設的供餐模式。0 成品優先、1 現點現做、2 只賣現有成品
-    rules: 41,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 42,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -2312,6 +2312,9 @@ function cfRules() {
   var MORE = { cake: ['choccake', 'matchacake', 'cheesecake', 'hazeleclair', 'crepecake', 'violetmousse'], bread: ['butterbun', 'berrydonut', 'garlicbread', 'chocdonut', 'cinnaroll', 'bluemuffin', 'chocpain', 'maplestar'] }; // 規則 28：其他甜點和麵包也可以放進櫃子
   Object.keys(MORE).forEach(function (t) { MORE[t].forEach(function (k) { var d = C.dish[k]; C.goods[k] = { name: d.name, type: t, lv: d.lv, price: d.price, dish: 1, nw: 28 }; }); });
   ['riceball', 'hamtoast', 'cornsoup', 'moonsand', 'pumpkin', 'gratin', 'skewer', 'drumstick'].forEach(function (k) { var d = C.dish[k]; C.goods[k] = { name: d.name, type: 'hot', lv: d.lv, price: d.price, dish: 1, keep: 2, nw: 35 }; }); // 規則 35：熟食，只能放保溫櫃；做好那天算起賣 2 個營業日
+  /* 規則 42：點餐菜單上的料理全部都可以放進櫃子。麵包、餅乾放麵包架和一般貨架，甜點放蛋糕櫃，飲料放飲料櫃，熱食放保溫櫃，冷食放冷藏櫃；熱食、冷食一樣賣 2 個營業日 */
+  var CHILL = {}; ['salad', 'it_bow', 'it_caprese', 'it_melon', 'us_cereal', 'us_caesar', 'fr_vichy', 'fr_nicoise', 'fr_goat', 'jp_nigiri', 'jp_salmon', 'jp_tamago', 'jp_maki', 'jp_ikura', 'jp_inari', 'jp_kaisen', 'jp_soba'].forEach(function (k) { CHILL[k] = 1; });
+  Object.keys(C.dish).forEach(function (k) { if (C.goods[k]) return; var d = C.dish[k], t = CHILL[k] ? 'cold' : d.cat === 'meal' ? 'hot' : d.cat === 'drink' ? 'drink' : d.cat === 'bake' || d.cu === 'ck' ? 'bread' : 'cake'; C.goods[k] = { name: d.name, type: t, lv: d.lv, price: d.price, dish: 1, nw: 42 }; if (t === 'hot' || t === 'cold') C.goods[k].keep = 2; });
   /* 規則 36：整顆蛋糕和切片。不在點餐菜單上，所以做法寫在商品自己身上（用 C.rec 讀）。整顆用烤箱做、只能外帶；切片不能烤，只能在蛋糕裝飾台把倉庫裡的整顆切開。日期跟著整顆走 */
   var CAKE = {
     kw_straw: { name: '草莓蛋糕（整顆）', type: 'cake', cat: 'sweet', lv: 9, price: 480, dish: 1, whole: 1, keep: 3, sec: 24, eq: 'oven', exp: 96, use: { flour: 6, egg: 6, cream: 3, berry: 8, sugar: 6 }, nw: 36 }, ks_straw: { name: '草莓蛋糕切片', type: 'cake', cat: 'sweet', lv: 9, price: 88, dish: 1, cut: 'kw_straw', keep: 3, exp: 18, nw: 36 },
@@ -2698,7 +2701,7 @@ function cfRules() {
   var ONE = { lavender: ['flower'], x_lav: ['flower', 'gift'], notebook: ['paper'], h_book: ['paper', 'gift'], h_pen: ['paper', 'gift'], charm: ['gift'], honeypot: ['grocery'], jam: ['grocery'], s_blue: ['grocery'], h_towel: ['grocery', 'gift'], h_candle: ['grocery', 'gift'] };
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function obj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
-  function types(k) { if (has(ONE, k)) return ONE[k]; if (C.goods[k].type === 'snack') { if (/^[rg]_/.test(k)) return ['grocery']; if (/^(n_|s_(chips|gummy|cereal|candy|bar)$)/.test(k)) return ['store']; } return BY[C.goods[k].type]; } // 這個商品算哪幾種店的
+  function types(k) { if (has(ONE, k)) return ONE[k]; if (C.goods[k].type === 'cold' && C.goods[k].dish) return ['store']; if (C.goods[k].type === 'snack') { if (/^[rg]_/.test(k)) return ['grocery']; if (/^(n_|s_(chips|gummy|cereal|candy|bar)$)/.test(k)) return ['store']; } return BY[C.goods[k].type]; } // 這個商品算哪幾種店的
   function off(S, t) { return !!F.biz && !!S.bz && !!S.bz.off && has(S.bz.off, t); }
   function food(S) { return !off(S, 'cafe'); }
   function zone(S, it) { var L = S.areas || [], i; if (F.biz) for (i = 0; i < L.length; i++) if (L[i].b && C.area.over(L[i], it)) return L[i].b; return ''; } // 這座貨架在哪一種店的區域裡；沒有指定＝''
@@ -2763,7 +2766,7 @@ function cfRules() {
   'use strict';
   var C = G.CAFE, F = C.cfg, R = C.grid;
   function on(S) { return !!F.dine && !S.race; }
-  function can(k) { return !C.goods[k].whole && /^(cake|bread|drink|hot)$/.test(C.goods[k].type) || /^(n_|s_(chips|gummy|candy|bar)$)/.test(k); } // 這個商品能不能在店裡吃
+  function can(k) { return !C.goods[k].whole && /^(cake|bread|drink|hot)$/.test(C.goods[k].type) || C.goods[k].type === 'cold' && !!C.goods[k].dish || /^(n_|s_(chips|gummy|candy|bar)$)/.test(k); } // 這個商品能不能在店裡吃
   function sec(k) { var t = C.goods[k].type, Q = F.dine.sec; return t === 'drink' ? Q.drink : /^n_/.test(k) ? Q.noodle : t === 'snack' ? Q.snack : Q.food; }
   function rate(S) { return S.dine === undefined ? F.dine.def : S.dine; }
   function share(S) { return on(S) ? rate(S) / 100 : F.shop.eat; }

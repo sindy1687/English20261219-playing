@@ -12,7 +12,7 @@ function main() {
 
   /* 1. 沒有擺：和沒有這個功能時完全一樣；比賽不啟用 */
   { const run = on => { const old = F.conv; if (!on) F.conv = 0; const S = shop(3); fill(S, FOOD); hire(S, 'cashier', 'stocker', 'barista', 'waiter'); opens(S); for (let i = 0; i < 9000; i++) M.step(S); F.conv = old; return C.save.dump(S); }; ok('沒有擺新設備：客人、收入、庫存、位置都一樣', run(1) === run(0)); }
-  ok('比賽不啟用', !V.on({ race: 1 })); ok('八種熟食', Object.keys(C.goods).filter(k => C.goods[k].type === 'hot').length === 8 && Object.keys(C.goods).filter(k => C.goods[k].type === 'hot').every(k => C.goods[k].keep === 2 && C.goods[k].price === C.dish[k].price && C.goods[k].lv === C.dish[k].lv && C.biz.types(k).join() === 'store' && C.dine.can(k)));
+  ok('比賽不啟用', !V.on({ race: 1 })); ok('八種熟食，規則 42 起共 128 種', Object.keys(C.goods).filter(k => C.goods[k].type === 'hot' && C.goods[k].nw === 35).length === 8 && Object.keys(C.goods).filter(k => C.goods[k].type === 'hot').length === 128 && Object.keys(C.goods).filter(k => C.goods[k].type === 'hot').every(k => C.goods[k].keep === 2 && C.goods[k].price === C.dish[k].price && C.goods[k].lv === C.dish[k].lv && C.biz.types(k).join() === 'store' && C.dine.can(k)));
 
   /* 2. 購物籃：數量固定、會還回去、最多 5 件 */
   let many4 = 0;
