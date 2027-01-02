@@ -10,17 +10,17 @@
   function max(S) { var n = 0; P.max.forEach(function (m) { if (S.lv >= m[0]) n = m[1]; }); return n; }
   function need(lv) { return lv >= P.maxLv ? 0 : Math.floor(P.expBase * Math.pow(lv, P.expPow)); }
   function pay(k, lv, ab) { return Math.round(C.job[k].wage * (1 + (lv - 1) * P.lvWage + (ab - 3) * P.abWage)); }
-  /* 應徵者：每種職業兩位（原本的和新員工），每個營業日換一批 */
-  function roll(S, k, lk) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), c, L = (lk ? C.staffName2 : C.staffName).filter(function (n) { return used.indexOf(n) < 0; }); c = { k: k, name: L[Math.floor(rnd(S) * L.length)] || (lk ? '新' : '') + C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; if (lk) c.lk = 1; return c; }
+  /* 應徵者：每種職業兩位（原本的和新員工），有幾種職業更多（C.looks），每個營業日換一批 */
+  function roll(S, k, lk) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), c, L = (lk > 1 ? C.staffName3 : lk ? C.staffName2 : C.staffName).filter(function (n) { return used.indexOf(n) < 0; }); c = { k: k, name: L[Math.floor(rnd(S) * L.length)] || (lk ? '新' : '') + C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; if (lk) c.lk = lk; return c; }
   function market(S) { S.hire = []; Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k)); }); join(S); }
   function refresh(S) { if (!E.post(S, E.tx(S, 'ad'), 'staff', -P.refresh, '')) return '咖啡幣不夠'; S.day.s.other += P.refresh; market(S); return ''; }
   /* 新員工（規則 13）：每種職業多一位應徵者，lk＝1。舊存檔讀進來時補上，網頁和雲端算出來的人一樣 */
-  function join(S) { if (F.crew && S.hire.length && !S.hire.some(function (c) { return c.lk; })) Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k, 1)); }); return S; }
-  function look(w) { return w.k + (w.lk ? 'b' : ''); }
+  function join(S) { if (F.crew && S.hire.length && !S.hire.some(function (c) { return c.lk; })) Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k, 1)); }); if (F.crew && F.crew2 && S.hire.length && !S.hire.some(function (c) { return c.lk > 1; })) Object.keys(C.looks).forEach(function (k) { for (var n = 2; n <= C.looks[k]; n++) S.hire.push(roll(S, k, n)); }); return S; } // 規則 41 再補上 lk 2 以上的
+  function look(w) { return w.k + ['', 'b', 'c', 'd', 'e'][w.lk || 0]; }
   function hire(S, k, name) { // name：玩家在畫面上看到的那一位，避免換人後誤按
     var c = S.hire.filter(function (x) { return x.k === k && x.name === name; })[0], e; if (!c) return '這位應徵者已經離開了'; if (S.lv < C.job[k].lv) return C.job[k].lv + ' 級才能僱用' + C.job[k].name; if (list(S).length >= max(S)) return '員工已經滿了，升級後可以僱用更多';
     if (!E.post(S, E.tx(S, 'hire'), 'staff', -c.fee, k)) return '咖啡幣不夠'; S.day.s.other += c.fee; e = C.grid.entry(S);
-    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' }); if (c.lk) S.workers[S.workers.length - 1].lk = 1;
+    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' }); if (c.lk) S.workers[S.workers.length - 1].lk = c.lk;
     S.hire[S.hire.indexOf(c)] = roll(S, k, c.lk); S.tot.hire = (S.tot.hire || 0) + 1; return '';
   }
   function due(w) { return Math.round(w.wage * Math.min(1, w.sec / F.daySec)); } // 今天到目前為止的薪水
@@ -186,7 +186,7 @@
 (function (G) {
   'use strict';
   var C = G.CAFE, F = C.cfg, E = C.econ, R = C.grid, W = C.staff, ROLE = ['sink', 'back', 'ware'];
-  var KIND = { tea: 'honeytea ambertea rosetea nectar', cup: 'milktea cocoa latte macchiato nutlatte starlatte moonlatte mocha vienna roselatte auroralatte crowncoffee', soup: 'creamsoup stew herbsoup pumpkin cornsoup brocsoup', deep: 'curry risotto mushpasta gratin seafood basilrice salad', ice: 'yogurt parfait cloudpudding' }, OF = {};
+  var KIND = { tea: 'honeytea ambertea rosetea nectar dr_earl dr_ginger dr_jasmine dr_osman dr_cham', cup: 'milktea cocoa latte macchiato nutlatte starlatte moonlatte mocha vienna roselatte auroralatte crowncoffee dr_matcha dr_marsh dr_white dr_pump dr_black dr_cappu', soup: 'creamsoup stew herbsoup pumpkin cornsoup brocsoup it_mines us_chow us_chiliB fr_onion fr_bouil fr_mush fr_vichy jp_misosoup jp_chawan', deep: 'curry risotto mushpasta gratin seafood basilrice salad it_bow it_penne it_mac it_gnoc it_saff it_pumpris it_pearis it_tomris us_cereal us_caesar us_pop us_chzfry fr_nicoise fr_goat fr_beef fr_fricas jp_kaisen jp_oyako jp_katsudon jp_gyudon jp_tendon jp_tonkotsu jp_miso jp_shoyu jp_ebiudon jp_kitsune jp_sukiyaki jp_oden', ice: 'yogurt parfait cloudpudding' }, OF = {};
   Object.keys(KIND).forEach(function (k) { KIND[k].split(' ').forEach(function (d) { OF[d] = k; }); });
   function of(d) { var c = C.md[d].cat; return OF[d] || (c === 'drink' ? 'glass' : c === 'meal' ? 'plate' : 'sweet'); } // 這道料理用哪一種餐具
   function keys() { return Object.keys(F.ware.list); }

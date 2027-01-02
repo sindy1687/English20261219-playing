@@ -411,7 +411,7 @@ function cfRules() {
     conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
     slc: { keep: 3, sec: 5 }, // 點餐菜單賣切片（規則 40；0＝關掉）：上架後店裡至少留幾片、等幾秒以內算快
     stk: { def: { cake: 0, bread: 0, drink: 1, hot: 1 } }, // 成品優先供餐（規則 39；0＝關掉）：各類商品預設的供餐模式。0 成品優先、1 現點現做、2 只賣現有成品
-    rules: 40,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 41,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -461,6 +461,7 @@ function cfRules() {
     guest: { speed: 2.3, think: [1.6, 3.2], eat: [11, 17], review: 1.4, patience: 75, seatPat: 0.6, payPat: 0.8 }, // 耐心秒數、等座位和等結帳的耐心比例
     tidy: 1, // 一鍵分區佈置（規則 12）
     crew: 1, // 每種職業多一位新員工來應徵（規則 13）
+    crew2: 1, // 服務生、廚師、咖啡師、補貨員再多幾位新員工（規則 41；people.js 的 looks）
     queue: { max: 6 }, // 每座收銀台前面排幾位（規則 15；0＝舊的排法）
     area: { max: 12, rect: 6, name: 8, fx: 4, help: 8, age: 10, color: ['#9b6be0', '#e8b33c', '#4fb86a', '#4a9be0', '#e66fa5', '#ee8540', '#39b5ad', '#d9505c'] }, // 員工工作區域（規則 16；0＝關掉）：最多幾個、每個幾塊長方形、名稱幾個字、固定設施幾件、別區的工作等幾秒才去支援、每等幾秒優先順序往前一格
     mood: [[76, 'happy', '開心'], [51, 'ok', '普通'], [26, 'bored', '不耐煩'], [0, 'mad', '生氣']], // 耐心剩幾分（滿分 100）是什麼情緒，只影響畫面
@@ -578,7 +579,9 @@ function cfRules() {
     /* 規則 14：一般食材。圖和進貨商品相同，但庫存分開 */
     salt: { name: '海鹽', price: 1, nw: 14 }, brown: { name: '紅糖', price: 2, nw: 14 }, garlic: { name: '大蒜', price: 3, nw: 14 }, cinna: { name: '肉桂', price: 6, nw: 14 }, maple: { name: '楓糖漿', price: 7, nw: 14 }, matcha: { name: '抹茶粉', price: 7, nw: 14 }, vanil: { name: '香草莢', price: 9, nw: 14 },
     cream: { name: '鮮奶油', price: 6, nw: 14 }, choc: { name: '巧克力', price: 7, nw: 14 }, cheese: { name: '起司', price: 8, nw: 14 }, straw: { name: '草莓', price: 6, nw: 14 }, blue: { name: '藍莓', price: 7, nw: 14 }, almond: { name: '杏仁', price: 7, nw: 14 }, hazel: { name: '榛果', price: 8, nw: 14 },
-    potato: { name: '馬鈴薯', price: 3, nw: 14 }, onion: { name: '洋蔥', price: 3, nw: 14 }, corn: { name: '玉米', price: 4, nw: 14 }, basil: { name: '羅勒', price: 5, nw: 14 }, broc: { name: '花椰菜', price: 5, nw: 14 }, violet: { name: '紫羅蘭', price: 9, nw: 14 }
+    potato: { name: '馬鈴薯', price: 3, nw: 14 }, onion: { name: '洋蔥', price: 3, nw: 14 }, corn: { name: '玉米', price: 4, nw: 14 }, basil: { name: '羅勒', price: 5, nw: 14 }, broc: { name: '花椰菜', price: 5, nw: 14 }, violet: { name: '紫羅蘭', price: 9, nw: 14 },
+    /* 規則 41：新蛋糕和各國料理用的水果、蔬菜。圖和進貨商品相同，但庫存分開 */
+    mango: { name: '芒果', price: 7, nw: 41 }, peach: { name: '水蜜桃', price: 6, nw: 41 }, grape: { name: '葡萄', price: 6, nw: 41 }, kiwi: { name: '奇異果', price: 5, nw: 41 }, cherry: { name: '櫻桃', price: 8, nw: 41 }, pine: { name: '鳳梨', price: 6, nw: 41 }, apple: { name: '蘋果', price: 5, nw: 41 }, pumpkin: { name: '南瓜', price: 4, nw: 41 }, bean: { name: '紅豆', price: 3, nw: 41 }, peanut: { name: '花生', price: 4, nw: 41 }, melon: { name: '西瓜', price: 4, nw: 41 }, rose: { name: '食用玫瑰', price: 8, nw: 41 }, tomato: { name: '番茄', price: 4, nw: 41 }, lettuce: { name: '萵苣', price: 3, nw: 41 }, carrot: { name: '紅蘿蔔', price: 3, nw: 41 }, cham: { name: '洋甘菊', price: 6, nw: 41 }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* 料理：lv 解鎖等級、use 食譜 {食材: 數量}、price 基礎售價、sec 製作秒數、eq 需要的設備、exp 結帳得到的經驗。
@@ -671,6 +674,228 @@ function cfRules() {
     crepecake: { name: '現做彩虹千層', cat: 'sweet', lv: 40, price: 245, sec: 14, eq: 'oven', exp: 49, use: { flour: 3, egg: 3, cream: 3, vanil: 1 }, nw: 14 },
     violetmousse: { name: '現做紫星慕斯', cat: 'sweet', lv: 48, price: 295, sec: 15, eq: 'oven', exp: 59, use: { cream: 3, violet: 2, star: 2, berry: 1 }, nw: 14 }
   };
+  /* 規則 41：餅乾 32、麵包 32、飲料 16、義式 32、美式 32、法式 32、日式 32，只有客人內用點。一段是一組：第一行是「代號開頭 分類 設備」，其餘每一道「代號|名稱|等級|售價|秒數|食譜」；經驗＝售價的五分之一。圖是 cafe/img/di-<開頭>_<代號>.webp（tools/建立咖啡館新菜單圖.cjs） */
+  C.cuisine = { ck: '餅乾', it: '義式', us: '美式', fr: '法式', jp: '日式' }; // 菜單和食譜的分頁；料理的 cu
+  [
+    ['ck sweet oven',
+      'choc|巧克力豆餅乾|3|66|6|flour3 choc1 butter2',
+      'double|雙倍巧克力餅乾|7|100|7|flour3 choc2 cocoa1',
+      'swirl|奶油擠花餅乾|4|74|6|flour3 butter2 berry1',
+      'oat|燕麥葡萄乾餅乾|5|84|7|flour3 grape2 butter1',
+      'matcha|抹茶白巧餅乾|11|128|8|flour3 matcha3 choc1',
+      'velvet|紅絲絨餅乾|13|136|8|flour3 berry1 choc2 butter1',
+      'lemon|檸檬糖霜餅乾|6|92|7|flour4 lemon3 sugar3',
+      'straw|草莓夾心餅乾|8|110|7|flour3 straw3 cream1',
+      'sand|黑白夾心餅乾|9|118|7|flour4 cocoa3 cream1',
+      'peanut|花生醬餅乾|10|122|7|flour4 peanut3 butter2',
+      'tile|杏仁瓦片|15|142|8|almond4 egg1 sugar2',
+      'check|棋盤格餅乾|12|132|8|flour4 cocoa3 butter2',
+      'window|果醬小窗餅乾|14|140|8|flour4 berry3 butter2',
+      'caramel|焦糖海鹽餅乾|17|150|9|flour5 brown4 butter3 salt1',
+      'finger|巧克力手指餅乾|18|154|9|flour3 egg3 choc2',
+      'palm|蝴蝶酥|20|160|9|flour4 butter5 sugar4',
+      'ginger|薑餅人|19|156|9|flour5 cinna2 brown5',
+      'cat|貓咪餅乾|21|164|9|flour5 butter4 vanil1',
+      'bear|小熊餅乾|22|168|9|flour4 cocoa4 butter2',
+      'bunny|兔子餅乾|23|172|9|flour4 cream3 straw2',
+      'paw|貓掌餅乾|24|176|10|flour4 straw3 cream2',
+      'moon|月亮餅乾|25|180|10|flour4 lemon3 honey3',
+      'cloud|雲朵餅乾|27|188|10|flour4 blue2 sugar5 egg3',
+      'rainbow|彩虹餅乾|30|200|11|flour3 berry1 orange1 lemon1 blue1 violet1',
+      'witch|巫師帽餅乾|32|208|11|flour4 blue3 choc2',
+      'book|魔法書餅乾|34|216|11|flour4 violet3 butter2',
+      'potion|魔藥瓶餅乾|36|226|12|flour4 blue3 grape2',
+      'key|金鑰匙餅乾|37|230|12|flour4 honey4 butter3',
+      'crown|皇冠餅乾|42|260|13|flour4 honey4 cherry3',
+      'sakura|櫻花餅乾|28|192|10|flour4 rose3 butter1',
+      'snow|雪花餅乾|39|240|12|flour5 sugar7 cream5',
+      'pumpkin|南瓜餅乾|16|146|8|flour3 pumpkin5 butter2'],
+    ['br bake oven',
+      'pine|菠蘿麵包|2|48|6|flour4 butter1 sugar3',
+      'onion|蔥花麵包|3|62|7|flour4 veg2 egg1',
+      'floss|肉鬆麵包|6|86|7|flour5 meat1',
+      'bean|紅豆麵包|4|74|7|flour4 bean3 milk1',
+      'crumb|奶酥麵包|5|80|7|flour4 butter2 milk1',
+      'dog|熱狗麵包|9|106|8|flour4 meat1 butter2',
+      'corn|玉米起司麵包|10|114|8|flour4 corn3 cheese1',
+      'cust|克林姆麵包|7|92|8|flour4 egg2 milk1 butter1',
+      'curry|咖哩麵包|15|142|9|flour4 meat1 onion2 cinna1',
+      'salt|鹽可頌|11|120|9|flour5 butter4 salt2',
+      'taro|芋頭麵包|12|128|9|flour4 potato4 milk3',
+      'matcha|抹茶紅豆捲|17|148|10|flour4 matcha3 bean2',
+      'shell|巧克力螺旋麵包|14|140|9|flour4 choc3 cream1',
+      'mexico|墨西哥麵包|8|98|8|flour4 butter3 egg1',
+      'cream|生乳包|20|160|10|flour3 cream3 milk2',
+      'straw|草莓夾心麵包|16|146|9|flour4 straw2 cream2',
+      'rustic|鄉村圓麵包|13|136|9|flour8 salt2 butter3',
+      'walnut|核桃葡萄乾麵包|26|182|11|flour4 nut2 grape2',
+      'foca|佛卡夏|21|164|10|flour5 tomato3 herb3',
+      'bagel|貝果|9|106|8|flour7 honey2 salt1',
+      'bluebag|藍莓貝果|22|166|10|flour5 blue4',
+      'pretzel|椒鹽捲餅|18|152|10|flour6 butter4 salt3',
+      'scone|英式司康|24|174|11|flour5 butter3 berry2',
+      'brioche|布里歐|23|170|11|flour4 butter4 egg3',
+      'braid|辮子麵包|27|184|11|flour5 egg4 honey2',
+      'rye|黑麥麵包|28|188|11|flour6 brown4 nut2',
+      'stick|起司條|19|156|10|flour4 cheese3',
+      'danish|丹麥水果酥|31|198|12|flour3 butter3 straw2 blue2',
+      'cat|貓咪吐司|33|206|12|flour5 milk4 butter3',
+      'bear|小熊餐包|35|212|13|flour4 cocoa4 butter3',
+      'hedge|刺蝟麵包|38|222|13|flour4 almond3 choc2',
+      'moon|月亮麵包|44|244|14|flour4 lemon3 honey4 cream2'],
+    ['dr drink bar',
+      'earl|伯爵奶茶|4|62|7|tea3 milk2',
+      'matcha|抹茶拿鐵|13|106|8|matcha2 milk3',
+      'brown|黑糖珍珠鮮奶|10|92|7|brown3 pearl2 milk2',
+      'thai|泰式奶茶|7|78|7|tea4 milk1 brown2',
+      'ginger|薑汁熱茶|3|52|7|tea3 honey1 brown1',
+      'jasmine|茉莉綠茶|6|76|7|tea5 herb1',
+      'osman|桂花烏龍茶|16|122|8|tea4 honey2 cham1',
+      'marsh|棉花糖熱巧克力|18|132|8|cocoa4 milk2 sugar3',
+      'white|白巧克力熱飲|21|146|8|choc2 milk3 vanil1',
+      'pump|南瓜拿鐵|25|158|8|coffee1 pumpkin3 milk2 cinna1',
+      'black|美式咖啡|5|72|7|coffee3',
+      'cappu|卡布奇諾|11|98|8|coffee2 milk2 cocoa1',
+      'redbean|抹茶紅豆奶|28|164|8|matcha2 bean3 milk2',
+      'taro|芋頭牛奶|20|140|8|potato3 milk5 sugar2',
+      'apple|熱蘋果茶|23|154|8|tea4 apple3 cinna1',
+      'cham|洋甘菊蜂蜜茶|32|176|9|cham3 honey3'],
+    ['it meal stove',
+      'bolo|番茄肉醬麵|8|106|10|flour3 tomato3 meat1',
+      'carbo|奶油培根麵|12|138|12|flour3 meat1 cream2 egg1',
+      'pesto|青醬義大利麵|14|146|13|flour4 basil4 nut1',
+      'marina|番茄海鮮麵|26|200|15|flour3 tomato2 fish2',
+      'aglio|蒜香辣椒麵|6|86|9|flour4 garlic3 butter1',
+      'squid|墨魚麵|36|236|15|flour4 fish2 garlic3',
+      'bow|蝴蝶麵沙拉|9|114|11|flour4 tomato3 basil2',
+      'penne|番茄筆管麵|7|96|10|flour4 tomato2 cheese1',
+      'mac|起司通心粉|11|130|12|flour4 cheese2 milk2',
+      'lasa|千層麵|30|212|15|flour3 meat1 tomato2 cheese2',
+      'ravi|義式餃子|24|194|14|flour4 cheese2 egg2 cream1',
+      'gnoc|馬鈴薯麵疙瘩|16|156|13|potato5 flour2 tomato2 cheese1',
+      'saff|番紅花燉飯|40|260|16|rice4 cheese2 butter2 herb2',
+      'pumpris|南瓜燉飯|19|170|14|rice4 pumpkin3 butter1 cheese1',
+      'pearis|青豆火腿燉飯|22|186|14|rice4 meat1 veg2 cream1',
+      'tomris|番茄燉飯|18|164|14|rice5 tomato3 cheese1'],
+    ['it meal oven',
+      'marg|瑪格麗特披薩|10|122|11|flour4 tomato2 cheese1 basil1',
+      'pepp|臘腸披薩|15|152|13|flour4 tomato2 meat1 cheese1',
+      'four|四種起司披薩|28|206|15|flour3 cheese4 honey1',
+      'hawaii|夏威夷披薩|20|176|14|flour3 pine2 meat1 cheese1',
+      'vegp|蔬菜披薩|17|160|13|flour3 tomato2 mush1 cheese1 veg1',
+      'calz|披薩餃|23|190|14|flour5 cheese2 meat1',
+      'caprese|番茄起司沙拉|13|142|12|tomato3 cheese2 basil1',
+      'brus|番茄烤麵包片|5|82|9|bread2 tomato2 garlic1',
+      'melon|生火腿哈密瓜|32|218|15|melon5 meat2',
+      'mozz|炸起司條|21|180|14|cheese4 flour2 egg1',
+      'mines|義式蔬菜湯|9|114|11|tomato3 veg3 carrot2',
+      'ball|番茄燉肉丸|25|198|14|meat2 tomato4',
+      'parm|起司炸雞排|35|230|15|meat2 cheese2 tomato2',
+      'lemfish|檸檬香煎魚|42|272|16|fish3 lemon3 herb1',
+      'grillveg|烤蔬菜拼盤|12|138|12|veg4 tomato2 corn2',
+      'aranc|炸飯糰|27|204|15|rice5 cheese3 egg2'],
+    ['us meal stove',
+      'burger|經典起司漢堡|7|96|10|flour2 meat1 cheese1 lettuce1',
+      'twin|雙層牛肉漢堡|29|210|15|flour2 meat2 cheese2',
+      'bacon|培根蛋漢堡|18|164|14|flour3 meat2 egg1',
+      'chick|炸雞漢堡|13|142|12|flour3 meat1 lettuce3 egg1',
+      'dog|熱狗堡|5|82|9|flour5 meat1',
+      'chili|辣肉醬熱狗堡|16|156|13|flour3 meat1 tomato2 cheese1',
+      'club|總匯三明治|11|130|12|bread3 meat1 egg1 lettuce1',
+      'philly|起司牛肉堡|33|222|15|flour3 meat1 onion3 cheese2',
+      'lob|龍蝦堡|52|320|17|flour3 fish4 butter3',
+      'chzfry|起司薯條|8|106|10|potato6 cheese1',
+      'fry|粗薯條|3|74|8|potato7 salt2',
+      'ring|洋蔥圈|4|78|8|onion5 flour3',
+      'pop|雞米花|10|122|11|meat1 flour7 salt2',
+      'nacho|玉米片佐起司|14|146|13|corn4 cheese1 tomato2',
+      'taco|墨西哥塔可|19|170|14|corn3 meat1 lettuce2 tomato2',
+      'burrito|墨西哥捲餅|24|194|14|flour4 rice2 bean3 meat1 tomato1',
+      'pancake|美式鬆餅塔|6|86|9|flour4 butter2 maple1',
+      'waffle|格子鬆餅|9|114|11|flour4 straw2 cream1 egg1',
+      'french|法式吐司條佐糖漿|8|106|10|bread3 egg1 maple1',
+      'morning|美式早餐盤|15|152|13|egg3 meat1 potato3',
+      'bene|火腿班尼迪克蛋|26|200|15|egg4 meat1 flour2 butter2',
+      'cereal|早餐穀片|4|78|8|corn2 milk2 straw1',
+      'rib|烤豬肋排|49|312|16|meat4 honey2',
+      'bucket|炸雞桶|37|242|15|meat3 flour3',
+      'wing|水牛城辣雞翅|28|206|15|meat2 garlic3 butter2',
+      'turkey|烤火雞腿|45|290|16|meat3 bean3 herb2',
+      'toma|戰斧牛排|66|372|18|meat5 tomato2 butter2',
+      'skillet|焗烤起司通心麵|21|180|14|flour4 cheese3 milk1',
+      'chow|蛤蜊巧達濃湯|31|216|15|fish2 potato3 cream2 bread1',
+      'chiliB|辣豆醬|17|160|13|bean5 meat1 tomato2',
+      'caesar|凱薩沙拉|12|138|12|lettuce4 meat1 cheese1',
+      'corn|烤玉米|7|96|10|corn3 butter1 cheese1'],
+    ['fr meal stove',
+      'onion|法式洋蔥湯|10|122|11|onion5 cheese1 bread1',
+      'bouil|馬賽魚湯|44|284|16|fish3 tomato3 garlic2',
+      'mush|蘑菇濃湯|13|142|12|mush3 cream2',
+      'vichy|馬鈴薯冷湯|11|130|12|potato5 cream2 onion1',
+      'quiche|法式鹹派|19|170|14|flour4 egg2 meat1 cheese1',
+      'croque|火腿起司吐司|12|138|12|bread3 meat1 cheese1',
+      'madame|太陽蛋吐司|16|156|13|bread2 meat1 cheese1 egg1',
+      'omel|法式歐姆蛋|9|114|11|egg4 butter2 herb1',
+      'galette|鹹可麗餅|20|176|14|flour4 egg2 meat1 cheese1',
+      'nicoise|尼斯沙拉|27|204|15|lettuce4 fish1 egg2 tomato2',
+      'goat|山羊起司沙拉|25|198|14|lettuce4 cheese3 nut1',
+      'terrine|法式凍派|39|254|16|meat3 veg2 carrot2',
+      'snail|焗烤田螺|47|300|16|fish3 garlic3 butter3 herb2',
+      'mussel|白醬貽貝|41|266|16|fish3 cream3 garlic2',
+      'baguet|法棍三明治|14|146|13|flour4 meat1 cheese1 lettuce2',
+      'plate|起司拼盤|34|224|15|cheese4 grape2 flour1',
+      'beef|法式燉牛肉|48|306|16|meat3 carrot3 mush2',
+      'fricas|奶油燉雞|33|222|15|meat2 cream2 mush1 onion1',
+      'duck|油封鴨腿|54|322|17|meat4 potato3',
+      'orange|香橙鴨胸|57|330|17|meat4 orange3',
+      'rata|普羅旺斯燉菜|23|190|14|tomato4 veg4 pumpkin2',
+      'sole|奶油香煎比目魚|53|320|17|fish3 butter4 lemon2',
+      'frites|牛排薯條|46|296|16|meat3 potato5',
+      'lamb|香草羊排|63|358|18|meat4 herb3 bread1',
+      'welli|酥皮牛排|72|432|19|meat5 flour4 mush3',
+      'dauph|焗烤馬鈴薯|22|186|14|potato5 cheese2 cream1',
+      'scallop|焗烤扇貝|59|340|17|fish3 cheese3 cream2',
+      'thermi|白醬焗烤龍蝦|74|458|20|fish4 cheese3 cream3'],
+    ['fr sweet oven',
+      'brulee|烤布蕾|26|184|11|cream3 egg3 brown2 vanil1',
+      'suzette|香橙可麗餅|31|204|12|flour3 orange4 butter2 egg1',
+      'souffle|巧克力舒芙蕾|43|266|14|choc4 egg4 sugar3',
+      'croquem|焦糖泡芙塔|51|308|15|flour5 cream4 egg3 brown4'],
+    ['jp meal stove',
+      'nigiri|綜合握壽司|30|212|15|rice5 fish2',
+      'salmon|鮭魚壽司|25|198|14|rice5 fish2',
+      'tamago|玉子燒壽司|8|106|10|rice5 egg3',
+      'maki|花壽司卷|15|152|13|rice5 egg2 carrot2 veg1',
+      'ikura|鮭魚卵軍艦壽司|51|318|17|rice6 fish3 salt2',
+      'inari|豆皮壽司|5|82|9|rice5 bean2',
+      'kaisen|海鮮丼|56|326|17|rice4 fish4 egg1',
+      'oyako|親子丼|14|146|13|rice4 egg2 meat1',
+      'katsudon|豬排丼|21|180|14|rice5 meat1 egg2 onion1',
+      'gyudon|牛丼|19|170|14|rice5 meat1 onion2 egg1',
+      'unagi|鰻魚飯|60|344|17|rice4 fish4 honey2',
+      'tendon|天婦羅丼|38|248|16|rice4 fish2 flour2 pumpkin2',
+      'katsucurry|日式咖哩豬排飯|29|210|15|rice4 meat2 carrot2 potato2',
+      'tonkatsu|炸豬排定食|32|218|15|rice3 meat2 lettuce2 lemon1',
+      'tempura|天婦羅拼盤|35|230|15|fish2 flour3 pumpkin3',
+      'karaage|日式炸雞|18|164|14|meat2 lemon1 flour3',
+      'tonkotsu|豚骨拉麵|22|186|14|flour5 meat2 egg1 onion1',
+      'miso|味噌拉麵|20|176|14|flour5 meat1 corn3 butter1',
+      'shoyu|醬油拉麵|17|160|13|flour6 meat1 salt2 egg2',
+      'ebiudon|炸蝦烏龍麵|24|194|14|flour6 fish2 veg1',
+      'kitsune|豆皮烏龍麵|9|114|11|flour5 bean4 onion2',
+      'soba|蕎麥涼麵|7|96|10|flour8 onion2 salt1',
+      'yakisoba|日式炒麵|11|130|12|flour5 meat1 veg2',
+      'sukiyaki|壽喜燒|62|354|18|meat4 mush2 onion2 egg1',
+      'oden|關東煮|13|142|12|fish1 egg3 potato3',
+      'misosoup|味噌湯|3|74|8|bean5 onion2 salt1',
+      'tako|章魚燒|10|122|11|flour4 fish1 egg2',
+      'okono|大阪燒|16|156|13|flour4 meat1 egg1 veg3',
+      'yakitori|烤雞肉串|27|204|15|meat2 honey2 onion3',
+      'chawan|茶碗蒸|12|138|12|egg5 fish1'],
+    ['jp sweet oven',
+      'dango|三色糰子|10|122|9|rice6 sugar3 matcha1',
+      'taiyaki|鯛魚燒|15|142|10|flour5 bean5 egg2']
+  ].forEach(function (L) { var h = L[0].split(' '); L.slice(1).forEach(function (s) { var a = s.split('|'), u = {}; a[5].split(' ').forEach(function (x) { var m = /^([a-z]+)(\d+)$/.exec(x); u[m[1]] = +m[2]; }); C.dish[h[0] + '_' + a[0]] = { name: a[1], cat: h[1], lv: +a[2], price: +a[3], sec: +a[4], eq: h[2], exp: Math.round(a[3] / 5), use: u, nw: 41 }; if (C.cuisine[h[0]]) C.dish[h[0] + '_' + a[0]].cu = h[0]; }); });
   C.dishCat = { sweet: '甜點', bake: '烘焙', drink: '飲品', meal: '主餐' };
   C.eqName = { oven: '魔法烤爐', bar: '飲品吧台', stove: '魔法爐台' };
   C.rec = function (k) { return C.dish[k] || C.goods[k]; }; // 做法：料理，或整顆蛋糕這種不在菜單上的自製商品
@@ -974,7 +1199,9 @@ function cfRules() {
   C.task = { serve: '送餐、點餐', clean: '清桌、洗碗、洗手間', sweep: '掃地', oven: '用烤爐', stove: '用爐台', bar: '調飲品', pay: '收銀', fill: '補貨', batch: '批量製作', tray: '成品上架' };
   C.staffName = ['小星', '月牙', '可可', '莓莓', '銀鈴', '棉花', '栗子', '薄荷', '阿波', '晨露', '小滿', '琥珀', '雲朵', '焦糖', '紫藤', '松果', '芝麻', '布丁', '流星', '楓糖', '小雨', '鈴蘭', '果凍', '暖暖'];
   C.staffName2 = ['麻糬', '小麥', '奶油', '花生', '豆豆', '小虎', '露露', '毛球', '丸子', '奶酪', '柚子', '小葵', '星塵', '夜羽', '鈴鐺', '小桃', '胡桃', '可頌', '杏仁', '糯米', '小柴', '綿綿', '咩咩', '鹿鹿', '圓圓', '小灰', '阿狼', '牛奶糖', '蘋果', '小草', '月見', '米香']; // 新員工的名字，不和上面重複
-  C.crew = { waiter: '黑貓', cleaner: '小浣熊', chef: '小熊', barista: '水獺', cashier: '小松鼠', manager: '白狐', stocker: '柴犬', waiterb: '小綿羊', cleanerb: '小倉鼠', chefb: '小虎', baristab: '小鹿', cashierb: '小龍貓', managerb: '黑狼', stockerb: '小牛' }; // 畫面上顯示是哪一位
+  C.crew = { waiter: '黑貓', cleaner: '小浣熊', chef: '小熊', barista: '水獺', cashier: '小松鼠', manager: '白狐', stocker: '柴犬', waiterb: '小綿羊', cleanerb: '小倉鼠', chefb: '小虎', baristab: '小鹿', cashierb: '小龍貓', managerb: '黑狼', stockerb: '小牛', waiterc: '綿羊女僕', baristac: '貓耳咖啡師', baristad: '藍貓飲料師', chefc: '兔耳甜點師', chefd: '松鼠烘焙師', chefe: '貓熊小廚師', stockerc: '柴犬送貨員' }; // 畫面上顯示是哪一位
+  C.looks = { waiter: 2, barista: 3, chef: 4, stocker: 2 }; // 員工的 lk 最大到幾（規則 41）：0 原本那位、1＝b、2＝c、3＝d、4＝e；沒寫的職業只到 1
+  C.staffName3 = ['可可豆', '草莓', '泡芙', '墨墨', '雪球', '藍藍', '小熊貓', '蜂蜜', '奶茶', '栗寶', '小湯圓', '芋圓', '波波', '蘇打', '麥穗', '小藍莓', '拿鐵', '桃桃', '阿柴', '橘子']; // 規則 41 新員工的名字，不和上面重複
   C.say = {
     good: ['太好喝了！', '下次還要來！', '這裡好漂亮！', '幸福的味道～'], ok: ['還不錯喔。', '謝謝招待。', '味道剛剛好。'], bad: ['等好久…', '我先走了。', '下次再來看看…'], sold: ['想吃的賣完了…']
   };
@@ -1284,17 +1511,17 @@ function cfRules() {
   function max(S) { var n = 0; P.max.forEach(function (m) { if (S.lv >= m[0]) n = m[1]; }); return n; }
   function need(lv) { return lv >= P.maxLv ? 0 : Math.floor(P.expBase * Math.pow(lv, P.expPow)); }
   function pay(k, lv, ab) { return Math.round(C.job[k].wage * (1 + (lv - 1) * P.lvWage + (ab - 3) * P.abWage)); }
-  /* 應徵者：每種職業兩位（原本的和新員工），每個營業日換一批 */
-  function roll(S, k, lk) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), c, L = (lk ? C.staffName2 : C.staffName).filter(function (n) { return used.indexOf(n) < 0; }); c = { k: k, name: L[Math.floor(rnd(S) * L.length)] || (lk ? '新' : '') + C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; if (lk) c.lk = 1; return c; }
+  /* 應徵者：每種職業兩位（原本的和新員工），有幾種職業更多（C.looks），每個營業日換一批 */
+  function roll(S, k, lk) { var ab = P.ability[0] + Math.floor(rnd(S) * (P.ability[1] - P.ability[0] + 1)), used = S.workers.concat(S.hire || []).map(function (w) { return w && w.name; }), c, L = (lk > 1 ? C.staffName3 : lk ? C.staffName2 : C.staffName).filter(function (n) { return used.indexOf(n) < 0; }); c = { k: k, name: L[Math.floor(rnd(S) * L.length)] || (lk ? '新' : '') + C.job[k].name, ab: ab, sp: Math.round((P.speed[0] + rnd(S) * (P.speed[1] - P.speed[0])) * 100) / 100, wage: pay(k, 1, ab), fee: C.job[k].fee }; if (lk) c.lk = lk; return c; }
   function market(S) { S.hire = []; Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k)); }); join(S); }
   function refresh(S) { if (!E.post(S, E.tx(S, 'ad'), 'staff', -P.refresh, '')) return '咖啡幣不夠'; S.day.s.other += P.refresh; market(S); return ''; }
   /* 新員工（規則 13）：每種職業多一位應徵者，lk＝1。舊存檔讀進來時補上，網頁和雲端算出來的人一樣 */
-  function join(S) { if (F.crew && S.hire.length && !S.hire.some(function (c) { return c.lk; })) Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k, 1)); }); return S; }
-  function look(w) { return w.k + (w.lk ? 'b' : ''); }
+  function join(S) { if (F.crew && S.hire.length && !S.hire.some(function (c) { return c.lk; })) Object.keys(C.job).forEach(function (k) { S.hire.push(roll(S, k, 1)); }); if (F.crew && F.crew2 && S.hire.length && !S.hire.some(function (c) { return c.lk > 1; })) Object.keys(C.looks).forEach(function (k) { for (var n = 2; n <= C.looks[k]; n++) S.hire.push(roll(S, k, n)); }); return S; } // 規則 41 再補上 lk 2 以上的
+  function look(w) { return w.k + ['', 'b', 'c', 'd', 'e'][w.lk || 0]; }
   function hire(S, k, name) { // name：玩家在畫面上看到的那一位，避免換人後誤按
     var c = S.hire.filter(function (x) { return x.k === k && x.name === name; })[0], e; if (!c) return '這位應徵者已經離開了'; if (S.lv < C.job[k].lv) return C.job[k].lv + ' 級才能僱用' + C.job[k].name; if (list(S).length >= max(S)) return '員工已經滿了，升級後可以僱用更多';
     if (!E.post(S, E.tx(S, 'hire'), 'staff', -c.fee, k)) return '咖啡幣不夠'; S.day.s.other += c.fee; e = C.grid.entry(S);
-    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' }); if (c.lk) S.workers[S.workers.length - 1].lk = 1;
+    S.workers.push({ id: 'w' + (++S.seq), k: k, name: c.name, lv: 1, exp: 0, n: 0, ab: c.ab, sp: c.sp, wage: c.wage, en: 100, mood: P.mood.start, duty: 1, off: {}, sec: 0, owe: 0, rest: 0, gift: -1, think: 0, x: e[0], y: e[1], d: 0, p: [], st: 'idle', t: 0, job: '', carry: '' }); if (c.lk) S.workers[S.workers.length - 1].lk = c.lk;
     S.hire[S.hire.indexOf(c)] = roll(S, k, c.lk); S.tot.hire = (S.tot.hire || 0) + 1; return '';
   }
   function due(w) { return Math.round(w.wage * Math.min(1, w.sec / F.daySec)); } // 今天到目前為止的薪水
@@ -1460,7 +1687,7 @@ function cfRules() {
 (function (G) {
   'use strict';
   var C = G.CAFE, F = C.cfg, E = C.econ, R = C.grid, W = C.staff, ROLE = ['sink', 'back', 'ware'];
-  var KIND = { tea: 'honeytea ambertea rosetea nectar', cup: 'milktea cocoa latte macchiato nutlatte starlatte moonlatte mocha vienna roselatte auroralatte crowncoffee', soup: 'creamsoup stew herbsoup pumpkin cornsoup brocsoup', deep: 'curry risotto mushpasta gratin seafood basilrice salad', ice: 'yogurt parfait cloudpudding' }, OF = {};
+  var KIND = { tea: 'honeytea ambertea rosetea nectar dr_earl dr_ginger dr_jasmine dr_osman dr_cham', cup: 'milktea cocoa latte macchiato nutlatte starlatte moonlatte mocha vienna roselatte auroralatte crowncoffee dr_matcha dr_marsh dr_white dr_pump dr_black dr_cappu', soup: 'creamsoup stew herbsoup pumpkin cornsoup brocsoup it_mines us_chow us_chiliB fr_onion fr_bouil fr_mush fr_vichy jp_misosoup jp_chawan', deep: 'curry risotto mushpasta gratin seafood basilrice salad it_bow it_penne it_mac it_gnoc it_saff it_pumpris it_pearis it_tomris us_cereal us_caesar us_pop us_chzfry fr_nicoise fr_goat fr_beef fr_fricas jp_kaisen jp_oyako jp_katsudon jp_gyudon jp_tendon jp_tonkotsu jp_miso jp_shoyu jp_ebiudon jp_kitsune jp_sukiyaki jp_oden', ice: 'yogurt parfait cloudpudding' }, OF = {};
   Object.keys(KIND).forEach(function (k) { KIND[k].split(' ').forEach(function (d) { OF[d] = k; }); });
   function of(d) { var c = C.md[d].cat; return OF[d] || (c === 'drink' ? 'glass' : c === 'meal' ? 'plate' : 'sweet'); } // 這道料理用哪一種餐具
   function keys() { return Object.keys(F.ware.list); }
@@ -2096,6 +2323,45 @@ function cfRules() {
     /* 生日蛋糕（規則 38）：只接預約，不放貨架（沒有櫃子收 bday 這一類），不切片 */
     kb_bear: { name: '小熊生日蛋糕', type: 'bday', cat: 'sweet', lv: 14, price: 980, dish: 1, bday: 1, keep: 3, sec: 14.3, eq: 'oven', exp: 196, use: { flour: 10, egg: 10, cream: 6, berry: 12, sugar: 10 }, nw: 38 }, kb_star: { name: '星空雙層蛋糕', type: 'bday', cat: 'sweet', lv: 35, price: 1880, dish: 1, bday: 1, keep: 3, sec: 17.9, eq: 'oven', exp: 376, use: { flour: 10, egg: 12, cream: 12, violet: 12, star: 14 }, nw: 38 }
   };
+  /* 規則 41：36 種新口味，做法和上面 6 種相同。每一筆「代號|名稱|等級|整顆售價|切片售價|烤的秒數|整顆的食譜」 */
+  [
+    'shiba|柴犬蛋糕|10|490|90|24|flour6 egg5 maple3 butter3 cream4',
+    'orange|柳橙鮮奶油蛋糕|11|500|90|25|flour6 egg5 orange9 cream5 sugar4',
+    'panda|熊貓蛋糕|12|510|95|25|flour6 egg5 choc4 cream7 sugar4',
+    'chick|小雞蛋糕|13|510|95|25|flour6 egg7 lemon5 cream6 sugar4',
+    'frog|青蛙蛋糕|14|520|95|25|flour6 egg5 matcha4 cream7 sugar4',
+    'bean|紅豆牛奶蛋糕|15|530|100|26|flour6 egg5 milk8 bean10 cream4',
+    'apple|蘋果肉桂派|17|560|105|26|flour8 butter6 apple10 cinna4 sugar4',
+    'pine|鳳梨翻轉蛋糕|18|570|105|26|flour6 egg5 butter5 pine10 brown6',
+    'pumpkin|南瓜派|19|590|110|27|flour8 butter6 pumpkin12 egg5 cream3',
+    'velvet|紅絲絨蛋糕|20|600|110|27|flour6 egg6 cocoa4 berry5 cheese5',
+    'rabbit|白兔棉花糖蛋糕|22|630|120|27|flour6 egg6 cream10 sugar8 vanil2',
+    'sakura|春天櫻花蛋糕|23|650|120|28|flour6 egg5 cream8 straw8 sugar4',
+    'peach|水蜜桃蛋糕|24|660|125|28|flour6 egg5 peach12 cream7',
+    'peanut|花生巧克力蛋糕|25|680|125|28|flour6 egg5 peanut10 choc8 butter3',
+    'mango|芒果蛋糕|26|690|130|28|flour6 egg5 mango12 cream7',
+    'penguin|企鵝蛋糕|27|700|130|29|flour6 egg6 blue8 cream9',
+    'sesame|黑芝麻蛋糕|28|720|135|29|flour6 egg7 hazel8 cream9 milk2',
+    'tiramisu|提拉米蘇|30|740|140|30|coffee8 cheese8 egg6 cocoa6 cream3',
+    'kiwi|奇異果優格蛋糕|31|760|140|30|flour6 egg5 kiwi14 milk8 cream7',
+    'cherry|櫻桃格紋派|32|770|145|30|flour9 butter8 cherry12 sugar8',
+    'melon|夏天西瓜蛋糕|34|800|150|31|flour6 egg6 melon16 cream9 matcha2',
+    'maple|秋天楓葉蛋糕|35|820|155|31|flour6 egg6 maple10 butter8 cream5',
+    'grape|葡萄蛋糕|36|840|155|31|flour6 egg6 grape15 cream9',
+    'earl|伯爵茶蛋糕|37|870|160|31|flour6 egg6 tea14 lemon5 cream10 honey4',
+    'caramel|海鹽焦糖杏仁蛋糕|38|890|165|32|flour6 egg6 almond9 butter10 brown8 salt4 cream3',
+    'blackcat|黑貓巧克力蛋糕|39|910|170|32|flour6 egg6 choc15 cocoa5 cream4',
+    'lantern|南瓜燈蛋糕|40|930|175|32|flour6 egg6 pumpkin18 butter8 cream8 cinna1',
+    'owl|貓頭鷹蛋糕|41|950|175|32|flour6 egg6 hazel10 choc8 cream7',
+    'rose|莓果玫瑰蛋糕|42|970|180|33|flour6 egg6 berry12 rose6 cream5',
+    'forest2|森林蘑菇蛋糕|43|990|185|33|flour6 egg6 choc10 matcha7 cream7',
+    'snow|冬天雪人蛋糕|44|1020|190|33|flour6 egg8 cream14 milk8 sugar10 vanil1',
+    'wreath|聖誕花圈蛋糕|45|1040|190|33|flour6 egg7 berry9 cream10 matcha5',
+    'rainbow|彩虹雲朵蛋糕|46|1060|195|34|flour6 egg8 cream11 berry4 lemon4 blue4 orange3',
+    'sea|月光海洋蛋糕|49|1120|210|35|flour6 egg8 cream10 blue8 moon3',
+    'sunset|夕陽鏡面蛋糕|52|1190|220|35|flour6 egg8 orange10 berry8 cream9 honey6',
+    'royal|皇家紫金蛋糕|56|1270|235|36|flour6 egg10 cream12 violet10 star9'
+  ].forEach(function (s) { var a = s.split('|'), u = {}; a[6].split(' ').forEach(function (x) { var m = /^([a-z]+)(\d+)$/.exec(x); u[m[1]] = +m[2]; }); CAKE['kw_' + a[0]] = { name: a[1] + '（整顆）', type: 'cake', cat: 'sweet', lv: +a[2], price: +a[3], dish: 1, whole: 1, keep: 3, sec: +a[5], eq: 'oven', exp: Math.round(a[3] / 5), use: u, nw: 41 }; CAKE['ks_' + a[0]] = { name: a[1] + '切片', type: 'cake', cat: 'sweet', lv: +a[2], price: +a[4], dish: 1, cut: 'kw_' + a[0], keep: 3, exp: Math.round(a[4] / 5), nw: 41 }; });
   Object.keys(CAKE).forEach(function (k) { C.goods[k] = CAKE[k]; });
   /* 規則 40：切片可以放上點餐菜單，只用現有的切片供餐，不請廚師現做。C.md＝點得到的東西：料理加上切片（查訂單用）；C.dish 仍然只有料理 */
   C.md = Object.create(C.dish); Object.keys(CAKE).forEach(function (k) { var g = CAKE[k]; if (g.cut) C.md[k] = { name: g.name, cat: g.cat, lv: g.lv, price: g.price, sec: F.slc.sec, eq: 'cut', use: {}, exp: g.exp }; });
@@ -2329,7 +2595,7 @@ function cfRules() {
     if (!F.supply || get(S).view) return []; var o = {}; list(S).forEach(function (it) { if (!shut(S, it.id)) sh(S, it.id).set.slice(0, cap(S, it.id)).forEach(function (k) { if (k && C.goods[k].cut) { if (!sold(S, it, k) || no(S, 'auto', k) || !C.cake.able(S)) return; k = C.goods[k].cut; } else if (k && !sold(S, it, k)) return; if (k && C.goods[k].dish && !no(S, 'make', k) && !no(S, 'auto', k) && S.lv >= C.goods[k].lv && R.role(S, C.rec(k).eq).length) o[k] = 1; }); }); if (C.cake.able(S)) C.sliced(S).forEach(function (k) { var w = C.goods[k].cut; if (!no(S, 'auto', k) && !no(S, 'make', w) && !no(S, 'auto', w) && R.role(S, C.rec(w).eq).length) o[w] = 1; }); C.bday.wants(S).forEach(function (k) { o[k] = 1; }); return Object.keys(o);
   }
   function spare(S) { var o = {}; (F.supply ? C.sim.menu(S) : Object.keys(C.dish)).forEach(function (d) { Object.keys(C.dish[d].use).forEach(function (i) { o[i] = Q.spare; }); }); return o; } // 要留給點餐的原料；菜單用不到的不用留
-  function amount(S, k) { var u = C.rec(k).use; if (!u) return 0; var n = Math.min(most(k), short(S, k)), sp = spare(S); Object.keys(u).forEach(function (i) { n = Math.min(n, Math.floor((E.have(S, i) - (sp[i] || 0)) / u[i])); }); return Math.max(0, n); }
+  function amount(S, k) { var u = C.rec(k).use; if (!u) return 0; var n = Math.min(most(k), short(S, k)), lim = function (f) { return Object.keys(u).reduce(function (m, i) { return Math.min(m, Math.floor((E.have(S, i) - f(i)) / u[i])); }, n); }, lo, sp; if (n <= 0) return 0; lo = Math.max(0, lim(function () { return Q.spare; })); if (lo === Math.max(0, lim(function () { return 0; }))) return lo; sp = spare(S); return Math.max(0, lim(function (i) { return sp[i] || 0; })); } // 留不留都一樣多時，不必翻整張菜單
   function canBatch(S, ref) { var p = ref.split('/'), it = item(S, p[0]), g = has(C.goods, p[1]) && C.goods[p[1]]; return !!(it && g && g.dish && S.lv >= g.lv && !no(S, 'make', p[1]) && !no(S, 'auto', p[1]) && C.fu[it.k].role === C.rec(p[1]).eq && !bakeAt(S, p[0]) && amount(S, p[1]) > 0); }
   function batches(S, w, freeEq) { // [[設備/商品, 急不急]…]
     if (!S.shop || S.shop.view) return []; var o = [], seen = {}, see = function (k) { if (k && C.goods[k].cut) { if (no(S, 'auto', k)) return; k = C.goods[k].cut; } if (!k || seen[k] || !C.goods[k].dish || no(S, 'make', k) || no(S, 'auto', k)) return; seen[k] = 1; var r = C.rec(k).eq, q; if (C.job[w.k].can.indexOf(r) < 0 || w.off[r] || S.lv < C.goods[k].lv || !amount(S, k) || S.jobs.some(function (j) { return j.k === 'batch' && j.ref.split('/')[1] === k; })) return; q = freeEq(S, r).filter(function (e) { return !bakeAt(S, e.id) && (!byOf(S, k) || byOf(S, k) === e.id); })[0]; if (q) o.push([q.id + '/' + k, C.goods[k].bday ? -99 : -short(S, k)]); }; C.bday.wants(S).forEach(see); C.sliced(S).forEach(see); list(S).forEach(function (it) { if (!shut(S, it.id)) sh(S, it.id).set.slice(0, cap(S, it.id)).forEach(see); }); return o;
@@ -2836,7 +3102,7 @@ function cfRules() {
     var S = JSON.parse(text); if (!S || !num(S.ver, 1, 1e6)) throw new Error('存檔格式不正確'); if (S.ver > F.ver) throw new Error('存檔來自較新的版本，請重新整理網頁');
     while (S.ver < F.ver) { if (!MIGRATE[S.ver]) throw new Error('沒有版本 ' + S.ver + ' 的升級方式'); MIGRATE[S.ver](S); S.ver++; }
     if (!num(S.lv, 1, F.maxLv) || !num(S.coin, 0, 1e12) || S.coin !== Math.floor(S.coin) || !num(S.W, 1, F.maxLand) || !num(S.H, 1, F.maxLand) || !Array.isArray(S.items) || !S.bag || !S.day || !Array.isArray(S.workers) || !S.workers.length || !Array.isArray(S.hire) || !S.cal || !S.auto) throw new Error('存檔內容不完整');
-    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k] ; }) || S.workers.concat(S.hire).some(function (w) { return !w || w.lk !== undefined && w.lk !== 1; })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.shop.tidy(S); C.econ.zoneFit(S); C.area.fit(S); C.stand.fit(S); C.rev.fit(S); C.hy.fit(S); C.pass.fit(S); C.ware.fit(S); C.sw.fit(S); C.pur.fit(S); C.biz.fit(S); C.dine.fit(S); C.bday.fit(S); C.rset.fit(S); C.stk.fit(S); C.staff.join(S); return C.econ.wcGift(S);
+    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k] ; }) || S.workers.concat(S.hire).some(function (w) { return !w || w.lk !== undefined && !(w.lk === 1 || w.lk > 1 && w.lk <= C.looks[w.k] && w.lk % 1 === 0); })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.shop.tidy(S); C.econ.zoneFit(S); C.area.fit(S); C.stand.fit(S); C.rev.fit(S); C.hy.fit(S); C.pass.fit(S); C.ware.fit(S); C.sw.fit(S); C.pur.fit(S); C.biz.fit(S); C.dine.fit(S); C.bday.fit(S); C.rset.fit(S); C.stk.fit(S); C.staff.join(S); return C.econ.wcGift(S);
   }
   C.save = { fresh: fresh, load: load, dump: function (S) { return JSON.stringify(S); }, MIGRATE: MIGRATE };
 })(typeof window !== 'undefined' ? window : globalThis);

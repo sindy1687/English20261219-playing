@@ -4,8 +4,8 @@
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, E = C.econ, P = C.shop, D = document, cat = 'all', gt = 'snack', gc = {}, sc = {}, wc = {}, show = { ing: 0, goods: 0 };
   var CAT = {
-    bake: ['烘焙原料', 'flour sugar brown bread star choc vanil'], drink: ['飲料原料', 'tea coffee cocoa pearl matcha'], milk: ['乳製品和蛋', 'milk butter cream cheese egg'], fruit: ['水果', 'lemon berry orange straw blue'],
-    veg: ['蔬菜', 'veg mush potato onion corn broc garlic'], meat: ['肉品', 'meat'], fish: ['海鮮', 'fish'], dry: ['乾燥食材', 'rice nut almond hazel'], spice: ['調味料', 'salt herb basil cinna honey maple moon violet']
+    bake: ['烘焙原料', 'flour sugar brown bread star choc vanil'], drink: ['飲料原料', 'tea coffee cocoa pearl matcha'], milk: ['乳製品和蛋', 'milk butter cream cheese egg'], fruit: ['水果', 'lemon berry orange straw blue mango peach grape kiwi cherry pine apple melon'],
+    veg: ['蔬菜', 'veg mush potato onion corn broc garlic tomato lettuce carrot pumpkin'], meat: ['肉品', 'meat'], fish: ['海鮮', 'fish'], dry: ['乾燥食材', 'rice nut almond hazel bean peanut'], spice: ['調味料', 'salt herb basil cinna honey maple moon violet rose cham']
   }, SUP = { tp: '衛生紙', soap: '洗手乳', det: '清潔劑', bag: '垃圾袋', aroma: '芳香劑' };
   Object.keys(CAT).forEach(function (k) { CAT[k][1] = CAT[k][1].split(' '); });
   function coin(x) { return C.ui.coin(x); } function S() { var v = C.app.vis(); return v ? v.S : C.app.S; }

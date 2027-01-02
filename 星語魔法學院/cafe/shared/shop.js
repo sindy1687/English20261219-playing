@@ -86,6 +86,45 @@
     /* 生日蛋糕（規則 38）：只接預約，不放貨架（沒有櫃子收 bday 這一類），不切片 */
     kb_bear: { name: '小熊生日蛋糕', type: 'bday', cat: 'sweet', lv: 14, price: 980, dish: 1, bday: 1, keep: 3, sec: 14.3, eq: 'oven', exp: 196, use: { flour: 10, egg: 10, cream: 6, berry: 12, sugar: 10 }, nw: 38 }, kb_star: { name: '星空雙層蛋糕', type: 'bday', cat: 'sweet', lv: 35, price: 1880, dish: 1, bday: 1, keep: 3, sec: 17.9, eq: 'oven', exp: 376, use: { flour: 10, egg: 12, cream: 12, violet: 12, star: 14 }, nw: 38 }
   };
+  /* 規則 41：36 種新口味，做法和上面 6 種相同。每一筆「代號|名稱|等級|整顆售價|切片售價|烤的秒數|整顆的食譜」 */
+  [
+    'shiba|柴犬蛋糕|10|490|90|24|flour6 egg5 maple3 butter3 cream4',
+    'orange|柳橙鮮奶油蛋糕|11|500|90|25|flour6 egg5 orange9 cream5 sugar4',
+    'panda|熊貓蛋糕|12|510|95|25|flour6 egg5 choc4 cream7 sugar4',
+    'chick|小雞蛋糕|13|510|95|25|flour6 egg7 lemon5 cream6 sugar4',
+    'frog|青蛙蛋糕|14|520|95|25|flour6 egg5 matcha4 cream7 sugar4',
+    'bean|紅豆牛奶蛋糕|15|530|100|26|flour6 egg5 milk8 bean10 cream4',
+    'apple|蘋果肉桂派|17|560|105|26|flour8 butter6 apple10 cinna4 sugar4',
+    'pine|鳳梨翻轉蛋糕|18|570|105|26|flour6 egg5 butter5 pine10 brown6',
+    'pumpkin|南瓜派|19|590|110|27|flour8 butter6 pumpkin12 egg5 cream3',
+    'velvet|紅絲絨蛋糕|20|600|110|27|flour6 egg6 cocoa4 berry5 cheese5',
+    'rabbit|白兔棉花糖蛋糕|22|630|120|27|flour6 egg6 cream10 sugar8 vanil2',
+    'sakura|春天櫻花蛋糕|23|650|120|28|flour6 egg5 cream8 straw8 sugar4',
+    'peach|水蜜桃蛋糕|24|660|125|28|flour6 egg5 peach12 cream7',
+    'peanut|花生巧克力蛋糕|25|680|125|28|flour6 egg5 peanut10 choc8 butter3',
+    'mango|芒果蛋糕|26|690|130|28|flour6 egg5 mango12 cream7',
+    'penguin|企鵝蛋糕|27|700|130|29|flour6 egg6 blue8 cream9',
+    'sesame|黑芝麻蛋糕|28|720|135|29|flour6 egg7 hazel8 cream9 milk2',
+    'tiramisu|提拉米蘇|30|740|140|30|coffee8 cheese8 egg6 cocoa6 cream3',
+    'kiwi|奇異果優格蛋糕|31|760|140|30|flour6 egg5 kiwi14 milk8 cream7',
+    'cherry|櫻桃格紋派|32|770|145|30|flour9 butter8 cherry12 sugar8',
+    'melon|夏天西瓜蛋糕|34|800|150|31|flour6 egg6 melon16 cream9 matcha2',
+    'maple|秋天楓葉蛋糕|35|820|155|31|flour6 egg6 maple10 butter8 cream5',
+    'grape|葡萄蛋糕|36|840|155|31|flour6 egg6 grape15 cream9',
+    'earl|伯爵茶蛋糕|37|870|160|31|flour6 egg6 tea14 lemon5 cream10 honey4',
+    'caramel|海鹽焦糖杏仁蛋糕|38|890|165|32|flour6 egg6 almond9 butter10 brown8 salt4 cream3',
+    'blackcat|黑貓巧克力蛋糕|39|910|170|32|flour6 egg6 choc15 cocoa5 cream4',
+    'lantern|南瓜燈蛋糕|40|930|175|32|flour6 egg6 pumpkin18 butter8 cream8 cinna1',
+    'owl|貓頭鷹蛋糕|41|950|175|32|flour6 egg6 hazel10 choc8 cream7',
+    'rose|莓果玫瑰蛋糕|42|970|180|33|flour6 egg6 berry12 rose6 cream5',
+    'forest2|森林蘑菇蛋糕|43|990|185|33|flour6 egg6 choc10 matcha7 cream7',
+    'snow|冬天雪人蛋糕|44|1020|190|33|flour6 egg8 cream14 milk8 sugar10 vanil1',
+    'wreath|聖誕花圈蛋糕|45|1040|190|33|flour6 egg7 berry9 cream10 matcha5',
+    'rainbow|彩虹雲朵蛋糕|46|1060|195|34|flour6 egg8 cream11 berry4 lemon4 blue4 orange3',
+    'sea|月光海洋蛋糕|49|1120|210|35|flour6 egg8 cream10 blue8 moon3',
+    'sunset|夕陽鏡面蛋糕|52|1190|220|35|flour6 egg8 orange10 berry8 cream9 honey6',
+    'royal|皇家紫金蛋糕|56|1270|235|36|flour6 egg10 cream12 violet10 star9'
+  ].forEach(function (s) { var a = s.split('|'), u = {}; a[6].split(' ').forEach(function (x) { var m = /^([a-z]+)(\d+)$/.exec(x); u[m[1]] = +m[2]; }); CAKE['kw_' + a[0]] = { name: a[1] + '（整顆）', type: 'cake', cat: 'sweet', lv: +a[2], price: +a[3], dish: 1, whole: 1, keep: 3, sec: +a[5], eq: 'oven', exp: Math.round(a[3] / 5), use: u, nw: 41 }; CAKE['ks_' + a[0]] = { name: a[1] + '切片', type: 'cake', cat: 'sweet', lv: +a[2], price: +a[4], dish: 1, cut: 'kw_' + a[0], keep: 3, exp: Math.round(a[4] / 5), nw: 41 }; });
   Object.keys(CAKE).forEach(function (k) { C.goods[k] = CAKE[k]; });
   /* 規則 40：切片可以放上點餐菜單，只用現有的切片供餐，不請廚師現做。C.md＝點得到的東西：料理加上切片（查訂單用）；C.dish 仍然只有料理 */
   C.md = Object.create(C.dish); Object.keys(CAKE).forEach(function (k) { var g = CAKE[k]; if (g.cut) C.md[k] = { name: g.name, cat: g.cat, lv: g.lv, price: g.price, sec: F.slc.sec, eq: 'cut', use: {}, exp: g.exp }; });
@@ -319,7 +358,7 @@
     if (!F.supply || get(S).view) return []; var o = {}; list(S).forEach(function (it) { if (!shut(S, it.id)) sh(S, it.id).set.slice(0, cap(S, it.id)).forEach(function (k) { if (k && C.goods[k].cut) { if (!sold(S, it, k) || no(S, 'auto', k) || !C.cake.able(S)) return; k = C.goods[k].cut; } else if (k && !sold(S, it, k)) return; if (k && C.goods[k].dish && !no(S, 'make', k) && !no(S, 'auto', k) && S.lv >= C.goods[k].lv && R.role(S, C.rec(k).eq).length) o[k] = 1; }); }); if (C.cake.able(S)) C.sliced(S).forEach(function (k) { var w = C.goods[k].cut; if (!no(S, 'auto', k) && !no(S, 'make', w) && !no(S, 'auto', w) && R.role(S, C.rec(w).eq).length) o[w] = 1; }); C.bday.wants(S).forEach(function (k) { o[k] = 1; }); return Object.keys(o);
   }
   function spare(S) { var o = {}; (F.supply ? C.sim.menu(S) : Object.keys(C.dish)).forEach(function (d) { Object.keys(C.dish[d].use).forEach(function (i) { o[i] = Q.spare; }); }); return o; } // 要留給點餐的原料；菜單用不到的不用留
-  function amount(S, k) { var u = C.rec(k).use; if (!u) return 0; var n = Math.min(most(k), short(S, k)), sp = spare(S); Object.keys(u).forEach(function (i) { n = Math.min(n, Math.floor((E.have(S, i) - (sp[i] || 0)) / u[i])); }); return Math.max(0, n); }
+  function amount(S, k) { var u = C.rec(k).use; if (!u) return 0; var n = Math.min(most(k), short(S, k)), lim = function (f) { return Object.keys(u).reduce(function (m, i) { return Math.min(m, Math.floor((E.have(S, i) - f(i)) / u[i])); }, n); }, lo, sp; if (n <= 0) return 0; lo = Math.max(0, lim(function () { return Q.spare; })); if (lo === Math.max(0, lim(function () { return 0; }))) return lo; sp = spare(S); return Math.max(0, lim(function (i) { return sp[i] || 0; })); } // 留不留都一樣多時，不必翻整張菜單
   function canBatch(S, ref) { var p = ref.split('/'), it = item(S, p[0]), g = has(C.goods, p[1]) && C.goods[p[1]]; return !!(it && g && g.dish && S.lv >= g.lv && !no(S, 'make', p[1]) && !no(S, 'auto', p[1]) && C.fu[it.k].role === C.rec(p[1]).eq && !bakeAt(S, p[0]) && amount(S, p[1]) > 0); }
   function batches(S, w, freeEq) { // [[設備/商品, 急不急]…]
     if (!S.shop || S.shop.view) return []; var o = [], seen = {}, see = function (k) { if (k && C.goods[k].cut) { if (no(S, 'auto', k)) return; k = C.goods[k].cut; } if (!k || seen[k] || !C.goods[k].dish || no(S, 'make', k) || no(S, 'auto', k)) return; seen[k] = 1; var r = C.rec(k).eq, q; if (C.job[w.k].can.indexOf(r) < 0 || w.off[r] || S.lv < C.goods[k].lv || !amount(S, k) || S.jobs.some(function (j) { return j.k === 'batch' && j.ref.split('/')[1] === k; })) return; q = freeEq(S, r).filter(function (e) { return !bakeAt(S, e.id) && (!byOf(S, k) || byOf(S, k) === e.id); })[0]; if (q) o.push([q.id + '/' + k, C.goods[k].bday ? -99 : -short(S, k)]); }; C.bday.wants(S).forEach(see); C.sliced(S).forEach(see); list(S).forEach(function (it) { if (!shut(S, it.id)) sh(S, it.id).set.slice(0, cap(S, it.id)).forEach(see); }); return o;
