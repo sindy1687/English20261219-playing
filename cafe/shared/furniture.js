@@ -273,7 +273,18 @@
     'tv-crystal': { name: '水晶電視', cat: 'deco', price: 1600, lv: 15, size: [1, 1], dirs: 4, deco: 30, nw: 47 },
     'toy-table': { name: '積木遊戲桌', cat: 'deco', price: 700, lv: 6, size: [1, 1], dirs: 4, deco: 14, nw: 47 },
     'musicbox': { name: '水晶音樂盒', cat: 'deco', price: 1400, lv: 14, size: [1, 1], dirs: 4, deco: 27, nw: 47 },
-    'sign-gold': { name: '金框菜單立牌', cat: 'deco', price: 350, lv: 3, size: [1, 1], dirs: 4, deco: 8, nw: 47 }
+    'sign-gold': { name: '金框菜單立牌', cat: 'deco', price: 350, lv: 3, size: [1, 1], dirs: 4, deco: 8, nw: 47 },
+    /* 等候 1（規則 51）：坐好幾位的長椅和沙發，1 人 1 格；seat＝幾位，hole＝L 型的缺角（那一格可以走） */
+    'bench-wood': { name: '木製長椅', cat: 'seat', price: 450, lv: 3, size: [1, 3], dirs: 4, role: 'chair', seat: 3, use: 'around', deco: 6, nw: 51 },
+    'sofa-love': { name: '紫絨雙人沙發', cat: 'seat', price: 1500, lv: 12, size: [1, 2], dirs: 4, role: 'chair', seat: 2, use: 'around', deco: 18, nw: 51 },
+    'sofa-love2': { name: '紫絨抱枕雙人沙發', cat: 'seat', price: 1500, lv: 12, size: [1, 2], dirs: 4, role: 'chair', seat: 2, use: 'around', deco: 18, nw: 51 },
+    'bench-plush': { name: '紫絨三人長椅', cat: 'seat', price: 1900, lv: 13, size: [1, 3], dirs: 4, role: 'chair', seat: 3, use: 'around', deco: 22, nw: 51 },
+    'bench-royal': { name: '皇家長椅', cat: 'seat', price: 1600, lv: 14, size: [1, 2], dirs: 4, role: 'chair', seat: 2, use: 'around', deco: 19, nw: 51 },
+    'sofa-red': { name: '紅絨三人沙發', cat: 'seat', price: 2600, lv: 18, size: [1, 3], dirs: 4, role: 'chair', seat: 3, use: 'around', deco: 30, nw: 51 },
+    'sofa-red2': { name: '紅絨抱枕三人沙發', cat: 'seat', price: 2600, lv: 18, size: [1, 3], dirs: 4, role: 'chair', seat: 3, use: 'around', deco: 30, nw: 51 },
+    'sofa-star': { name: '星空三人沙發', cat: 'seat', price: 3000, lv: 20, size: [1, 3], dirs: 4, role: 'chair', seat: 3, use: 'around', deco: 35, nw: 51 },
+    'sofa-corner': { name: '紫絨 L 型沙發', cat: 'seat', price: 3600, lv: 22, size: [2, 2], dirs: 2, role: 'chair', seat: 3, use: 'around', hole: 1, deco: 42, nw: 51 },
+    'sofa-long': { name: '紫絨長排沙發', cat: 'seat', price: 4000, lv: 24, size: [1, 5], dirs: 4, role: 'chair', seat: 5, use: 'around', deco: 46, nw: 51 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };

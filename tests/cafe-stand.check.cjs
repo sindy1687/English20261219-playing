@@ -33,6 +33,6 @@ function main() {
   { const S = shop(8), T = C.save.load(C.save.dump(S)); for (const q of [S, T]) { must(q, 'crew', crew(q)[2].id, 'at', [10, 8]); M.open(q); step(q, 4000); } ok('網頁和雲端算出來一樣', C.hash ? C.hash(S) === C.hash(T) : C.save.dump(S) === C.save.dump(T)); }
 
   /* 5. 畫面和雲端 */
-  { const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r/g, ''), g = rd('GAS/星語咖啡館.gs'); ok('雲端規則一致', g.includes('C.stand = { set: set') && /rules: 50/.test(g)); ok('雲端還沒更新時先藏起來', /rv < 37\) C\.cfg\.stand = 0/.test(rd('cafe/client/cloud.js'))); const w = rd('cafe/client/work.js'); ok('按鈕都有接上', ['wk-spot', 'wk-face', 'wk-ok', 'wk-auto'].every(k => w.includes('data-a="' + k) && w.includes("'" + k + "'"))); ok('點員工可以選', rd('cafe/client/main.js').includes('C.work.spot(id)')); }
+  { const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r/g, ''), g = rd('GAS/星語咖啡館.gs'); ok('雲端規則一致', g.includes('C.stand = { set: set') && /rules: 51/.test(g)); ok('雲端還沒更新時先藏起來', /rv < 37\) C\.cfg\.stand = 0/.test(rd('cafe/client/cloud.js'))); const w = rd('cafe/client/work.js'); ok('按鈕都有接上', ['wk-spot', 'wk-face', 'wk-ok', 'wk-auto'].every(k => w.includes('data-a="' + k) && w.includes("'" + k + "'"))); ok('點員工可以選', rd('cafe/client/main.js').includes('C.work.spot(id)')); }
   console.log((fail ? '❌ 失敗 ' + fail + '，' : '✅ ') + '通過 ' + pass); process.exitCode = fail ? 1 : 0;
 }

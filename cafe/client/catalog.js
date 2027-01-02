@@ -56,7 +56,17 @@
     'chair-vip': ['chair', '金色雕花、紫色絨布的貴賓椅，四個方向都能擺。要正對著桌子才算有效座位。'], 'chair-crown': ['chair', '椅背有皇冠的紅絨椅，四個方向都能擺。要正對著桌子才算有效座位。'], 'sofa-plush': ['chair', '厚實的紫絨扶手沙發，坐 1 位客人，四個方向都能擺。要正對著桌子才算有效座位。'],
     'table-jade': ['small', '白玉桌面、金色桌腳的圓桌。'], 'table-ivory': ['small', '白玉桌面、金色桌腳的方桌。'], 'table-lace': ['large', '鋪著白綢蕾絲桌巾的長桌，占 2 格，六個位置可以擺椅子。'], 'table-gala': ['large', '鋪著紫色星紋桌巾的宴會長桌，占 2 格，六個位置可以擺椅子。'],
     'wc-royal': ['room', '紫金色的皇家馬桶。有客人使用時，前面會自動拉起屏風。使用方式和木製洗手間一樣。'], 'ar-royal': ['arch', '掛著紫色布幔的金色拱門，人可以從下面走過去。'], 'sc-star': ['wall', '三片式的紫色屏風，占 2 格，用來隔開座位。人不能穿過。'], 'sc-zodiac': ['wall', '繡著星座的三片式屏風，占 2 格，用來隔開座位。人不能穿過。'], 'pt-rope': ['wall', '金色立柱和紫色繩子，用來圈出排隊的地方。可以一格一格接起來，人不能穿過。'],
-    'mag-rack': ['art', '擺滿雜誌的木架。' + D], 'tv-crystal': ['art', '螢幕是紫水晶的古典電視。' + D], 'toy-table': ['art', '放著積木和小火車的圓桌，客人不能在這裡用餐。' + D], 'musicbox': ['art', '玻璃櫃裡裝著音樂盒。' + D], 'sign-gold': ['art', '金框的菜單立牌。' + D]
+    'mag-rack': ['art', '擺滿雜誌的木架。' + D], 'tv-crystal': ['art', '螢幕是紫水晶的古典電視。' + D], 'toy-table': ['art', '放著積木和小火車的圓桌，客人不能在這裡用餐。' + D], 'musicbox': ['art', '玻璃櫃裡裝著音樂盒。' + D], 'sign-gold': ['art', '金框的菜單立牌。' + D],
+    'bench-wood': ['chair', '樸素的木頭長椅，坐 3 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-love': ['chair', '金框的紫絨沙發，坐 2 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-love2': ['chair', '放著白色抱枕的紫絨沙發，坐 2 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'bench-plush': ['chair', '細金框的紫絨長椅，坐 3 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'bench-royal': ['chair', '椅背有皇冠雕花的長椅，坐 2 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-red': ['chair', '椅背有皇冠的紅絨沙發，坐 3 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-red2': ['chair', '放著白色抱枕的紅絨沙發，坐 3 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-star': ['chair', '繡著金色星星的藍絨沙發，坐 3 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。'],
+    'sofa-corner': ['chair', '轉角的紫絨沙發，坐 3 位，缺角那一格可以走或放小桌子。放在等候區給客人等位子，也可以正對著桌子用餐。只有開口朝下、朝上兩種方向。'],
+    'sofa-long': ['chair', '很長的紫絨沙發，坐 5 位。放在等候區給客人等位子，也可以正對著桌子用餐。四個方向都能擺。']
   };
   function get(k) { return C.fu[k] || C.skin[k]; }
   function sub(k) { return T[k] ? T[k][0] : ''; }
@@ -111,7 +121,7 @@
     else if (r === 'table') { if (id) { n = C.grid.seats(S).filter(function (c) { var t = C.grid.tableOf(S, c); return t && t.id === id; }).length; add(n, n ? '有 ' + n + ' 個座位可以用' : '旁邊還沒有面對桌子的椅子，客人不能坐'); } else { n = Object.keys(S.bag.fu).reduce(function (a, c) { return a + (C.fu[c] && C.fu[c].role === 'chair' ? S.bag.fu[c] : 0); }, 0); add(n, n ? '背包裡有 ' + n + ' 張椅子可以搭配' : '要另外準備椅子，客人才能坐'); } o.push(hand(S, ['serve'], '送餐')); }
     else if (r === 'pass') { o.push(hand(S, ['oven', 'stove', 'bar'], '放餐')); o.push(hand(S, ['serve'], '取餐')); if (id) { n = C.pass.steps(S, C.grid.get(S).id[id]); add(n >= 0 && n <= F.pass.far, n < 0 ? '設備走不到這座櫃子' : n > F.pass.far ? '離最近的設備 ' + n + ' 步，太遠會讓出餐變慢' : '離最近的設備 ' + n + ' 步'); } }
     else if (r === 'sink' || r === 'back' || r === 'ware') { [['sink', '洗碗台'], ['back', '髒餐具回收櫃'], ['ware', '乾淨餐具櫃']].forEach(function (q) { if (q[0] !== r) add(has(q[0]), has(q[0]) ? '店裡有' + q[1] : '還要擺一座' + q[1] + '，餐具才會開始循環'); }); if (r !== 'ware') o.push(hand(S, ['clean'], r === 'sink' ? '洗碗' : '收桌')); }
-    else if (r === 'chair') { if (!id) add(has('table'), has('table') ? '要正對著桌子才算座位' : '店裡還沒有桌子'); else if (!o.length) add(1, '正對著桌子，可以坐'); }
+    else if (r === 'chair') { if (!id) add(has('table'), has('table') ? '要正對著桌子才算座位' : '店裡還沒有桌子'); else if (!o.length) add(1, C.line.holds(S, C.grid.get(S).id[id]) ? '在等候區裡，給客人等位子用' : '正對著桌子，可以坐'); if (!id && f.seat > 1 && F.line) add(1, '放進等候區，可以坐 ' + f.seat + ' 位等位子的客人'); }
     else if (f.shelf) { L = Object.keys(C.goods).filter(function (g) { return f.shelf.take.indexOf(C.goods[g].type) >= 0; }); n = L.filter(function (g) { return C.biz.lvG(S, g) <= S.lv; }); s = id && C.shop.sh(S, id); if (!n.length) add(0, '店鋪 ' + Math.min.apply(null, L.map(function (g) { return C.goods[g].lv; })) + ' 級才有這一類商品可以賣'); else if (s && !s.set.some(Boolean)) add(0, '還沒有設定要賣的商品，完成建造後點貨架設定'); else if (!s || !s.on.some(Boolean)) { s = n.some(function (g) { return C.shop.have(S, g); }); add(s, s ? '倉庫裡有可以賣的商品' : '倉庫裡沒有這一類商品，要先進貨或製作'); } else add(1, '架上有商品'); o.push(hand(S, ['fill'], '補貨')); }
     else if (r === 'wc') { add(has('basin'), has('basin') ? '店裡有洗手台' : '店裡沒有洗手台，客人不會洗手'); o.push(hand(S, ['clean'], '打掃')); } else if (r === 'bin') { add(has('wc'), has('wc') ? '店裡有洗手間' : '店裡沒有洗手間，現在用不到'); add(S.sp && S.sp.bag, S.sp && S.sp.bag ? '有 ' + S.sp.bag + ' 個垃圾袋' : '沒有垃圾袋，倒垃圾前要先買'); o.push(hand(S, ['clean'], '倒垃圾')); } else if (r === 'basin' || k === 'wc-rack') { add(has('wc'), has('wc') ? '店裡有洗手間' : '店裡沒有洗手間，現在用不到'); if (r === 'basin') o.push(hand(S, ['clean'], '打掃')); } else if (k === 'pantry') o.push(hand(S, ['fill'], '補貨')); else if (F.recv && k === F.recv.k) { if (id) { n = S.shop && S.shop.rc === id; add(n, n ? '這一座是配送接收區' : '完成建造後點它，可以設成配送接收區'); } o.push(hand(S, ['fill'], '搬貨')); }
     return o;

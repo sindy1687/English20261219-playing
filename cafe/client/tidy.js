@@ -13,7 +13,7 @@
   /* 照一組參數排一次。排不下就回傳 null */
   function lay(S, o) {
     var f = C.land.frame(S, 0), w = f[2], h = f[3], e = R.entry(S), T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: [], bag: S.bag }, occ = {}, keep = {}, own = {}, bad = 0, zone = {}, L = big(S);
-    var move = S.items.filter(function (it) { var q = C.fu[it.k]; return !R.floor(it.x) && !q.wall && !q.st; }), id = {}; move.forEach(function (it) { id[it.id] = 1; }); T.items = S.items.filter(function (it) { return !id[it.id]; });
+    var move = S.items.filter(function (it) { var q = C.fu[it.k]; return !R.floor(it.x) && !q.wall && !q.st && !(q.role === 'chair' && (q.seat > 1 || C.line.holds(S, it))); }), id = {}; move.forEach(function (it) { id[it.id] = 1; }); T.items = S.items.filter(function (it) { return !id[it.id]; });
     function key(x, y) { return x + ',' + y; } function open(x, y) { return R.inside(S, x, y) && x < C.cfg.floors.gap - 1 && !occ[key(x, y)]; }
     T.items.forEach(function (it) { if (C.fu[it.k].wall || R.floor(it.x)) return; R.cells(it).forEach(function (c) { occ[key(c[0], c[1])] = 1; keep[key(c[0] + V[it.d][0], c[1] + V[it.d][1])] = 1; }); });
     [[0, 0], [1, 0], [2, 0]].forEach(function (v) { keep[key(e[0] + v[0], e[1])] = 1; });

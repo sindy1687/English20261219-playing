@@ -3,14 +3,20 @@
 (function (G) {
   'use strict';
   var C = G.CAFE = G.CAFE || {}, V = [[1, 0], [0, 1], [-1, 0], [0, -1]], MEM = new WeakMap();
-  function cells(it) { var s = C.fuSize(it.k, it.d), o = [], a, b; for (b = 0; b < s[1]; b++) for (a = 0; a < s[0]; a++) o.push([it.x + a, it.y + b]); return o; }
+  function cells(it) { if (it.of) return [[it.x, it.y]]; var s = C.fuSize(it.k, it.d), o = [], a, b; if (C.fu[it.k].hole) return it.d ? [[it.x + 1, it.y], [it.x, it.y + 1], [it.x + 1, it.y + 1]] : [[it.x, it.y], [it.x + 1, it.y], [it.x, it.y + 1]]; for (b = 0; b < s[1]; b++) for (a = 0; a < s[0]; a++) o.push([it.x + a, it.y + b]); return o; }
   /* 每次配置改變（S.lay 加 1）才重算 */
   function grid(S) {
     var g = MEM.get(S); if (g && g.lay === S.lay) return g;
     g = { lay: S.lay, W: S.W, H: S.H, open: C.land.mask(S), at: {}, id: {}, solid: new Uint8Array(S.W * S.H), dist: {}, memo: {} }; if (g.open) g.open.forEach(function (v, i) { if (!v) g.solid[i] = 1; });
-    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; if (!f.walk) g.solid[i] = 1; g.at[i] = it; }); });
+    S.items.forEach(function (it) { g.id[it.id] = it; var f = C.fu[it.k]; if (f.flat || f.wall) return; cells(it).forEach(function (c) { var i = c[1] * S.W + c[0]; if (!f.walk) g.solid[i] = 1; g.at[i] = it; }); if (f.role === 'chair' && f.seat > 1) parts(it).forEach(function (p) { g.id[p.id] = p; }); });
     MEM.set(S, g); return g;
   }
+  /* 坐好幾位的沙發：每一格當成一張椅子，編號是「家具編號~第幾格」，of＝原本的家具；fx＝正面那一格 */
+  function parts(it) {
+    var f = C.fu[it.k], o = [], i, x = it.x, y = it.y, one = function (x, y, d, n) { o.push({ id: it.id + '~' + o.length, of: it.id, k: it.k, x: x, y: y, d: d, fx: n || [x + V[d][0], y + V[d][1]] }); };
+    if (!f.hole) { for (i = 0; i < f.seat; i++) one(it.d % 2 ? x + i : x, it.d % 2 ? y : y + i, it.d); return o; } var h = it.d ? [x, y] : [x + 1, y + 1]; if (it.d) { one(x + 1, y, 2, h); one(x, y + 1, 3, h); one(x + 1, y + 1, 2, h); } else { one(x, y, 0, h); one(x + 1, y, 1, h); one(x, y + 1, 0, h); } return o;
+  }
+  function base(it) { return it.of || it.id; }
   function memo(S, k, f) { var m = grid(S).memo; return k in m ? m[k] : m[k] = f(); } // 同一個配置只算一次；拿到的陣列不要直接修改
   function inside(S, x, y) { if (!(x >= 0 && y >= 0 && x < S.W && y < S.H)) return false; var m = grid(S).open; return !m || m[y * S.W + x] === 1; } // 是不是店面（還沒買的土地不算）
   function wall(S, x, y, d) { return inside(S, x, y) && !(d ? inside(S, x - 1, y) : inside(S, x, y - 1)); } // 這一格的左後（d=1）或右後（d=0）是不是牆
@@ -33,7 +39,7 @@
   /* 使用這件家具時可以站的格子 */
   function spots(S, it) { return memo(S, 's' + it.id + it.x + ',' + it.y + ',' + it.d, function () { return spots_(S, it); }); }
   function spots_(S, it) {
-    var f = C.fu[it.k], o = [], v = V[it.d];
+    var f = C.fu[it.k], o = [], v = V[it.d]; if (it.of) return free(S, it.fx[0], it.fx[1]) ? [it.fx] : spots(S, grid(S).id[it.of]); // 沙發：從正面坐下；正面是桌子就從旁邊
     if (f.use === 'front' || f.use === 'both') { (f.use === 'both' ? [v, V[(it.d + 2) % 4]] : [v]).forEach(function (v) { cells(it).forEach(function (c) { if (free(S, c[0] + v[0], c[1] + v[1])) o.push([c[0] + v[0], c[1] + v[1]]); }); }); return o; }
     cells(it).forEach(function (c) { V.forEach(function (w) { var x = c[0] + w[0], y = c[1] + w[1]; if (free(S, x, y) && !o.some(function (p) { return p[0] === x && p[1] === y; })) o.push([x, y]); }); }); return o;
   }
@@ -43,7 +49,7 @@
   function near(S, x, y, L) { var b = null, bd = 1e9; L.forEach(function (p) { var d = dist(S, p[0], p[1])[y * S.W + x]; if (d >= 0 && d < bd) { bd = d; b = p; } }); return b; } // 離 (x, y) 最近、走得到的一格
   function tableOf(S, ch) { return memo(S, 't' + ch.id + ch.x + ',' + ch.y + ',' + ch.d, function () { return tableOf_(S, ch); }); }
   function tableOf_(S, ch) { var x = ch.x + V[ch.d][0], y = ch.y + V[ch.d][1], t = inside(S, x, y) && grid(S).at[y * S.W + x]; return t && C.fu[t.k].role === 'table' ? t : null; } // 椅子面對的桌子
-  function role(S, r) { return memo(S, 'r' + r, function () { return S.items.filter(function (it) { return C.fu[it.k].role === r; }); }); }
+  function role(S, r) { return memo(S, 'r' + r, function () { var L = S.items.filter(function (it) { return C.fu[it.k].role === r; }); return r !== 'chair' || !L.some(function (it) { return C.fu[it.k].seat > 1; }) ? L : L.reduce(function (o, it) { return o.concat(C.fu[it.k].seat > 1 ? parts(it) : [it]); }, []); }); }
   function entry(S) { return memo(S, 'entry', function () { for (var x = 0; x < S.W - 1 && !inside(S, x, S.door); x++); return x; }) === 0 ? [0, S.door] : [grid(S).memo.entry, S.door]; } // 大門：這一排最外面的格子
   function canPlace(S, it, skip) { // 回傳空字串＝可以放，否則是原因
     var f = C.fu[it.k], bad = '';
@@ -80,7 +86,8 @@
     [['oven', '烤爐'], ['bar', '飲品吧台'], ['register', '收銀台'], ['stove', '魔法爐台'], ['self', '自助結帳機']].forEach(function (r) {
       var L = role(S, r[0]); if (!L.length && r[0] !== 'stove' && r[0] !== 'self' && (r[0] === 'register' ? C.biz.food(S) || !role(S, 'self').length : C.biz.food(S))) err.push({ t: '還沒有擺放' + r[1], ids: [] }); L.forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: r[1] + '的正面走不到', ids: [it.id] }); });
     });
-    role(S, 'chair').forEach(function (c) { var t = tableOf(S, c); if (!t) return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [c.id] }); if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [c.id] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
+    var some = {}; role(S, 'chair').forEach(function (c) { if (c.of && tableOf(S, c)) some[c.of] = 1; });
+    role(S, 'chair').forEach(function (c) { if (C.line.holds(S, c)) { if (!ok(spots(S, c)) && !some[base(c)]) { some[base(c)] = 1; warn.push({ t: '等候區有椅子走不到，客人不會坐', ids: [base(c)] }); } return; } var t = tableOf(S, c); if (!t) { if (some[c.of]) return; if (c.of) some[c.of] = 1; return warn.push({ t: '有椅子沒有面對桌子，客人不會坐', ids: [base(c)] }); } if (!ok(spots(S, c))) return err.push({ t: '有椅子走不到', ids: [base(c)] }); if (!ok(spots(S, t))) return err.push({ t: '有桌子走不到，無法送餐', ids: [t.id] }); seats.push(c); });
     role(S, 'stair').forEach(function (it) { if (!ok(spots(S, it))) err.push({ t: C.fu[it.k].name + '走不到', ids: [it.id] }); });
     role(S, 'shelf').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + (C.fu[it.k].use === 'both' ? '前後兩面都' : '的正面') + '走不到，客人拿不到商品', ids: [it.id] }); });
     role(S, 'pass').forEach(function (it) { if (!ok(spots(S, it))) warn.push({ t: C.fu[it.k].name + '前後兩面都走不到，餐點會照原本的方式送', ids: [it.id] }); });
@@ -93,11 +100,11 @@
     return { ok: !err.length, err: err, warn: warn, seats: seats };
   }
   /* 擺了（或移動了）這一件之後，會不會讓原本走得到的地方變成走不到；回傳原因，不會＝空字串 */
-  function stuck(S) { var e = entry(S), m = dist(S, e[0], e[1]), o = {}; S.items.forEach(function (it) { var r = C.fu[it.k].role; if (!r || r === 'chair' && !tableOf(S, it)) return; if (!spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; })) o[it.id] = it.k; }); return o; }
+  function stuck(S) { var e = entry(S), m = dist(S, e[0], e[1]), o = {}; S.items.forEach(function (it) { var r = C.fu[it.k].role; if (!r || r === 'chair' && !(C.fu[it.k].seat > 1 ? parts(it) : [it]).some(function (c) { return tableOf(S, c); })) return; if (!spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; })) o[it.id] = it.k; }); return o; }
   function blocks(S, it) {
     var f = C.fu[it.k], T, a, b, k; if (f.flat || f.wall || f.walk) return ''; T = { W: S.W, H: S.H, door: S.door, land: S.land, lay: 1, items: S.items.filter(function (o) { return o.id !== it.id; }).concat([it]) }; a = memo(S, 'stuck', function () { return stuck(S); }); b = stuck(T);
     k = Object.keys(b).filter(function (i) { return i !== it.id && !(i in a); }); return k.length ? '會擋住通往' + C.fu[b[k[0]]].name + '的路' : '';
   }
   function seats(S) { var g = grid(S); if (!g.seats) g.seats = check(S).seats; return g.seats; }
-  C.grid = { lines: lines, wcLine: wcLine, stuck: stuck, floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
+  C.grid = { parts: parts, base: base, lines: lines, wcLine: wcLine, stuck: stuck, floor: floor, port: port, wall: wall, here: here, blocks: blocks, V: V, memo: memo, get: grid, cells: cells, inside: inside, free: free, dist: dist, path: path, spots: spots, staffSpots: staffSpots, near: near, tableOf: tableOf, role: role, entry: entry, canPlace: canPlace, check: check, seats: seats };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -72,8 +72,8 @@
       z = C.regs.of(S, g); if (z && !m.rg) { m.rg = { n: z.n, s: z.s, b: z.b, m: z.m, f: C.reg.fav(z, 'f') }; } z = m.rg; if (ch && p.st === 'enter') hello(S, g, z);
       /* 進店、座位 */
       if (ch && p.st === 'enter') { if (!b && g.st === 'seat') { n = seatFree(S); if (likes(g, 'seats') || rnd() < .25) tone(g, 'seats', n >= 5 ? 'g' : 'm', 1, V(S)); } else if (b && g.st !== 'pay' && f.kinds && !g.bd && (likes(g, 'variety') || rnd() < .3)) tone(g, 'variety', f.kinds <= O.kinds ? 'b' : 'm', 1, V(S)); else if (rnd() < .5) env(S, g); }
-      if (g.st === 'wait' && g.t > 6) { if (left < O.wait[2]) say(g, L.cat.seats.b, 'bad2', 6, 'seat2', V(S, { 等待時間: Math.round(g.t) })); else if (left < O.wait[0]) say(g, L.cat.seats.b, 'bad', 5, 'seat1', V(S, { 等待時間: Math.round(g.t) })); }
-      if (s.sit && !p.sit && g.seat && (k = C.econ.item(S, g.seat)) && C.fu[k.k] && (likes(g, 'chair') || rnd() < .3)) { v = C.fu[k.k]; tone(g, 'chair', v.deco >= O.chair[1] ? 'g' : v.deco >= O.chair[0] ? 'm' : 'b', 1, V(S, { 座位類型: v.name })); }
+      if (g.st === 'wait' && g.t > 6) { var sb = L.cat.seats.b; if (g.sit && Array.isArray(sb)) sb = sb.filter(function (x) { return !/站/.test(x); }); if (left < O.wait[2]) say(g, sb, 'bad2', 6, 'seat2', V(S, { 等待時間: Math.round(g.t) })); else if (left < O.wait[0]) say(g, sb, 'bad', 5, 'seat1', V(S, { 等待時間: Math.round(g.t) })); }
+      if (s.sit && !p.sit && g.seat && (k = R.get(S).id[g.seat]) && C.fu[k.k] && (likes(g, 'chair') || rnd() < .3)) { v = C.fu[k.k]; tone(g, 'chair', v.deco >= O.chair[1] ? 'g' : v.deco >= O.chair[0] ? 'm' : 'b', 1, V(S, { 座位類型: v.name })); }
       /* 逛貨架 */
       if (b && !g.bd) {
         if (g.st === 'walk' && ch && s.k && rnd() < .35) say(g, X.seek, 'shop', 1, 'seek', V(S, { 商品名稱: nm(s.k) }), 0);
