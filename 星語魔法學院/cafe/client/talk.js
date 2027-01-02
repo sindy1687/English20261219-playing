@@ -121,7 +121,7 @@
   }
   /* ---------- 模擬傳來的事件 ---------- */
   var NOTE = { q: ['quality', 'g', '餐點名稱'], f: ['speed', 'g'], d: ['decor', 'g'], r: ['staff', 'g'], v: ['variety', 'g'], n: ['wc', 'g'], b: ['wc', 'b'], h: ['wc', 'b'], m: ['clean', 'b'], c: ['more', 'b'], k: ['stock', 'b', '商品名稱'] };
-  var WORD = { w: ['late', 'wait', 5], o: ['out', 'bad', 5], t: ['line', 'bad', 5], e: ['tp', 'bad', 5], l: ['soap', 'bad', 5], a: ['smell', 'bad', 5], u: ['self', 'good', 2], i: ['cart', 'good', 2], y: ['heat', 'good', 2], g: ['wrap', 'good', 2], B: ['bday', 'good', 3], j: ['bday2', 'bad', 5], z: ['togo', 'wait', 3], x: ['none', 'plain', 1] };
+  var WORD = { w: ['late', 'wait', 5], o: ['out', 'bad', 5], t: ['line', 'bad', 5], e: ['tp', 'bad', 5], l: ['soap', 'bad', 5], a: ['smell', 'bad', 5], u: ['self', 'good', 2], i: ['cart', 'good', 2], y: ['heat', 'good', 2], g: ['wrap', 'good', 2], B: ['bday', 'good', 3], V: ['vips', 'good', 3], G: ['vipg', 'good', 3], H: ['viph', 'bad', 5], j: ['bday2', 'bad', 5], z: ['togo', 'wait', 3], x: ['none', 'plain', 1] };
   function hear(S, o) { // 意見簿記下一件事的同時，客人說出來
     var g = S.guests.filter(function (x) { return x.id === o.id; })[0], e, v, n; if (!g) return; e = (g.ev || []).filter(function (x) { return x[0] === o.c; })[0] || []; v = V(S, typeof e[2] === 'number' ? { 等待時間: e[2] } : {}); n = S.orders[g.o]; if (n) v.餐點名稱 = nm(n.dish); if (o.c === 'c' && g.wd) v.餐點名稱 = nm(g.wd); if (typeof e[2] === 'string') v[C.goods[e[2]] && o.c === 'k' ? '商品名稱' : '餐點名稱'] = nm(e[2]);
     if (o.c === 'k' && typeof e[2] === 'string') miss[e[2]] = 1; if (NOTE[o.c]) tone(g, NOTE[o.c][0], NOTE[o.c][1], 3, v, 'n' + o.c); else if (WORD[o.c]) say(g, X[WORD[o.c][0]], WORD[o.c][1], WORD[o.c][2], 'n' + o.c, v); flush();

@@ -179,7 +179,7 @@
     var b = c && c.of && R.get(S).id[c.of], s, m; if (!b) return; if (long(b)) return void v.c.setDepth((c.x + c.y + (g.d < 2 ? 1 : -1)) * 10 + (g.d < 2 ? .5 : -.5)); s = C.fuSize(b.k, b.d); m = b.x + b.y + (s[0] + s[1]) / 2 - 1; v.c.setDepth(m * 10 + (g.d < 2 ? 4 : -4) + (c.x + c.y - m));
   }
   function ticket(v, g, top) { // 頭上的號碼牌；回傳高度
-    var on = g.qn && (g.st === 'wait' || g.st === 'hold' || g.cd !== undefined && g.st === 'seat'), t = on ? C.line.no(g.qn) : ''; if (!on) { if (v.no) v.no.setVisible(false); return 0; }
+    var on = g.qn && (g.st === 'wait' || g.st === 'hold' || g.cd !== undefined && g.st === 'seat'), t = on ? C.line.no(g) : ''; if (!on) { if (v.no) v.no.setVisible(false); return 0; }
     if (!v.no) { v.no = sc.add.text(0, 0, '', { fontFamily: '"Noto Sans TC","Microsoft JhengHei",sans-serif', fontSize: '11px', fontStyle: '700', color: '#fff6dc', backgroundColor: '#4a2378', padding: { x: 5, y: 2 }, resolution: 2 * dpr }).setOrigin(.5, 1); v.c.add(v.no); } if (v.no.text !== t) v.no.setText(t); v.no.setBackgroundColor(g.cd !== undefined ? '#b8860b' : '#4a2378').setVisible(true).setScale(tagK()).setPosition(0, -top - 2); return 20 * tagK();
   }
   function moodBar(v, g, top) {
@@ -294,7 +294,7 @@
     if (k === 'shine') { if (!on1(o.x)) return; var si = S.items.filter(function (i) { return i.id === o.id; })[0], sy = Yy(o.x, o.y) - (si ? 44 : 8), m; fx(sc.add.image(X(o.x, o.y), sy, 'hy-shine').setScale(.5), 1.1, -10, 0, .35); for (m = 0; m < 6; m++) fx(sc.add.image(X(o.x, o.y) + (Math.random() - .5) * 46, sy + (Math.random() - .5) * 40, 'star').setScale(.26), .9, -34 - Math.random() * 20, (Math.random() - .5) * 30); return; }
     var v; if ((k === 'pay' || k === 'day') && V.me) V.me.joy = T + 1.3; if (k === 'slv' && V[o.id]) { V[o.id].joy = T + 1.6; say(V[o.id].c.x, V[o.id].c.y - V[o.id].h - 4, 'Lv.' + o.lv, '#ffe26a', 1); } if (k === 'pay') { v = V[o.g.id]; if (v) { say(v.c.x, v.c.y - v.h - 4, '+' + o.v + (o.t > 1 ? '（' + o.t + ' 份）' : '') + (o.q ? ' ' + C.cfg.quality[o.q][1] : ''), o.q > 1 ? '#ffe26a' : '#fff6dc', 1); for (var i = 0; i < 4 + o.q * 2; i++) fx(sc.add.image(v.c.x + (Math.random() - .5) * 40, v.c.y - 40 - Math.random() * 30, 'star').setScale(.3), .9, -50 - Math.random() * 30, (Math.random() - .5) * 60); } }
     else if (k === 'grab') { v = V[o.id]; var r = rack(o.at); if (v && r) fly(r, o.i, o.k, v); } else if (k === 'fill' && !o.by) { r = rack(o.id); if (r) say(r.x, r.y - (A.rack[r.k].h + 8), '+' + o.L.length, '#c8f5b4', 1); }
-    else if (k === 'called') { v = V[o.id]; if (v) say(v.c.x, v.c.y - v.h - 30, C.line.no(o.qn) + (o.cr ? ' 請盡快入座' : ' 請入座'), '#ffe26a', 1); }
+    else if (k === 'called') { v = V[o.id]; if (v) say(v.c.x, v.c.y - v.h - 30, C.line.no(o) + (o.cr ? ' 請盡快入座' : ' 請入座'), '#ffe26a', 1); }
     else if (k === 'serve') { v = V[o.id]; if (v) fx(sc.add.image(v.c.x, v.c.y - v.h - 6, 'star').setScale(.45), .8, -30); }
   }
   /* ---------- 鏡頭 ---------- */
