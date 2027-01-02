@@ -15,8 +15,7 @@
   function set(k, v) { var p = get(); p[k] = k === 'n' ? Math.max(1, Math.min(10, Math.round(+v) || 1)) : v; pref = p; try { localStorage.setItem('cafe_talk', JSON.stringify(p)); } catch (e) { } B = {}; }
   function shown(k, p) { var m = get().m; return m === 'all' || m === 'key' && (p >= 3 || k === 'bad') || m === 'bad' && (k === 'bad' || k === 'bad2'); }
   /* ---------- 顧客類型：由編號和客人種類固定算出來 ---------- */
-  var FIT = { student: 'pupil pupil sweet saver friends', resident: 'easy family hygiene saver shopper worker', adventurer: 'hero hero tourist gourmet', professor: 'picky enjoy collect hygiene', merchant: 'worker saver collect shopper', noble: 'lord enjoy gourmet couple', royal: 'lord lord picky gourmet', spirit: 'easy enjoy couple tourist', guardian: 'collect easy enjoy picky' };
-  function type(g) { var z = ST && C.regs.of(ST, g); if (z && z.n + 1 >= F.reg.loyal) return 'loyal'; var s = (g.rg || g.id) + g.k, h = 7, i, a = (FIT[g.k] || 'easy').split(' '); for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return a[((h ^ h >>> 9) >>> 0) % a.length]; }
+  function type(g) { return C.mind.nature(ST, g); }
   var TASTE = { sweet: ['cake', '甜點、蛋糕'], bake: ['bread', '麵包、烘焙'], drink: ['drink', '飲料'], meal: ['snack', '正餐、零食'] };
   function taste(g) { return TASTE[C.guest[g.k].like]; }
   function likes(g, c) { return L.type[type(g)].like.indexOf(c) >= 0; }

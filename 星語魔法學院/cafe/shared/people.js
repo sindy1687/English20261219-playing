@@ -20,6 +20,12 @@
   C.crew = { waiter: '黑貓', cleaner: '小浣熊', chef: '小熊', barista: '水獺', cashier: '小松鼠', manager: '白狐', stocker: '柴犬', waiterb: '小綿羊', cleanerb: '小倉鼠', chefb: '小虎', baristab: '小鹿', cashierb: '小龍貓', managerb: '黑狼', stockerb: '小牛', waiterc: '綿羊女僕', baristac: '貓耳咖啡師', baristad: '藍貓飲料師', chefc: '兔耳甜點師', chefd: '松鼠烘焙師', chefe: '貓熊小廚師', stockerc: '柴犬送貨員' }; // 畫面上顯示是哪一位
   C.looks = { waiter: 2, barista: 3, chef: 4, stocker: 2 }; // 員工的 lk 最大到幾（規則 41）：0 原本那位、1＝b、2＝c、3＝d、4＝e；沒寫的職業只到 1
   C.staffName3 = ['可可豆', '草莓', '泡芙', '墨墨', '雪球', '藍藍', '小熊貓', '蜂蜜', '奶茶', '栗寶', '小湯圓', '芋圓', '波波', '蘇打', '麥穗', '小藍莓', '拿鐵', '桃桃', '阿柴', '橘子']; // 規則 41 新員工的名字，不和上面重複
+  /* 18 種個性：care 在意的事（代號見 config.js 的 mind），good、bad 好事和壞事另外的倍率 */
+  C.nature = {
+    gourmet: { care: 'qy' }, worker: { care: 'fwpWQ' }, pupil: { care: '$Dd' }, lord: { care: 'drm', bad: 1.1 }, hero: { care: 'fkwWF' }, sweet: { care: 'qvF' }, collect: { care: 'vdF' }, shopper: { care: 'vikF' }, saver: { care: '$D' }, hygiene: { care: 'mnbhelaC' },
+    enjoy: { care: 'Sd' }, family: { care: 'sTzmC' }, friends: { care: 'scrT' }, couple: { care: 'dS' }, tourist: { care: 'dvg' }, loyal: { care: 'r', good: 1.2, bad: 0.8 }, picky: { care: 'qm', good: 0.8, bad: 1.3 }, easy: { care: '', good: 1, bad: 0.5 }
+  };
+  C.fit = { student: 'pupil pupil sweet saver friends', resident: 'easy family hygiene saver shopper worker', adventurer: 'hero hero tourist gourmet', professor: 'picky enjoy collect hygiene', merchant: 'worker saver collect shopper', noble: 'lord enjoy gourmet couple', royal: 'lord lord picky gourmet', spirit: 'easy enjoy couple tourist', guardian: 'collect easy enjoy picky' };
   C.say = {
     good: ['太好喝了！', '下次還要來！', '這裡好漂亮！', '幸福的味道～'], ok: ['還不錯喔。', '謝謝招待。', '味道剛剛好。'], bad: ['等好久…', '我先走了。', '下次再來看看…'], sold: ['想吃的賣完了…']
   };

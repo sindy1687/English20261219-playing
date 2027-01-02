@@ -51,5 +51,7 @@
   Object.keys(CAT).forEach(function (k) { var a = CAT[k]; CAT[k] = { n: a[0], g: cut(a[1]), m: cut(a[2]), b: cut(a[3]) }; });
   Object.keys(SHOP).forEach(function (k) { var a = SHOP[k]; SHOP[k] = { n: a[0], in: cut(a[1]), buy: cut(a[2]), good: cut(a[3]), bad: cut(a[4]) }; });
   Object.keys(EXT).forEach(function (k) { EXT[k] = cut(EXT[k]); }); Object.keys(TYPE).forEach(function (k) { var a = TYPE[k]; TYPE[k] = { n: a[0], like: a[1].split(' '), own: cut(a[2]) }; });
-  C.lines = { cat: CAT, shop: SHOP, ext: EXT, type: TYPE };
+  /* 心情變化的原因：意見簿已經有的沿用意見簿的名稱，這裡只放多出來的（代號見 config.js 的 mind） */
+  var MIND = { F: '買到喜歡的商品', S: '座位很舒服', C: '店裡很整潔', $: '價格划算', W: '等餐太久', Q: '結帳排隊太久', T: '等座位太久', D: '價格太貴', A: '貨架走不到', X: '送錯餐點', K: '餐具不乾淨', L: '餐點品質不佳' };
+  C.lines = { mind: MIND, cat: CAT, shop: SHOP, ext: EXT, type: TYPE };
 })();
