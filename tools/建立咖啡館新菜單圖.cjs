@@ -3,6 +3,7 @@
 const sharp = require('sharp'), path = require('path'), R = path.join(__dirname, '..');
 const cake = (f, s) => [f, 6, 2, s.split(' ').map(k => 'gd-kw_' + k).concat(s.split(' ').map(k => 'gd-ks_' + k))], dish = (f, p, s) => [f, 4, 4, s.split(' ').map(k => 'di-' + p + '_' + k)];
 const L = [
+  ['商品-生活雜貨', 4, 3, 'rag brush broom bucket basket box hanger umbrella pan pillow clock can'.split(' ').map(k => 'gd-q_' + k)],
   cake('蛋糕-01新口味', 'orange velvet tiramisu caramel rose sea'), cake('蛋糕-04魔法學院', 'blackcat rabbit rainbow forest2 royal sunset'), cake('蛋糕-05水果', 'mango peach grape kiwi cherry pine'), cake('蛋糕-06茶香堅果派', 'earl sesame bean pumpkin apple peanut'), cake('蛋糕-07動物', 'shiba panda frog chick penguin owl'), cake('蛋糕-08四季節日', 'sakura melon maple snow lantern wreath'),
   dish('餅乾-01經典-無盤子', 'ck', 'choc double swirl oat matcha velvet lemon straw sand peanut tile check window caramel finger palm'),
   dish('餅乾-02造型', 'ck', 'ginger cat bear bunny paw moon cloud rainbow witch book potion key crown sakura snow pumpkin'),

@@ -8,7 +8,8 @@
     tgt: 1,                       // 每座櫃子的最低、目標庫存，指定設備（規則 28）
     pur: { ing: 99, goods: 40, step: [0, 500, 1000, 2000, 3000, 5000, 10000, 20000] }, // 自動進貨（規則 29）：每種原料、商品最多補到幾份；每個營業日的預算、另外保留的咖啡幣可以選的金額（0＝不限、不保留）
     recv: { k: 'flatcart', load: 1, each: 0.05, put: 0.6, box: 12, ab: 2, wait: 90 }, // 配送接收區（規則 30）：哪一種家具可以當接收區；搬一趟：裝貨秒數、每件多幾秒、放進倉庫幾秒；一趟搬幾件（每點能力再加 ab）；幾秒沒有人來搬，送貨員就自己搬進倉庫
-    biz: { hot: 1.5, flow: 1.4, kit: { n: 2, shelf: ['sh-low', 'sh-wglass', 'sh-fmini'], goods: ['teabag', 'honeypot', 'lavender', 'notebook', 'charm', 'b_loaf', 'c_choco', 'milkbox', 'starwater'] } }, // 營業項目（規則 31）：主打商品被挑中的倍率；不做餐飲時購物客人的倍率、1 級就能買幾座哪些貨架、哪些商品
+    daily: { who: { resident: 1.5 } }, // 雜貨（規則 43；0＝關掉）：哪些客人比較想買生活用品
+    biz: { hot: 1.5, flow: 1.4, kit: { n: 2, shelf: ['sh-low', 'sh-wglass', 'sh-fmini'], goods: ['teabag', 'honeypot', 'lavender', 'notebook', 'charm', 'b_loaf', 'c_choco', 'milkbox', 'starwater', 'q_rag', 'k_tp'] } }, // 營業項目（規則 31）：主打商品被挑中的倍率；不做餐飲時購物客人的倍率、1 級就能買幾座哪些貨架、哪些商品
     rep: { days: 14, items: 7, top: 10, off: { rate: 0.2, one: 1, two: 1.5, bag: 1.6 } }, // 各店報表（規則 32）：明細和商品排行各保留幾個營業日、排行列幾名；不做餐飲的離線：淨利倍率、1 位和 2 位以上補貨的人每分鐘賣幾件、每位客人買幾件
     rack: { due: [25, 50, 75, 100], def: 75, days: 7, top: 10, rich: 8, quick: 15 }, // 每座櫃子的設定（規則 34）：剩多少％以下才補（100＝有空格就補）、排行留幾天、每天幾座、架上幾種算種類豐富、幾秒內結完帳算方便
     dine: { set: [0, 20, 40, 60], def: 40, max: 24, half: 0.5, sec: { drink: [4, 6], snack: [4, 6], noodle: [8, 11], food: [7, 10] } }, // 買完坐下吃（規則 33）：想內用的比例可以選哪幾種、預設、整趟最多幾秒、有餐飲時最多占幾成座位、每樣吃幾秒
@@ -18,7 +19,7 @@
     conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
     slc: { keep: 3, sec: 5 }, // 點餐菜單賣切片（規則 40；0＝關掉）：上架後店裡至少留幾片、等幾秒以內算快
     stk: { def: { cake: 0, bread: 0, drink: 1, hot: 1 } }, // 成品優先供餐（規則 39；0＝關掉）：各類商品預設的供餐模式。0 成品優先、1 現點現做、2 只賣現有成品
-    rules: 42,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 43,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -151,9 +152,9 @@
       spare: 6,                                  // 廚師自動做成品時，每種原料至少留幾份給客人點的餐
       ships: 3,                                  // 同時最多幾批貨在路上
       sup: [ // 供應商：需要的等級、進價倍率、送到要幾秒（離線也算）、最少訂幾件、送哪幾類。街角批發（立刻到貨、原價）不用列在這裡
-        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'drink', 'gift', 'magic'] },
+        { key: 'bulk', name: '星空批發', lv: 10, rate: 0.88, sec: 150, min: 20, types: ['snack', 'daily', 'drink', 'gift', 'magic'] },
         { key: 'farm', name: '晨露農場', lv: 20, rate: 0.85, sec: 90, min: 10, types: ['fresh', 'cold', 'flower'] },
-        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'drink', 'gift', 'magic'] }
+        { key: 'port', name: '月港貿易', lv: 20, rate: 0.75, sec: 600, min: 80, types: ['snack', 'daily', 'drink', 'gift', 'magic'] }
       ],
       batch: 12, bake: [2, 0.8],                 // 一批最多幾份；時間＝料理秒數 ×（2＋0.8×份數）
       money: { student: 130, resident: 180, adventurer: 220, professor: 260, merchant: 420, noble: 700, royal: 1200, spirit: 900, guardian: 1000 } // 每種客人的預算

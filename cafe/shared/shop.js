@@ -8,7 +8,7 @@
   'use strict';
   var C = G.CAFE = G.CAFE || {}, F = C.cfg, Q = F.shop, E = C.econ, R = C.grid, M = C.sim, X = M.kit; function no(S, t, k) { return C.sw.off(S, t, k); } function sold(S, it, k) { return C.sw.sold(S, it, k); } // 商品開關（在這個檔案最後面）
   function shut(S, id) { return C.rset.shut(S, id); } function canGet(S, it, k, g) { return sold(S, it, k) && C.rset.lets(S, it, k, g); } // shut：只給員工的備貨櫃；canGet：客人可以從這座拿這個商品（規則 34）
-  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮', flower: '花卉植物', magic: '魔法道具', hot: '熟食' };
+  C.goodsType = { cake: '蛋糕甜點', bread: '麵包餅乾', drink: '瓶裝飲料', snack: '小型商品', daily: '生活用品', gift: '禮盒', fresh: '生鮮蔬果', cold: '冷藏生鮮', flower: '花卉植物', magic: '魔法道具', hot: '熟食' };
   /* 向供應商進貨的商品：price 建議售價、cost 進貨價。圖片是 cafe/img/gd-<代號>.webp */
   C.goods = {
     teabag: { name: '香草茶包', type: 'snack', lv: 1, price: 36, cost: 21 }, lavender: { name: '薰衣草束', type: 'snack', lv: 1, price: 48, cost: 28 }, honeypot: { name: '蜂蜜罐', type: 'snack', lv: 2, price: 66, cost: 39 },
@@ -60,6 +60,10 @@
     h_soap: { name: '彩虹香皂', type: 'snack', lv: 13, price: 180, cost: 108, nw: 6 }, h_towel: { name: '緞帶毛巾', type: 'gift', lv: 19, price: 300, cost: 180, nw: 6 }, h_candle: { name: '星光蠟燭', type: 'gift', lv: 23, price: 330, cost: 198, nw: 6 },
     h_book: { name: '星語筆記本', type: 'gift', lv: 28, price: 390, cost: 234, nw: 6 }, h_pen: { name: '羽毛筆組', type: 'gift', lv: 36, price: 480, cost: 288, nw: 6 }, h_mug: { name: '貓咪馬克杯', type: 'gift', lv: 45, price: 580, cost: 348, nw: 6 },
     g_moon: { name: '月露珠', type: 'gift', lv: 50, price: 680, cost: 408, img: 'moon', nw: 6 },
+    /* 雜貨（規則 43）：生活用品；k_ 是整包的清潔用品，sup＝和店內自己用的哪一種可以互相搬（H.move） */
+    q_rag: { name: '抹布組', type: 'daily', lv: 3, price: 56, cost: 34, nw: 43 }, q_brush: { name: '木柄刷', type: 'daily', lv: 4, price: 64, cost: 38, nw: 43 }, q_bucket: { name: '水桶', type: 'daily', lv: 6, price: 98, cost: 59, nw: 43 }, q_broom: { name: '掃把畚箕組', type: 'daily', lv: 8, price: 145, cost: 87, nw: 43 }, q_basket: { name: '藤編收納籃', type: 'daily', lv: 11, price: 168, cost: 101, nw: 43 }, q_hanger: { name: '木衣架組', type: 'daily', lv: 12, price: 175, cost: 105, nw: 43 },
+    q_umbrella: { name: '紫色雨傘', type: 'daily', lv: 14, price: 190, cost: 114, nw: 43 }, q_box: { name: '布面收納盒', type: 'daily', lv: 16, price: 202, cost: 121, nw: 43 }, q_pan: { name: '平底鍋', type: 'daily', lv: 18, price: 212, cost: 127, nw: 43 }, q_can: { name: '澆水壺', type: 'daily', lv: 21, price: 226, cost: 136, nw: 43 }, q_clock: { name: '雙鈴鬧鐘', type: 'daily', lv: 24, price: 240, cost: 144, nw: 43 }, q_pillow: { name: '星星抱枕', type: 'daily', lv: 28, price: 262, cost: 157, nw: 43 },
+    k_tp: { name: '衛生紙（20 份）', type: 'daily', lv: 2, price: 34, cost: 20, sup: 'tp', nw: 43 }, k_soap: { name: '洗手乳（20 份）', type: 'daily', lv: 2, price: 34, cost: 20, sup: 'soap', nw: 43 }, k_det: { name: '清潔劑（10 份）', type: 'daily', lv: 3, price: 50, cost: 30, sup: 'det', nw: 43 }, k_aroma: { name: '芳香劑（5 份）', type: 'daily', lv: 5, price: 67, cost: 40, sup: 'aroma', nw: 43 }, k_bag: { name: '垃圾袋（10 份）', type: 'daily', lv: 6, price: 84, cost: 50, sup: 'bag', nw: 43 },
     /* 花店：切花有 keep，和生鮮一樣會過期；盆栽不會 */
     p_sprout: { name: '星苗小盆栽', type: 'flower', lv: 35, price: 260, cost: 156, nw: 7 }, p_daisy: { name: '雛菊花束', type: 'flower', lv: 35, price: 280, cost: 165, keep: 3, nw: 7 }, p_sun: { name: '向日葵花束', type: 'flower', lv: 36, price: 320, cost: 188, keep: 3, nw: 7 },
     p_rose: { name: '玫瑰花束', type: 'flower', lv: 38, price: 380, cost: 222, keep: 2, nw: 7 }, p_leaf: { name: '森語綠葉盆栽', type: 'flower', lv: 40, price: 400, cost: 240, nw: 7 }, p_pot: { name: '粉彩花盆', type: 'flower', lv: 42, price: 460, cost: 276, nw: 7 },
@@ -300,7 +304,7 @@
     wish(S, g, L, n);
   }
   function wish(S, g, L, n) { // 從 L 裡挑 n 件放進想買的清單
-    var w = function (x) { var p = price(S, x), q = C.goods[x], r = p / q.price; return p > g.buy.money ? 0.01 : C.biz.weight(S, x) * C.conv.weight(S, x) * (LIKE[C.guest[g.k].like] === q.type ? 2.2 : 1) * Math.max(0.1, 2 - r); }; while (n-- > 0) g.buy.list.push(X.pick(S, L, w));
+    var w = function (x) { var p = price(S, x), q = C.goods[x], r = p / q.price; return p > g.buy.money ? 0.01 : C.biz.weight(S, x) * C.conv.weight(S, x) * (LIKE[C.guest[g.k].like] === q.type ? 2.2 : 1) * (q.type === 'daily' && F.daily ? F.daily.who[g.k] || 1 : 1) * Math.max(0.1, 2 - r); }; while (n-- > 0) g.buy.list.push(X.pick(S, L, w));
   }
   function pays(S, g, k) { var p = price(S, k); return p <= g.buy.money && p <= C.goods[k].price * g.buy.will; } // 買得起，也覺得值得
   function seek(S, id, g) { var s = sh(S, id), it = item(S, id), m = s ? cap(S, id) : 0, i; for (i = 0; i < m; i++) if (s.on[i] && canGet(S, it, s.on[i][0], g) && g.buy.list.indexOf(s.on[i][0]) >= 0 && pays(S, g, s.on[i][0])) return i; return -1; }
@@ -460,7 +464,7 @@
     fashion: { name: '服飾店', tip: '衣服、鞋帽和飾品' }, paper: { name: '文具店', tip: '手帳、筆記本和筆', on: 1 }, chinese: { name: '中式餐廳', tip: '中式料理和合菜' }, bake: { name: '烘焙坊', tip: '麵包和餅乾', on: 1 },
     drink: { name: '飲料店', tip: '瓶裝和自製飲料', on: 1 }, flower: { name: '花店', tip: '花束、盆栽和花草', on: 1 }, book: { name: '書店', tip: '繪本、故事書和圖鑑' }, gift: { name: '玩具禮品店', tip: '禮盒、吊飾和魔法道具', on: 1 }
   };
-  var BY = { cake: ['cake'], bday: ['cake'], bread: ['bake', 'store'], drink: ['drink', 'store'], snack: ['store', 'grocery'], gift: ['gift'], fresh: ['grocery'], cold: ['grocery'], flower: ['flower'], magic: ['gift'], hot: ['store'] };
+  var BY = { cake: ['cake'], bday: ['cake'], bread: ['bake', 'store'], drink: ['drink', 'store'], snack: ['store', 'grocery'], daily: ['grocery'], gift: ['gift'], fresh: ['grocery'], cold: ['grocery'], flower: ['flower'], magic: ['gift'], hot: ['store'] };
   var ONE = { lavender: ['flower'], x_lav: ['flower', 'gift'], notebook: ['paper'], h_book: ['paper', 'gift'], h_pen: ['paper', 'gift'], charm: ['gift'], honeypot: ['grocery'], jam: ['grocery'], s_blue: ['grocery'], h_towel: ['grocery', 'gift'], h_candle: ['grocery', 'gift'] };
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function obj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }

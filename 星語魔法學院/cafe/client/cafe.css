@@ -250,3 +250,4 @@ body.posting #bottom, body.posting #go { visibility: hidden; }
 .bdn { display: flex; align-items: center; gap: 14px; } .bdn img { width: 72px; height: 72px; object-fit: contain; } .bdn p { margin: 0; }
 .bdh { margin-left: 10px; font-weight: 400; }
 .svm { margin-top: 6px; align-items: center; } .svm small { flex: 1 1 100%; } .svm .chip { font-size: 13px; }
+.regs.sup article { flex-wrap: wrap; } .regs.sup .hys { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; border-top: 1px dashed #e2c58c; padding-top: 6px; } .hys small { flex: 1 1 90px; } .hys .b { min-width: 92px; }
