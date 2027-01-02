@@ -419,7 +419,7 @@ function cfRules() {
     conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
     slc: { keep: 3, sec: 5 }, // 點餐菜單賣切片（規則 40；0＝關掉）：上架後店裡至少留幾片、等幾秒以內算快
     stk: { def: { cake: 0, bread: 0, drink: 1, hot: 1 } }, // 成品優先供餐（規則 39；0＝關掉）：各類商品預設的供餐模式。0 成品優先、1 現點現做、2 只賣現有成品
-    rules: 46,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 47,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -1166,7 +1166,25 @@ function cfRules() {
     'pass-star': { name: '星辰魔法出餐櫃', cat: 'kitchen', price: 8800, lv: 30, size: [1, 2], dirs: 2, role: 'pass', hold: 16, cap: [16, 18, 20], use: 'both', deco: 28, nw: 22 },
     'dw-sink': { name: '單槽洗碗台', cat: 'kitchen', price: 800, lv: 1, size: [1, 1], dirs: 2, role: 'sink', use: 'front', deco: 4, nw: 26 }, // 餐具循環：洗碗台、髒餐具回收櫃、乾淨餐具櫃
     'dw-back': { name: '髒餐具回收櫃', cat: 'kitchen', price: 500, lv: 1, size: [1, 1], dirs: 2, role: 'back', use: 'front', deco: 3, nw: 26 },
-    'dw-rack': { name: '乾淨餐具櫃', cat: 'kitchen', price: 700, lv: 1, size: [1, 1], dirs: 2, role: 'ware', use: 'front', deco: 6, nw: 26 }
+    'dw-rack': { name: '乾淨餐具櫃', cat: 'kitchen', price: 700, lv: 1, size: [1, 1], dirs: 2, role: 'ware', use: 'front', deco: 6, nw: 26 },
+    /* 家具 1（規則 47）：四方向的新家具 */
+    'chair-vip': { name: '紫絨貴賓椅', cat: 'seat', price: 1200, lv: 15, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 14, nw: 47 },
+    'chair-crown': { name: '皇家紅絨椅', cat: 'seat', price: 1300, lv: 16, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 15, nw: 47 },
+    'sofa-plush': { name: '紫絨扶手沙發', cat: 'seat', price: 900, lv: 11, size: [1, 1], dirs: 4, role: 'chair', seat: 1, use: 'around', deco: 11, nw: 47 },
+    'table-jade': { name: '白玉金腳圓桌', cat: 'seat', price: 800, lv: 8, size: [1, 1], dirs: 1, role: 'table', use: 'around', top: .9, deco: 10, nw: 47 },
+    'table-ivory': { name: '白玉金腳方桌', cat: 'seat', price: 1100, lv: 11, size: [1, 1], dirs: 1, role: 'table', use: 'around', top: .75, deco: 13, nw: 47 },
+    'table-lace': { name: '白綢宴會桌', cat: 'seat', price: 1200, lv: 12, size: [1, 2], dirs: 2, role: 'table', use: 'around', deco: 14, nw: 47 },
+    'table-gala': { name: '紫星宴會桌', cat: 'seat', price: 1700, lv: 16, size: [1, 2], dirs: 2, role: 'table', use: 'around', deco: 19, nw: 47 },
+    'wc-royal': { name: '皇家洗手間', cat: 'wc', price: 2600, lv: 18, size: [1, 1], dirs: 2, role: 'wc', use: 'front', deco: 20, nw: 47 },
+    'ar-royal': { name: '皇家布幔拱門', cat: 'part', price: 1800, lv: 20, size: [1, 2], dirs: 2, walk: 1, note: '人可以從下面走過去，不會擋路', deco: 36, nw: 47 },
+    'sc-star': { name: '紫星屏風', cat: 'part', price: 900, lv: 9, size: [1, 2], dirs: 2, note: '占 2 格，會擋路', deco: 18, nw: 47 },
+    'sc-zodiac': { name: '星座屏風', cat: 'part', price: 1000, lv: 10, size: [1, 2], dirs: 2, note: '占 2 格，會擋路', deco: 20, nw: 47 },
+    'pt-rope': { name: '金柱排隊欄杆', cat: 'part', price: 360, lv: 3, size: [1, 1], dirs: 2, part: 2, note: '會擋路；接在一起時，轉角會自動連起來', deco: 7, nw: 47 },
+    'mag-rack': { name: '雜誌架', cat: 'deco', price: 480, lv: 4, size: [1, 1], dirs: 4, deco: 11, nw: 47 },
+    'tv-crystal': { name: '水晶電視', cat: 'deco', price: 1600, lv: 15, size: [1, 1], dirs: 4, deco: 30, nw: 47 },
+    'toy-table': { name: '積木遊戲桌', cat: 'deco', price: 700, lv: 6, size: [1, 1], dirs: 4, deco: 14, nw: 47 },
+    'musicbox': { name: '水晶音樂盒', cat: 'deco', price: 1400, lv: 14, size: [1, 1], dirs: 4, deco: 27, nw: 47 },
+    'sign-gold': { name: '金框菜單立牌', cat: 'deco', price: 350, lv: 3, size: [1, 1], dirs: 4, deco: 8, nw: 47 }
   };
   C.cfg.stages.forEach(function (s) { s.fu.forEach(function (k) { C.fu[k].lv = Math.max(C.fu[k].lv, s.lv); }); }); // 部門的設備要等店鋪發展到那個階段才買得到
   C.fuCat = { seat: '桌椅', kitchen: '廚房', shelf: '貨架', depot: '倉庫物流', sign: '招牌', part: '隔間拱門', wc: '洗手間', deco: '裝飾', live: '會動的', wall: '牆飾', skin: '地板牆面' };

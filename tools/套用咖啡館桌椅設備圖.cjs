@@ -10,7 +10,7 @@ const SHEETS = [
   { f: '家具-桌子-2027', x: [0, 544, 1082, 1635, 2170, 2720], L: [[0, 'table-cafe', 84, 12, 1], [1, 'table-luna', 112, 22, 1], [2, 'table-starry', 112, 24, 1], [3, 'table-oak', 116, 29, 1], [4, 'table-zodiac', 108, 16, 1], [5, 'table-oval', 184, 42, 3], [6, 'table-regal', 184, 44, 3], [7, 'table-farm', 184, 44, 3], [8, 'table-feast', 190, 42, 3], [9, 'table-banquet', 194, 44, 3]] },
   { f: '設備-飲料-2027', x: [0, 589, 1139, 1700, 2182, 2720], L: [[1, 'bar-pour', 124, 31], [2, 'bar-matcha', 124, 31], [3, 'bar-cocoa', 122, 31, { on: 150 }], [4, 'bar-blend', 122, 31, { on: 130 }], [5, 'bar-fizz', 122, 31, { on: 176 }], [6, 'bar-herb', 124, 31], [7, 'bar-milk', 122, 31, { on: 146 }], [8, 'bar-slush', 122, 31, { on: 160 }], [9, 'bar-nova', 112, 28]] },
   { f: '設備-料理-2027', x: [0, 547, 1088, 1652, 2153, 2720], L: [[0, 'oven-pizza', 122, 31], [1, 'stove-press', 126, 31], [2, 'stove-noodle', 122, 31], [3, 'oven-panini', 122, 31, { on: 184 }], [4, 'stove-soup', 122, 31], [5, 'stove-steam', 116, 29], [6, 'stove-risotto', 122, 31], [7, 'stove-plate', 126, 31], [8, 'stove-fry', 122, 31], [9, 'stove-brunch', 124, 31]] }
-], FLIP = { se: 'sw', ne: 'nw' }, put = (s, n) => s.webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, n + '.webp')), wide = async p => (await sharp(p).metadata()).width; let n = 0;
+], FLIP = { se: 'sw', ne: 'nw', nw: 'ne' }, put = (s, n) => s.webp({ quality: 92, alphaQuality: 95 }).toFile(path.join(OUT, n + '.webp')), wide = async p => (await sharp(p).metadata()).width; let n = 0;
 async function both(b, id, d) { await put(sharp(b), 'fu-' + id + '-' + d); await put(sharp(b).flop(), 'fu-' + id + '-' + FLIP[d]); n += 2; }
 /* 義式咖啡機的四個狀態：待機、加熱、萃取、完成。蒸氣讓每張的寬高不一樣，所以照機器本體的左下角對齊，四張一樣大 */
 async function states() {
@@ -23,6 +23,6 @@ if (require.main === module) (async () => {
     let g = await cell(q.f, i, 5, .505, 0, q.x); if (k && k.on) g = await counter(g, k.on / await wide(g)); const b = k === 3 ? await long(g, w, up) : await piece(g, w / await wide(g), up, 1);
     if (k === 1) { await put(sharp(b), 'fu-' + id + '-se'); n++; } else { await both(b, id, 'se'); if (k === 2) { await put(sharp(b), 'fu-' + id + '-nw'); await put(sharp(b).flop(), 'fu-' + id + '-ne'); n += 2; } }
   } }));
-  { const g = await Promise.all([0, 2].map(i => cell('家具-紅絨王座-四方向', i, 4, 1, 0))), k = 96 / await wide(g[0]); await both(await piece(g[0], k, 22, 1), 'chair-throne', 'se'); await both(await piece(g[1], k, 22, 1), 'chair-throne', 'ne'); }
+  { const g = await Promise.all([0, 2].map(i => cell('家具-紅絨王座-四方向', i, 4, 1, 0))), k = 96 / await wide(g[0]); await both(await piece(g[0], k, 22, 1), 'chair-throne', 'se'); await both(await piece(g[1], k, 22, 1), 'chair-throne', 'nw'); }
   await states(); console.log('完成：' + n + ' 張 → ' + OUT);
 })().catch(e => { console.error(e); process.exit(1); });
