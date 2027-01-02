@@ -18,7 +18,7 @@
     hold: function (S, on) { S.hold = on === 1; if (!S.hold) M.settle(S); return ''; }, // 建造模式開關
     buy: function (S, cart) { return goods(cart) ? E.buyIng(S, cart) : BAD; },
     sellbag: function (S, k) { return own(C.fu, k) ? E.sell(S, k) : BAD; },
-    menu: function (S, k) { var i = S.menu.indexOf(k); if (!own(C.dish, k)) return BAD; if (i < 0) { if (S.lv < C.dish[k].lv) return C.dish[k].lv + ' 級解鎖'; S.menu.push(k); } else if (S.menu.length < 2) return '菜單至少要有一道料理'; else if (!C.sw.rest(S, k)) return '菜單至少要留一道可以製作的料理'; else S.menu.splice(i, 1); return ''; },
+    menu: function (S, k) { var i = S.menu.indexOf(k); if (!own(C.dish, k) && !C.slice(k)) return BAD; if (i < 0) { if (S.lv < C.md[k].lv) return C.md[k].lv + ' 級解鎖'; S.menu.push(k); if (C.slice(k)) C.shop.make(S); } else if (S.menu.length < 2) return '菜單至少要有一道料理'; else if (!C.sw.rest(S, k)) return '菜單至少要留一道可以製作的料理'; else S.menu.splice(i, 1); return ''; },
     tg: function (S, id, k, a, b) { return typeof id === 'string' && own(C.goods, k) && int(a) && int(b) ? C.shop.setTg(S, id, k, a, b) : BAD; }, teq: function (S, k, eq) { return own(C.goods, k) && typeof eq === 'string' ? C.shop.setBy(S, k, eq) : BAD; }, // 目標庫存、指定設備（規則 28）
     pur: function (S, t, k, a, b) { return typeof t === 'string' && int(a) && (b === undefined || int(b)) ? C.pur.set(S, t, k, a, b) : BAD; }, // 自動進貨的門檻、預算、保留（規則 29）
     recv: function (S, id) { return typeof id === 'string' ? C.shop.setDock(S, id) : BAD; }, // 哪一座當配送接收區（規則 30）；''＝不使用

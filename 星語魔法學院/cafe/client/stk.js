@@ -5,11 +5,11 @@
   function ready() { return !!F.stk; }
   function boss() { return !(C.co.on() && C.co.role() !== 'host') && !C.app.vis(); }
   function chips(s, k) { // 一道料理的供餐模式；沒有成品形式的不顯示
-    if (!ready() || !K.can(k) || s.lv < C.dish[k].lv) return ''; var m = K.mode(s, k), own = boss();
+    if (!ready() || !K.can(k) || C.slice(k) || s.lv < C.dish[k].lv) return ''; var m = K.mode(s, k), own = boss();
     return '<div class="wks svm" role="group" aria-label="' + C.dish[k].name + '供餐模式"><small>供餐模式</small>' + MODE.map(function (t, i) { return '<button class="chip' + (m === i ? ' on' : '') + '" data-a="sv-set" data-v="' + k + '" data-n="' + i + '" aria-pressed="' + (m === i) + '"' + (own ? '' : ' disabled') + '>' + t + '</button>'; }).join('') + '</div>';
   }
   function stat(s, k) { // 庫存那一行要多顯示的字
-    if (!ready() || !K.can(k)) return ''; var r = K.info(s, k), o = []; if (K.mode(s, k) !== 1) o.push('可供餐 ' + K.free(s, k)); if (r.hold) o.push('已預留 ' + r.hold); if (r.wait) o.push('預留製作中 ' + r.wait); if (r.todo) o.push('等待製作 ' + r.todo); return o.length ? '<small class="yes">' + o.join('・') + '</small>' : '';
+    if (!ready() || !K.can(k) || C.slice(k) && s.menu.indexOf(k) < 0) return ''; var r = K.info(s, k), o = []; if (K.mode(s, k) !== 1) o.push('可供餐 ' + K.free(s, k)); if (r.hold) o.push('已預留 ' + r.hold); if (r.wait) o.push('預留製作中 ' + r.wait); if (r.todo) o.push('等待製作 ' + r.todo); return o.length ? '<small class="yes">' + o.join('・') + '</small>' : '';
   }
   function servings(s, k) { return ready() && K.mode(s, k) !== 1 ? K.free(s, k) : 0; }
   function word(s, o) { // 訂單清單用的短句；不是成品就回傳空字串

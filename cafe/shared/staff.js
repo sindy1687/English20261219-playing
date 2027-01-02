@@ -188,7 +188,7 @@
   var C = G.CAFE, F = C.cfg, E = C.econ, R = C.grid, W = C.staff, ROLE = ['sink', 'back', 'ware'];
   var KIND = { tea: 'honeytea ambertea rosetea nectar', cup: 'milktea cocoa latte macchiato nutlatte starlatte moonlatte mocha vienna roselatte auroralatte crowncoffee', soup: 'creamsoup stew herbsoup pumpkin cornsoup brocsoup', deep: 'curry risotto mushpasta gratin seafood basilrice salad', ice: 'yogurt parfait cloudpudding' }, OF = {};
   Object.keys(KIND).forEach(function (k) { KIND[k].split(' ').forEach(function (d) { OF[d] = k; }); });
-  function of(d) { var c = C.dish[d].cat; return OF[d] || (c === 'drink' ? 'glass' : c === 'meal' ? 'plate' : 'sweet'); } // 這道料理用哪一種餐具
+  function of(d) { var c = C.md[d].cat; return OF[d] || (c === 'drink' ? 'glass' : c === 'meal' ? 'plate' : 'sweet'); } // 這道料理用哪一種餐具
   function keys() { return Object.keys(F.ware.list); }
   function sum(o) { var n = 0; if (o) Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
   function add(o, k, n) { o[k] = (o[k] || 0) + n; if (!o[k]) delete o[k]; }

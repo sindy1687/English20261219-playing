@@ -12,7 +12,7 @@
   function who(w) { return w.k ? C.job[w.k].name + w.name : C.co.label(w) || '自己'; }
   function state(s, it) { var q = washer(s, it.id), w = q && q.w; if (!q) return '空的'; if (!w) return '等人來洗'; return who(w) + (w.step === 1 ? w.st === 'do' ? '正在洗 ' + D.sum(w.dw) + ' 件，' + Math.floor(prog(s, q) * 100) + '%' : '把髒餐具端過來' : w.step ? '把洗好的放回餐具櫃' : '去回收櫃拿髒餐具'); }
   function miss(s, o) { var k = ready() && (o.st === 'new' || o.sk) && !D.free(s, D.of(o.dish)) && D.miss(s, o); return k ? '缺少' + name(k) : ''; } // 訂單上的提示
-  function lowIng(s, o) { var u = C.dish[o.dish].use; return o.st === 'new' && Object.keys(u).some(function (k) { return C.econ.have(s, k) < u[k]; }); }
+  function lowIng(s, o) { var u = C.md[o.dish].use; return o.st === 'new' && Object.keys(u).some(function (k) { return C.econ.have(s, k) < u[k]; }); }
   function panel(s, sub) {
     if (!ready()) return { t: '餐具管理', h: '<p class="hint">雲端還沒更新，暫時不能使用。</p>', sub: sub }; var on = D.on(s), L = D.lack(s), own = boss(), K = Object.keys(F.ware.list), sinks = R.role(s, 'sink'), back = D.sum(s.dw.r), cap = F.ware.back * R.role(s, 'back').length, left = D.cap(s) - D.sum(s.dw.n), put = function (r) { return !R.role(s, r).length; };
     return { t: '餐具管理', c: 'wide', sub: sub, h: (on ? D.room(s) < 1 ? '<p class="hint"><b>回收櫃滿了：</b>髒餐具會留在桌上，先去洗碗。</p>' : '' : '<p class="hint"><b>餐具還沒有開始循環：</b>' + L.map(function (r) { return RN[r] + (put(r) ? '還沒擺' : '走不到'); }).join('、') + '。三座都擺好，客人吃完的餐具才要洗；現在照原本的方式營業。' + (L.some(put) ? '「建造 → 家具背包」有送的。' : '') + '</p>') +
