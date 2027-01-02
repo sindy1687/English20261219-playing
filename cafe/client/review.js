@@ -56,5 +56,5 @@
   /* ---------- 客人資料卡 ---------- */
   function card(s, g) { var w = g.ev && worst(g.ev); return g.ev && g.ev.length ? '<div class="rvg"><b>這次遇到</b><div>' + chips(s, g.ev) + '</div>' + (w ? '<small>建議：' + N[w].tip + '</small>' : '') + '</div>' : ''; }
   A.ui.book = A.misc['mood-happy'];
-  C.voice = { head: head, about: function (c) { return N[c].n; }, ready: ready, book: book, voice: voice, card: card, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
+  C.voice = { kit: { N: N, good: good, bad: bad, match: match, row: row, chips: chips, stars: stars, sum: sum, top: top, place: place, thing: thing }, head: head, about: function (c) { return N[c].n; }, ready: ready, book: book, voice: voice, card: card, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
 })();

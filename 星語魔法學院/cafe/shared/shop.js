@@ -315,13 +315,13 @@
   function next(S, g) { // 下一個要去哪裡
     var b = g.buy, k, alt, L = list(S).filter(function (it) { return seek(S, it.id, g) >= 0; }); if (b.list.length && L.length && to(S, g, L)) { g.st = 'walk'; g.t = 0; return; }
     if (!b.list.length) return void (b.cart.length ? toPay(S, g) : none(S, g)); k = b.list[0]; L = sells(S, g); var any = list(S).some(function (it) { return canGet(S, it, k, g) && S.shop.shelf[it.id].on.some(function (o) { return o && o[0] === k; }); });
-    if (any) { b.list.shift(); b.dear++; return; } // 有貨，但是太貴
+    if (any) { C.want.add(S, k, pays(S, g, k) ? 5 : 3); b.list.shift(); b.dear++; return; } // 有貨，但是太貴
     alt = L.filter(function (x) { return x !== k && C.goods[x].type === C.goods[k].type && b.list.indexOf(x) < 0 && pays(S, g, x) && list(S).some(function (it) { return canGet(S, it, x, g) && S.shop.shelf[it.id].on.some(function (o) { return o && o[0] === x; }); }); });
-    if (alt.length && X.rnd(S) < Q.swap) { b.list[0] = X.pick(S, alt, function () { return 1; }); return; } // 改買同類的
+    if (alt.length && X.rnd(S) < Q.swap) { C.want.add(S, k, 4); b.list[0] = X.pick(S, alt, function () { return 1; }); return; } // 改買同類的
     if (S.day.st === 'open' && pays(S, g, k) && to(S, g, list(S).filter(function (it) { return canGet(S, it, k, g) && S.shop.shelf[it.id].set.indexOf(k) >= 0; }))) { g.st = 'want'; g.t = 0; b.k = k; X.ev('out', { id: g.id, k: k, at: b.at }); return; }
     gone(S, g);
   }
-  function gone(S, g) { C.rep.add(S, C.rep.kind(S, g.buy.list[0], item(S, g.buy.at)), 'm', 1); C.rset.miss(S, g); X.note(S, g, 'k', g.buy.at, g.buy.list[0]); g.buy.list.shift(); g.buy.miss++; S.day.s.miss = (S.day.s.miss || 0) + 1; }
+  function gone(S, g) { C.want.add(S, g.buy.list[0], have(S, g.buy.list[0]) > 0 ? 2 : 1); C.rep.add(S, C.rep.kind(S, g.buy.list[0], item(S, g.buy.at)), 'm', 1); C.rset.miss(S, g); X.note(S, g, 'k', g.buy.at, g.buy.list[0]); g.buy.list.shift(); g.buy.miss++; S.day.s.miss = (S.day.s.miss || 0) + 1; }
   function none(S, g) { if (g.buy.miss) X.leave(S, g, 'angry', C.say.sold[0]); else { g.say = g.buy.dear || !C.rset.any(S) ? '有點貴，下次再說…' : '這裡的只能在店裡吃，下次再來！'; X.leave(S, g, 'leave', g.say); X.ev('say', g); } }
   function toPay(S, g) { g.st = 'pay'; g.t = 0; g.buy.t = S.now; X.setPat(g, F.guest.payPat); C.cake.ask(S, g); S.payq.push(g.id); }
   function guest(S, g, dt, qi, av) { // 回傳 true＝這一步處理完了；false＝交給原本的流程（結帳、內用、離開）
@@ -506,9 +506,9 @@
   function kind(S, k, it) { var L = C.biz.types(k), z = it ? C.biz.zone(S, it) : '', h = S.bz && S.bz.hot; return z || (h && L.indexOf(h) >= 0 ? h : L.filter(function (t) { return !C.biz.off(S, t); })[0] || L[0]); } // 這件商品算哪家店：區域 → 主打 → 第一個開著的
   function add(S, t, k, v) { if (!F.rep || S.race || !v) return; var s = S.day.s, b = s.bz = s.bz || {}; b = b[t] = b[t] || {}; b[k] = (b[k] || 0) + v; }
   function item(S, t, k, v) { if (!F.rep || S.race) return; var s = S.day.s, b = s.bi = s.bi || {}; b = b[t] = b[t] || {}; if (!has(b, k)) b[k] = [0, 0]; b[k][0]++; b[k][1] += v; add(S, t, 'i', v); add(S, t, 'n', 1); }
-  function dish(S, o, v) { item(S, 'cafe', o.dish, v); add(S, 'cafe', 'c', o.cost); add(S, 'cafe', 'd', 1); if (o.sat) { add(S, 'cafe', 'f', o.sat.food); add(S, 'cafe', 'v', o.sat.speed); } }
+  function dish(S, o, v) { C.want.add(S, o.dish, 0, 1); item(S, 'cafe', o.dish, v); add(S, 'cafe', 'c', o.cost); add(S, 'cafe', 'd', 1); if (o.sat) { add(S, 'cafe', 'f', o.sat.food); add(S, 'cafe', 'v', o.sat.speed); } }
   function cart(S, b, v, sat) { // 結帳的購物籃；活動加成四捨五入的尾數算在最後一件
-    if (!F.rep || S.race) return; var k = S.day.ev ? S.day.ev.inc : 1, left = v, seen = {}; b.cart.forEach(function (o, i) { var t = kind(S, o[0], R.get(S).id[o[3]]), x = i === b.cart.length - 1 ? left : Math.min(left, Math.round(o[1] * k)); left -= x; C.rset.count(S, o[3], 1, x); item(S, t, o[0], x); add(S, t, 'c', o[2]); add(S, t, 'r', Math.round(o[1] / C.goods[o[0]].price * 100)); seen[t] = 1; });
+    b.cart.forEach(function (o) { C.want.add(S, o[0], 0); }); if (!F.rep || S.race) return; var k = S.day.ev ? S.day.ev.inc : 1, left = v, seen = {}; b.cart.forEach(function (o, i) { var t = kind(S, o[0], R.get(S).id[o[3]]), x = i === b.cart.length - 1 ? left : Math.min(left, Math.round(o[1] * k)); left -= x; C.rset.count(S, o[3], 1, x); item(S, t, o[0], x); add(S, t, 'c', o[2]); add(S, t, 'r', Math.round(o[1] / C.goods[o[0]].price * 100)); seen[t] = 1; });
     Object.keys(seen).forEach(function (t) { add(S, t, 'g', 1); add(S, t, 's', sat); add(S, t, 'q', Math.max(0, Math.round(S.now - b.t))); });
   }
   function trim(S) { if (F.rep) S.hist.forEach(function (h, i) { var n = S.hist.length - i; if (n > F.rep.days) delete h.bz; if (n > F.rep.items) delete h.bi; }); }
@@ -524,6 +524,18 @@
     var own = {}; Object.keys(o).forEach(function (t) { own[t] = 1; }); P.list(S).forEach(function (it) { var s = P.sh(S, it.id), m = P.cap(S, it.id), c = R.cells(it).length, i, k, t, n = 0, by = {}; for (i = 0; i < m; i++) { k = s.on[i] ? s.on[i][0] : s.set[i]; if (!k) continue; t = kind(S, k, it); n++; by[t] = (by[t] || 0) + 1; get(t).cap++; if (s.on[i]) { o[t].on++; o[t].kind[k] = 1; } } Object.keys(by).forEach(function (t) { if (!own[t]) o[t].area += c * by[t] / n; }); });
     if (!own.cafe && C.biz.food(S)) ['table', 'chair', 'oven', 'bar', 'stove'].forEach(function (r) { R.role(S, r).forEach(function (it) { get('cafe').area += R.cells(it).length; }); }); return o;
   }
+  /* 商品需求（規則 44）：客人想要的每一件，最後怎麼了。只記錄，不影響客人和收入。
+   * S.day.s.dm＝商品、S.day.s.dd＝餐點 {代號: [買到, 缺貨, 倉庫有貨但沒上架, 太貴, 改買別的, 走不到, 結帳等太久, 等太久沒做好, 想加點沒人來]}，後面的 0 不寫；S.day.s.wt＝[等餐秒數總和, 上菜份數]。 */
+  function want(S, k, r, d) { if (!F.want || S.race || !k || !d && C.goods[k] && C.goods[k].bday) return; var s = S.day.s, o = d ? s.dd = s.dd || {} : s.dm = s.dm || {}, a = has(o, k) ? o[k] : o[k] = [0]; while (a.length <= r) a.push(0); a[r]++; }
+  function quit(S, g) { // 沒付錢就離開：手上的商品、還沒上桌的餐點
+    if (!F.want || S.race) return; if (g.st === 'pay' && g.buy) g.buy.cart.forEach(function (o) { want(S, o[0], 6); }); C.sim.bills(S, g).forEach(function (o) { want(S, o.dish, o.st === 'served' ? 6 : 7, 1); });
+  }
+  function all(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function wantFit(S) { // 打烊：每天只留最多人想要的幾種，過期的刪掉
+    if (!F.want) return; var h = S.hist[S.hist.length - 1]; [['dm', F.want.goods], ['dd', F.want.dish]].forEach(function (q) { var o = h && h[q[0]]; if (o) Object.keys(o).sort(function (a, b) { return all(o[b]) - all(o[a]) || (a < b ? -1 : 1); }).slice(q[1]).forEach(function (k) { delete o[k]; }); }); S.hist.forEach(function (x, i) { if (S.hist.length - i > F.want.days) { delete x.dm; delete x.dd; } });
+  }
+  function wantSum(L, d) { var o = {}; L.forEach(function (s) { var q = s && s[d ? 'dd' : 'dm']; if (q) Object.keys(q).forEach(function (k) { var a = o[k] = o[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]; q[k].forEach(function (v, i) { a[i] += v; }); }); }); return o; }
+  C.want = { add: want, quit: quit, trim: wantFit, sum: wantSum, all: all };
   C.rep = { kind: kind, add: add, dish: dish, cart: cart, trim: trim, split: split, sum: sum, now: now };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ---------- 買完坐下吃（規則 33）：付款後才決定桌上有什麼，坐下吃不再收錢；比賽不啟用 ----------

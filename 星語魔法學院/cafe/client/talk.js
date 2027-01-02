@@ -78,7 +78,7 @@
       if (b && !g.bd) {
         if (g.st === 'walk' && ch && s.k && rnd() < .35) say(g, X.seek, 'shop', 1, 'seek', V(S, { 商品名稱: nm(s.k) }), 0);
         if (g.st === 'want' && ch && b.k) say(g, L.cat.stock.m, 'shop', 4, 'want', V(S, { 商品名稱: nm(b.k) }), 0);
-        if (s.dear > p.dear && p.k) say(g, L.cat.price.b, 'bad', 5, 'dear', V(S, { 商品名稱: nm(p.k), 商品價格: C.shop.price(S, p.k) }));
+        if (s.dear > p.dear && p.k && (C.shop.price(S, p.k) > b.money || C.shop.price(S, p.k) > C.goods[p.k].price * b.will)) say(g, L.cat.price.b, 'bad', 5, 'dear', V(S, { 商品名稱: nm(p.k), 商品價格: C.shop.price(S, p.k) }));
         if (s.n > p.n) { q = b.cart[s.n - 1]; k = q[0]; r = q[1] / C.goods[k].price; v = V(S, { 商品名稱: nm(k), 商品價格: q[1], 購買數量: s.n > 1 ? s.n : undefined }); grab(S, g, k, q, r, v); }
       }
       /* 點餐、等餐、上菜 */

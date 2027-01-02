@@ -32,6 +32,6 @@ function main() {
 
   /* 5. 雲端重算 */
   { const S = shop(20, 4); crew(S); const T0 = C.save.dump(S), U = C.save.load(T0), V = C.save.load(T0), ids = P.list(S).map(x => x.id), L = [[0, 'stock', FOOD], [0, 'shset', ids[0], -1, 'n_miso'], [0, 'shset', ids[2], -1, 'applefizz'], [0, 'shfill', ids[0], -1, 0], [0, 'shfill', ids[2], -1, 0], [0, 'open'], [900, 'dine', 60], [4200, 'dine', 20]]; let k = 0; for (let i = 0; i <= 7000; i++) { while (k < L.length && L[k][0] === i) act(V, ...L[k++].slice(1)); if (i < 7000) { M.step(V); if (!((i + 1) % 500)) C.events(); } } C.replay(U, 7000, L); ok('雲端重算結果和網頁相同', C.hash(U) === C.hash(V) && V.dine === 20 && V.day.s.di && V.day.s.di.i > 0, V.day.s.di); }
-  const rd = f => fs.readFileSync(path.join(process.argv[2], f), 'utf8').replace(/\r/g, ''), code = rd('GAS/星語咖啡館.gs'); ok('後端已經放入同一份規則', ['shop', 'act', 'save', 'config'].every(f => code.includes(rd('cafe/shared/' + f + '.js'))) && code.includes('rules: 43,')); ok('網頁遇到舊雲端會關掉這個功能', rd('cafe/client/cloud.js').includes('if (rv < 33) C.cfg.dine = 0;'));
+  const rd = f => fs.readFileSync(path.join(process.argv[2], f), 'utf8').replace(/\r/g, ''), code = rd('GAS/星語咖啡館.gs'); ok('後端已經放入同一份規則', ['shop', 'act', 'save', 'config'].every(f => code.includes(rd('cafe/shared/' + f + '.js'))) && code.includes('rules: 44,')); ok('網頁遇到舊雲端會關掉這個功能', rd('cafe/client/cloud.js').includes('if (rv < 33) C.cfg.dine = 0;'));
   console.log((fail ? '❌' : '✅') + ' 買完坐下吃：通過 ' + pass + '，失敗 ' + fail); process.exit(fail ? 1 : 0);
 }
