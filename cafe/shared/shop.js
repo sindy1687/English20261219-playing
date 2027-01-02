@@ -958,3 +958,36 @@
   }
   C.news = { run: run, fit: fit, big: function (c) { return !!BIG[c]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
+/* ---------- 客人自己收碗盤（規則 50）----------
+ * 工作區域 a.sv＝1 自助回收、2 混合、沒有＝員工收。看桌子在哪個區域，沒設定的照舊。
+ * 客人 g.st＝'busw' 坐著等回收櫃有空位、'bus' 端著碗盤走過去；g.dw＝手上的 {餐具: 件數}（只有自己用過的，從自己的訂單 o.dw 移過來）、g.bt＝原本的桌子、g.bk＝去哪一座回收櫃、g.bn＝排隊順序、g.bs＝端了幾秒、g.bp＝正在放。
+ * 手上端著的會先算進回收櫃的容量，所以走到一定放得下。員工只收桌上的（S.dw.t），不會和客人同時拿到同一份。S.day.s.bu＝[幾位自己收、幾件、等不到改由員工收的幾位]。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE, F = C.cfg, R = C.grid, D = C.ware, X = C.sim.kit;
+  function mode(S, tb) { var L = (S.areas || []).filter(function (a) { return a.sv && C.area.over(a, tb); }); return F.bus && D.on(S) && L.length ? L[0].sv : 0; } // 這張桌子怎麼收：0 員工、1 自助、2 混合
+  function mine(S, g) { return C.sim.bills(S, g).filter(function (o) { return o.st === 'served' && o.dw; }); }
+  function line(S, id) { return S.guests.filter(function (g) { return g.st === 'bus' && g.bk === id; }).sort(function (a, b) { return a.bn - b.bn; }); }
+  function pick(S, h) { // 走過去最近、排隊最短的回收櫃
+    var b = null, bd = 1e9; D.fac(S, 'back').forEach(function (it) { var p = R.near(S, h[0], h[1], D.spots(S, it)), d = p ? R.dist(S, p[0], p[1])[h[1] * S.W + h[0]] : -1; if (d < 0) return; d += line(S, it.id).length * F.bus.far; if (d < bd) { bd = d; b = it; } }); return b;
+  }
+  function stat(S, i, n) { var d = S.day.s.bu = S.day.s.bu || [0, 0, 0]; d[i] += n; }
+  function from(S, g, tb) { var c = S.items.filter(function (i) { return i.id === g.seat; })[0], e = R.entry(S); return c && R.near(S, e[0], e[1], R.spots(S, c)) || null; } // 站起來以後的位置
+  /* 要離開座位了。回傳 1＝碗盤端在手上、0＝照舊由員工收、-1＝先坐著等 */
+  function ask(S, g, tb) {
+    var m = tb ? mode(S, tb) : 0, L, n, it, h, late = g.st === 'busw' && g.t >= F.bus.wait, o = {}; if (!m) return 0; L = mine(S, g); n = L.length; if (!n) return 0; h = from(S, g, tb); it = h && pick(S, h); if (!it) return 0;
+    if (m === 2 && (line(S, it.id).length >= F.bus.line || D.room(S) < n)) return 0; if (D.room(S) < n) { if (late || !D.sum(S.dw.r)) { stat(S, 2, 1); return 0; } if (g.st !== 'busw') { g.ate = 1; delete g.wd; if (g.busy) g.busy = 0; if (g.o) { g.tab = (g.tab || []).concat([g.o]); g.o = ''; } g.st = 'busw'; g.t = 0; } return -1; }
+    L.forEach(function (q) { o[q.dw] = (o[q.dw] || 0) + 1; delete q.dw; }); g.dw = o; g.bt = tb.id; g.bk = it.id; g.bn = ++S.seq; g.bs = 0; g.st = 'bus'; g.t = 0; return 1;
+  }
+  function wipe(g) { ['dw', 'bt', 'bk', 'bn', 'bs', 'bp'].forEach(function (k) { delete g[k]; }); }
+  function back(S, g) { // 沒辦法自己收了：放回原本的桌子給員工；桌子不在了就進回收櫃；餐具循環停用時直接歸位
+    if (!g.dw) return; var on = D.on(S), t = S.items.some(function (i) { return i.id === g.bt; }) ? g.bt : ''; Object.keys(g.dw).forEach(function (k) { if (!on) S.dw.c[k] += g.dw[k]; else if (t) { S.dw.t[t] = S.dw.t[t] || {}; S.dw.t[t][k] = (S.dw.t[t][k] || 0) + g.dw[k]; S.dirty[t] = 1; } else D.dirty(S, k, g.dw[k]); }); wipe(g);
+  }
+  function step(S, g, dt, av) {
+    if (g.st === 'busw') return X.rise(S, g); if (!g.dw) { wipe(g); return X.after(S, g); } var it = D.on(S) && S.items.filter(function (i) { return i.id === g.bk; })[0], h = R.here(S, g), p = it && R.near(S, h[0], h[1], D.spots(S, it)), i; g.bs += dt;
+    if (!p) { it = D.on(S) && g.bs < F.bus.max && pick(S, h); if (it) { g.bk = it.id; g.bn = ++S.seq; delete g.bp; return; } } if (!p || g.bs >= F.bus.max) { stat(S, 2, 1); back(S, g); return X.after(S, g); }
+    if (g.bp) { if (g.t < F.bus.put) return; i = D.sum(g.dw); Object.keys(g.dw).forEach(function (k) { D.dirty(S, k, g.dw[k]); }); stat(S, 0, 1); stat(S, 1, i); wipe(g); X.ev('bus', g); return X.after(S, g); }
+    i = line(S, it.id).indexOf(g); p = D.spots(S, it)[0]; if (i > 0) { X.standBy(S, g, p[0], p[1], i - 1, av); X.walk(g, F.guest.speed, dt); return; } if (!X.go(S, g, p[0], p[1])) { g.bs = F.bus.max; return; } if (X.walk(g, F.guest.speed, dt)) { X.face(g, it.x, it.y); g.bp = 1; g.t = 0; }
+  }
+  C.bus = { mode: mode, ask: ask, step: step, back: back, line: line, pick: pick };
+})(typeof window !== 'undefined' ? window : globalThis);

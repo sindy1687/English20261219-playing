@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, M = C.sim, D = document, S = null, sel = '', day = -1, name = '', at = {}, W = [0, 0], box = null;
-  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, pay: 1, await: 1, basket: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
+  var BEFORE = { enter: 1, wait: 1, seat: 1, think: 1, food: 1, eat: 1, rest: 1, call: 1, busw: 1, bus: 1, pay: 1, await: 1, basket: 1, pick: 1, walk: 1, take: 1, want: 1 }; // 還沒付錢的狀態
   function esc(t) { return C.ui.esc(t); }
   function guest(id) { return S && S.guests.filter(function (g) { return g.id === id; })[0]; }
   function unpaid(g) { if (g.rt) return g.rt.st !== 'leave'; return !!BEFORE[g.st] && !(g.buy && /^(seat|eat)$/.test(g.st)); }
@@ -15,6 +15,7 @@
     var o = S.orders[g.o], b = g.buy, k, n;
     if (g.bd && g.st === 'enter') return ['走進店裡', '來拿預約的' + C.party.name(S, g)]; if (g.st === 'await') return ['等生日蛋糕做好', C.party.name(S, g)];
     if (g.st === 'enter') return ['走進店裡', b ? '想逛逛貨架' : '想找位子坐']; if (g.st === 'wait') return ['等座位', '一個空位']; if (g.st === 'hold') return ['等座位', '想在店裡吃，等不到就帶走']; if (g.st === 'seat') return ['走向座位', '坐下來']; if (g.st === 'think') return ['看菜單', '還在考慮'];
+    if (g.st === 'busw') return ['等回收櫃有空位，最多再等 ' + Math.max(1, Math.ceil(F.bus.wait - g.t)) + ' 秒', '自己收碗盤']; if (g.st === 'bus') { n = C.bus.line(S, g.bk).indexOf(g); return [g.bp ? '把碗盤放進回收櫃' : n > 0 ? '排隊放碗盤，前面還有 ' + n + ' 位' : '端碗盤去回收櫃', '自己收碗盤']; }
     if (g.st === 'rest') return ['坐著休息', '還在考慮要不要加點']; if (g.st === 'call') return [g.busy ? '正在點餐' : '等人來桌邊點餐', again(g) ? '續一杯' + C.md[g.wd].name : '加點' + (C.md[g.wd] ? C.md[g.wd].name : '')];
     if (g.st === 'food' && o && o.sk) return ['店裡有現成的，等人送', C.md[o.dish].name]; if (g.st === 'food' && o) return [{ 'new': '等餐點製作', cook: '餐點製作中', ready: '餐點做好了，等人送', carry: '餐點正在送來' }[o.st] || '等餐點', C.md[o.dish].name]; if (g.st === 'eat') return ['用餐中', o ? C.md[o.dish].name : b && b.eats ? C.goods[b.eats[Math.min(C.dine.done(g), b.eats.length - 1)]].name : b && b.dish ? C.goods[b.dish].name : '享用餐點'];
     if (g.st === 'wq') { n = (S.wcq || []).indexOf(g.id) + 1; return ['排隊等洗手間，第 ' + n + ' 位', '洗手間']; } if (g.st === 'bq') return ['等洗手台', '洗手']; if (g.st === 'back') return ['走回座位', o && o.st === 'served' ? '餐點已經上桌' : g.rt && g.rt.st === 'rest' ? '繼續坐著休息' : '繼續等餐'];
