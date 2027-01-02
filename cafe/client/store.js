@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, Q = F.shop, P = C.shop, E = C.econ, D = document, cur = '', sel = 0, num = 1, sup = '', type = 'cake', pf = 'all', cart = {}, bn = {}, pr = {}, part = '';
-  var TAB = [['shelf', '貨架'], ['buy', '進貨目錄'], ['item', '商品設定'], ['goods', '成品倉庫'], ['raw', '原料倉庫'], ['bake', '自製商品'], ['gear', '設備升級'], ['bday', '生日預約'], ['cash', '收銀台'], ['dine', '內用設定'], ['rank', '銷售排行'], ['sales', '營業報表']];
+  var TAB = [['shelf', '貨架'], ['buy', '進貨目錄'], ['item', '商品設定'], ['price', '一起改價'], ['goods', '成品倉庫'], ['raw', '原料倉庫'], ['bake', '自製商品'], ['gear', '設備升級'], ['bday', '生日預約'], ['cash', '收銀台'], ['dine', '內用設定'], ['rank', '銷售排行'], ['sales', '營業報表']];
   function S() { var v = C.app.vis(); return v ? v.S : C.app.S; }
   function esc(t) { return C.ui.esc(t); } function n(x) { return C.ui.n(x); } function coin(x) { return C.ui.coin(x); }
   function can(k) { var r = C.co.role(); return r === 'host' || C.coop.can(r, k); }
@@ -70,7 +70,7 @@
     if (!F.swap && o && full(s)) w += '<div class="pay bad"><b>成品倉庫滿了，現在不能換商品</b><small>倉庫最多放 ' + P.room(s) + ' 件，換下來的商品沒有地方放。先擴充倉庫，或開店賣掉一些再換。</small><button class="b go" data-a="st-wgo">去擴充倉庫</button></div>';
     w += '<h3>第 ' + (sel + 1) + ' 格要賣什麼？<small>點商品就會換，原本的會退回倉庫</small></h3>' + C.shops.zoneLine(s, it) + kinds(L) + '<div class="pk">' + L.filter(shown).map(function (x) { var lk = s.lv < C.biz.lvG(s, x); return '<button data-a="st-set" data-v="' + x + '" class="' + (x === k ? 'on' : '') + '"' + (lk ? ' disabled' : '') + '>' + pic(x) + '<b>' + C.goods[x].name + '</b><small>' + (lk ? 'Lv.' + C.goods[x].lv : '倉庫 ' + P.have(s, x)) + '</small></button>'; }).join('') + '</div>';
     if (k && C.items.ready()) { var bw = C.shops.why(s, it, k), ns = bw || !C.sw.sold(s, it, k), nf = C.sw.off(s, 'fill', k); w += '<div class="rw">' + (bw ? '<span class="no">' + bw + '</span>' : ns ? '<span class="no">' + C.goods[k].name + '已經關掉' + (C.sw.show(it.k) ? '展示櫃' : '一般貨架') + '販售，客人不會拿</span>' : nf ? '<span>已關掉自動補貨，要自己補</span>' : '') + '<button class="b" data-a="it-open" data-v="' + k + '">' + C.goods[k].name + '的商品設定</button></div>'; }
-    if (k && C.goods[k].cut) w += cutRow(s, k); if (k) w += goal(s, it, k); if (k) { lim = P.limit(k); p = P.price(s, k); w += '<div class="prc"><span>' + C.goods[k].name + ' 售價 <b id="prv">' + p + '</b><small>建議 ' + C.goods[k].price + '・太貴會賣不動</small></span><input type="range" data-pr="' + k + '" min="' + lim[0] + '" max="' + lim[1] + '" value="' + p + '" aria-label="售價"></div>'; }
+    if (k && C.goods[k].cut) w += cutRow(s, k); if (k) w += goal(s, it, k); if (k) { lim = P.limit(k); p = P.price(s, k); w += '<div class="prc"><span>' + C.goods[k].name + ' 售價 <b id="prv">' + p + '</b><small>建議 ' + C.goods[k].price + '・太貴會賣不動</small></span><input type="range" data-pr="' + k + '" min="' + lim[0] + '" max="' + lim[1] + '" value="' + p + '" aria-label="售價"></div><div class="rw"><button class="b" data-a="pz-open">很多商品一起改價</button></div>'; }
     w += '<div class="rw"><button class="b" data-a="st-one"' + (k && !o ? '' : ' disabled') + '>這格補 1 件</button><button class="b" data-a="st-off"' + (o ? '' : ' disabled') + '>這格下架</button><button class="b" data-a="st-all"' + (k ? '' : ' disabled') + '>整座都賣這個</button><button class="b" data-a="st-offall"' + (inf.n ? '' : ' disabled') + '>全部下架</button></div>';
     w += '<div class="rw"><div class="nm"><button data-a="st-num" data-v="-1" aria-label="減 1">－</button><b>' + num + '</b><button data-a="st-num" data-v="1" aria-label="加 1">＋</button></div><button class="b" data-a="st-some">補 ' + num + ' 件</button><button class="b go" data-a="st-fill">一鍵補滿</button></div>' + short(s, plan(s, [it]), 1); up = P.upCost(s, cur);
     return { t: C.fu[it.k].name + '　Lv.' + h.lv, h: w, c: 'wide', sub: '', f: mv + (C.co.role() !== 'host' ? '' : up ? '<button class="b" data-a="st-up"' + (s.coin < up ? ' disabled' : '') + '>升級，多 ' + (f.cap[h.lv] - m) + ' 格 ' + coin(up) + '</button>' : '<small>已經是最高等級</small>') + '<button class="b go" data-a="panel" data-v="store">倉庫與進貨</button>' };
@@ -89,7 +89,7 @@
   }
   /* ---------- 倉庫與進貨 ---------- */
   function store(s, sub) {
-    var t = TAB.some(function (x) { return x[0] === sub; }) ? sub : 'shelf', r = { shelf: all, buy: buy, item: C.items.panel, goods: goods, raw: raw, bake: bake, gear: gear, cash: cash, bday: C.party.panel, dine: C.dineIn.panel, rank: C.rackSet.rank, sales: sales }[t](s); return { t: '貨架經營', h: C.ui.tabs(TAB, t) + r[0], f: r[1] || '', c: 'wide', sub: t };
+    var t = TAB.some(function (x) { return x[0] === sub; }) ? sub : 'shelf', r = { shelf: all, buy: buy, item: C.items.panel, price: C.price.panel, goods: goods, raw: raw, bake: bake, gear: gear, cash: cash, bday: C.party.panel, dine: C.dineIn.panel, rank: C.rackSet.rank, sales: sales }[t](s); return { t: '貨架經營', h: C.ui.tabs(TAB, t) + r[0], f: r[1] || '', c: 'wide', sub: t };
   }
   function none() { return '<div class="pay"><b>還沒有貨架</b><small>到「建造 → 貨架」買一座擺在店裡。擺好後點它，設定要賣的商品，再從倉庫補貨。客人會自己走過去挑選、排隊結帳。</small></div>'; }
   function all(s) {

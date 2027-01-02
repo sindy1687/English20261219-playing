@@ -186,7 +186,7 @@
     var P = make(S), o = {}; K.forEach(function (k) { o[k] = cart[k]; }); P.ship = P.ship || []; P.ship.push({ id: 't' + (++S.seq), sup: key, cart: o, n: n, cost: c, t: 0, sec: s.sec }); S.day.s.buy += c; S.day.s.buyg = (S.day.s.buyg || 0) + c; return '';
   }
   /* 配送接收區（規則 30）：S.shop.rc＝當接收區的平板車。批發商的貨到了先留在 ship 裡（ok＝1，還沒進倉庫、不能賣），補貨員一趟一趟搬；t 之後的 w＝幾秒沒有人來搬 */
-  function dock(S) { var P = S.shop, it = F.recv && P && P.rc && !P.view && item(S, P.rc), e; if (!it || it.k !== F.recv.k) return null; e = R.entry(S); return R.near(S, e[0], e[1], R.spots(S, it)) ? it : null; } // 走不到就當作沒有
+  function dock(S) { var P = S.shop, it = F.recv && P && P.rc && !P.view && item(S, P.rc); if (!it || it.k !== F.recv.k) return null; return R.reach(S, it, 0) ? it : null; } // 走不到就當作沒有
   function landed(S, id) { return ships(S).filter(function (x) { return x.ok && (!id || x.id === id); }); }
   function canHaul(S, id) { return !!dock(S) && landed(S, id).length > 0; }
   function hauls(S) { if (!canHaul(S)) return []; return landed(S).map(function (x) { var dry = list(S).some(function (it) { return gaps(S, it.id).some(function (i) { var k = sh(S, it.id).set[i]; return x.cart[k] && !have(S, k); }); }); return [x.id, dry ? -0.5 : 0.5]; }); } // 貨架正在等這批貨就先搬
@@ -291,7 +291,7 @@
   }
 
   /* ---------- 逛貨架的客人 ---------- */
-  function reach(S, it) { var e = R.entry(S); return !!R.near(S, e[0], e[1], R.spots(S, it)); } // 客人走得到正面才賣得出去
+  function reach(S, it) { return R.reach(S, it); } // 客人走得到正面才賣得出去；備貨櫃、裝飾台只要員工走得到
   function sells(S, g) { var o = {}; list(S).forEach(function (it) { if (!reach(S, it)) return; var s = S.shop.shelf[it.id], m = cap(S, it.id), i; for (i = 0; i < m; i++) { var k = s.set[i] || s.on[i] && s.on[i][0]; if (k && canGet(S, it, k, g)) o[k] = 1; } }); return Object.keys(o); }
   function crowd(S) { var o = Q.crowd[0]; Q.crowd.forEach(function (c) { if (S.lv >= c[0]) o = c; }); return o; } // 店鋪越高級，能同時招待的購物客人越多
   function flow(S) { // 每分鐘幾位：貨架越多、越滿，店鋪評價越高，來的人越多
@@ -348,7 +348,8 @@
   }
 
   /* ---------- 補貨員：先到取貨點從倉庫拿商品，再走到貨架一件一件放 ---------- */
-  function depot(S) { return R.memo(S, 'depot', function () { var e = R.entry(S), L = S.items.filter(function (it) { return it.k === 'pantry'; }), i, p; for (i = 0; i < L.length; i++) { p = R.near(S, e[0], e[1], R.spots(S, L[i])); if (p) return p; } return e; }); } // 有食材層架就在那裡取貨，沒有就在門口
+  function depot(S) { return R.as(S, 0, function () { return depot_(S); }); }
+  function depot_(S) { return R.memo(S, 'depot', function () { var e = R.entry(S), L = S.items.filter(function (it) { return it.k === 'pantry'; }), i, p; for (i = 0; i < L.length; i++) { p = R.near(S, e[0], e[1], R.spots(S, L[i])); if (p) return p; } return e; }); } // 有食材層架就在那裡取貨，沒有就在門口
   function rank(S, id) { var i = info(S, id); return i.n ? i.n / i.max : -1; } // 越小越急：先補全空的，再補庫存低的
   function work(S, w, j, t) { // 走到定位之後的動作；回傳 done、did 或空字串（還沒做完）
     var s = sh(S, j.ref), P = F.shop, i, k, c, p; if (!s) return 'done';
@@ -826,7 +827,7 @@
   function slots(S, id) { var u = null, i, o; for (i in S.orders) { o = S.orders[i]; if (o.sk === id && o.si >= 0) (u = u || {})[o.si] = o; } return u; } // 這座貨架哪幾格的商品留給訂單了
   function held(S) { var n = 0, i; for (i in S.orders) if (S.orders[i].sk === 'wh') n++; return n; } // 還放在倉庫、留給訂單的
   function value(S) { var v = 0, i, o; for (i in S.orders) { o = S.orders[i]; if (o.gi && (o.sk || o.st === 'carry')) v += o.gi[0]; } return v; }
-  function racks(S) { return P.list(S).filter(function (it) { return C.rset.use(S, it.id) !== 1 && C.rset.mode(S, it.id) !== 1 && P.reach(S, it); }); } // 可以拿來供餐的貨架：不是「只零售」也不是「只能外帶」
+  function racks(S) { return P.list(S).filter(function (it) { return C.rset.use(S, it.id) !== 1 && C.rset.mode(S, it.id) !== 1 && R.reach(S, it, 0); }); } // 可以拿來供餐的（員工去拿）貨架：不是「只零售」也不是「只能外帶」
   function batch(S, k) { return P.get(S).bake.filter(function (b) { return b.dish === k && b.n > booked(S, b.id); }).sort(function (a, b) { return b.ok - a.ok || (a.sec - a.t) - (b.sec - b.t); })[0]; }
   function free(S, k) { // 現在有幾份可以供餐：倉庫、貨架、製作中還沒分配的
     if (!on(S) || !can(k)) return 0; var n = P.have(S, k); racks(S).forEach(function (it) { P.sh(S, it.id).on.forEach(function (o) { if (o && o[0] === k) n++; }); }); P.get(S).bake.forEach(function (b) { if (b.dish === k) n += b.n - booked(S, b.id); }); return n;
@@ -1004,7 +1005,8 @@
   function zone(S, it) { return zones(S).filter(function (a) { return C.area.inn(a, it.x, it.y); })[0]; }
   function holds(S, c) { var a = zone(S, c); return !!a && !(a.dn && a.dn[R.base(c)]); } // 這張椅子是不是只用來等
   function reach(S, p) { var e = R.entry(S); return R.dist(S, e[0], e[1])[p[1] * S.W + p[0]] >= 0; }
-  function places(S, a) { // 這一區的座位和站的位置；站的人不會把路堵住
+  function places(S, a) { return R.as(S, 1, function () { return places_(S, a); }); }
+  function places_(S, a) { // 這一區的座位和站的位置；站的人不會把路堵住
     return R.memo(S, 'wl' + a.id, function () {
       var seat = R.role(S, 'chair').filter(function (c) { return zone(S, c) === a && holds(S, c) && R.spots(S, c).some(function (p) { return reach(S, p); }); }), no = X.avoid(S), e = R.entry(S), m = R.dist(S, e[0], e[1]), L = [], out = [], bad = {}, all = 0, q, x, y; seat.forEach(function (c) { var p = R.spots(S, c)[0]; bad[p[1] * S.W + p[0]] = 1; });
       for (q = 0; q < m.length; q++) { if (m[q] >= 0) all++; x = q % S.W; y = Math.floor(q / S.W); if (m[q] > 1 && !no[q] && !bad[q] && C.area.inn(a, x, y)) L.push(q); } L.sort(function (p, n) { return m[n] - m[p] || p - n; });

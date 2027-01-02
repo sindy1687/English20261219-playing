@@ -59,7 +59,7 @@
   function wcKeep(S, k) { return (k === F.wc.free && S.wcg || F.pass && k === F.pass.free && S.pcg || F.wc.sup && k === F.wc.sup.can && S.sp || F.ware && S.dw && F.ware.free.indexOf(k) >= 0) && (S.bag.fu[k] || 0) + S.items.filter(function (i) { return i.k === k; }).length < 2 ? '這一座是送給每間店的，不能賣' : ''; }
   function wcNeed(S) { // 還缺洗手間就回傳原因；只在開始營業的時候檢查
     if (!F.wc.need || !C.fu[F.wc.free] || !C.biz.food(S)) return ''; var R = C.grid, L = R.role(S, 'wc'), e = R.entry(S), m; if (!L.length) return Object.keys(S.bag.fu).some(function (k) { return C.fu[k].role === 'wc'; }) ? '還沒有擺放洗手間，背包裡有一座可以用' : '還沒有擺放洗手間';
-    m = R.dist(S, e[0], e[1]); return L.some(function (it) { return R.spots(S, it).some(function (p) { return m[p[1] * S.W + p[0]] >= 0; }); }) ? '' : '洗手間的正面走不到';
+    return L.some(function (it) { return R.reach(S, it); }) ? '' : '洗手間的正面走不到';
   }
   function sell(S, k) { if (!S.bag.fu[k]) return '背包裡沒有這件家具'; if (wcKeep(S, k)) return wcKeep(S, k); var v = Math.floor(C.fu[k].price * F.sell); if (!--S.bag.fu[k]) delete S.bag.fu[k]; post(S, tx(S, 'sell'), 'sell', v, k); S.day.s.other -= v; return ''; }
   /* 設備升級：S.gear[家具編號]＝等級，沒寫就是 1 級；收進背包再擺出來，等級會留著 */
@@ -76,9 +76,20 @@
   /* 分區地板：S.zones＝[[花色, x, y, 寬, 長]…]，後鋪的在上面；沒鋪過就沒有這個欄位。不花錢、不加裝飾值、不影響走路 */
   function zoneOk(S, z) { return Array.isArray(z) && Object.prototype.hasOwnProperty.call(C.zones, z[0]) && rectOk(S, z); }
   function rectOk(S, z) { var int = function (n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }, f, x, y; if (!Array.isArray(z) || z.length !== 5 || !z.slice(1).every(int) || z[1] < 0 || z[2] < 0 || z[3] < 1 || z[4] < 1) return false; f = C.land.frame(S, C.grid.floor(z[1])); if (!f || z[1] < f[0] || z[1] + z[3] > f[0] + f[2] || z[2] + z[4] > f[3]) return false; for (y = z[2]; y < z[2] + z[4]; y++) for (x = z[1]; x < z[1] + z[3]; x++) if (C.grid.inside(S, x, y)) return true; return false; }
-  function zone(S, k, x, y, w, h) { var z = [k, x, y, w, h], L = S.zones || []; if (!zoneOk(S, z)) return '這個範圍不能鋪地板'; L = L.filter(function (o) { return !(o[1] >= x && o[2] >= y && o[1] + o[3] <= x + w && o[2] + o[4] <= y + h); }); if (L.length >= F.zoneMax) return '最多鋪 ' + F.zoneMax + ' 塊，先移除一塊再鋪'; S.zones = L.concat([z]); return ''; } // 整塊被蓋住的舊地板順便拿掉
-  function zoneDel(S, i) { if (!S.zones || !S.zones[i]) return '找不到這塊地板'; S.zones.splice(i, 1); if (!S.zones.length) delete S.zones; return ''; }
-  function zoneFit(S) { if (!S.zones) return; S.zones = (Array.isArray(S.zones) ? S.zones : []).filter(function (z) { return zoneOk(S, z); }).slice(0, F.zoneMax); if (!S.zones.length) delete S.zones; } // 讀檔：看不懂的地板不要，不影響其他資料
+  function zone(S, k, x, y, w, h) { var z = [k, x, y, w, h], L = S.zones || []; if (!zoneOk(S, z)) return '這個範圍不能鋪地板'; L = L.filter(function (o) { return !(o[1] >= x && o[2] >= y && o[1] + o[3] <= x + w && o[2] + o[4] <= y + h); }); if (L.length >= F.zoneMax) return '最多鋪 ' + F.zoneMax + ' 塊，先移除一塊再鋪'; var had = hasBack(S.zones), e = S.zb === 1 && !S.race && backWhy(S, L.concat([z])); if (e) return '鋪在這裡，' + e + '。換個範圍，或先關掉「禁止客人進入」'; S.zones = L.concat([z]); backFix(S, had); return ''; } // 整塊被蓋住的舊地板順便拿掉
+  function zoneDel(S, i) { if (!S.zones || !S.zones[i]) return '找不到這塊地板'; var had = hasBack(S.zones); S.zones.splice(i, 1); if (!S.zones.length) delete S.zones; backFix(S, had); return ''; }
+  function zoneFit(S) { if (S.zb !== undefined && (S.zb !== 0 && S.zb !== 1 || !Array.isArray(S.zones))) delete S.zb; if (!S.zones) return; S.zones = (Array.isArray(S.zones) ? S.zones : []).filter(function (z) { return zoneOk(S, z); }).slice(0, F.zoneMax); if (!S.zones.length) delete S.zones; if (!hasBack(S.zones)) delete S.zb; } // 讀檔：看不懂的地板不要，不影響其他資料
+  /* 後場禁止客人進入（規則 53）：S.zb＝1 開、0 店主自己關掉、沒有＝還沒決定。只看最上面那層地板；員工、店主、合作夥伴照走 */
+  function isBack(k) { return !!F.back && F.back.indexOf(k) >= 0; }
+  function hasBack(Z) { return (Z || []).some(function (z) { return z && (z[0] === 'kitchen' || z[0] === 'depot'); }); }
+  function backMap(S) { if (!F.back || S.zb !== 1 || S.race || !S.zones) return null; var m = new Uint8Array(S.W * S.H), n = 0; S.zones.forEach(function (z) { var v = isBack(z[0]) ? 1 : 0, x, y; for (y = z[2]; y < Math.min(S.H, z[2] + z[4]); y++) for (x = z[1]; x < Math.min(S.W, z[1] + z[3]); x++) m[y * S.W + x] = v; }); m.forEach(function (v) { n += v; }); return n ? m : null; }
+  function backWhy(S, Z) { // 開了以後，有沒有哪裡變成客人走不到；沒有＝空字串
+    var at = function (b, n) { var r = C.grid.check(Object.assign({}, S, { zones: Z, zb: b, lay: n })); return r.err.concat(r.warn).filter(function (x) { return !x.q; }); }, key = function (x) { return x.t.replace(/（客人.*$/, '') + x.ids.join(); }, A = {}, B; at(0, 1).forEach(function (x) { A[key(x)] = 1; }); B = at(1, 2).filter(function (x) { return !A[key(x)]; })[0]; return B ? B.t.replace(/（客人.*$/, '') : '';
+  }
+  function backFix(S, had) { // 地板改過以後：第一次鋪就自動打開；會擋到客人就先不開
+    if (!F.back || S.race) return; var on = S.zb === 1; if (!hasBack(S.zones)) delete S.zb; else if (on ? backWhy(S, S.zones) : !had && S.zb === undefined && !backWhy(S, S.zones)) { if (on) delete S.zb; else S.zb = 1; } if (on || S.zb === 1) S.lay++;
+  }
+  function backSet(S, v) { if (!F.back) return '雲端還沒更新，暫時不能使用'; if (v !== 0 && v !== 1) return '不正確的動作'; if (!hasBack(S.zones)) return '先鋪廚房地板或倉庫地板'; var e = v ? backWhy(S, S.zones) : ''; if (e) return '還不能開：' + e; S.zb = v; S.lay++; return ''; }
   /* 整份擺法一次換掉：L＝[[家具編號, x, y, d]…]，Z＝新的分區地板（0＝不改）。先在副本上全部檢查，任何一件不合格就什麼都不改；try＝只檢查 */
   function layout(S, L, Z, dry) {
     var R = C.grid, BAD = '不正確的擺法', by = {}, to = {}, T, e = '', a, b, k; if (!Array.isArray(L) || !L.length || L.length > S.items.length || Z && (!Array.isArray(Z) || Z.length > F.zoneMax)) return BAD; S.items.forEach(function (it) { by['#' + it.id] = it; });
@@ -87,7 +98,7 @@
     /* 打烊時只要放得下就好（復原成原本的擺法一定要能成功，開店前本來就會再檢查）；營業中和自動佈置要全部走得到 */
     if (dry || S.day.st !== 'closed') { a = R.stuck(S); b = R.stuck(T); k = Object.keys(b).filter(function (i) { return !(i in a); })[0]; if (k) return '會擋住通往' + C.fu[b[k]].name + '的路'; a = R.check(S); b = R.check(T); if (a.ok && !b.ok) return b.err[0].t; if (a.seats.length > b.seats.length) return '有椅子會不能坐'; if (!wcNeed(S) && wcNeed(T)) return wcNeed(T); }
     if (Z && !Z.every(function (z) { return zoneOk(T, z); })) return '這個範圍不能鋪地板';
-    if (dry) return ''; S.items.forEach(function (it) { var q = to['#' + it.id]; if (!q) return; it.x = q.x; it.y = q.y; it.d = q.d; }); if (Z) { if (Z.length) S.zones = Z.map(function (z) { return z.slice(); }); else delete S.zones; } S.lay++; return '';
+    if (dry) return ''; var had = hasBack(S.zones); S.items.forEach(function (it) { var q = to['#' + it.id]; if (!q) return; it.x = q.x; it.y = q.y; it.d = q.d; }); if (Z) { if (Z.length) S.zones = Z.map(function (z) { return z.slice(); }); else delete S.zones; } S.lay++; backFix(S, had); return '';
   }
-  C.econ = { rectOk: rectOk, layout: layout, zone: zone, zoneDel: zoneDel, zoneFit: zoneFit, wcGift: wcGift, wcKeep: wcKeep, wcNeed: wcNeed, gear: gear, gearFx: gearFx, gearCost: gearCost, gearUp: gearUp, canUp: canUp, stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, unlocks: unlocks, claim: claim, item: item, gain: gain, date: date, toCal: toCal, span: span, nextBag: nextBag, bagUp: bagUp, wants: wants, restock: restock, needAid: needAid, aid: aid };
+  C.econ = { backMap: backMap, backWhy: backWhy, backSet: backSet, hasBack: hasBack, rectOk: rectOk, layout: layout, zone: zone, zoneDel: zoneDel, zoneFit: zoneFit, wcGift: wcGift, wcKeep: wcKeep, wcNeed: wcNeed, gear: gear, gearFx: gearFx, gearCost: gearCost, gearUp: gearUp, canUp: canUp, stat: stat, post: post, tx: tx, slots: slots, fits: fits, have: have, buyIng: buyIng, takeIng: takeIng, stockValue: stockValue, deco: deco, addExp: addExp, mlv: mlv, net: net, place: place, move: move, store: store, sell: sell, skin: skin, unlocks: unlocks, claim: claim, item: item, gain: gain, date: date, toCal: toCal, span: span, nextBag: nextBag, bagUp: bagUp, wants: wants, restock: restock, needAid: needAid, aid: aid };
 })(typeof window !== 'undefined' ? window : globalThis);
