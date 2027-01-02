@@ -4,7 +4,7 @@
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, D = document, K = C.voice.kit, pf = '', shop = '', sta = '', more = 20, open = '', draft = '';
   var PF = { m: ['星語映像', '用照片分享'], t: ['星語短訊', '一句話心得'], g: ['星級指南', '正式評論'], f: ['星語食記', '餐點開箱'] };
-  var TAB = [['feed', '社群動態'], ['star', '星級評論'], ['sum', '社群分析']], QUICK = ['感謝您的支持！', '很高興您喜歡我們的商品。', '我們會努力改善服務。', '目前已安排增加收銀人力。', '商品已安排補貨，歡迎再次光臨。', '洗手間清潔問題已經改善。', '感謝您的寶貴建議。'];
+  var TAB = [['feed', '社群動態'], ['news', '新聞報導'], ['star', '星級評論'], ['sum', '社群分析']], QUICK = ['感謝您的支持！', '很高興您喜歡我們的商品。', '我們會努力改善服務。', '目前已安排增加收銀人力。', '商品已安排補貨，歡迎再次光臨。', '洗手間清潔問題已經改善。', '感謝您的寶貴建議。'];
   function cut(s) { return s.split('|'); }
   /* 每句用 | 分開；{i}＝買到的東西、{k}＝缺貨的商品、{s}＝哪種店、{n}＝店名 */
   var SAY = {
@@ -48,7 +48,8 @@
   var M = null, mk = ''; function mem(s) { var k = key(s), o = null; if (M && mk === k) return M; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { } mk = k; M = o && Array.isArray(o.hide) && typeof o.seen === 'number' ? o : { seen: 0, hide: [] }; return M; }
   function keep(s) { var ids = {}; (s.soc ? s.soc.p : []).forEach(function (p) { ids[p[0]] = 1; }); M.hide = M.hide.filter(function (i) { return ids[i]; }); try { localStorage.setItem(mk, JSON.stringify(M)); } catch (e) { } }
   function all(s) { var H = mem(s).hide; return (s.soc ? s.soc.p : []).filter(function (p) { return H.indexOf(p[0]) < 0; }).reverse(); }
-  function fresh(s) { if (!ready() || !s.soc) return 0; var q = mem(s), P = s.soc.p, last = P.length ? num(P[P.length - 1]) : 0; if (q.seen > last + 1e5) q.seen = 0; return P.filter(function (p) { return num(p) > q.seen && q.hide.indexOf(p[0]) < 0; }).length; }
+  function fresh(s) { if (!ready()) return 0; if (!s.soc) return late(s); var q = mem(s), P = s.soc.p, last = P.length ? num(P[P.length - 1]) : 0; if (q.seen > last + 1e5) q.seen = 0; return P.filter(function (p) { return num(p) > q.seen && q.hide.indexOf(p[0]) < 0; }).length + late(s); }
+  function late(s) { var d = mem(s).day || 0; if (d > s.day.no) d = 0; return C.press.ready() && s.news ? s.news.p.filter(function (p) { return p[1] > d; }).length : 0; } // 還沒看過的報導
   function seen(s) { var P = s.soc && s.soc.p, v; if (!P || !P.length) return; v = Math.max.apply(null, P.map(num)); if (v !== mem(s).seen) { M.seen = v; keep(s); } }
   /* ---------- 卡片 ---------- */
   function face(g) { return C.voice.head([g.id, g.k]); } function edit() { return !(C.co.on() && C.co.role() !== 'host') && !C.app.vis(); }
@@ -77,7 +78,7 @@
     return '<ul class="sheet two">' + row('目前保留的貼文和評論', P.length + ' 則') + row('店家回覆過', rep + ' 則') + row('最常出現的商品或餐點', hot ? esc(name(hot)) + '（' + c[hot] + ' 則）' : '—') + row('最常提到的問題', word(t) ? K.N[word(t)].n + '（' + t[word(t)] + ' 則）' : '沒有') + '</ul><div class="tw"><table class="wtb hbt"><tr><th>營業日</th><th>貼文</th><th>開心</th><th>不開心</th><th>評論</th></tr>' + H.map(function (h) { var x = h.sc || [0, 0, 0, 0]; return '<tr><th>第 ' + h.no + ' 天</th><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>' + x[3] + '</td></tr>'; }).join('') + '</table></div>' + (best ? '<h3>目前最多人按讚的貼文</h3><div class="sm-l">' + card(s, best) + '</div>' : '') + none('保留最近 ' + F.soc.keep + ' 則。較舊的貼文會收起來，各店的累計星級會一直留著。');
   }
   function book(s, sub) {
-    if (!ready()) return { t: '星語媒體中心', h: none('雲端還沒更新，暫時不能使用。'), sub: '' }; if (!TAB.some(function (t) { return t[0] === sub; })) sub = 'feed'; var f = { feed: feed, star: star, sum: total }[sub], h; h = f(s); if (!C.app.vis()) seen(s); return { t: '星語媒體中心', c: 'wide', sub: sub, h: C.ui.tabs(TAB, sub) + h, f: '' };
+    if (!ready()) return { t: '星語媒體中心', h: none('雲端還沒更新，暫時不能使用。'), sub: '' }; if (!TAB.some(function (t) { return t[0] === sub; })) sub = 'feed'; if (sub === 'news' && !C.press.ready()) sub = 'feed'; var lt = late(s), f = { feed: feed, star: star, sum: total, news: C.press.panel }[sub], h; h = f(s); if (!C.app.vis()) { if (sub === 'news') { if (lt) { M.day = s.news.p[s.news.p.length - 1][1]; keep(s); } } else seen(s); } return { t: '星語媒體中心', c: 'wide', sub: sub, h: C.ui.tabs(TAB.filter(function (t) { return t[0] !== 'news' || C.press.ready(); }).map(function (t) { return [t[0], t[1] + (t[0] === 'news' && lt && sub !== 'news' ? ' ' + lt : '')]; }), sub) + h, f: '' };
   }
   function say(id, v, ok) { var e = C.app.act('soc', id, v); if (e) C.ui.tip(e, 1); else { open = ''; draft = ''; C.app.save(); C.ui.tip(ok); } C.ui.show('media'); }
   function click(a, v, b) {

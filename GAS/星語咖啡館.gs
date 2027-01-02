@@ -405,6 +405,8 @@ function cfRules() {
     biz: { hot: 1.5, flow: 1.4, kit: { n: 2, shelf: ['sh-low', 'sh-wglass', 'sh-fmini'], goods: ['teabag', 'honeypot', 'lavender', 'notebook', 'charm', 'b_loaf', 'c_choco', 'milkbox', 'starwater', 'q_rag', 'k_tp'] } }, // 營業項目（規則 31）：主打商品被挑中的倍率；不做餐飲時購物客人的倍率、1 級就能買幾座哪些貨架、哪些商品
     /* 社群（規則 48）：rv、po＝正式評論和社群貼文 [一天大約幾則, 每位客人最多的機率]；keep 貼文留幾則；rate 星級用最近幾則評論算、min 不到這麼多則先顯示累積中；say 回覆最多幾個字；fix 之後連續幾位客人沒再抱怨才算改善 */
     soc: { rv: [20, 0.6], po: [12, 0.35], keep: 120, rate: 50, min: 10, say: 60, fix: 10 },
+    /* 新聞（規則 49），每天打烊時依當天統計判斷：guest、rev、lv 里程碑；max 一天最多幾則；keep 一般報導留幾則；gap 同類報導隔幾天；hot 熱門商品至少賣幾份；good 至少幾位稱讚餐點；bad 抱怨的人數 [至少幾位, 占客人幾成]；miss 連續幾天每天至少缺貨幾次；fix 問題減少後連續幾天算改善 */
+    news: { guest: [100, 500, 1000, 5000, 10000, 50000], rev: [10000, 50000, 100000, 500000, 1000000, 5000000, 10000000], lv: 10, max: 3, keep: 40, gap: { hot: 5, dish: 6, royal: 7, miss: 7, line: 5, dirt: 5 }, same: 15, hot: 20, good: 8, bad: [8, 0.2], miss: [3, 3], fix: 2, late: 15 },
     /* 顧客心情和個性（規則 46）。hit＝每件事加減多少心情，同一件事每次來店只算一次；代號和意見簿相同，另外 S 座位舒服、C 店裡整潔、$ 價格便宜、F 買到喜歡的、D 太貴、A 走不到、X 送錯餐、K 餐具不乾淨、L 餐點品質不佳（這三件遊戲裡還不會發生，先留數值）、W 等餐過半、Q 排隊過半、T 等座位過半。
      * same 算同一個問題的兩個代號，只扣一次；care 在意的事的倍率、rest 其他事的倍率；back 等待的問題解決後恢復幾成；start 進店的心情、reg 常客好感度影響；mid、k、lim 付款時把心情換成滿意度：(心情 − mid) × k，最多加減 lim
      * more 加點機率的倍率 [心情達到, 倍率]；bye 低於這個就不再加點；plus 心情達到多少、機率多少會多買一件；drop 低於多少、機率多少放棄還沒拿的；quit 心情低於多少、耐心剩多少、機率多少會取消還沒開始做的餐點 */
@@ -421,7 +423,7 @@ function cfRules() {
     conv: { rack: { 'sc-basket': 6, 'sc-mesh': 10 }, more: [0.4, 0.1], many: 4, micro: { sec: 6, max: 2, wait: 15, w: 1.3 }, self: { sec: 3, each: 1.2, max: 4 } }, // 便利商店設備（規則 35）：每座籃架幾個籃子；拿了籃子多買 1 件以上、2 件的機率；用籃子買幾件算方便；微波爐加熱秒數、最多幾位排隊、等幾秒就不加熱、杯麵被挑中的倍率；自助結帳秒數、每件多幾秒、隊伍最多幾位
     slc: { keep: 3, sec: 5 }, // 點餐菜單賣切片（規則 40；0＝關掉）：上架後店裡至少留幾片、等幾秒以內算快
     stk: { def: { cake: 0, bread: 0, drink: 1, hot: 1 } }, // 成品優先供餐（規則 39；0＝關掉）：各類商品預設的供餐模式。0 成品優先、1 現點現做、2 只賣現有成品
-    rules: 48,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
+    rules: 49,                    // 內容版本；新增家具或料理時加 1，並在新項目寫 nw: 這個數字（雲端還沒更新時，網頁會先藏起來）
     ver: 2,                       // 存檔版本；改存檔格式時加 1，並在 save.js 加遷移
     tick: 0.1,                    // 模擬一步幾秒
     start: { lv: 1, coin: 5000, W: 8, H: 8, slots: 30, rate: 3.5 },
@@ -2264,7 +2266,7 @@ function cfRules() {
   function open(S) { var c = R.check(S); if (!c.ok) return c.err[0].t; if (S.day.st !== 'closed') return '已經在營業了'; S.day = { no: S.day.no + 1, st: 'open', t: 0, s: Object.assign(E.stat(), keep(S.day)) }; var b = C.event.boost(S); if (b) S.day.ev = b; S.next = 2; S.hold = false; ev('open'); return ''; }
   function keep(d) { return d.st === 'closed' && !d.done ? { other: d.s.other, buy: d.s.buy, wage: d.s.wage } : {}; } // 開店前買的家具和食材算在當天
   function close(S) { if (S.day.st !== 'open') return; S.day.st = 'closing'; ev('closing'); }
-  function endDay(S) { C.bday.night(S); C.shop.spoil(S); var D = S.day, owe = W.payday(S); D.st = 'closed'; D.done = 1; S.tot.days++; E.toCal(S, D.s); W.market(S); S.hist.push(Object.assign({ owe: owe, no: D.no, at: S.wall || 0, sec: Math.round(D.t), rate: Math.round(S.rate * 100) / 100 }, D.s)); if (S.hist.length > F.keepDays) S.hist.shift(); trimWc(S); C.rep.trim(S); C.want.trim(S); C.rset.trim(S); delete S.seen; S.day = { no: D.no, st: 'closed', t: 0, s: E.stat() }; ev('day', S.hist[S.hist.length - 1]); }
+  function endDay(S) { C.bday.night(S); C.shop.spoil(S); var D = S.day, owe = W.payday(S); D.st = 'closed'; D.done = 1; S.tot.days++; E.toCal(S, D.s); W.market(S); S.hist.push(Object.assign({ owe: owe, no: D.no, at: S.wall || 0, sec: Math.round(D.t), rate: Math.round(S.rate * 100) / 100 }, D.s)); if (S.hist.length > F.keepDays) S.hist.shift(); trimWc(S); C.rep.trim(S); C.want.trim(S); C.rset.trim(S); C.news.run(S); delete S.seen; S.day = { no: D.no, st: 'closed', t: 0, s: E.stat() }; ev('day', S.hist[S.hist.length - 1]); }
   function clear(S) { // 立刻清場：進行中的訂單照規則取消，不影響評價
     S.guests.slice().forEach(function (g) { bills(S, g).forEach(function (o) { finish(S, o, 'cancel'); }); C.shop.back(S, g); if (g.ate || g.st === 'eat') { var c = g.seat && item(S, g.seat), t = c && R.tableOf(S, c); if (t) S.dirty[t.id] = 1; } });
     S.guests = []; delete S.wcq; S.payq = []; S.regOf = {}; S.eq = {}; S.jobs = []; S.workers.forEach(function (w) { done(S, w); w.p = []; w.x = Math.round(w.x); w.y = Math.round(w.y); }); if (S.day.st === 'closing') endDay(S);
@@ -3194,6 +3196,47 @@ function cfRules() {
   }
   C.soc = { on: on, before: before, add: add, rate: rate, get: get, why: why, reply: reply, fit: fit };
 })(typeof window !== 'undefined' ? window : globalThis);
+/* ---------- 新聞（規則 49）：打烊時依當天的統計寫報導 ----------
+ * S.news＝{ p: [[代號, 第幾天, 對象, 數字, 數字2]…], o: {做過的里程碑: 1}, c: {類別: 上次第幾天}, g: 累計接待幾位客人 }
+ * 里程碑：open 開幕、guest 接待人數、lv 升級、land 擴店、biz 新的經營類型、rev 營業額、star 星級指南推薦店；一輩子只報一次，永久保留。
+ * 一般：hot 熱門商品、dish 餐點受好評、royal 貴賓到店、miss 長期缺貨、line 排隊嚴重、dirt 清潔不佳、fix 完成改善；有間隔天數。只讀統計，不改金幣、客人和亂數。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE, F = C.cfg, BIG = { open: 1, guest: 1, lv: 1, land: 1, biz: 1, rev: 1, star: 1 }, ALL = { open: 1, guest: 1, lv: 1, land: 1, biz: 1, rev: 1, star: 1, hot: 1, dish: 1, royal: 1, miss: 1, line: 1, dirt: 1, fix: 1 }, DIRT = 'mbha';
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function obj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function cry(d, cs) { var o = 0; cs.split('').forEach(function (c) { o = Math.max(o, d.rv && d.rv.e[c] || 0); }); return o; } // 同一位客人可能抱怨好幾項，所以取最多人提到的那一項，不相加
+  function many(d, cs) { return cry(d, cs) >= Math.max(F.news.bad[0], d.guests * F.news.bad[1]); }
+  function few(d, cs) { return d.guests >= F.news.bad[0] && cry(d, cs) < Math.max(F.news.bad[0], d.guests * F.news.bad[1]) / 2; }
+  function out(d, k) { var a = C.want.sum([d])[k]; return a ? (a[1] || 0) + (a[2] || 0) : 0; }
+  function top(o, f) { return Object.keys(o).filter(function (k) { return f(k, o[k]); }).sort(function (a, b) { return o[b][0] - o[a][0] || (a < b ? -1 : 1); })[0]; }
+  function deeds(S, d) { // 已經達成的里程碑 [記號, 代號, 對象, 數字]
+    var Q = F.news, N = S.news, L = [], r = C.land.rev(S), fl = C.land.floors(S).length, own = S.land && S.land.own ? S.land.own.length : 0, i; if (S.tot.days >= 1) L.push(['open', 'open', '', d.guests]);
+    Q.guest.forEach(function (n) { if (N.g >= n) L.push(['guest' + n, 'guest', '', n]); }); Q.rev.forEach(function (n) { if (r >= n) L.push(['rev' + n, 'rev', '', n]); }); for (i = Q.lv; i <= S.lv; i += Q.lv) L.push(['lv' + i, 'lv', '', i]);
+    if (own) L.push(['land', 'land', '', 1]); for (i = 1; i <= fl; i++) L.push(['floor' + i, 'land', '', i + 1]); Object.keys(C.bizType).forEach(function (z) { if (d.bz && d.bz[z] && d.bz[z].i > 0) L.push(['biz-' + z, 'biz', z, Math.round(d.bz[z].i)]); var q = C.cfg.soc && C.soc.rate(S, z); if (q && q.n >= F.soc.rate && q.v >= 4.5) L.push(['star-' + z, 'star', z, Math.round(q.v * 10)]); }); return L;
+  }
+  function run(S) {
+    if (!F.news || S.race) return; var Q = F.news, H = S.hist, d = H[H.length - 1], N = S.news, n0, put, ok, w, k, i, old, used = 0; if (!d || !d.guests && !N) return;
+    if (!N) { N = S.news = { p: [], o: {}, c: {}, g: 0 }; n0 = function (L) { return L.reduce(function (a, x) { return a + (x.guests || 0); }, 0); }; N.g = Math.max(n0(H), n0(Object.keys(S.cal || {}).map(function (x) { return S.cal[x]; }))); if (S.tot.days > 1) { deeds(S, d).forEach(function (x) { N.o[x[0]] = 1; }); H.forEach(function (x) { Object.keys(x.bz || {}).forEach(function (z) { N.o['biz-' + z] = 1; }); }); } } else N.g += d.guests; // 已經開很久的店：以前達成的不補報
+    put = function (c, a, x, y) { N.p.push([c, d.no, a || '', x || 0, y || 0]); used++; }; ok = function (c) { return used < Q.max && !(N.c[c] && d.no - N.c[c] < Q.gap[c]); };
+    w = deeds(S, d); w.forEach(function (x, j) { if (/^(guest|rev|lv)$/.test(x[1]) && w[j + 1] && w[j + 1][1] === x[1]) N.o[x[0]] = 1; }); // 一次跨過好幾個里程碑，只報最高的
+    w.forEach(function (x) { if (N.o[x[0]] || used >= Q.max) return; N.o[x[0]] = 1; put(x[1], x[2], x[3], x[1] === 'open' ? 0 : x[1] === 'guest' || x[1] === 'rev' ? S.tot.days : 0); }); // 一天放不下的，隔天再報
+    /* 問題和改善 */
+    [['line', 'p'], ['dirt', DIRT]].forEach(function (q) { var two = H.slice(-Q.fix); if (ok(q[0]) && many(d, q[1]) && (q[0] === 'line' || two.length === Q.fix && two.every(function (x) { return many(x, q[1]); }))) { put(q[0], '', cry(d, q[1]), d.guests); N.c[q[0]] = d.no; N.c['x-' + q[0]] = d.no; } else if (used < Q.max && N.c['x-' + q[0]] && d.no - N.c['x-' + q[0]] <= Q.late && d.no - N.c['x-' + q[0]] >= Q.fix && two.every(function (x) { return few(x, q[1]); })) { put('fix', q[0], cry(d, q[1]), d.guests); delete N.c['x-' + q[0]]; } });
+    if (ok('miss') && H.length >= Q.miss[0]) { old = H.slice(-Q.miss[0]); w = C.want.sum([d]); k = Object.keys(w).filter(function (g) { return C.goods[g] && old.every(function (x) { return out(x, g) >= Q.miss[1]; }); }).sort(function (a, b) { return out(d, b) - out(d, a) || (a < b ? -1 : 1); })[0]; if (k) { put('miss', k, old.reduce(function (a, x) { return a + out(x, k); }, 0), Q.miss[0]); N.c.miss = d.no; } }
+    /* 好消息 */
+    w = C.want.sum([d]); k = top(w, function (g, a) { return C.goods[g] && a[0] >= Q.hot && !(N.c['h-' + g] && d.no - N.c['h-' + g] < Q.same); }); if (k && ok('hot')) { put('hot', k, w[k][0], 0); N.c.hot = d.no; N.c['h-' + k] = d.no; }
+    i = d.rv && d.rv.e.q || 0; if (i >= Q.good && ok('dish')) { w = C.want.sum([d], 1); k = top(w, function (g, a) { return (C.dish[g] || C.md[g]) && a[0] > 0; }); if (k) { put('dish', k, i, w[k][0]); N.c.dish = d.no; } }
+    i = (S.rev || []).filter(function (r) { return r[3] === d.no && r[1] === 'royal' && r[8] && r[2] >= 75; }); if (i.length && ok('royal')) { put('royal', i[0][6][0] || '', i.length, 0); N.c.royal = d.no; }
+    Object.keys(N.c).forEach(function (x) { if (d.no - N.c[x] > 30) delete N.c[x]; }); i = N.p.filter(function (p) { return !BIG[p[0]]; }).length - Q.keep; if (i > 0) N.p = N.p.filter(function (p) { return BIG[p[0]] || i-- <= 0; });
+  }
+  function fit(S) { // 讀檔：看不懂的拿掉
+    var N = S.news, num = function (v) { return typeof v === 'number' && v >= 0 && v <= 1e12; }, K; if (N === undefined) return; if (!obj(N) || !Array.isArray(N.p) || !obj(N.o) || !obj(N.c) || !num(N.g)) { delete S.news; return; }
+    N.p = N.p.filter(function (p) { if (!Array.isArray(p) || p.length !== 5 || typeof p[0] !== 'string' || !has(ALL, p[0]) || !num(p[1]) || typeof p[2] !== 'string' || !num(p[3]) || !num(p[4])) return false; K = p[0]; return K === 'biz' || K === 'star' ? has(C.bizType, p[2]) : K === 'hot' || K === 'miss' ? has(C.goods, p[2]) : K === 'dish' ? has(C.dish, p[2]) || has(C.md, p[2]) : K === 'fix' ? p[2] === 'line' || p[2] === 'dirt' : K === 'royal' ? !p[2] || has(C.goods, p[2]) || has(C.md, p[2]) : true; }).slice(-160);
+    Object.keys(N.o).forEach(function (k) { if (N.o[k] !== 1) delete N.o[k]; }); Object.keys(N.c).forEach(function (k) { if (!num(N.c[k])) delete N.c[k]; });
+  }
+  C.news = { run: run, fit: fit, big: function (c) { return !!BIG[c]; } };
+})(typeof window !== 'undefined' ? window : globalThis);
 /* 離線收益：受座位客流、員工、設備、食材四種產能限制，淨收益再乘 off.rate。
  * 現在用裝置時間，只是本機測試；第三階段一律改用伺服器時間，網頁送來的秒數不算數。 */
 (function (G) {
@@ -3254,7 +3297,7 @@ function cfRules() {
     var S = JSON.parse(text); if (!S || !num(S.ver, 1, 1e6)) throw new Error('存檔格式不正確'); if (S.ver > F.ver) throw new Error('存檔來自較新的版本，請重新整理網頁');
     while (S.ver < F.ver) { if (!MIGRATE[S.ver]) throw new Error('沒有版本 ' + S.ver + ' 的升級方式'); MIGRATE[S.ver](S); S.ver++; }
     if (!num(S.lv, 1, F.maxLv) || !num(S.coin, 0, 1e12) || S.coin !== Math.floor(S.coin) || !num(S.W, 1, F.maxLand) || !num(S.H, 1, F.maxLand) || !Array.isArray(S.items) || !S.bag || !S.day || !Array.isArray(S.workers) || !S.workers.length || !Array.isArray(S.hire) || !S.cal || !S.auto) throw new Error('存檔內容不完整');
-    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k] ; }) || S.workers.concat(S.hire).some(function (w) { return !w || w.lk !== undefined && !(w.lk === 1 || w.lk > 1 && w.lk <= C.looks[w.k] && w.lk % 1 === 0); })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.shop.tidy(S); C.econ.zoneFit(S); C.area.fit(S); C.stand.fit(S); C.rev.fit(S); C.reg.fit(S); C.soc.fit(S); C.hy.fit(S); C.pass.fit(S); C.ware.fit(S); C.sw.fit(S); C.pur.fit(S); C.biz.fit(S); C.dine.fit(S); C.bday.fit(S); C.rset.fit(S); C.stk.fit(S); C.staff.join(S); return C.econ.wcGift(S);
+    if (S.items.some(function (i) { return !C.fu[i.k]; }) || Object.keys(S.bag.ing).some(function (k) { return !C.ing[k]; }) || S.workers.some(function (w) { return w.k && !C.job[w.k] ; }) || S.workers.concat(S.hire).some(function (w) { return !w || w.lk !== undefined && !(w.lk === 1 || w.lk > 1 && w.lk <= C.looks[w.k] && w.lk % 1 === 0); })) throw new Error('存檔裡有不認識的物品'); if (!C.shop.valid(S)) throw new Error('存檔裡的貨架資料不正確'); if (!C.land.valid(S)) throw new Error('存檔裡的土地資料不正確'); C.shop.fit(S); C.shop.tidy(S); C.econ.zoneFit(S); C.area.fit(S); C.stand.fit(S); C.rev.fit(S); C.reg.fit(S); C.soc.fit(S); C.news.fit(S); C.hy.fit(S); C.pass.fit(S); C.ware.fit(S); C.sw.fit(S); C.pur.fit(S); C.biz.fit(S); C.dine.fit(S); C.bday.fit(S); C.rset.fit(S); C.stk.fit(S); C.staff.join(S); return C.econ.wcGift(S);
   }
   C.save = { fresh: fresh, load: load, dump: function (S) { return JSON.stringify(S); }, MIGRATE: MIGRATE };
 })(typeof window !== 'undefined' ? window : globalThis);

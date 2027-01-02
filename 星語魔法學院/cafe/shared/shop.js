@@ -917,3 +917,44 @@
   }
   C.soc = { on: on, before: before, add: add, rate: rate, get: get, why: why, reply: reply, fit: fit };
 })(typeof window !== 'undefined' ? window : globalThis);
+/* ---------- 新聞（規則 49）：打烊時依當天的統計寫報導 ----------
+ * S.news＝{ p: [[代號, 第幾天, 對象, 數字, 數字2]…], o: {做過的里程碑: 1}, c: {類別: 上次第幾天}, g: 累計接待幾位客人 }
+ * 里程碑：open 開幕、guest 接待人數、lv 升級、land 擴店、biz 新的經營類型、rev 營業額、star 星級指南推薦店；一輩子只報一次，永久保留。
+ * 一般：hot 熱門商品、dish 餐點受好評、royal 貴賓到店、miss 長期缺貨、line 排隊嚴重、dirt 清潔不佳、fix 完成改善；有間隔天數。只讀統計，不改金幣、客人和亂數。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE, F = C.cfg, BIG = { open: 1, guest: 1, lv: 1, land: 1, biz: 1, rev: 1, star: 1 }, ALL = { open: 1, guest: 1, lv: 1, land: 1, biz: 1, rev: 1, star: 1, hot: 1, dish: 1, royal: 1, miss: 1, line: 1, dirt: 1, fix: 1 }, DIRT = 'mbha';
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function obj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function cry(d, cs) { var o = 0; cs.split('').forEach(function (c) { o = Math.max(o, d.rv && d.rv.e[c] || 0); }); return o; } // 同一位客人可能抱怨好幾項，所以取最多人提到的那一項，不相加
+  function many(d, cs) { return cry(d, cs) >= Math.max(F.news.bad[0], d.guests * F.news.bad[1]); }
+  function few(d, cs) { return d.guests >= F.news.bad[0] && cry(d, cs) < Math.max(F.news.bad[0], d.guests * F.news.bad[1]) / 2; }
+  function out(d, k) { var a = C.want.sum([d])[k]; return a ? (a[1] || 0) + (a[2] || 0) : 0; }
+  function top(o, f) { return Object.keys(o).filter(function (k) { return f(k, o[k]); }).sort(function (a, b) { return o[b][0] - o[a][0] || (a < b ? -1 : 1); })[0]; }
+  function deeds(S, d) { // 已經達成的里程碑 [記號, 代號, 對象, 數字]
+    var Q = F.news, N = S.news, L = [], r = C.land.rev(S), fl = C.land.floors(S).length, own = S.land && S.land.own ? S.land.own.length : 0, i; if (S.tot.days >= 1) L.push(['open', 'open', '', d.guests]);
+    Q.guest.forEach(function (n) { if (N.g >= n) L.push(['guest' + n, 'guest', '', n]); }); Q.rev.forEach(function (n) { if (r >= n) L.push(['rev' + n, 'rev', '', n]); }); for (i = Q.lv; i <= S.lv; i += Q.lv) L.push(['lv' + i, 'lv', '', i]);
+    if (own) L.push(['land', 'land', '', 1]); for (i = 1; i <= fl; i++) L.push(['floor' + i, 'land', '', i + 1]); Object.keys(C.bizType).forEach(function (z) { if (d.bz && d.bz[z] && d.bz[z].i > 0) L.push(['biz-' + z, 'biz', z, Math.round(d.bz[z].i)]); var q = C.cfg.soc && C.soc.rate(S, z); if (q && q.n >= F.soc.rate && q.v >= 4.5) L.push(['star-' + z, 'star', z, Math.round(q.v * 10)]); }); return L;
+  }
+  function run(S) {
+    if (!F.news || S.race) return; var Q = F.news, H = S.hist, d = H[H.length - 1], N = S.news, n0, put, ok, w, k, i, old, used = 0; if (!d || !d.guests && !N) return;
+    if (!N) { N = S.news = { p: [], o: {}, c: {}, g: 0 }; n0 = function (L) { return L.reduce(function (a, x) { return a + (x.guests || 0); }, 0); }; N.g = Math.max(n0(H), n0(Object.keys(S.cal || {}).map(function (x) { return S.cal[x]; }))); if (S.tot.days > 1) { deeds(S, d).forEach(function (x) { N.o[x[0]] = 1; }); H.forEach(function (x) { Object.keys(x.bz || {}).forEach(function (z) { N.o['biz-' + z] = 1; }); }); } } else N.g += d.guests; // 已經開很久的店：以前達成的不補報
+    put = function (c, a, x, y) { N.p.push([c, d.no, a || '', x || 0, y || 0]); used++; }; ok = function (c) { return used < Q.max && !(N.c[c] && d.no - N.c[c] < Q.gap[c]); };
+    w = deeds(S, d); w.forEach(function (x, j) { if (/^(guest|rev|lv)$/.test(x[1]) && w[j + 1] && w[j + 1][1] === x[1]) N.o[x[0]] = 1; }); // 一次跨過好幾個里程碑，只報最高的
+    w.forEach(function (x) { if (N.o[x[0]] || used >= Q.max) return; N.o[x[0]] = 1; put(x[1], x[2], x[3], x[1] === 'open' ? 0 : x[1] === 'guest' || x[1] === 'rev' ? S.tot.days : 0); }); // 一天放不下的，隔天再報
+    /* 問題和改善 */
+    [['line', 'p'], ['dirt', DIRT]].forEach(function (q) { var two = H.slice(-Q.fix); if (ok(q[0]) && many(d, q[1]) && (q[0] === 'line' || two.length === Q.fix && two.every(function (x) { return many(x, q[1]); }))) { put(q[0], '', cry(d, q[1]), d.guests); N.c[q[0]] = d.no; N.c['x-' + q[0]] = d.no; } else if (used < Q.max && N.c['x-' + q[0]] && d.no - N.c['x-' + q[0]] <= Q.late && d.no - N.c['x-' + q[0]] >= Q.fix && two.every(function (x) { return few(x, q[1]); })) { put('fix', q[0], cry(d, q[1]), d.guests); delete N.c['x-' + q[0]]; } });
+    if (ok('miss') && H.length >= Q.miss[0]) { old = H.slice(-Q.miss[0]); w = C.want.sum([d]); k = Object.keys(w).filter(function (g) { return C.goods[g] && old.every(function (x) { return out(x, g) >= Q.miss[1]; }); }).sort(function (a, b) { return out(d, b) - out(d, a) || (a < b ? -1 : 1); })[0]; if (k) { put('miss', k, old.reduce(function (a, x) { return a + out(x, k); }, 0), Q.miss[0]); N.c.miss = d.no; } }
+    /* 好消息 */
+    w = C.want.sum([d]); k = top(w, function (g, a) { return C.goods[g] && a[0] >= Q.hot && !(N.c['h-' + g] && d.no - N.c['h-' + g] < Q.same); }); if (k && ok('hot')) { put('hot', k, w[k][0], 0); N.c.hot = d.no; N.c['h-' + k] = d.no; }
+    i = d.rv && d.rv.e.q || 0; if (i >= Q.good && ok('dish')) { w = C.want.sum([d], 1); k = top(w, function (g, a) { return (C.dish[g] || C.md[g]) && a[0] > 0; }); if (k) { put('dish', k, i, w[k][0]); N.c.dish = d.no; } }
+    i = (S.rev || []).filter(function (r) { return r[3] === d.no && r[1] === 'royal' && r[8] && r[2] >= 75; }); if (i.length && ok('royal')) { put('royal', i[0][6][0] || '', i.length, 0); N.c.royal = d.no; }
+    Object.keys(N.c).forEach(function (x) { if (d.no - N.c[x] > 30) delete N.c[x]; }); i = N.p.filter(function (p) { return !BIG[p[0]]; }).length - Q.keep; if (i > 0) N.p = N.p.filter(function (p) { return BIG[p[0]] || i-- <= 0; });
+  }
+  function fit(S) { // 讀檔：看不懂的拿掉
+    var N = S.news, num = function (v) { return typeof v === 'number' && v >= 0 && v <= 1e12; }, K; if (N === undefined) return; if (!obj(N) || !Array.isArray(N.p) || !obj(N.o) || !obj(N.c) || !num(N.g)) { delete S.news; return; }
+    N.p = N.p.filter(function (p) { if (!Array.isArray(p) || p.length !== 5 || typeof p[0] !== 'string' || !has(ALL, p[0]) || !num(p[1]) || typeof p[2] !== 'string' || !num(p[3]) || !num(p[4])) return false; K = p[0]; return K === 'biz' || K === 'star' ? has(C.bizType, p[2]) : K === 'hot' || K === 'miss' ? has(C.goods, p[2]) : K === 'dish' ? has(C.dish, p[2]) || has(C.md, p[2]) : K === 'fix' ? p[2] === 'line' || p[2] === 'dirt' : K === 'royal' ? !p[2] || has(C.goods, p[2]) || has(C.md, p[2]) : true; }).slice(-160);
+    Object.keys(N.o).forEach(function (k) { if (N.o[k] !== 1) delete N.o[k]; }); Object.keys(N.c).forEach(function (k) { if (!num(N.c[k])) delete N.c[k]; });
+  }
+  C.news = { run: run, fit: fit, big: function (c) { return !!BIG[c]; } };
+})(typeof window !== 'undefined' ? window : globalThis);
