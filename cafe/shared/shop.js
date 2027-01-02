@@ -563,24 +563,26 @@
     Object.keys(B).forEach(function (k) { var r = B[k]; if (!/^g\d+$/.test(k) || !obj(r) || !has(C.guest, r.k) || !num(r.n, 0, 1e6) || !num(r.a, 0, 1e9) || !num(r.d, 0, 1e9) || !num(r.v, 0, 1e12) || !num(r.l, 0, 100)) { delete B[k]; return; } [['g', C.goods], ['f', C.dish]].forEach(function (q) { if (r[q[0]] === undefined) return; if (!obj(r[q[0]])) { delete r[q[0]]; return; } Object.keys(r[q[0]]).forEach(function (x) { if (!has(q[1], x) || !num(r[q[0]][x], 1, 1e6)) delete r[q[0]][x]; }); }); if (r.m !== undefined && !(typeof r.m === 'string' && has(C.goods, r.m))) delete r.m; }); if (!Object.keys(B).length) delete S.reg;
   }
   /* ---------- 心情和個性（規則 46）----------
-   * g.mo＝現在的心情 0～100；g.md＝{代號: 這件事加減了多少}，同一件事只算一次，所以不會一直扣。判斷用的機率由客人編號固定算出，不動用營業的亂數。 */
+   * g.fe＝現在的心情 0～100；g.md＝{代號: 這件事加減了多少}，同一件事只算一次，所以不會一直扣。判斷用的機率由客人編號固定算出，不動用營業的亂數。 */
+  function mk() { return F.mind && F.mind.key || 'fe'; } // 規則 47 以前存在 g.mo，和微波爐的排隊號碼撞名，所以改名；雲端還是舊規則時沿用舊名稱，兩邊才對得起來
+  function moodOf(g) { var v = g.md && g[mk()]; return typeof v === 'number' && v >= 0 && v <= 100 && !(g.mw && mk() === 'mo') ? v : undefined; }
   function nature(S, g) { // 個性：由編號固定算出；常客來很多次就是忠實熟客
     var r = g.rg && S && S.reg && S.reg[g.rg], s = (g.rg || g.id) + g.k, h = 7, i, a; if (r && F.reg && r.n + 1 >= F.reg.loyal) return 'loyal'; a = (C.fit[g.k] || 'easy').split(' '); for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return a[((h ^ h >>> 9) >>> 0) % a.length];
   }
   function luck(g, n) { return dice(parseInt(g.id.slice(1), 10), n); }
-  function begin(S, g) { if (!F.mind || S.race) return; var r = g.rg && S.reg && S.reg[g.rg]; g.mo = Math.round(F.mind.start + (r ? (r.l - 50) * F.mind.reg : 0)); g.md = {}; }
-  function hit(S, g, c) { var Q = F.mind, v = Q && Q.hit[c], t; if (!v || !g.md || has(g.md, c) || Q.same[c] && has(g.md, Q.same[c])) return; t = C.nature[nature(S, g)]; v = Math.round(v * (t.care.indexOf(c) >= 0 ? Q.care : Q.rest) * (v > 0 ? t.good || 1 : t.bad || 1)); g.md[c] = v; g.mo = Math.max(0, Math.min(100, g.mo + v)); }
-  function heal(S, g, c) { if (!F.mind || !g.md || !has(g.md, c) || g.md[c] >= 0) return; var v = Math.round(-g.md[c] * F.mind.back); g.md[c] += v; g.mo = Math.min(100, g.mo + v); } // 問題解決了，恢復一部分
-  function ease(g) { return g.mo === undefined || !F.mind ? 0 : Math.round(Math.max(-F.mind.lim, Math.min(F.mind.lim, (g.mo - F.mind.mid) * F.mind.k))); } // 心情換成滿意度
-  function again(g) { var i, L = F.mind && F.mind.more; if (!L || g.mo === undefined) return 1; for (i = 0; i < L.length; i++) if (g.mo >= L[i][0]) return L[i][1]; return 1; }
+  function begin(S, g) { if (!F.mind || S.race) return; var r = g.rg && S.reg && S.reg[g.rg]; g[mk()] = Math.round(F.mind.start + (r ? (r.l - 50) * F.mind.reg : 0)); g.md = {}; }
+  function hit(S, g, c) { var Q = F.mind, v = Q && Q.hit[c], t; if (!v || !g.md || g[mk()] === undefined || has(g.md, c) || Q.same[c] && has(g.md, Q.same[c])) return; t = C.nature[nature(S, g)]; v = Math.round(v * (t.care.indexOf(c) >= 0 ? Q.care : Q.rest) * (v > 0 ? t.good || 1 : t.bad || 1)); g.md[c] = v; g[mk()] = Math.max(0, Math.min(100, g[mk()] + v)); }
+  function heal(S, g, c) { if (!F.mind || !g.md || g[mk()] === undefined || !has(g.md, c) || g.md[c] >= 0) return; var v = Math.round(-g.md[c] * F.mind.back); g.md[c] += v; g[mk()] = Math.min(100, g[mk()] + v); } // 問題解決了，恢復一部分
+  function ease(g) { return g[mk()] === undefined || !F.mind ? 0 : Math.round(Math.max(-F.mind.lim, Math.min(F.mind.lim, (g[mk()] - F.mind.mid) * F.mind.k))); } // 心情換成滿意度
+  function again(g) { var i, L = F.mind && F.mind.more; if (!L || g[mk()] === undefined) return 1; for (i = 0; i < L.length; i++) if (g[mk()] >= L[i][0]) return L[i][1]; return 1; }
   function half(S, g, c) { if (g.md && g.pat < g.max * F.mind.half) hit(S, g, c); }
-  function giveUp(S, g, o) { var Q = F.mind; if (!Q || !g.md || g.nq || !o || o.st !== 'new' || g.mo >= Q.quit[0] || g.pat >= g.max * Q.quit[1]) return false; g.nq = 1; return luck(g, 5) < Q.quit[2]; } // 很不滿：取消還沒開始做的餐點（只考慮一次）
+  function giveUp(S, g, o) { var Q = F.mind; if (!Q || !g.md || g[mk()] === undefined || g.nq || !o || o.st !== 'new' || g[mk()] >= Q.quit[0] || g.pat >= g.max * Q.quit[1]) return false; g.nq = 1; return luck(g, 5) < Q.quit[2]; } // 很不滿：取消還沒開始做的餐點（只考慮一次）
   function basket(S, g) { // 逛貨架：心情很好多買一件；不滿就放棄還沒拿的。各只考慮一次
-    var Q = F.mind, b = g.buy, L; if (!Q || !g.md || g.bd || !b.cart.length) return; if (b.list.length && g.mo < Q.drop[0] && !b.gv) { b.gv = 1; if (luck(g, 6) < Q.drop[1]) b.list = []; } if (!b.list.length && g.mo >= Q.plus[0] && !b.xt) { b.xt = 1; if (luck(g, 7) < Q.plus[1]) { L = C.shop.liked(S, g); if (L) b.list = [L]; } }
+    var Q = F.mind, b = g.buy, L; if (!Q || !g.md || g[mk()] === undefined || g.bd || !b.cart.length) return; if (b.list.length && g[mk()] < Q.drop[0] && !b.gv) { b.gv = 1; if (luck(g, 6) < Q.drop[1]) b.list = []; } if (!b.list.length && g[mk()] >= Q.plus[0] && !b.xt) { b.xt = 1; if (luck(g, 7) < Q.plus[1]) { L = C.shop.liked(S, g); if (L) b.list = [L]; } }
   }
   function usual(S, g, L) { var r = F.mind && g.rg && S.reg && S.reg[g.rg], k = fav(r, 'f'); return k && L.indexOf(k) >= 0 && luck(g, 8) < F.mind.fav ? k : ''; } // 常客：跟上次一樣
-  C.mind = { nature: nature, begin: begin, hit: hit, heal: heal, ease: ease, again: again, half: half, giveUp: giveUp, basket: basket, usual: usual };
-  C.reg = { come: come, spend: spend, part: part, fav: fav, fit: regFit };
+  C.mind = { of: moodOf, key: mk, nature: nature, begin: begin, hit: hit, heal: heal, ease: ease, again: again, half: half, giveUp: giveUp, basket: basket, usual: usual };
+  C.reg = { dice: dice, come: come, spend: spend, part: part, fav: fav, fit: regFit };
   C.want = { add: want, quit: quit, trim: wantFit, sum: wantSum, all: all };
   C.rep = { kind: kind, add: add, dish: dish, cart: cart, trim: trim, split: split, sum: sum, now: now };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -869,4 +871,49 @@
     });
   }
   C.stk = { on: on, can: can, def: def, mode: mode, booked: booked, slots: slots, held: held, value: value, free: free, any: any, claim: claim, step: step, back: back, set: set, info: info, fit: fit };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ---------- 社群（規則 48）：客人離店後的評論和貼文 ----------
+ * S.soc＝{ p: [貼文…], r: {哪種店: '最近的星級，新的在後面'}, n: {哪種店: [1～5 星各幾則，永久累計]} }
+ * 貼文＝[代號, 客人種類, 滿意度, 第幾天, 第幾秒, 哪種店, [買到的東西…], 發生的事（代號連在一起）, 缺貨的商品, 常客編號, 改善了什麼, 店家回覆（0 沒有、1～7 快速回覆、文字＝自己寫的）]
+ * 代號第一個字母是平台：g 星級指南、m 星語映像、t 星語短訊、f 星語食記。同一次來店最多一則評論和一則貼文。
+ * 要不要發、發在哪都由客人編號固定算出，不動用營業的亂數；按讚、留言、閱讀數由畫面用公式算，不存檔。 */
+(function (G) {
+  'use strict';
+  var C = G.CAFE, F = C.cfg, FOOD = { gourmet: 1, picky: 1, enjoy: 1, sweet: 1, tourist: 1, lord: 1 }, SHOW = { tourist: 1, couple: 1, collect: 1, sweet: 1, friends: 1, shopper: 1 }, WC = 'bhela';
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function obj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function on(S) { return !!(F.soc && F.rev && !S.race); }
+  function dice(a, b) { return C.reg.dice(a, b); }
+  function star(v) { return C.rev.star(v); }
+  function before(S, g) { var r = on(S) && g.rg && S.reg && S.reg[g.rg]; return r && r.b || ''; } // 這位常客上次最不滿的事
+  function shopOf(S, g, L) { var k = L[0]; return !k ? g.buy ? '' : 'cafe' : g.buy && C.goods[k] ? C.rep.kind(S, k) : 'cafe'; }
+  function add(S, g, v, paid, L, was) {
+    if (!on(S)) return; var Q = F.soc, u = parseInt(g.id.slice(1), 10), H = S.hist[S.hist.length - 1], n = H ? Math.max(20, H.guests) : 80, t = C.mind.nature(S, g), ev = g.ev || [], c = ev.map(function (e) { return e[0]; }).join(''), m = ev.filter(function (e) { return e[0] === 'k' && has(C.goods, e[2]); })[0], I = paid ? L.filter(function (k, i) { return L.indexOf(k) === i; }).slice(0, 3) : [], z = shopOf(S, g, I) || 'cafe', w, x, pf, D = S.day.s, B;
+    if (!/^\d+$/.test(String(u))) return; x = was && paid && v >= 60 && c.indexOf(was) < 0 ? was : ''; B = S.soc = S.soc || { p: [], r: {}, n: {} };
+    var put = function (f, w) { B.p.push([f + u, g.k, w, S.day.no, Math.round(S.day.t), z, I, c, m ? m[2] : '', g.rg || '', x, 0]); while (B.p.length > Q.keep) B.p.shift(); D.sc = D.sc || [0, 0, 0, 0]; if (f === 'g') D.sc[3]++; else { D.sc[0]++; if (w >= 75) D.sc[1]++; else if (w < 55) D.sc[2]++; } };
+    if (paid && dice(u, 21) < Math.min(Q.rv[1], Q.rv[0] / n)) { w = Math.max(0, Math.min(100, Math.round(v + (t === 'easy' || t === 'loyal' ? 4 : t === 'picky' ? -4 : 0)))); put('g', w); B.r[z] = ((B.r[z] || '') + star(w)).slice(-Q.rate); B.n[z] = B.n[z] || [0, 0, 0, 0, 0]; B.n[z][star(w) - 1]++; }
+    if (dice(u, 22) < Math.min(Q.po[1], Q.po[0] / n * (v < 55 || v >= 80 || x ? 1.5 : 0.8))) { w = dice(u, 23); pf = !paid ? 't' : z === 'cafe' && I.some(function (k) { return has(C.dish, k) || has(C.md, k); }) && w < (FOOD[t] ? 0.5 : 0.15) ? 'f' : I.length && v >= 65 && w < (SHOW[t] ? 0.95 : 0.7) ? 'm' : 't'; put(pf, v); }
+  }
+  /* 各店星級：只看最近的有效評論；太少時先不顯示 */
+  function rate(S, z) { var s = S.soc && S.soc.r[z] || '', n = s.length, a = 0, i; for (i = 0; i < n; i++) a += +s[i]; return { n: n, ok: n >= F.soc.min, v: n ? a / n : 0, all: S.soc && S.soc.n[z] || [0, 0, 0, 0, 0] }; }
+  function get(S, id) { return S.soc ? S.soc.p.filter(function (p) { return p[0] === id; })[0] : null; }
+  /* 之後的客人還有沒有抱怨同一件事：要有足夠的人數，而且都沒有再遇到 */
+  function since(S, p, cs) { var L = (S.rev || []).filter(function (r) { return r[3] > p[3] || r[3] === p[3] && r[4] > p[4]; }).slice(-F.soc.fix), bad = L.filter(function (r) { return r[7].some(function (e) { return cs.indexOf(e[0]) >= 0; }); }).length; return L.length < F.soc.fix ? '還要再接待 ' + (F.soc.fix - L.length) + ' 位客人，才看得出有沒有改善' : bad ? '最近 ' + F.soc.fix + ' 位客人裡還有 ' + bad + ' 位遇到同樣的問題' : ''; }
+  /* 快速回覆能不能用；回傳不能用的原因，可以＝空字串。4 收銀、5 補貨、6 洗手間：真的解決了才能說 */
+  function why(S, p, n) {
+    var c = p[7], k = p[8], has1 = function (s) { return s.split('').some(function (x) { return c.indexOf(x) >= 0; }); };
+    if (n === 1 || n === 2) return p[2] < 55 ? '這位客人不太滿意，換一句比較合適' : n === 2 && !p[6].length ? '這位客人沒有買東西' : ''; if (n === 3 || n === 7) return '';
+    if (n === 4) return !has1('p') ? '這位客人沒有抱怨結帳' : since(S, p, 'p'); if (n === 6) return !has1(WC) ? '這位客人沒有抱怨洗手間' : since(S, p, WC);
+    if (n === 5) { if (!k) return '這位客人沒有遇到商品缺貨'; return C.shop.list(S).some(function (it) { return C.shop.sh(S, it.id).on.some(function (o) { return o && o[0] === k; }); }) ? '' : '「' + C.goods[k].name + '」現在架上還沒有貨'; } return '沒有這個回覆';
+  }
+  function reply(S, id, v) {
+    if (!on(S)) return '現在不能使用'; var p = get(S, id), e; if (!p) return '找不到這則貼文，可能已經太舊了'; if (v === 0) { p[11] = 0; return ''; } if (typeof v === 'number') { e = v % 1 === 0 && v > 0 && v < 8 ? why(S, p, v) : '沒有這個回覆'; if (e) return e; p[11] = v; return ''; }
+    if (typeof v !== 'string') return '回覆格式不正確'; v = v.replace(/[<>\s]+/g, ' ').trim().slice(0, F.soc.say); if (!v) return '請輸入回覆內容'; p[11] = v; return '';
+  }
+  function fit(S) { // 讀檔：看不懂的拿掉
+    var B = S.soc, T = C.bizType, num = function (v, a, b) { return typeof v === 'number' && v >= a && v <= b; }; if (B === undefined) return; if (!obj(B) || !Array.isArray(B.p) || !obj(B.r) || !obj(B.n)) { delete S.soc; return; }
+    B.p = B.p.filter(function (p) { if (!Array.isArray(p) || p.length !== 12 || typeof p[0] !== 'string' || !/^[gmtf]\d+$/.test(p[0]) || !has(C.guest, p[1]) || !num(p[2], 0, 100) || !num(p[3], 0, 1e9) || !num(p[4], 0, 1e6) || !has(T, p[5]) || !Array.isArray(p[6])) return false; p[6] = p[6].filter(function (k) { return has(C.goods, k) || has(C.dish, k) || has(C.md, k); }); [7, 8, 9, 10].forEach(function (i) { if (typeof p[i] !== 'string') p[i] = ''; }); if (p[8] && !has(C.goods, p[8])) p[8] = ''; if (!(num(p[11], 0, 7) && p[11] % 1 === 0 || typeof p[11] === 'string' && p[11].length <= 60)) p[11] = 0; return true; }).slice(-120);
+    Object.keys(B.r).forEach(function (z) { if (!has(T, z) || typeof B.r[z] !== 'string' || !/^[1-5]{1,50}$/.test(B.r[z])) delete B.r[z]; }); Object.keys(B.n).forEach(function (z) { var a = B.n[z]; if (!has(T, z) || !Array.isArray(a) || a.length !== 5 || !a.every(function (v) { return num(v, 0, 1e9) && v % 1 === 0; })) delete B.n[z]; });
+  }
+  C.soc = { on: on, before: before, add: add, rate: rate, get: get, why: why, reply: reply, fit: fit };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,7 +23,7 @@ function main() {
   { const S = shop(2); S.lv = 60; must(S, 'place', 'sh-flower', 11, 4, 1); const g = P.list(S).find(i => i.k === 'sh-flower').id; ok('只放花的櫃子不能設內用', act(S, 'rack', g, 'e', 2) !== '' && act(S, 'rack', g, 'e', 1) !== '' && act(S, 'rack', g, 's', 1) === ''); }
 
   /* 2. 預設值：除了統計和意見，和沒有這個功能時完全一樣 */
-  { const run = on => { const old = F.rack; if (!on) F.rack = 0; const S = shop(3); fill(S, FOOD); crew(S); opens(S); for (let i = 0; i < 9000; i++) M.step(S); F.rack = old; const o = JSON.parse(C.save.dump(S)); delete o.day.s.rk; delete o.day.s.rv; delete o.rev; o.guests.forEach(g => { delete g.ev; if (g.buy) delete g.buy.ez; }); return [JSON.stringify(o), S]; }, a = run(1), b = run(0); ok('全部用預設：客人、收入、庫存、位置都一樣', a[0] === b[0]); ok('關掉時沒有統計', !b[1].day.s.rk && !!a[1].day.s.rk); }
+  { const run = on => { const old = F.rack; if (!on) F.rack = 0; const S = shop(3); fill(S, FOOD); crew(S); opens(S); for (let i = 0; i < 9000; i++) M.step(S); F.rack = old; const o = JSON.parse(C.save.dump(S)); delete o.day.s.rk; delete o.day.s.rv; delete o.rev; if (o.soc) o.soc.p.forEach(p => { p[7] = p[7].replace(/[uz]/g, ''); }); o.guests.forEach(g => { delete g.ev; if (g.buy) delete g.buy.ez; }); return [JSON.stringify(o), S]; }, a = run(1), b = run(0); ok('全部用預設：客人、收入、庫存、位置都一樣', a[0] === b[0]); ok('關掉時沒有統計', !b[1].day.s.rk && !!a[1].day.s.rk); }
 
   /* 3. 只給員工：客人不拿、不吸引客人、不為它製作或進貨；倉庫沒貨時從這裡搬；總數不變 */
   for (const seed of [4, 5]) {

@@ -59,5 +59,5 @@
   /* 每個面板有哪些分頁；沿用到別的面板的分頁時，改用預設分頁 */
   var DC = ['all'].concat(Object.keys(C.dishCat)), SUB = { staff: ['team', 'hire'], dish: DC.concat('cut', Object.keys(C.cuisine)), recipe: DC.concat(Object.keys(C.cuisine)), shop: ['ing', 'auto', 'fu'], bag: ['ing', 'fu'], report: ['live', 'voice', 'shift', 'day', 'week', 'month', 'shops'] };
   function safe(k, f) { return function (S, sub) { return f(S, SUB[k].indexOf(sub) < 0 ? '' : sub); }; }
-  C.panels = { book: function (S, s) { return C.hub.book(S, s); }, warea: function (S, s) { return C.work.edit(S, s); }, wstaff: function (S, s) { return C.work.plan(S, s); }, use: function (u) { U = u; }, staff: safe('staff', staff), dish: safe('dish', dish), recipe: safe('recipe', recipe), shop: safe('shop', shop), bag: safe('bag', bag), report: safe('report', report), away: away, jam: jam, wages: wages };
+  C.panels = { media: function (S, s) { return C.media.book(S, s); }, book: function (S, s) { return C.hub.book(S, s); }, warea: function (S, s) { return C.work.edit(S, s); }, wstaff: function (S, s) { return C.work.plan(S, s); }, use: function (u) { U = u; }, staff: safe('staff', staff), dish: safe('dish', dish), recipe: safe('recipe', recipe), shop: safe('shop', shop), bag: safe('bag', bag), report: safe('report', report), away: away, jam: jam, wages: wages };
 })();
