@@ -1,19 +1,19 @@
-/* 顧客意見（規則 19）的畫面：對話氣泡、意見簿、報表的「分析」、客人資料卡的「這次遇到」。評論由 shared/sim.js 記錄，這裡只負責顯示；標記已處理走 C.act。 */
+/* 顧客意見（規則 19）的畫面：意見簿、報表的「分析」、客人資料卡的「這次遇到」。評論由 shared/sim.js 記錄，這裡只負責顯示；標記已處理走 C.act。 */
 (function () {
   'use strict';
   var C = window.CAFE, A = C.assets, F = C.cfg, R = C.grid, D = document;
-  /* n 名稱、say 氣泡的話、tip 改善建議（好事沒有建議） */
+  /* n 名稱、tip 改善建議（好事沒有建議） */
   var N = {
-    q: { n: '餐點做得很好', say: ['這個做得真好！', '好好吃！'] }, f: { n: '上菜很快', say: ['這麼快就好了！', '上菜好快～'] }, d: { n: '店裡布置漂亮', say: ['這裡布置得好漂亮！', '好想拍照～'] }, r: { n: '加點有人服務', say: ['服務真親切！', '再來一份～'] }, v: { n: '商品種類很多', say: ['好多種可以選！', '每個都想買～'] }, u: { n: '自助很方便', say: ['自己拿、馬上吃，好方便！'] }, z: { n: '想坐下吃，但沒有位子', say: ['沒有位子，只好帶走了…'], tip: '多擺幾張桌椅，或把「內用設定」的比例調低。' },
-    w: { n: '等餐太久', say: ['等了好久才來…', '肚子好餓喔…'], tip: '多請廚師或咖啡師、多擺一台設備，也看看有沒有人送餐。' }, p: { n: '結帳排隊太久', say: ['隊伍好長…'], tip: '多擺一座收銀台，或多請一位收銀員。' }, s: { n: '等座位太久', say: ['終於有位子了…'], tip: '多擺幾張桌椅，髒桌子也要快點清。' },
-    c: { n: '想加點沒人來', say: ['都沒有人來點餐…'], tip: '多請一位服務生，或自己點客人去點餐。' }, o: { n: '想吃的賣完了', say: ['想吃的賣完了…'], tip: '補充食材，或請店長自動進貨。' }, k: { n: '想買的商品缺貨', say: ['想買的沒有了…'], tip: '替貨架補貨，或請補貨員。' },
-    n: { n: '洗手間很乾淨', say: ['這間廁所好乾淨！'] }, b: { n: '洗手間有點髒', say: ['這間廁所有點髒。'], tip: '請清潔員，或把「洗手間管理」的自動打掃分數調高一點。' }, h: { n: '洗手間很髒', say: ['希望有人來打掃。'], tip: '點洗手間，馬上派人打掃。' }, e: { n: '沒有衛生紙', say: ['怎麼沒有衛生紙？'], tip: '買衛生紙，並派人補充。' },
-    l: { n: '沒有洗手乳', say: ['洗手乳用完了。'], tip: '買洗手乳，並派人補充。' }, a: { n: '洗手間有異味', say: ['廁所的味道不太好。'], tip: '倒垃圾桶，也可以放芳香劑。' },
-    m: { n: '店裡有點髒', say: ['桌子沒有人收嗎…', '地上有點髒…'], tip: '請清潔員，或點髒桌子和髒汙清理。' }, t: { n: '洗手間排太久', say: ['洗手間排太久了…'], tip: '多擺一座洗手間。' }, x: { n: '沒有買東西就離開', say: [], tip: '多放幾種商品，也看看售價會不會太高。' }
+    q: { n: '餐點做得很好' }, f: { n: '上菜很快' }, d: { n: '店裡布置漂亮' }, r: { n: '加點有人服務' }, v: { n: '商品種類很多' }, u: { n: '自助很方便' }, z: { n: '想坐下吃，但沒有位子', tip: '多擺幾張桌椅，或把「內用設定」的比例調低。' },
+    w: { n: '等餐太久', tip: '多請廚師或咖啡師、多擺一台設備，也看看有沒有人送餐。' }, p: { n: '結帳排隊太久', tip: '多擺一座收銀台，或多請一位收銀員。' }, s: { n: '等座位太久', tip: '多擺幾張桌椅，髒桌子也要快點清。' },
+    c: { n: '想加點沒人來', tip: '多請一位服務生，或自己點客人去點餐。' }, o: { n: '想吃的賣完了', tip: '補充食材，或請店長自動進貨。' }, k: { n: '想買的商品缺貨', tip: '替貨架補貨，或請補貨員。' },
+    n: { n: '洗手間很乾淨' }, b: { n: '洗手間有點髒', tip: '請清潔員，或把「洗手間管理」的自動打掃分數調高一點。' }, h: { n: '洗手間很髒', tip: '點洗手間，馬上派人打掃。' }, e: { n: '沒有衛生紙', tip: '買衛生紙，並派人補充。' },
+    l: { n: '沒有洗手乳', tip: '買洗手乳，並派人補充。' }, a: { n: '洗手間有異味', tip: '倒垃圾桶，也可以放芳香劑。' },
+    m: { n: '店裡有點髒', tip: '請清潔員，或點髒桌子和髒汙清理。' }, t: { n: '洗手間排太久', tip: '多擺一座洗手間。' }, x: { n: '沒有買東西就離開', tip: '多放幾種商品，也看看售價會不會太高。' }
   };
-  N.B = { n: '生日蛋糕準時拿到', say: ['生日蛋糕好漂亮！', '壽星一定會很開心～'] }; N.j = { n: '生日蛋糕沒有做好', say: ['我的生日蛋糕還沒好…'], tip: '接單後先備好原料和生日用品，請廚師上班，在客人來之前做好。' };
-  N.g = { n: '包裝好漂亮', say: ['這個盒子好漂亮！', '好適合送人～'] };
-  N.i = { n: '購物籃很方便', say: ['有籃子好方便！', '可以多買一點～'] }; N.y = { n: '吃到熱騰騰的', say: ['熱騰騰真好吃！', '好溫暖喔～'] };
+  N.B = { n: '生日蛋糕準時拿到' }; N.j = { n: '生日蛋糕沒有做好', tip: '接單後先備好原料和生日用品，請廚師上班，在客人來之前做好。' };
+  N.g = { n: '包裝好漂亮' };
+  N.i = { n: '購物籃很方便' }; N.y = { n: '吃到熱騰騰的' };
   function good(c) { return !!C.rev.GOOD[c]; }
   function S() { return C.app.S; } function esc(t) { return C.ui.esc(t); } function ready() { return !!F.rev; }
   function stars(n) { return '<span class="rvs" aria-label="' + n + ' 顆星">' + '★★★★★'.slice(0, n) + '<i>' + '★★★★★'.slice(n) + '</i></span>'; }
@@ -55,13 +55,6 @@
   }
   /* ---------- 客人資料卡 ---------- */
   function card(s, g) { var w = g.ev && worst(g.ev); return g.ev && g.ev.length ? '<div class="rvg"><b>這次遇到</b><div>' + chips(s, g.ev) + '</div>' + (w ? '<small>建議：' + N[w].tip + '</small>' : '') + '</div>' : ''; }
-  /* ---------- 對話氣泡：只記在這一頁，不寫進存檔 ---------- */
-  var B = {}, seq = 0;
-  function hear(o) { // 有事發生：符合間隔和數量限制才說
-    var q = F.rev && F.rev.say, L = N[o.c] && N[o.c].say, t = performance.now() / 1000, b = B[o.id], on = 0, k; if (!q || !L || !L.length) return; for (k in B) { if (t - B[k].at < q.sec) on++; else if (t - B[k].at > 300) delete B[k]; } b = B[o.id]; if (on >= (innerWidth < 700 || innerHeight < 440 ? q.phone : q.pc) || b && (b.n >= q.max || t - b.at < q.gap)) return;
-    B[o.id] = { n: b ? b.n + 1 : 1, at: t, t: L[seq++ % L.length], good: good(o.c) };
-  }
-  function said(id) { var b = F.rev && B[id]; return b && performance.now() / 1000 - b.at < F.rev.say.sec ? b : null; }
   A.ui.book = A.misc['mood-happy'];
-  C.voice = { about: function (c) { return N[c].n; }, ready: ready, book: book, voice: voice, card: card, hear: hear, said: said, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
+  C.voice = { head: head, about: function (c) { return N[c].n; }, ready: ready, book: book, voice: voice, card: card, click: function (a, v, b) { if (a === 'rv-span') { span = v === 'week' ? 'week' : 'now'; C.ui.show('report'); } else click(a, v, b); }, span: function () { return span; }, todo: function (s) { return (s.rev || []).filter(C.rev.held).length; } };
 })();

@@ -251,3 +251,6 @@ body.posting #bottom, body.posting #go { visibility: hidden; }
 .bdh { margin-left: 10px; font-weight: 400; }
 .svm { margin-top: 6px; align-items: center; } .svm small { flex: 1 1 100%; } .svm .chip { font-size: 13px; }
 .regs.sup article { flex-wrap: wrap; } .regs.sup .hys { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; border-top: 1px dashed #e2c58c; padding-top: 6px; } .hys small { flex: 1 1 90px; } .hys .b { min-width: 92px; }
+/* 顧客對話（回饋 1）：資料卡的頭像、設定 */
+#gcard header > div { flex: 1; min-width: 0; line-height: 1.25; } #gcard header > div small { display: block; font-size: 13px; } #gcard .pf.rvf { width: 46px; height: 52px; flex: none; } #gcard { max-height: 340px; } #gcard dt { white-space: nowrap; }
+.tkm { margin: 4px 0 10px; } .tkn > div { display: flex; align-items: center; gap: 12px; } .tkn > div b { min-width: 48px; text-align: center; } .tkn .b { min-width: 46px; }
