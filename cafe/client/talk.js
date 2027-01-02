@@ -8,7 +8,7 @@
   /* 種類：名稱、底色、框色、字色、情緒圖示 */
   var K = { good: ['正面', 0xe6f7dc, 0xd9a93f, '#2f5a24', 'happy'], plain: ['普通', 0xfffaf0, 0xdcc48e, '#4a2460', ''], shop: ['購物需求', 0xeadcfb, 0x9a6bd6, '#4a2460', ''], wait: ['等待', 0xfff2b8, 0xe0a92c, '#5e430a', 'bored'], bad: ['不滿', 0xfcdcd8, 0xd9717c, '#8a2433', 'bored'], bad2: ['嚴重不滿', 0xd63a4c, 0x8c1626, '#ffffff', 'mad'] };
   var MODE = [['all', '全部'], ['key', '只有重要的'], ['bad', '只有負面的'], ['off', '關閉']];
-  var M = {}, B = {}, W = {}, OR = {}, last = [], day = -1, name = '', miss = {}, known = null, news = {}, grown = -1e9, facts = null, factAt = -1e9, pref = null, now = function () { return performance.now() / 1000; }, rnd = Math.random;
+  var ST = null, M = {}, B = {}, W = {}, OR = {}, last = [], day = -1, name = '', miss = {}, known = null, news = {}, grown = -1e9, facts = null, factAt = -1e9, pref = null, now = function () { return performance.now() / 1000; }, rnd = Math.random;
   /* ---------- 顯示設定：只存在這台裝置 ---------- */
   function small() { return innerWidth < 700 || innerHeight < 440; }
   function get() { if (!pref) { try { pref = JSON.parse(localStorage.getItem('cafe_talk') || '{}') || {}; } catch (e) { pref = {}; } } var n = Math.round(+pref.n); return { m: MODE.some(function (m) { return m[0] === pref.m; }) ? pref.m : 'all', n: n >= 1 && n <= 10 ? n : small() ? O.phone : O.pc }; }
@@ -16,7 +16,7 @@
   function shown(k, p) { var m = get().m; return m === 'all' || m === 'key' && (p >= 3 || k === 'bad') || m === 'bad' && (k === 'bad' || k === 'bad2'); }
   /* ---------- 顧客類型：由編號和客人種類固定算出來 ---------- */
   var FIT = { student: 'pupil pupil sweet saver friends', resident: 'easy family hygiene saver shopper worker', adventurer: 'hero hero tourist gourmet', professor: 'picky enjoy collect hygiene', merchant: 'worker saver collect shopper', noble: 'lord enjoy gourmet couple', royal: 'lord lord picky gourmet', spirit: 'easy enjoy couple tourist', guardian: 'collect easy enjoy picky' };
-  function type(g) { var s = g.id + g.k, h = 7, i, a = (FIT[g.k] || 'easy').split(' '); for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return a[((h ^ h >>> 9) >>> 0) % a.length]; }
+  function type(g) { var z = ST && C.regs.of(ST, g); if (z && z.n + 1 >= F.reg.loyal) return 'loyal'; var s = (g.rg || g.id) + g.k, h = 7, i, a = (FIT[g.k] || 'easy').split(' '); for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return a[((h ^ h >>> 9) >>> 0) % a.length]; }
   var TASTE = { sweet: ['cake', '甜點、蛋糕'], bake: ['bread', '麵包、烘焙'], drink: ['drink', '飲料'], meal: ['snack', '正餐、零食'] };
   function taste(g) { return TASTE[C.guest[g.k].like]; }
   function likes(g, c) { return L.type[type(g)].like.indexOf(c) >= 0; }
@@ -65,11 +65,12 @@
   }
   /* ---------- 每 0.2 秒看一次每位客人的變化 ---------- */
   function tick(S) {
-    if (S.day.no !== day || S.name !== name) { day = S.day.no; name = S.name; M = {}; B = {}; OR = {}; W = {}; facts = null; } var T = now(), live = {}, open = S.day.st === 'open', f = look(S), tr = {};
+    ST = S; if (S.day.no !== day || S.name !== name) { day = S.day.no; name = S.name; M = {}; B = {}; OR = {}; W = {}; facts = null; } var T = now(), live = {}, open = S.day.st === 'open', f = look(S), tr = {};
     Object.keys(S.orders).forEach(function (i) { var o = S.orders[i], a = tr[i] = OR[i] || { st: '', r: 0, w: null }; if (o.st === 'ready' && !a.r) a.r = S.now; var w = o.st === 'carry' && waiter(S, i); if (w) a.w = { n: w.name, m: w.mood }; });
     S.guests.forEach(function (g) {
       live[g.id] = 1; var m = mem(g), p = m.s, b = g.buy, o = S.orders[g.o], s = { st: g.st, sit: g.sit ? 1 : 0, o: g.o || '', ost: o ? o.st : '', sk: o && o.sk ? 1 : 0, n: b ? b.cart.length : 0, dear: b ? b.dear : 0, k: b && b.list[0], busy: g.busy ? 1 : 0, t: g.t, wc: g.st === 'wc' ? 1 : 0, cf: g.sit && g.seat };
-      m.s = s; if (o) m.dish = o.dish; if (!p) { if (g.st === 'enter' && g.x < R.entry(S)[0] + 1 && rnd() < .25) say(g, X.front, 'plain', 1, 'front', V(S)); return; } var left = C.flow.left(g) / 100, ch = p.st !== g.st, q, k, r, n, v, i;
+      m.s = s; if (o) m.dish = o.dish; if (!p) { if (g.st === 'enter' && g.x < R.entry(S)[0] + 1 && rnd() < .25) say(g, X.front, 'plain', 1, 'front', V(S)); return; } var left = C.flow.left(g) / 100, ch = p.st !== g.st, z, q, k, r, n, v, i;
+      z = C.regs.of(S, g); if (z && !m.rg) { m.rg = { n: z.n, s: z.s, b: z.b, m: z.m, f: C.reg.fav(z, 'f') }; } z = m.rg; if (ch && p.st === 'enter') hello(S, g, z);
       /* 進店、座位 */
       if (ch && p.st === 'enter') { if (!b && g.st === 'seat') { n = seatFree(S); if (likes(g, 'seats') || rnd() < .25) tone(g, 'seats', n >= 5 ? 'g' : 'm', 1, V(S)); } else if (b && g.st !== 'pay' && f.kinds && !g.bd && (likes(g, 'variety') || rnd() < .3)) tone(g, 'variety', f.kinds <= O.kinds ? 'b' : 'm', 1, V(S)); else if (rnd() < .5) env(S, g); }
       if (g.st === 'wait' && g.t > 6) { if (left < O.wait[2]) say(g, L.cat.seats.b, 'bad2', 6, 'seat2', V(S, { 等待時間: Math.round(g.t) })); else if (left < O.wait[0]) say(g, L.cat.seats.b, 'bad', 5, 'seat1', V(S, { 等待時間: Math.round(g.t) })); }
@@ -82,7 +83,7 @@
         if (s.n > p.n) { q = b.cart[s.n - 1]; k = q[0]; r = q[1] / C.goods[k].price; v = V(S, { 商品名稱: nm(k), 商品價格: q[1], 購買數量: s.n > 1 ? s.n : undefined }); grab(S, g, k, q, r, v); }
       }
       /* 點餐、等餐、上菜 */
-      if (o && s.o !== p.o && g.st === 'food') { v = V(S, { 餐點名稱: nm(o.dish) }); if (s.sk) say(g, X.inst, 'good', 3, 'inst', v); else if (o.st === 'new' && rnd() < .6) say(g, X.order, 'plain', 2, 'order', v); }
+      if (o && s.o !== p.o && g.st === 'food') { v = V(S, { 餐點名稱: nm(o.dish) }); if (z && z.f === o.dish && !m.c.same) say(g, X.same, 'good', 3, 'same', v); else if (s.sk) say(g, X.inst, 'good', 3, 'inst', v); else if (o.st === 'new' && rnd() < .6) say(g, X.order, 'plain', 2, 'order', v); }
       if (o && g.st === 'food' && o.st !== 'served') { n = Math.round(S.now - o.t); v = V(S, { 餐點名稱: nm(o.dish), 等待時間: n }); if (left < O.wait[2]) say(g, L.cat.speed.b, 'bad2', 6, 'food3', v); else if (left < O.wait[1]) say(g, L.cat.speed.b, 'bad', 5, 'food2', v); else if (n > 12 && left < O.wait[0]) say(g, L.cat.speed.m, 'wait', 2, 'food1', v); }
       if (o && p.o === s.o && o.st === 'served' && p.ost !== 'served') got(S, g, o, tr[g.o]);
       /* 加點 */
@@ -101,6 +102,10 @@
     });
     OR = tr; Object.keys(M).forEach(function (id) { if (!live[id]) { delete M[id]; delete B[id]; } }); flush();
   }
+  /* 常客進門：說的都是真的紀錄 */
+  function hello(S, g, z) {
+    if (g.fr) return say(g, X.friend, 'good', 3, 'back', V(S)); if (!z) return; var v = V(S, { 來店次數: z.n + 1 }); if (z.m && g.buy) return say(g, X.ask, 'shop', 4, 'back', V(S, { 商品名稱: nm(z.m) })); if (g.pl) return say(g, X.pal, 'good', 3, 'back', v); tone(g, 'back', z.s >= O.good ? 'g' : 'm', 3, v);
+  }
   function grab(S, g, k, q, r, v) { // 拿到商品：一次只挑一件最值得說的
     var G = C.goods[k], made = !!(G.dish || C.dish[k]), d = q[6], A = [], keep = G.keep && d !== undefined ? d + G.keep - S.day.no : 0, z; if (miss[k]) { delete miss[k]; say(g, X.again, 'good', 4, 'again', v); } if (news[k] && now() - news[k] < O.news) say(g, X.fresh_, 'good', 3, 'news', v);
     if (r <= O.cheap[0]) A.push(['promo', 'g']); else if (r <= O.cheap[1]) A.push(['promo', 'm'], ['price', 'g']); else if (r <= O.cheap[2] && rnd() < .4) A.push(['price', 'm']); if (made && keep) { if (d === S.day.no) A.push(['fresh', 'g']); else if (keep <= 1) A.push(['fresh', 'b']); else A.push(['fresh', 'm']); } if (taste(g)[0] === G.type) A.push(['stock', 'g'], ['stock', 'g']);
@@ -112,6 +117,7 @@
   }
   function bye(S, g, m, p) { // 付完錢：收銀速度、離店評價、推薦、這種店的感想
     var c = g.buy && g.buy.cart, k = m.item, t = g.sat >= O.good ? 'g' : g.sat >= O.ok ? 'm' : 'b', z = L.shop[m.shop || (g.buy ? '' : 'cafe')], v = V(S, { 商品名稱: k && nm(k), 購買數量: p.n > 1 ? p.n : undefined }), r = rnd(); if (m.pt < 8 && (likes(g, 'cashier') || r < .2)) return tone(g, 'cashier', 'g', 2, v, 'pay0');
+    if (m.rg && m.rg.b && t !== 'b' && !(g.ev || []).some(function (e) { return e[0] === m.rg.b; }) && r < .8) return m.rg.b === 'p' && m.pt < F.rev.pay ? say(g, X.quick, 'good', 3, 'bye', v) : say(g, X.better, 'good', 3, 'bye', v); if (m.rg && t === 'b') return say(g, L.cat.back.b, 'bad', 5, 'bye', V(S, { 來店次數: m.rg.n + 1 }));
     if (z && t !== 'm' && r < .55) return say(g, t === 'g' ? z.good : z.bad, t === 'g' ? 'good' : 'bad', t === 'g' ? 2 : 5, 'bye', v); tone(g, g.buy && r < .75 || likes(g, 'tip') ? 'tip' : 'bye', t, 2, v, 'bye');
   }
   /* ---------- 模擬傳來的事件 ---------- */

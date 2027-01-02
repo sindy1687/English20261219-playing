@@ -14,7 +14,7 @@
     },
     /* 新客人：和同類型的客人一起來店，預算、耐心、口味都和同類型一樣。誰會來只看客人編號，不寫進存檔，所以後端和舊存檔都不用改；圖要用到才下載 */
     more: { student: [{ id: 'studentb', h: 80, name: '黃金獵犬同學' }, { id: 'hamster', h: 80, name: '倉鼠少女' }, { id: 'shiba', h: 80, name: '柴犬少年' }], resident: [{ id: 'deer', h: 84, name: '小鹿姊姊' }, { id: 'bear', h: 86, name: '棕熊大叔' }, { id: 'tanuki', h: 80, name: '狸貓奶奶' }], adventurer: [{ id: 'wolf', h: 84, name: '灰狼少年' }, { id: 'tiger', h: 82, name: '老虎少女' }], professor: [{ id: 'raven', h: 86, name: '烏鴉教授' }], merchant: [{ id: 'merchantb', h: 82, name: '羊駝商人' }], noble: [{ id: 'nobleb', h: 84, name: '波斯貓夫人' }], royal: [{ id: 'royalb', h: 86, name: '貴賓犬公主' }], spirit: [{ id: 'spiritb', h: 86, name: '月光少年' }], guardian: [{ id: 'guardianb', h: 90, name: '北極熊守護者' }] },
-    face: function (g) { var m = this.more[g.k], n = parseInt(String(g.id).slice(1), 10) || 0; return m && m[Math.floor((Math.imul(n, 0x9E3779B1) >>> 0) / 4294967296 * (m.length + 1)) - 1] || null; }, // 是新客人就回傳上面那一筆
+    face: function (g) { var m = this.more[g.k], n = parseInt(String(g.rg || g.id).slice(1), 10) || 0; return m && m[Math.floor((Math.imul(n, 0x9E3779B1) >>> 0) / 4294967296 * (m.length + 1)) - 1] || null; }, // 是新客人就回傳上面那一筆
     guestName: function (g) { var m = this.face(g); return m ? m.name : C.guest[g.k].name; },
     me: function (id) { return P + id + '.webp'; }, meH: 84,
     anim: { img: function (id) { return I + 'an-' + id + '.webp'; }, w: 272, h: 256, body: 212, foot: 246, cols: 8, stride: 52, size: { cat: .95 }, acts: { walk: [0, 8], carry: [8, 8], idle: [16, 12, 5], work: [28, 6, 9], clean: [34, 6, 10], give: [40, 6, 8], happy: [46, 6, 9], walkB: [52, 8], carryB: [60, 8], idleB: [68, 12, 5] },

@@ -30,12 +30,12 @@
   function review(S, g) { // 離店時寫一筆；同一次來店只會寫一次
     if (!F.rev || !g.ev) return; var r = g.rs, y = r ? null : why(S, g), L, v = r ? Math.round(r.s / r.n) : F.angry, d = S.day.s, q, i, n; if (y) note(S, g, y[0], y[1], y[2], 1);
     L = r ? r.i : g.buy ? g.buy.cart.map(function (c) { return c[0]; }) : bills(S, g).map(function (o) { return o.dish; }); q = d.rv = d.rv || { v: [0, 0, 0, 0, 0], e: {}, l: {} }; q.v[star(v) - 1]++; g.ev.forEach(function (e) { q.e[e[0]] = (q.e[e[0]] || 0) + 1; }); if (!r) { n = y ? y[0] : 'x'; q.l[n] = (q.l[n] || 0) + 1; }
-    S.rev = S.rev || []; S.rev.push([g.id, g.k, v, S.day.no, Math.round(S.day.t), g.at || '', L.slice(0, F.rev.items), g.ev, r ? 1 : 0, 0]); delete g.ev; delete g.rs;
+    C.reg.part(S, g, v, r ? 1 : 0, r ? r.i : []); S.rev = S.rev || []; S.rev.push([g.id, g.k, v, S.day.no, Math.round(S.day.t), g.at || '', L.slice(0, F.rev.items), g.ev, r ? 1 : 0, 0].concat(g.rg || [])); delete g.ev; delete g.rs;
     while (S.rev.length > F.rev.keep) { n = S.rev.filter(held).length > F.rev.hold; for (i = 0; i < S.rev.length - 1; i++) if (held(S.rev[i]) === n) break; S.rev.splice(i, 1); } // 先刪最舊的好評和已處理的
   }
   function held(r) { return !r[9] && star(r[2]) < 3; } // 還沒處理的差評
   function handle(S, id, on) { var r = F.rev && (S.rev || []).filter(function (q) { return q[0] === id; })[0]; if (!r) return '找不到這則評論'; r[9] = on === 1 ? 1 : 0; return ''; }
-  function revFit(S) { if (S.rev === undefined) return; S.rev = (Array.isArray(S.rev) ? S.rev : []).filter(function (r) { return Array.isArray(r) && r.length === 10 && typeof r[0] === 'string' && C.guest[r[1]] && typeof r[2] === 'number' && Array.isArray(r[6]) && Array.isArray(r[7]); }); if (!S.rev.length) delete S.rev; }
+  function revFit(S) { if (S.rev === undefined) return; S.rev = (Array.isArray(S.rev) ? S.rev : []).filter(function (r) { return Array.isArray(r) && (r.length === 10 || r.length === 11 && typeof r[10] === 'string') && typeof r[0] === 'string' && C.guest[r[1]] && typeof r[2] === 'number' && Array.isArray(r[6]) && Array.isArray(r[7]); }); if (!S.rev.length) delete S.rev; }
 
   /* ---------- 洗手間清潔（規則 20）：不影響滿意度和收入，比賽不啟用 ----------
    * S.hy＝{家具編號: 清潔度 0～99}，沒有記錄＝100（乾淨）；S.hx＝{洗手間編號: 1} 暫停使用；地上的水漬是 S.spots 裡 w＝1 的那幾筆。
@@ -238,7 +238,7 @@
   function finish(S, o, st) {
     if (!o || END[o.st]) return false; var s = S.day.s;
     if (st === 'cancel' && o.st !== 'new') st = 'fail'; if (st !== 'paid' && C.stk.back(S, o)) o.cost = 0;
-    if (st === 'paid') { var v = worth(S, o); if (o.st !== 'served' || !E.post(S, 'pay-' + o.id, 'sale', v, o.dish)) return false; o.got = v; C.land.earn(S, v); s.inc += v; s.ing += o.cost; s.sold++; S.tot.sold++; C.rep.dish(S, o, v); C.sw.note(S, o.dish, 0); C.event.sold(S, o.dish); }
+    if (st === 'paid') { var v = worth(S, o); if (o.st !== 'served' || !E.post(S, 'pay-' + o.id, 'sale', v, o.dish)) return false; o.got = v; C.land.earn(S, v); C.reg.spend(S, o.g, v); s.inc += v; s.ing += o.cost; s.sold++; S.tot.sold++; C.rep.dish(S, o, v); C.sw.note(S, o.dish, 0); C.event.sold(S, o.dish); }
     else { s.fail++; s.waste += o.cost; C.rep.add(S, 'cafe', 'w', o.cost); }
     if (o.dw) { var dg = o.st === 'served' && G_(S, o.g), dc = dg && item(S, dg.seat), dt = dc && R.tableOf(S, dc); D_.eaten(S, o, dt ? dt.id : ''); if (dt) S.dirty[dt.id] = 1; }
     o.st = st; if (o.eq && S.eq[o.eq] && S.eq[o.eq].o === o.id) delete S.eq[o.eq];
@@ -254,7 +254,7 @@
   /* ---------- 客人 ---------- */
   function spawn(S) {
     var L = Object.keys(C.guest).filter(function (k) { return S.lv >= C.guest[k].lv; }), k = pick(S, L, function (x) { return C.guest[x].w; }), pat = F.guest.patience * C.guest[k].pat * (0.85 + rnd(S) * 0.3);
-    var g = { id: 'g' + (++S.seq), k: k, x: R.entry(S)[0] - 1, y: S.door, d: 0, p: [R.entry(S)], tx: R.entry(S)[0], ty: S.door, st: 'enter', t: 0, pat: pat, max: pat, seat: '', o: '', sat: 0 }; S.guests.push(g); S.day.s.guests++; ev('in', g);
+    var g = { id: 'g' + (++S.seq), k: k, x: R.entry(S)[0] - 1, y: S.door, d: 0, p: [R.entry(S)], tx: R.entry(S)[0], ty: S.door, st: 'enter', t: 0, pat: pat, max: pat, seat: '', o: '', sat: 0 }; S.guests.push(g); S.day.s.guests++; C.reg.come(S, g); ev('in', g);
   }
   function seatFree(S) { var used = {}; S.guests.forEach(function (g) { if (g.seat) used[g.seat] = 1; }); return R.seats(S).filter(function (c) { return !used[c.id] && !S.dirty[R.tableOf(S, c).id]; }); }
   function setPat(g, m) { g.max = g.max0 = g.max0 || g.max; g.max *= m; g.pat = g.max; }
@@ -440,7 +440,7 @@
   }
   function ring(S, g) { // 買商品的客人付款：收銀員和自助結帳機共用，同一位客人只會成功一次
     var cart = g.buy.cart.map(function (c) { return c[0]; }), me = C.conv.self(S, g), r = C.shop.checkout(S, g), u2; g.busy = 0; if (!r) { leave(S, g, 'leave', ''); return false; }
-    if (me) C.conv.count(S, 's'); feel(S, g); if (F.rev && g.ev) { if (g.t > F.rev.pay) note(S, g, 'p', S.regOf[g.id], g.t, 1); if (scene(S, g, '', decorScore(S), cleanScore(S))) note(S, g, 'd'); if (C.rset.rich(S, cart)) note(S, g, 'v'); if (g.buy.wp > 1) note(S, g, 'g'); C.bday.paid(S, g, r.v); rated(g, g.sat, cart); }
+    C.reg.spend(S, g.id, r.v); if (me) C.conv.count(S, 's'); feel(S, g); if (F.rev && g.ev) { if (g.t > F.rev.pay) note(S, g, 'p', S.regOf[g.id], g.t, 1); if (scene(S, g, '', decorScore(S), cleanScore(S))) note(S, g, 'd'); if (C.rset.rich(S, cart)) note(S, g, 'v'); if (g.buy.wp > 1) note(S, g, 'g'); C.bday.paid(S, g, r.v); rated(g, g.sat, cart); }
     u2 = E.addExp(S, r.exp); paid(S, g); ev('pay', { g: g, v: r.v, q: 0, n: r.n }); if (u2) ev('lv', S.lv); return true;
   }
   function head(S, w, r, step) { var q = D_.near(S, w, r); if (!q) return false; w.step = step; w.st = 'go'; w.tx = null; go(S, w, q[1][0], q[1][1]); return true; } // 端著餐具走到下一座設備

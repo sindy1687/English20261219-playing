@@ -535,6 +535,31 @@
     if (!F.want) return; var h = S.hist[S.hist.length - 1]; [['dm', F.want.goods], ['dd', F.want.dish]].forEach(function (q) { var o = h && h[q[0]]; if (o) Object.keys(o).sort(function (a, b) { return all(o[b]) - all(o[a]) || (a < b ? -1 : 1); }).slice(q[1]).forEach(function (k) { delete o[k]; }); }); S.hist.forEach(function (x, i) { if (S.hist.length - i > F.want.days) { delete x.dm; delete x.dd; } });
   }
   function wantSum(L, d) { var o = {}; L.forEach(function (s) { var q = s && s[d ? 'dd' : 'dm']; if (q) Object.keys(q).forEach(function (k) { var a = o[k] = o[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]; q[k].forEach(function (v, i) { a[i] += v; }); }); }); return o; }
+  /* ---------- 常客（規則 45）：來的客人總數、種類、耐心、預算都照原本的，只決定「這一位是不是以前來過的人」，不用營業的亂數，所以收入不變 ----------
+   * S.reg＝{常客編號: {k 客人種類, n 來店次數, a 第一次來的營業日, d 最近一次, v 累積消費, l 好感度 0～100, s 上次滿意度, b 上次最不滿的事, m 上次沒買到的商品, g {商品: 次數}, f {餐點: 次數}}}；編號就是第一次來店時的客人編號，造型由它決定。
+   * 客人身上：g.rg 是哪位常客、g.fr 是哪位常客的朋友、g.pv 這次付了多少。S.pal＝下一位客人是誰的朋友。S.day.s.rg、rn＝今天回訪、新增的常客人數。 */
+  function dice(a, b) { var h = Math.imul((a | 0) + 0x6D2B79F5, 0x9E3779B1) ^ Math.imul(b + 1, 0x85EBCA6B); h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D); h = Math.imul(h ^ h >>> 12, 0x297A2D39); return ((h ^ h >>> 15) >>> 0) / 4294967296; }
+  function ron(S) { return F.reg && !S.race && S.day.no > 0; }
+  function come(S, g) { // 新來的客人：可能是常客、常客的朋友
+    if (!ron(S)) return; var B = S.reg, r, L, i, here = {}; if (S.pal) { g.fr = S.pal; delete S.pal; return; } if (!B) return; S.guests.forEach(function (x) { if (x.rg) here[x.rg] = 1; });
+    L = Object.keys(B).filter(function (k) { return B[k].k === g.k && B[k].d < S.day.no && !here[k]; }); if (!L.length) return; i = L[Math.floor(dice(S.seq, 1) * L.length)]; r = B[i]; if (dice(S.seq, 2) >= r.l / 100 * F.reg.back) return; g.rg = i; S.day.s.rg = (S.day.s.rg || 0) + 1; if (r.l >= F.reg.pal[0] && r.n >= F.reg.pal[1] && dice(S.seq, 3) < F.reg.pal[2]) { S.pal = i; g.pl = 1; }
+  }
+  function spend(S, id, v) { if (!F.reg || S.race) return; var g = S.guests.filter(function (x) { return x.id === id; })[0]; if (g) g.pv = (g.pv || 0) + v; }
+  function part(S, g, v, ok, L) { // 離店：更新或加入常客。v 滿意度、ok 有付錢、L 買到的東西
+    if (!ron(S)) return; var Q = F.reg, B = S.reg, r = g.rg && B && B[g.rg], bad = 0, n, i, miss = ''; (g.ev || []).forEach(function (e) { var p = 'jwpsckohetblamzx'.indexOf(e[0]); if (p >= 0 && (!bad || p < bad[0])) bad = [p, e[0]]; if (e[0] === 'k' && typeof e[2] === 'string' && has(C.goods, e[2])) miss = e[2]; });
+    if (!r) { if (g.rg || g.bd || !ok || v < Q.join[0] || dice(parseInt(g.id.slice(1), 10), 4) >= Q.join[1]) return; B = S.reg = B || {}; if (Object.keys(B).length >= Q.max && !room(S)) return; r = B[g.id] = { k: g.k, n: 0, a: S.day.no, d: 0, v: 0, l: Q.start }; S.day.s.rn = (S.day.s.rn || 0) + 1; }
+    r.n++; r.d = S.day.no; r.v += Math.round(g.pv || 0); r.s = v; if (bad) r.b = bad[1]; else delete r.b; if (miss) r.m = miss; else delete r.m; for (i = 0; i < Q.love.length; i++) if (v >= Q.love[i][0]) { n = Q.love[i][1]; break; } r.l = Math.max(0, Math.min(100, r.l + (ok ? n : Q.quit)));
+    if (ok) L.forEach(function (k) { var o = g.buy ? 'g' : 'f', q = r[o] = r[o] || {}, K; q[k] = (q[k] || 0) + 1; K = Object.keys(q); if (K.length > Q.top) delete q[K.filter(function (x) { return x !== k; }).sort(function (a, b) { return q[a] - q[b] || (a < b ? -1 : 1); })[0]]; }); if (r.l < Q.gone) { delete B[g.rg || g.id]; if (!Object.keys(B).length) delete S.reg; }
+  }
+  function room(S) { // 名單滿了：最久沒來的讓位
+    var B = S.reg, L = Object.keys(B).filter(function (k) { return S.day.no - B[k].d >= (B[k].l < 50 ? F.reg.full[0] : F.reg.full[1]); }).sort(function (a, b) { return B[a].d - B[b].d || B[a].l - B[b].l || (a < b ? -1 : 1); }); if (!L.length) return false; delete B[L[0]]; return true;
+  }
+  function fav(r, o) { var q = r && r[o]; return q ? Object.keys(q).sort(function (a, b) { return q[b] - q[a] || (a < b ? -1 : 1); })[0] : ''; }
+  function regFit(S) {
+    var B = S.reg, num = function (v, a, b) { return typeof v === 'number' && v >= a && v <= b; }, obj = function (o) { return !!o && typeof o === 'object' && !Array.isArray(o); }; if (S.pal !== undefined && typeof S.pal !== 'string') delete S.pal; if (B === undefined) return; if (!obj(B)) { delete S.reg; return; }
+    Object.keys(B).forEach(function (k) { var r = B[k]; if (!/^g\d+$/.test(k) || !obj(r) || !has(C.guest, r.k) || !num(r.n, 0, 1e6) || !num(r.a, 0, 1e9) || !num(r.d, 0, 1e9) || !num(r.v, 0, 1e12) || !num(r.l, 0, 100)) { delete B[k]; return; } [['g', C.goods], ['f', C.dish]].forEach(function (q) { if (r[q[0]] === undefined) return; if (!obj(r[q[0]])) { delete r[q[0]]; return; } Object.keys(r[q[0]]).forEach(function (x) { if (!has(q[1], x) || !num(r[q[0]][x], 1, 1e6)) delete r[q[0]][x]; }); }); if (r.m !== undefined && !(typeof r.m === 'string' && has(C.goods, r.m))) delete r.m; }); if (!Object.keys(B).length) delete S.reg;
+  }
+  C.reg = { come: come, spend: spend, part: part, fav: fav, fit: regFit };
   C.want = { add: want, quit: quit, trim: wantFit, sum: wantSum, all: all };
   C.rep = { kind: kind, add: add, dish: dish, cart: cart, trim: trim, split: split, sum: sum, now: now };
 })(typeof window !== 'undefined' ? window : globalThis);
